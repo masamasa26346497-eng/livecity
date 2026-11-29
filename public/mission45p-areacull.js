@@ -7,7 +7,7 @@
  * 座標は Live City 局所座標（x=東, z=南が正, m）。入力は変更しない。 */
 (function (root) {
   'use strict';
-  const DEFAULTS = { cell: 400, bigSpan: 600, hysteresis: 1.5, maxBuildVertices: 4000, maxResidentVertices: 150000, deferDropWhileMoving: false };
+  const DEFAULTS = { cell: 400, bigSpan: 600, hysteresis: 1.5, maxBuildVertices: 4000, maxResidentVertices: 150000, deferDropWhileMoving: false, maxUnitVertices: 1500 };
 
   function bboxOf(ring) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -34,7 +34,17 @@
       if (!u) { u = { key: 'c' + k, bbox: null, feats: [], vertices: 0 }; cells.set(k, u); }
       u.feats.push(f); u.vertices += nv; u.bbox = union(u.bbox, bb);
     }
-    for (const u of cells.values()) units.push(u);
+    // 225A: 複数の独立 feature をまとめたセルは feature 境界で分割（各 feature は 1 ユニットにのみ属する=重複なし。単一 feature は切らない）
+    st.split = 0;
+    for (const u of cells.values()) {
+      if (u.vertices <= o.maxUnitVertices || u.feats.length < 2) { units.push(u); continue; }
+      let cur = null, n = 0;
+      for (const f of u.feats) {
+        if (!cur || (cur.vertices + f.p.length > o.maxUnitVertices && cur.feats.length)) { cur = { key: u.key + '#' + n++, bbox: null, feats: [], vertices: 0 }; units.push(cur); }
+        cur.feats.push(f); cur.vertices += f.p.length; cur.bbox = union(cur.bbox, bboxOf(f.p));
+      }
+      st.split++;
+    }
     st.cells = cells.size;
     return { units, stats: st, opt: o };
   }
@@ -56,8 +66,8 @@
     const o = Object.assign({}, index.opt, opt || {});
     const res = new Map(); // key -> { handle, vertices, unit }
     const st = { builtTotal: 0, droppedTotal: 0, resident: 0, residentVertices: 0, syncs: 0, lastBuilt: 0, lastDropped: 0, deferred: 0 };
-    const recount = () => { st.resident = res.size; let v = 0; for (const r of res.values()) v += r.vertices; st.residentVertices = v; };
-    const drop = (k) => { const r = res.get(k); if (!r) return; try { destroy(r.handle); } catch (e) { /* noop */ } res.delete(k); st.droppedTotal++; st.lastDropped++; };
+    const recount = () => { st.resident = res.size; };   // 225A: residentVertices は差分更新
+    const drop = (k) => { const r = res.get(k); if (!r) return; try { destroy(r.handle); } catch (e) { /* noop */ } res.delete(k); st.residentVertices -= r.vertices; st.droppedTotal++; st.lastDropped++; };
     function sync(rect, canBuild, budget) {
       st.syncs++; st.lastBuilt = 0; st.lastDropped = 0;
       const want = selectUnits(index, rect), wantKeys = new Set(want.map((w) => w.unit.key));
@@ -72,7 +82,7 @@
           const over = shared ? (budget.spent > 0 && (budget.spent + w.unit.vertices > maxBV || (budget.deadline && performance.now() > budget.deadline))) : (built > 0 && bv + w.unit.vertices > maxBV);
           if (over) { pending++; continue; }
           if (shared && budget.spent === 0 && w.unit.vertices > maxBV) { oversize++; st.oversizeTotal = (st.oversizeTotal | 0) + 1; st.maxCellVertices = Math.max(st.maxCellVertices | 0, w.unit.vertices); }   // 224B: 巨大面(分割は未実装・可視化のみ)
-          res.set(w.unit.key, { handle: build(w.unit), vertices: w.unit.vertices, unit: w.unit });
+          res.set(w.unit.key, { handle: build(w.unit), vertices: w.unit.vertices, unit: w.unit }); st.residentVertices += w.unit.vertices;
           bv += w.unit.vertices; built++; st.builtTotal++; if (shared) budget.spent += w.unit.vertices;
         }
       } else pending = want.filter((w) => !res.has(w.unit.key)).length;
@@ -84,7 +94,7 @@
       const overCap = st.residentVertices > o.maxResidentVertices; if (overCap) st.overCapMax = Math.max(st.overCapMax | 0, st.residentVertices);
       return { built, pending, wanted: want.length, vertices: bv, oversize, overCap };
     }
-    function clear() { for (const k of [...res.keys()]) drop(k); recount(); }
+    function clear() { for (const k of [...res.keys()]) drop(k); st.residentVertices = 0; recount(); }
     return { sync, clear, stats: st, has: (k) => res.has(k), size: () => res.size, handles: () => [...res.values()].map((r) => r.handle) };
   }
 

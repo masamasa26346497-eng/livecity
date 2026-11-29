@@ -7,15 +7,32 @@
  *       セルの外へはみ出すため、選択矩形に余白（margin）を持たせて欠けを防ぐ。 */
 (function (root) {
   'use strict';
-  const DEFAULTS = { cell: 400, margin: 1.5, hysteresis: 1.5, minRadius: 1200, heightFactor: 1.8, maxBuildVertices: 6000, maxResidentVertices: 250000 };
+  const DEFAULTS = { cell: 400, margin: 1.5, hysteresis: 1.5, minRadius: 1200, heightFactor: 1.8, maxBuildVertices: 6000, maxResidentVertices: 250000, maxChunkVertices: 1200 };
 
   const keyOf = (cx, cz) => cx + ',' + cz;
 
+  /** 225A: セルを小チャンク(原則 max 頂点)へ分ける。長い run は端点 1 点を共有して切る(線は途切れず、重複描画は共有点のみ)。
+   *  run の f/st は同一参照を維持。小さい run は丸ごと詰める。1 チャンク = 独立に build/destroy できる単位。 */
+  function chunkCell(c, max) {
+    if (c.vertices <= max) return [{ runs: c.runs, vertices: c.vertices, cx: c.cx, cz: c.cz }];
+    const pieces = [];
+    for (const r of c.runs) {
+      if (r.pts.length <= max) { pieces.push(r); continue; }
+      for (let s = 0; s < r.pts.length - 1; s += max - 1) pieces.push({ f: r.f, st: r.st, pts: r.pts.slice(s, Math.min(s + max, r.pts.length)) });
+    }
+    const out = []; let cur = null;
+    for (const r of pieces) {
+      if (!cur || (cur.vertices + r.pts.length > max && cur.runs.length)) { cur = { runs: [], vertices: 0, cx: c.cx, cz: c.cz }; out.push(cur); }
+      cur.runs.push(r); cur.vertices += r.pts.length;
+    }
+    return out;
+  }
+
   /** features: [{p:[[x,z],...], ...}], styleOf(f) → null | {…, maxDist}. → { cells:Map, cell, stats } */
-  function buildIndex(features, styleOf, cell) {
-    cell = cell || DEFAULTS.cell;
+  function buildIndex(features, styleOf, cell, maxChunk) {
+    cell = cell || DEFAULTS.cell; maxChunk = maxChunk || DEFAULTS.maxChunkVertices;
     const cells = new Map();
-    const stats = { features: 0, segments: 0, runs: 0, vertices: 0 };
+    const stats = { features: 0, segments: 0, runs: 0, vertices: 0, chunks: 0, splitCells: 0 };
     for (const f of features || []) {
       const st = styleOf ? styleOf(f) : {};
       if (!st || !Array.isArray(f.p) || f.p.length < 2) continue;
@@ -34,7 +51,7 @@
         cur.pts.push(b);
       }
     }
-    for (const c of cells.values()) { c.vertices = c.runs.reduce((s, r) => s + r.pts.length, 0); stats.vertices += c.vertices; }
+    for (const c of cells.values()) { c.vertices = c.runs.reduce((s, r) => s + r.pts.length, 0); stats.vertices += c.vertices; c.chunks = chunkCell(c, maxChunk); stats.chunks += c.chunks.length; if (c.chunks.length > 1) stats.splitCells++; }
     return { cells, cell, stats };
   }
 
@@ -70,18 +87,21 @@
     const res = new Map();   // key -> { handle, vertices, last }
     const st = { builtTotal: 0, droppedTotal: 0, resident: 0, residentVertices: 0, syncs: 0, lastBuilt: 0, lastDropped: 0, deferred: 0 };
     let tick = 0;
-    function recount() { st.resident = res.size; let v = 0; for (const r of res.values()) v += r.vertices; st.residentVertices = v; }
-    function dropKey(k) { const r = res.get(k); if (!r) return; try { destroy(r.handle); } catch (e) { /* noop */ } res.delete(k); st.droppedTotal++; st.lastDropped++; }
+    // 225A: 常駐頂点は追加/削除時の差分更新（全件走査しない）。recount は resident 数の同期のみ。
+    function recount() { st.resident = res.size; }
+    function dropKey(k) { const r = res.get(k); if (!r) return; try { destroy(r.handle); } catch (e) { /* noop */ } res.delete(k); st.residentVertices -= r.vertices; st.droppedTotal++; st.lastDropped++; }
+    const chunksOf = (k, c) => { const ch = c.chunks && c.chunks.length ? c.chunks : [c]; return ch.map((x, i) => ({ key: ch.length === 1 ? k : k + '#' + i, cell: x })); };
     /** rect = 構築対象（margin 込み）。buildBudget 超過分は deferred（次回 sync）。canBuild=false なら構築せず破棄だけ行う。 */
     function sync(rect, canBuild, budget) {
       tick++; st.syncs++; st.lastBuilt = 0; st.lastDropped = 0;
-      const want = selectCells(index, rect);
+      const want = [];
+      for (const w of selectCells(index, rect)) for (const ch of chunksOf(w.key, w.cell)) want.push({ key: ch.key, cell: ch.cell, dist: w.dist });
       const wantKeys = new Set(want.map((w) => w.key));
       // 破棄: 構築矩形を hysteresis 倍に広げた外にあるセルだけ（端でのスラッシング防止）
       const hr = { minX: rect.cx - rect.r * o.hysteresis, maxX: rect.cx + rect.r * o.hysteresis, minZ: rect.cz - rect.r * o.hysteresis, maxZ: rect.cz + rect.r * o.hysteresis };
       for (const k of [...res.keys()]) {
         if (wantKeys.has(k)) continue;
-        const c = index.cells.get(k);
+        const c = index.cells.get(k.split('#')[0]);
         const inside = c && c.cx * index.cell <= hr.maxX && (c.cx + 1) * index.cell >= hr.minX && c.cz * index.cell <= hr.maxZ && (c.cz + 1) * index.cell >= hr.minZ;
         if (!inside) dropKey(k);
       }
@@ -96,7 +116,7 @@
           if (over) { pending++; continue; }   // 1 回の構築頂点数上限（残りは次の sync）
           if (shared && budget.spent === 0 && w.cell.vertices > maxBV) { oversize++; st.oversizeTotal = (st.oversizeTotal | 0) + 1; st.maxCellVertices = Math.max(st.maxCellVertices | 0, w.cell.vertices); }   // 224B: 単独で予算超過する巨大セル(分割は未実装・可視化のみ)
           const handle = build(w.key, w.cell);
-          res.set(w.key, { handle, vertices: w.cell.vertices, last: tick });
+          res.set(w.key, { handle, vertices: w.cell.vertices, last: tick }); st.residentVertices += w.cell.vertices;
           bv += w.cell.vertices; built++; st.builtTotal++; if (shared) budget.spent += w.cell.vertices;
         }
       } else pending = want.filter((w) => !res.has(w.key)).length;
@@ -106,12 +126,12 @@
         const victims = [...res.entries()].filter(([k]) => !wantKeys.has(k)).sort((a, b) => a[1].last - b[1].last);
         for (const [k] of victims) { if (st.residentVertices <= o.maxResidentVertices) break; dropKey(k); recount(); }
       }
-      st.lastBuilt = built; st.deferred = pending; recount();
+      st.lastBuilt = built; st.deferred = pending; recount(); st.chunkBuilt = st.builtTotal;
       // 224B: 視野内(wantKeys)は破棄しないため、視野内だけで上限を超えうる。超過は欠落させず診断のみ(頂点数は GPU bytes ではなく proxy)。
       const overCap = st.residentVertices > o.maxResidentVertices; if (overCap) st.overCapMax = Math.max(st.overCapMax | 0, st.residentVertices);
       return { built, pending, wanted: want.length, vertices: bv, oversize, overCap };
     }
-    function clear() { for (const k of [...res.keys()]) dropKey(k); recount(); }
+    function clear() { for (const k of [...res.keys()]) dropKey(k); st.residentVertices = 0; recount(); }
     return { sync, clear, stats: st, has: (k) => res.has(k), size: () => res.size };
   }
 
