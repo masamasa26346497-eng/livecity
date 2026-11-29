@@ -904,8 +904,11 @@
     // 224A: 操作中の予算は全レイヤー合算(1500頂点 / 6ms)。層の順序は毎回回して公平化(飢餓防止)。停止後は従来どおり層ごと。
     const mvBudget = WG_ON && moving ? LC45K.makeBudget(1500, 6) : undefined;
     const layers = mvBudget ? LC45K.rotate(cullLayers, K.rr = ((K.rr | 0) + 1) % 1000) : cullLayers;
-    for (const rec of layers) { const r = rec.sync(rect, !moving || !!mvBudget, mvBudget); if (r) { pending += r.pending; K.lastVertices = (K.lastVertices | 0) + (r.vertices | 0); } }
+    for (const rec of layers) { const r = rec.sync(rect, !moving || !!mvBudget, mvBudget); if (r) { pending += r.pending; K.lastVertices = (K.lastVertices | 0) + (r.vertices | 0); if (r.oversize) K.oversizeBuilds = (K.oversizeBuilds | 0) + r.oversize; if (r.overCap) K.overCapSyncs = (K.overCapSyncs | 0) + 1; } }
     const ms = performance.now() - t;
+    // 224B: 同期コストの p95(直近60回)。budget は「構築」のみ対象で、選択/hysteresis/recount を含む全 sync の ms 上限ではない。
+    (K.ring || (K.ring = [])).push(ms); if (K.ring.length > 60) K.ring.shift();
+    { const a = [...K.ring].sort((x, y) => x - y); K.syncMsP95 = Math.round(a[Math.min(a.length - 1, Math.floor(a.length * 0.95))] * 10) / 10; }
     if (mvBudget) { K.movingSyncs = (K.movingSyncs | 0) + 1; K.movingVertices = (K.movingVertices | 0) + mvBudget.spent; K.movingMsMax = Math.max(K.movingMsMax || 0, Math.round(ms * 10) / 10); }
     K.syncs++; K.syncMsTotal = Math.round((K.syncMsTotal + ms) * 10) / 10; K.syncMsMax = Math.max(K.syncMsMax, Math.round(ms * 10) / 10);
     K.pendingCells = pending; K.lastRectRadius = Math.round(rect.r);
@@ -1345,7 +1348,7 @@
   }
   // 224A: 視界先読み(wardgroups 専用)。カメラ進行方向 ~1.5 秒先の点に近い「選択グループ内・未構築」の区 1 つだけ、roads/waterways の JSON を先に取得(描画準備のみ・GPU 常駐は増やさない)。
   //   上限 2 区。向きが変わって対象外になった取得済み(未使用)は jsonCache から外す(取得中は触らない)。選択外の区・layersWards 外の区は要求しない。
-  const WGPF = { max: 2, ents: new Map(), prev: null, requests: 0, reversals: 0, evicted: 0, lastWard: null };
+  const WGPF = { max: 2, ents: new Map(), prev: null, requests: 0, reversals: 0, evicted: 0, staleDropped: 0, lastWard: null };
   function wgPrefetchPoint(prev, cur) {
     if (!prev || cur.t <= prev.t) return null;
     const dt = (cur.t - prev.t) / 1000; if (dt > 2) return null;
@@ -1359,7 +1362,12 @@
     const cur = { x: c.x, z: c.z, t: performance.now() }, pt = wgPrefetchPoint(WGPF.prev, cur); WGPF.prev = cur;
     for (const [wc, e] of [...WGPF.ents]) {
       if (vecAll.has(wc)) { WGPF.ents.delete(wc); continue; }   // 構築側が引き継いだ
-      if (e.done && (!pt || e.gen !== gen || wgBoxDist(e.bbox, pt) > 2500)) { for (const f of e.files) jsonCache.delete(f); WGPF.ents.delete(wc); WGPF.evicted++; if (pt) WGPF.reversals++; }
+      if (e.gen !== gen) {   // 224B: 旧世代は取得中でも枠を即解放(新地域の先読みを妨げない)。取得完了時に e.dead を見て復活させず、キャッシュも破棄する
+        e.dead = true; WGPF.ents.delete(wc); WGPF.staleDropped++;
+        if (e.done) { for (const f of e.files) jsonCache.delete(f); WGPF.evicted++; }
+        continue;
+      }
+      if (e.done && (!pt || wgBoxDist(e.bbox, pt) > 2500)) { for (const f of e.files) jsonCache.delete(f); WGPF.ents.delete(wc); WGPF.evicted++; if (pt) WGPF.reversals++; }
     }
     if (!pt || !allMode || gen !== bldgGen || WGPF.ents.size >= WGPF.max) return;
     let best = null, bd = 1500;
@@ -1370,7 +1378,11 @@
     if (!best) return;
     const base = 'ext-3dtiles/' + best.wardId + '/layers/', e = { gen, bbox: best.bbox, done: false, files: [base + 'roads.json', base + 'waterways.json'] };
     WGPF.ents.set(best.wardCode, e); WGPF.lastWard = best.wardCode;
-    Promise.all(['roads.json', 'waterways.json'].map((n) => { WGPF.requests++; return fetchLayerJson(n, base).catch(() => null); })).then(() => { e.done = true; });
+    Promise.all(['roads.json', 'waterways.json'].map((n) => { WGPF.requests++; return fetchLayerJson(n, base).catch(() => null); })).then(() => {
+      e.done = true;
+      // 旧世代の取得が後から終わっても管理枠は復活させない。構築側/新しい先読みが使っていないキーだけ解放(fetch 自体は中断不可=不要な転送は残りうる)
+      if (e.dead && !vecAll.has(best.wardCode) && !WGPF.ents.has(best.wardCode)) { for (const f of e.files) jsonCache.delete(f); WGPF.evicted++; }
+    });
   }
   function wgBoxDist(b, p) { const dx = Math.max(b.minX - p.x, 0, p.x - b.maxX), dz = Math.max(b.minZ - p.z, 0, p.z - b.maxZ); return Math.hypot(dx, dz); }
   let vecRetryT = 0;

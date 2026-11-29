@@ -64,13 +64,14 @@
       const hr = { minX: rect.cx - rect.r * o.hysteresis, maxX: rect.cx + rect.r * o.hysteresis, minZ: rect.cz - rect.r * o.hysteresis, maxZ: rect.cz + rect.r * o.hysteresis };
       // A/B（?vcdefer=1）: 操作中（canBuild=false）は破棄も見送り、止まってから外す。既定は従来どおり。
       if (canBuild || !o.deferDropWhileMoving) for (const [k, r] of [...res.entries()]) if (!wantKeys.has(k) && !touches(r.unit.bbox, hr)) drop(k);
-      let built = 0, bv = 0, pending = 0;
+      let built = 0, bv = 0, pending = 0, oversize = 0;
       if (canBuild) {
         const maxBV = (budget && budget.vertices) || o.maxBuildVertices, shared = !!(budget && budget.shared);
         for (const w of want) {
           if (res.has(w.unit.key)) continue;
           const over = shared ? (budget.spent > 0 && (budget.spent + w.unit.vertices > maxBV || (budget.deadline && performance.now() > budget.deadline))) : (built > 0 && bv + w.unit.vertices > maxBV);
           if (over) { pending++; continue; }
+          if (shared && budget.spent === 0 && w.unit.vertices > maxBV) { oversize++; st.oversizeTotal = (st.oversizeTotal | 0) + 1; st.maxCellVertices = Math.max(st.maxCellVertices | 0, w.unit.vertices); }   // 224B: 巨大面(分割は未実装・可視化のみ)
           res.set(w.unit.key, { handle: build(w.unit), vertices: w.unit.vertices, unit: w.unit });
           bv += w.unit.vertices; built++; st.builtTotal++; if (shared) budget.spent += w.unit.vertices;
         }
@@ -80,7 +81,8 @@
         for (const [k] of [...res.entries()].filter(([k2]) => !wantKeys.has(k2))) { if (st.residentVertices <= o.maxResidentVertices) break; drop(k); recount(); }
       }
       st.lastBuilt = built; st.deferred = pending;
-      return { built, pending, wanted: want.length, vertices: bv };
+      const overCap = st.residentVertices > o.maxResidentVertices; if (overCap) st.overCapMax = Math.max(st.overCapMax | 0, st.residentVertices);
+      return { built, pending, wanted: want.length, vertices: bv, oversize, overCap };
     }
     function clear() { for (const k of [...res.keys()]) drop(k); recount(); }
     return { sync, clear, stats: st, has: (k) => res.has(k), size: () => res.size, handles: () => [...res.values()].map((r) => r.handle) };

@@ -86,7 +86,7 @@
         if (!inside) dropKey(k);
       }
       for (const k of wantKeys) { const r = res.get(k); if (r) r.last = tick; }
-      let built = 0, bv = 0, pending = 0;
+      let built = 0, bv = 0, pending = 0, oversize = 0;
       if (canBuild) {
         const maxBV = (budget && budget.vertices) || o.maxBuildVertices, shared = !!(budget && budget.shared);
         for (const w of want) {
@@ -94,6 +94,7 @@
           // 224A: shared 予算は全レイヤー合算（budget.spent）。合算で 1 つは必ず進める（巨大セル単独でも進捗ゼロにならない）が、2 つ目以降は予算/時間内だけ。
           const over = shared ? (budget.spent > 0 && (budget.spent + w.cell.vertices > maxBV || (budget.deadline && performance.now() > budget.deadline))) : bv >= maxBV;
           if (over) { pending++; continue; }   // 1 回の構築頂点数上限（残りは次の sync）
+          if (shared && budget.spent === 0 && w.cell.vertices > maxBV) { oversize++; st.oversizeTotal = (st.oversizeTotal | 0) + 1; st.maxCellVertices = Math.max(st.maxCellVertices | 0, w.cell.vertices); }   // 224B: 単独で予算超過する巨大セル(分割は未実装・可視化のみ)
           const handle = build(w.key, w.cell);
           res.set(w.key, { handle, vertices: w.cell.vertices, last: tick });
           bv += w.cell.vertices; built++; st.builtTotal++; if (shared) budget.spent += w.cell.vertices;
@@ -106,7 +107,9 @@
         for (const [k] of victims) { if (st.residentVertices <= o.maxResidentVertices) break; dropKey(k); recount(); }
       }
       st.lastBuilt = built; st.deferred = pending; recount();
-      return { built, pending, wanted: want.length, vertices: bv };
+      // 224B: 視野内(wantKeys)は破棄しないため、視野内だけで上限を超えうる。超過は欠落させず診断のみ(頂点数は GPU bytes ではなく proxy)。
+      const overCap = st.residentVertices > o.maxResidentVertices; if (overCap) st.overCapMax = Math.max(st.overCapMax | 0, st.residentVertices);
+      return { built, pending, wanted: want.length, vertices: bv, oversize, overCap };
     }
     function clear() { for (const k of [...res.keys()]) dropKey(k); recount(); }
     return { sync, clear, stats: st, has: (k) => res.has(k), size: () => res.size };

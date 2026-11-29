@@ -248,3 +248,38 @@ test('224A: HTML 配線 — 合算予算・回転・先読み呼び出し(wardgr
   assert.ok(/if \(WG_ON\) wgPrefetch\(c, height, cand, gen\)/.test(html));
   assert.ok(/sync: \(rect, canBuild, budget\) => res\.sync\(rect, canBuild, budget\)/.test(html));   // 45P も予算を受ける
 });
+
+test('224B: 巨大セル単独は予算超過でも進捗し oversize が可視化される / 2つ目以降は見送り', () => {
+  const a = [], r = mkRes(mkIdx(3, 50000), a), K = LC45K;
+  const b = K.makeBudget(1500, 0);
+  const out = r.sync(bigRect, true, b);
+  assert.strictEqual(a.length, 1, '1つだけ進む');
+  assert.strictEqual(out.oversize, 1);
+  assert.ok(out.pending >= 2);
+  assert.strictEqual(r.stats.maxCellVertices, 50000);
+});
+
+test('224B: 旧世代の先読み枠は取得中でも即解放され、完了後に復活しない', async () => {
+  const html = fs.readFileSync(pub('mission37g-osaka-24ward-mvp.html'), 'utf8');
+  const src = html.slice(html.indexOf('const WGPF ='), html.indexOf('let vecRetryT = 0;'));
+  const fetched = [], jsonCache = new Map(), vecAll = new Map(); let now = 0; const resolvers = [];
+  const env = { performance: { now: () => now }, stats: { wg: {} }, jsonCache, vecAll, allMode: true, bldgGen: 1, Math, Promise, console,
+    fetchLayerJson: (n, base) => { const k = base + n; if (!jsonCache.has(k)) { fetched.push(k); jsonCache.set(k, new Promise((res) => resolvers.push(res))); } return jsonCache.get(k); } };
+  const api = vm.runInNewContext('(function(){' + src + ';return {wgPrefetch, WGPF};})()', env);
+  const mk = (id, minX) => ({ wardCode: id, wardId: id, bbox: { minX, maxX: minX + 1000, minZ: -500, maxZ: 500 } });
+  const cand = [mk('east', 1200)];
+  const step = (x, gen) => { now += 1000; api.wgPrefetch({ x, z: 0 }, 800, cand, gen); };
+  step(0, 1); step(400, 1); step(800, 1);
+  assert.strictEqual(api.WGPF.ents.size, 1, '取得中の枠');
+  step(900, 2);   // 地域切替 → 旧世代枠を即解放
+  assert.strictEqual(api.WGPF.ents.size, 0);
+  assert.strictEqual(api.WGPF.staleDropped, 1);
+  resolvers.forEach((r) => r({})); await new Promise((r) => setImmediate(r));
+  assert.strictEqual(api.WGPF.ents.size, 0, '完了後も復活しない');
+  assert.ok(!jsonCache.has('ext-3dtiles/east/layers/roads.json'), '旧世代データは解放');
+});
+
+test('224B: 同期診断(p95/oversize/overCap)の配線', () => {
+  const html = fs.readFileSync(pub('mission37g-osaka-24ward-mvp.html'), 'utf8');
+  assert.ok(/K\.syncMsP95/.test(html) && /K\.oversizeBuilds/.test(html) && /K\.overCapSyncs/.test(html));
+});
