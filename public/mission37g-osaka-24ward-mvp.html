@@ -881,7 +881,7 @@
       };
       const destroyH = (made) => { for (const pl of made) { try { coll.remove(pl); } catch (e) { /* noop */ } } };
       const res = LC45K.makeResidency(idx, build, destroyH, {});
-      const rec = { res, idx, file, sync: (rect, canBuild) => (coll ? res.sync(rect, canBuild) : null) };
+      const rec = { res, idx, file, sync: (rect, canBuild, budget) => (coll ? res.sync(rect, canBuild, budget) : null) };
       cullRec = rec; cullLayers.add(rec);
       K.indexedSegments += idx.stats.segments; K.indexedFeatures += idx.stats.features;
       K.indexMs = Math.round((K.indexMs + performance.now() - t0) * 10) / 10;
@@ -900,7 +900,9 @@
     const rect = LC45K.viewRect(c.x, c.z, height), moving = isMoving(), K = stats.vec45k;
     const t = performance.now();
     let pending = 0;
-    for (const rec of cullLayers) { const r = rec.sync(rect, !moving); if (r) pending += r.pending; }
+    // 222A: wardgroups では操作中も小さな頂点予算(1500/層/回)で「新たに見えたセル」を先行構築し、空白を止まるまで放置しない。既定/旧モードは従来(操作中は構築しない)。
+    const mvBudget = WG_ON && moving ? { vertices: 1500 } : undefined;
+    for (const rec of cullLayers) { const r = rec.sync(rect, !moving || !!mvBudget, mvBudget); if (r) pending += r.pending; }
     const ms = performance.now() - t;
     K.syncs++; K.syncMsTotal = Math.round((K.syncMsTotal + ms) * 10) / 10; K.syncMsMax = Math.max(K.syncMsMax, Math.round(ms * 10) / 10);
     K.pendingCells = pending; K.lastRectRadius = Math.round(rect.r);
@@ -1267,9 +1269,37 @@
     if (!ok) { for (const l of layers) l.layer.destroy(); release(); return null; }
     return { layers, release, clipKind: ctx.clipKind, ctx, files };
   }
-  async function vecMount(w, level, gen) {
+  // 222A: 表示（primitive 追加後の最初の postRender）までの時間を選択時点から記録。HTTP 200 / JSON 取得完了は「表示」と数えない。
+  function wgStampFirst(field) {
+    if (!WG_ON || !stats.wg || stats.wg[field] != null) return;
+    const at = wgSelectedAt; scene.requestRender();
+    const f = () => { scene.postRender.removeEventListener(f); if (stats.wg[field] == null && at === wgSelectedAt) stats.wg[field] = Math.round(performance.now() - at); };
+    scene.postRender.addEventListener(f);
+  }
+  const VEC_PRIO_KEYS = ['roads:major', 'waterways'];   // 222A: 基盤(主要道路 + 河川)を先に。細街路・公園・鉄道は次段
+  // wardgroups 専用: 主要道路と河川を並行構築して先に表示し、残りのキーは続けて(操作中なら止まってから)追加する。
+  async function vecMountWG(w, level, gen, prioOnly, rec) {
+    const isStale = () => gen !== bldgGen || !allMode || vecAll.get(w.wardCode) !== rec;
+    const ctx = await vecContext(w.wardCode);
+    if (isStale()) { if (vecAll.get(w.wardCode) === rec) vecAll.delete(w.wardCode); return; }
+    const files = {}, first = LC45I.planKeys([], level).add.filter((k) => VEC_PRIO_KEYS.includes(k));
+    const outs = first.map(() => []);
+    const oks = await Promise.all(first.map((k, i) => vecBuildKeys(ctx, rec.base, [k], isStale, outs[i], files)));
+    const release = () => { for (const f of Object.keys(files)) jsonCache.delete(f); };
+    if (oks.some((x) => !x) || isStale()) { for (const o of outs) for (const l of o) l.layer.destroy(); release(); if (vecAll.get(w.wardCode) === rec) vecAll.delete(w.wardCode); return; }
+    rec.layers = outs.flat(); rec.release = release; rec.ctx = ctx; rec.files = files; rec.partial = true;
+    vecVis(rec);
+    stats.vec45i.mountsTotal++; stats.wg.vecPrioMounts = (stats.wg.vecPrioMounts | 0) + 1; vecSync(); scene.requestRender();
+    if (rec.layers.some((l) => l.id === 'roads')) wgStampFirst('firstRoadMs');
+    if (rec.layers.some((l) => l.id === 'waterways' && l.count > 0)) wgStampFirst('firstWaterMs');
+    wgStampFirst('vecPrioMs');
+    if (!prioOnly && !isMoving()) await vecRelevel(w.wardCode, level, gen);   // 残りのキー(vecRelevel が partial を解除)。操作中は vecTick が停止後に完了させる
+    if (q.get('align') === '1') vecAlignDiag(w, rec);
+  }
+  async function vecMount(w, level, gen, prioOnly) {
     const rec = { level, layers: [], release() {}, ctx: null, files: {}, base: 'ext-3dtiles/' + w.wardId + '/layers/' };
     vecAll.set(w.wardCode, rec);   // pending 中も上限・重複判定に数える
+    if (WG_ON && level) return vecMountWG(w, level, gen, prioOnly, rec);
     const set = await buildVecSet(w.wardCode, rec.base, level, () => gen !== bldgGen || !allMode || vecAll.get(w.wardCode) !== rec);
     if (!set) { if (vecAll.get(w.wardCode) === rec) vecAll.delete(w.wardCode); return; }
     rec.layers = set.layers; rec.release = set.release; rec.ctx = set.ctx; rec.files = set.files;
@@ -1306,7 +1336,7 @@
       if (!ok) { for (const l of extra) l.layer.destroy(); return 0; }
       rec.layers.push(...extra);
     } else stats.vec45i.reuseTotal = (stats.vec45i.reuseTotal | 0) + 1;
-    rec.level = level; vecVis(rec);
+    rec.level = level; rec.partial = false; vecVis(rec);
     stats.vec45i.relevelsTotal = (stats.vec45i.relevelsTotal | 0) + 1; vecSync(); scene.requestRender();
     return pk.add.length;
   }
@@ -1322,19 +1352,23 @@
       stats.vec45i.ticks++; stats.vec45i.lastPlan = p.want;
       for (const code of p.drop) vecDrop(code);   // 常駐上限（4 区）を超える/遠い区だけ破棄。relevel では破棄しない
       // カメラ操作中は新規構築しない（重い構築を操作と競合させない）。止まったら再計画する
-      if (isMoving() && (p.mount.length || p.relevel.length)) {
+      // 222A(wardgroups): 初めて見える区だけは操作中でも「主要道路+河川」の段階(prioOnly)を許可し、残りの詳細は停止後。partial 区の仕上げも停止後。
+      const partial = WG_ON ? [...vecAll].filter(([k, r]) => r.partial && r.ctx && p.want[k]).map(([k]) => k) : [];
+      let prioOnly = false;
+      if (isMoving() && (p.mount.length || p.relevel.length) || (WG_ON && isMoving() && partial.length)) {
         stats.vec45i.deferredMoving = (stats.vec45i.deferredMoving | 0) + 1;
+        if (WG_ON) stats.wg.vecDeferred = (stats.wg.vecDeferred | 0) + 1;
         clearTimeout(vecRetryT); vecRetryT = setTimeout(() => { if (allMode) scheduleAll(); }, 450);
-        return;
+        if (WG_ON && p.mount.length) prioOnly = true; else return;
       }
       // 1 tick に構築するのは 1 区まで（最も近い区から）。残りは次の tick（vecDirty）
-      const todo = p.relevel.concat(p.mount);
+      const todo = prioOnly ? p.mount.slice(0, 1) : p.relevel.concat(p.mount, partial);
       let did = 0;
       for (const code of todo) {
         if (!allMode || gen !== bldgGen) break;
         if (did >= 1) { vecDirty = true; break; }
         if (vecAll.has(code)) { if (await vecRelevel(code, p.want[code], gen)) did++; }   // 再利用だけ（構築なし）の relevel は数えない
-        else { await vecMount(cand.find((x) => x.wardCode === code), p.want[code], gen); did++; }
+        else { await vecMount(cand.find((x) => x.wardCode === code), p.want[code], gen, prioOnly); did++; }
       }
     } catch (e) { stats.vec45i.lastError = String(e && e.message || e); fail('vecTick', e); }
     finally { vecBusy = false; if (vecDirty && allMode) { vecDirty = false; scheduleAll(); } }
@@ -1504,8 +1538,7 @@
       const c = ctr ? cartToLocal(ctr) : pos;
       if (WG_ON) wgPrune();   // 219B: 選択グループ外の区を破棄(切替時の旧グループ・GPU 解放)
       vecViewSync(c, pos.h);   // 45K: 視野セルの GPU 常駐を更新
-      if (WG_ON && isMoving()) stats.wg.vecDeferred = (stats.wg.vecDeferred | 0) + 1;   // 221C: 操作中は道路の構築(重い primitive 生成)を止まるまで後送。停止後 350ms の再計画で必ず実行。
-      else vecTick(c, pos.h, gen);   // 45I: 道路などのベクタは建物 mount を待たず独立に計画（内部で直列化・世代 token で無効化）
+      vecTick(c, pos.h, gen);   // 222A: 操作中の判断は vecTick 内(主要道路+河川のみ先行、詳細は停止後)。221C の全面スキップは廃止   // 45I: 道路などのベクタは建物 mount を待たず独立に計画（内部で直列化・世代 token で無効化）
       if (WG_ON && isMoving()) { stats.wg.deferredMoving++; stats.wg.pendingRetry = true; clearTimeout(allT); allT = setTimeout(allTick, 350); return; }   // 219B: ドラッグ/ズーム中は新規 mount を始めず、止まってから順次追加
       const extCodes = new Set(extraMeta.filter((m) => m.external).map((m) => m.source.wardCode));
       const cand = wd.wards.filter((w) => extCodes.has(w.wardCode) && (!WG_ON || WGS.allows(w.wardCode)));
@@ -4127,7 +4160,7 @@
     WGS.select(id);   // 世代トークンを進める
     ++bldgGen;        // 進行中の mount / vec 構築を無効化（旧グループの遅延描画を防ぐ）
     clearBuildingPick();
-    stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null;
+    stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null; stats.wg.firstRoadMs = null; stats.wg.firstWaterMs = null; stats.wg.vecPrioMs = null;
     stats.wg.selects = WGS.log.selects; stats.wg.switches = WGS.log.switches; stats.wg.via = opt.via || null;
     wgSelectedAt = performance.now();
     if (typeof window.__lcLod2Start === 'function') {   // LOD2 オーバーレイは最初の選択まで読まない
@@ -4254,7 +4287,7 @@
         snapshot() {
           const s = stats.wg;
           return { groupId: s.groupId, state: s.state, allowedWards: Array.from(WGS.allowed), loadedWards: Array.from(allSets.keys()), loadedTilesets: extraSets.length, mountsTotal: stats.allMode.mountsTotal, dropsTotal: stats.allMode.dropsTotal,
-            vecDrops: stats.vec45i.dropsTotal, prunedWards: s.prunedWards, selects: s.selects, switches: s.switches, deferredMoving: s.deferredMoving, firstBuildingMs: s.firstBuildingMs, lastError: s.lastError,
+            vecDrops: stats.vec45i.dropsTotal, prunedWards: s.prunedWards, selects: s.selects, switches: s.switches, deferredMoving: s.deferredMoving, firstBuildingMs: s.firstBuildingMs, firstRoadMs: s.firstRoadMs, firstWaterMs: s.firstWaterMs, vecPrioMs: s.vecPrioMs, vecPrioMounts: s.vecPrioMounts, vecCells: { pending: stats.vec45k.pendingCells, built: stats.vec45k.builtTotal }, lastError: s.lastError,
             initialAssert: s.initialAssert, validation: s.validation, metaNet: Object.assign({}, stats.metaNet), metaReadyMs: s.metaReadyMs, firstMetaMs: s.firstMetaMs == null ? null : s.firstMetaMs, vecDeferred: s.vecDeferred | 0, net: LC219B.summarizeNet(wgNetUrls()), tileOpts: stats.tileOpts || {}, sseMove: stats.sseMoveState ? Object.assign({}, stats.sseMoveState) : null, resolution: { preset: RES_PRESET, scale: perf.resolutionScale == null ? null : perf.resolutionScale, changes: perf.resolutionChanges }, lod2: { started: !!window.__lcLod2Started, startMs: s.lod2StartMs == null ? null : s.lod2StartMs, idle: q.get('lod2idle') === '1' }, transfer: wgTransfer(), longTasks: Object.assign({}, wgLong), perf: typeof perfSnapshot === 'function' ? perfSnapshot() : null, sinceStartMs: Math.round(performance.now() - T0) };
         },
         select: (id) => wgSelect(id, { fly: true, via: 'debug' }), clear: () => wgSelect(null), netUrls: wgNetUrls,

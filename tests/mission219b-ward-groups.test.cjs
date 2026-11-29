@@ -130,6 +130,51 @@ test('221C: メタは全区完了を待たず区ごとに mount 再計画 / 未�
   assert.match(html, /if \(allMode\) scheduleAll\(\);/, '区のメタ到着ごとに再計画');
   assert.match(html, /wgMeta\.queued > 0 \|\| metaNet\.inflight > 0/, 'メタ未完了の判定');
   assert.match(html, /wgMetaPending\(\)\) \{/, 'wgEvaluate はメタ取得中は loading');
-  assert.match(html, /if \(WG_ON && isMoving\(\)\) stats\.wg\.vecDeferred[^\n]*\n\s*else vecTick\(/, '操作中は vecTick を後送');
+  assert.match(html, /if \(WG_ON\) stats\.wg\.vecDeferred = /, '操作中の詳細構築は後送(vecTick 内)');
   assert.match(html, /WGS\.isStale\(tk\) && !WGS\.allows\(/, '対象外になった区のメタは取得しない');
+});
+
+test('222A: 主要道路+河川を先行(並行)構築し、操作中は初見区の prio 段階だけ許可・詳細は停止後に完了(配線)', () => {
+  assert.match(html, /VEC_PRIO_KEYS = \['roads:major', 'waterways'\]/);
+  assert.match(html, /Promise\.all\(first\.map\(/, '先行キーは並行構築');
+  assert.match(html, /if \(WG_ON && level\) return vecMountWG\(/, '旧モード(WG_OFF)は従来経路');
+  assert.match(html, /rec\.partial = false/, 'relevel 完了で partial 解除(無限再計画しない)');
+  assert.match(html, /prioOnly = true; else return;/);
+  assert.match(html, /mvBudget = WG_ON && moving \? \{ vertices: 1500 \}/, '操作中の視野セル先行は小予算・WG のみ');
+  assert.match(html, /wgStampFirst\('firstRoadMs'\)/);
+});
+test('222A: 先行→残り構築の状態遷移(偽 layer): major/waterways が先に ready、残りは停止後に完了、stale は残留0', async () => {
+  const src = html.slice(html.indexOf('async function vecMountWG'), html.indexOf('async function vecMount(w, level, gen, prioOnly)'));
+  const order = [];
+  const mk = (moving, staleAfterPrio) => {
+    const vecAll = new Map(); let bldgGen = 1; const stats = { vec45i: { mountsTotal: 0 }, wg: {} };
+    const env = {
+      vecAll, stats, q: new URLSearchParams(), jsonCache: new Map(), allMode: true, scene: { requestRender() {}, postRender: { addEventListener() {}, removeEventListener() {} } },
+      get bldgGen() { return bldgGen; }, wgSelectedAt: 0, WG_ON: true, wgStampFirst() {}, vecSync() {}, vecVis() {}, vecAlignDiag() {},
+      LC45I: { planKeys: () => ({ add: ['roads:major', 'roads:mid', 'roads:local', 'waterways', 'parks', 'railways'] }) },
+      isMoving: () => moving, vecContext: async () => ({}), VEC_PRIO_KEYS: ['roads:major', 'waterways'],
+      vecBuildKeys: async (ctx, base, keys, isStale, out) => { await new Promise((r) => setTimeout(r, 15)); order.push(keys[0]); out.push({ id: keys[0].split(':')[0], key: keys[0], layer: { destroy() { order.push('destroy:' + keys[0]); } }, count: 1 }); return !isStale(); },
+      vecRelevel: async (code) => { order.push('relevel'); vecAll.get(code).partial = false; },
+    };
+    env.setGen = (g) => { bldgGen = g; };
+    return env;
+  };
+  const run = (env, w, rec) => vm.runInNewContext('(async function(){' + src.replace('async function vecMountWG', 'return (async function vecMountWG') + '})()', env)().then((fn) => fn);
+  void run;
+  for (const moving of [false, true]) {
+    order.length = 0; const env = mk(moving);
+    const rec = { layers: [], base: 'b/' }; env.vecAll.set('A', rec);
+    const f = vm.runInNewContext('(' + src.trim().replace(/^async function vecMountWG/, 'async function') + ')', env);
+    await f({ wardCode: 'A' }, 'near', 1, moving, rec);
+    assert.deepStrictEqual(order.slice(0, 2).sort(), ['roads:major', 'waterways']);
+    assert.strictEqual(rec.partial, moving, '操作中は partial のまま(停止後 vecTick が仕上げる) / 停止中は relevel で解除');
+    assert.strictEqual(order.includes('relevel'), !moving);
+  }
+  order.length = 0; const env2 = mk(false); const rec2 = { layers: [], base: 'b/' }; env2.vecAll.set('A', rec2);
+  const f2 = vm.runInNewContext('(' + src.trim().replace(/^async function vecMountWG/, 'async function') + ')', env2);
+  const pr = f2({ wardCode: 'A' }, 'near', 1, false, rec2); await new Promise((r) => setTimeout(r, 4)); env2.vecAll.delete('A');   // 構築中に区が破棄された(急速切替相当)
+  await pr;
+  assert.ok(order.includes('destroy:roads:major') && order.includes('destroy:waterways'), 'stale 時は構築済み layer を破棄');
+  assert.strictEqual(rec2.layers.length, 0);
+  assert.ok(!order.includes('relevel'));
 });
