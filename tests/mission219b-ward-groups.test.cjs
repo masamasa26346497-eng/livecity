@@ -178,3 +178,10 @@ test('222A: 先行→残り構築の状態遷移(偽 layer): major/waterways が
   assert.strictEqual(rec2.layers.length, 0);
   assert.ok(!order.includes('relevel'));
 });
+
+test('223A: wardgroups では LOD2 を既定で idle 後送(lod2idle=0 で従来)、report() 診断が存在', () => {
+  const h = fs.readFileSync(pub('mission37g-osaka-24ward-mvp.html'), 'utf8');
+  assert.ok(h.includes("q.get('lod2idle') !== '0'"));
+  assert.ok(!h.includes("q.get('lod2idle') === '1'"));
+  assert.ok(/report\(\) \{[^}]*firstRoadMs/.test(h));
+});

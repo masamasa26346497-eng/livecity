@@ -4164,7 +4164,7 @@
     stats.wg.selects = WGS.log.selects; stats.wg.switches = WGS.log.switches; stats.wg.via = opt.via || null;
     wgSelectedAt = performance.now();
     if (typeof window.__lcLod2Start === 'function') {   // LOD2 オーバーレイは最初の選択まで読まない
-      if (q.get('lod2idle') === '1') {   // 221A opt-in: LOD1 の初建物が出て、操作が止まって1.5秒たってから(最大25秒で必ず)LOD2(都市全体 tileset)を起動。既定は従来どおり選択直後。
+      if (q.get('lod2idle') !== '0') {   // 223A: wardgroups では既定でidle後送(lod2idle=0で従来の選択直後起動)。221A: LOD1 の初建物が出て、操作が止まって1.5秒たってから(最大25秒で必ず)LOD2(都市全体 tileset)を起動。既定は従来どおり選択直後。
         if (!window.__lcLod2Started && !wgLod2Timer) {
           const t0 = performance.now();
           wgLod2Timer = setInterval(() => {
@@ -4288,8 +4288,9 @@
           const s = stats.wg;
           return { groupId: s.groupId, state: s.state, allowedWards: Array.from(WGS.allowed), loadedWards: Array.from(allSets.keys()), loadedTilesets: extraSets.length, mountsTotal: stats.allMode.mountsTotal, dropsTotal: stats.allMode.dropsTotal,
             vecDrops: stats.vec45i.dropsTotal, prunedWards: s.prunedWards, selects: s.selects, switches: s.switches, deferredMoving: s.deferredMoving, firstBuildingMs: s.firstBuildingMs, firstRoadMs: s.firstRoadMs, firstWaterMs: s.firstWaterMs, vecPrioMs: s.vecPrioMs, vecPrioMounts: s.vecPrioMounts, vecCells: { pending: stats.vec45k.pendingCells, built: stats.vec45k.builtTotal }, lastError: s.lastError,
-            initialAssert: s.initialAssert, validation: s.validation, metaNet: Object.assign({}, stats.metaNet), metaReadyMs: s.metaReadyMs, firstMetaMs: s.firstMetaMs == null ? null : s.firstMetaMs, vecDeferred: s.vecDeferred | 0, net: LC219B.summarizeNet(wgNetUrls()), tileOpts: stats.tileOpts || {}, sseMove: stats.sseMoveState ? Object.assign({}, stats.sseMoveState) : null, resolution: { preset: RES_PRESET, scale: perf.resolutionScale == null ? null : perf.resolutionScale, changes: perf.resolutionChanges }, lod2: { started: !!window.__lcLod2Started, startMs: s.lod2StartMs == null ? null : s.lod2StartMs, idle: q.get('lod2idle') === '1' }, transfer: wgTransfer(), longTasks: Object.assign({}, wgLong), perf: typeof perfSnapshot === 'function' ? perfSnapshot() : null, sinceStartMs: Math.round(performance.now() - T0) };
+            initialAssert: s.initialAssert, validation: s.validation, metaNet: Object.assign({}, stats.metaNet), metaReadyMs: s.metaReadyMs, firstMetaMs: s.firstMetaMs == null ? null : s.firstMetaMs, vecDeferred: s.vecDeferred | 0, net: LC219B.summarizeNet(wgNetUrls()), tileOpts: stats.tileOpts || {}, sseMove: stats.sseMoveState ? Object.assign({}, stats.sseMoveState) : null, resolution: { preset: RES_PRESET, scale: perf.resolutionScale == null ? null : perf.resolutionScale, changes: perf.resolutionChanges }, lod2: { started: !!window.__lcLod2Started, startMs: s.lod2StartMs == null ? null : s.lod2StartMs, idle: q.get('lod2idle') !== '0' }, transfer: wgTransfer(), longTasks: Object.assign({}, wgLong), perf: typeof perfSnapshot === 'function' ? perfSnapshot() : null, sinceStartMs: Math.round(performance.now() - T0) };
         },
+        report() { const x = this.snapshot(), f = (x.perf && x.perf.frames) || {}; const r = { flags: location.search, firstRoadMs: x.firstRoadMs, firstWaterMs: x.firstWaterMs, firstBuildingMs: x.firstBuildingMs, metaReadyMs: x.metaReadyMs, lod2StartMs: x.lod2.startMs, lod2Idle: x.lod2.idle, transfer: x.transfer, longTasks: x.longTasks, frames: f, lastError: x.lastError, note: 'real-GPU vs SwiftShader must be recorded separately' }; const t = JSON.stringify(r); try { console.log(t); } catch (e) {} return t; },
         select: (id) => wgSelect(id, { fly: true, via: 'debug' }), clear: () => wgSelect(null), netUrls: wgNetUrls,
       };
     } catch (e) { stats.wg.lastError = String(e && e.message || e); stats.wg.state = 'error'; fail('wardgroups', e); }
