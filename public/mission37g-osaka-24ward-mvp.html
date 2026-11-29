@@ -901,9 +901,12 @@
     const t = performance.now();
     let pending = 0;
     // 222A: wardgroups では操作中も小さな頂点予算(1500/層/回)で「新たに見えたセル」を先行構築し、空白を止まるまで放置しない。既定/旧モードは従来(操作中は構築しない)。
-    const mvBudget = WG_ON && moving ? { vertices: 1500 } : undefined;
-    for (const rec of cullLayers) { const r = rec.sync(rect, !moving || !!mvBudget, mvBudget); if (r) pending += r.pending; }
+    // 224A: 操作中の予算は全レイヤー合算(1500頂点 / 6ms)。層の順序は毎回回して公平化(飢餓防止)。停止後は従来どおり層ごと。
+    const mvBudget = WG_ON && moving ? LC45K.makeBudget(1500, 6) : undefined;
+    const layers = mvBudget ? LC45K.rotate(cullLayers, K.rr = ((K.rr | 0) + 1) % 1000) : cullLayers;
+    for (const rec of layers) { const r = rec.sync(rect, !moving || !!mvBudget, mvBudget); if (r) { pending += r.pending; K.lastVertices = (K.lastVertices | 0) + (r.vertices | 0); } }
     const ms = performance.now() - t;
+    if (mvBudget) { K.movingSyncs = (K.movingSyncs | 0) + 1; K.movingVertices = (K.movingVertices | 0) + mvBudget.spent; K.movingMsMax = Math.max(K.movingMsMax || 0, Math.round(ms * 10) / 10); }
     K.syncs++; K.syncMsTotal = Math.round((K.syncMsTotal + ms) * 10) / 10; K.syncMsMax = Math.max(K.syncMsMax, Math.round(ms * 10) / 10);
     K.pendingCells = pending; K.lastRectRadius = Math.round(rect.r);
     if (pending || moving) { clearTimeout(cullRetryT); cullRetryT = setTimeout(() => { if (allMode) scheduleAll(); else scheduleSingleCull(); }, moving ? 450 : 120); }   // 予算超過/移動中に見送った分は止まってから段階的に
@@ -972,7 +975,7 @@
       };
       const destroyH = (h) => { try { scene.primitives.remove(h); } catch (e) { /* noop */ } };
       const res = LC45P.makeResidency(idx, build, destroyH, { deferDropWhileMoving: q.get('vcdefer') === '1' });
-      cullRec = { res, idx, file, sync: (rect, canBuild) => res.sync(rect, canBuild) };
+      cullRec = { res, idx, file, sync: (rect, canBuild, budget) => res.sync(rect, canBuild, budget) };
       cullLayers.add(cullRec);
       P.indexedFeatures += idx.stats.features; P.indexedUnits += idx.units.length; P.bigUnits += idx.stats.big;
       P.indexMs = Math.round((P.indexMs + performance.now() - t0) * 10) / 10;
@@ -1340,6 +1343,36 @@
     stats.vec45i.relevelsTotal = (stats.vec45i.relevelsTotal | 0) + 1; vecSync(); scene.requestRender();
     return pk.add.length;
   }
+  // 224A: 視界先読み(wardgroups 専用)。カメラ進行方向 ~1.5 秒先の点に近い「選択グループ内・未構築」の区 1 つだけ、roads/waterways の JSON を先に取得(描画準備のみ・GPU 常駐は増やさない)。
+  //   上限 2 区。向きが変わって対象外になった取得済み(未使用)は jsonCache から外す(取得中は触らない)。選択外の区・layersWards 外の区は要求しない。
+  const WGPF = { max: 2, ents: new Map(), prev: null, requests: 0, reversals: 0, evicted: 0, lastWard: null };
+  function wgPrefetchPoint(prev, cur) {
+    if (!prev || cur.t <= prev.t) return null;
+    const dt = (cur.t - prev.t) / 1000; if (dt > 2) return null;
+    const vx = (cur.x - prev.x) / dt, vz = (cur.z - prev.z) / dt, sp = Math.hypot(vx, vz);
+    if (sp < 20) return null;   // ほぼ静止は予測しない
+    const lead = Math.min(1500, sp * 1.5), k = lead / sp;
+    return { x: cur.x + vx * k, z: cur.z + vz * k };
+  }
+  function wgPrefetch(c, height, cand, gen) {
+    stats.wg.prefetch = WGPF;
+    const cur = { x: c.x, z: c.z, t: performance.now() }, pt = wgPrefetchPoint(WGPF.prev, cur); WGPF.prev = cur;
+    for (const [wc, e] of [...WGPF.ents]) {
+      if (vecAll.has(wc)) { WGPF.ents.delete(wc); continue; }   // 構築側が引き継いだ
+      if (e.done && (!pt || e.gen !== gen || wgBoxDist(e.bbox, pt) > 2500)) { for (const f of e.files) jsonCache.delete(f); WGPF.ents.delete(wc); WGPF.evicted++; if (pt) WGPF.reversals++; }
+    }
+    if (!pt || !allMode || gen !== bldgGen || WGPF.ents.size >= WGPF.max) return;
+    let best = null, bd = 1500;
+    for (const w of cand) {
+      if (vecAll.has(w.wardCode) || WGPF.ents.has(w.wardCode) || !w.bbox) continue;
+      const d = wgBoxDist(w.bbox, pt); if (d < bd) { bd = d; best = w; }
+    }
+    if (!best) return;
+    const base = 'ext-3dtiles/' + best.wardId + '/layers/', e = { gen, bbox: best.bbox, done: false, files: [base + 'roads.json', base + 'waterways.json'] };
+    WGPF.ents.set(best.wardCode, e); WGPF.lastWard = best.wardCode;
+    Promise.all(['roads.json', 'waterways.json'].map((n) => { WGPF.requests++; return fetchLayerJson(n, base).catch(() => null); })).then(() => { e.done = true; });
+  }
+  function wgBoxDist(b, p) { const dx = Math.max(b.minX - p.x, 0, p.x - b.maxX), dz = Math.max(b.minZ - p.z, 0, p.z - b.maxZ); return Math.hypot(dx, dz); }
   let vecRetryT = 0;
   async function vecTick(c, height, gen) {
     if (!vecWards.size || q.get('vec') === '0') return;
@@ -1349,6 +1382,7 @@
       const cand = (await WardUI.load()).wards.filter((w) => vecWards.has(w.wardId) && (!WG_ON || WGS.allows(w.wardCode)));   // 219B: グループモードでは選択グループの区だけ
       const cur = {}; for (const [k, r] of vecAll) cur[k] = r.level;
       const p = LC45I.plan({ x: c.x, z: c.z, height }, cand, cur);
+      if (WG_ON) wgPrefetch(c, height, cand, gen);
       stats.vec45i.ticks++; stats.vec45i.lastPlan = p.want;
       for (const code of p.drop) vecDrop(code);   // 常駐上限（4 区）を超える/遠い区だけ破棄。relevel では破棄しない
       // カメラ操作中は新規構築しない（重い構築を操作と競合させない）。止まったら再計画する

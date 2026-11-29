@@ -88,13 +88,15 @@
       for (const k of wantKeys) { const r = res.get(k); if (r) r.last = tick; }
       let built = 0, bv = 0, pending = 0;
       if (canBuild) {
-        const maxBV = (budget && budget.vertices) || o.maxBuildVertices;
+        const maxBV = (budget && budget.vertices) || o.maxBuildVertices, shared = !!(budget && budget.shared);
         for (const w of want) {
           if (res.has(w.key)) continue;
-          if (bv >= maxBV) { pending++; continue; }   // 1 回の構築頂点数上限（残りは次の sync）
+          // 224A: shared 予算は全レイヤー合算（budget.spent）。合算で 1 つは必ず進める（巨大セル単独でも進捗ゼロにならない）が、2 つ目以降は予算/時間内だけ。
+          const over = shared ? (budget.spent > 0 && (budget.spent + w.cell.vertices > maxBV || (budget.deadline && performance.now() > budget.deadline))) : bv >= maxBV;
+          if (over) { pending++; continue; }   // 1 回の構築頂点数上限（残りは次の sync）
           const handle = build(w.key, w.cell);
           res.set(w.key, { handle, vertices: w.cell.vertices, last: tick });
-          bv += w.cell.vertices; built++; st.builtTotal++;
+          bv += w.cell.vertices; built++; st.builtTotal++; if (shared) budget.spent += w.cell.vertices;
         }
       } else pending = want.filter((w) => !res.has(w.key)).length;
       // 常駐頂点の上限: 視野（wantKeys）の外にあるセルから古い順に破棄
@@ -104,12 +106,17 @@
         for (const [k] of victims) { if (st.residentVertices <= o.maxResidentVertices) break; dropKey(k); recount(); }
       }
       st.lastBuilt = built; st.deferred = pending; recount();
-      return { built, pending, wanted: want.length };
+      return { built, pending, wanted: want.length, vertices: bv };
     }
     function clear() { for (const k of [...res.keys()]) dropKey(k); recount(); }
     return { sync, clear, stats: st, has: (k) => res.has(k), size: () => res.size };
   }
 
-  const api = { DEFAULTS, buildIndex, viewRect, selectCells, makeResidency };
+  /** 224A: 全レイヤー合算の構築予算。vertices=合算頂点上限、ms=壁時計上限(任意)。各 sync に同一オブジェクトを渡す。 */
+  function makeBudget(vertices, ms) { return { vertices, shared: true, spent: 0, deadline: ms ? performance.now() + ms : 0 }; }
+  /** 224A: 配列を毎回 1 つずつ回して並べ替える（公平な round-robin）。 */
+  function rotate(arr, n) { const a = [...arr]; if (!a.length) return a; const k = n % a.length; return a.slice(k).concat(a.slice(0, k)); }
+
+  const api = { DEFAULTS, buildIndex, viewRect, selectCells, makeResidency, makeBudget, rotate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LC45K = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -66,12 +66,13 @@
       if (canBuild || !o.deferDropWhileMoving) for (const [k, r] of [...res.entries()]) if (!wantKeys.has(k) && !touches(r.unit.bbox, hr)) drop(k);
       let built = 0, bv = 0, pending = 0;
       if (canBuild) {
-        const maxBV = (budget && budget.vertices) || o.maxBuildVertices;
+        const maxBV = (budget && budget.vertices) || o.maxBuildVertices, shared = !!(budget && budget.shared);
         for (const w of want) {
           if (res.has(w.unit.key)) continue;
-          if (built > 0 && bv + w.unit.vertices > maxBV) { pending++; continue; }
+          const over = shared ? (budget.spent > 0 && (budget.spent + w.unit.vertices > maxBV || (budget.deadline && performance.now() > budget.deadline))) : (built > 0 && bv + w.unit.vertices > maxBV);
+          if (over) { pending++; continue; }
           res.set(w.unit.key, { handle: build(w.unit), vertices: w.unit.vertices, unit: w.unit });
-          bv += w.unit.vertices; built++; st.builtTotal++;
+          bv += w.unit.vertices; built++; st.builtTotal++; if (shared) budget.spent += w.unit.vertices;
         }
       } else pending = want.filter((w) => !res.has(w.unit.key)).length;
       recount();
@@ -79,7 +80,7 @@
         for (const [k] of [...res.entries()].filter(([k2]) => !wantKeys.has(k2))) { if (st.residentVertices <= o.maxResidentVertices) break; drop(k); recount(); }
       }
       st.lastBuilt = built; st.deferred = pending;
-      return { built, pending, wanted: want.length };
+      return { built, pending, wanted: want.length, vertices: bv };
     }
     function clear() { for (const k of [...res.keys()]) drop(k); recount(); }
     return { sync, clear, stats: st, has: (k) => res.has(k), size: () => res.size, handles: () => [...res.values()].map((r) => r.handle) };

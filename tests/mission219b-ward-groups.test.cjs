@@ -140,7 +140,7 @@ test('222A: 主要道路+河川を先行(並行)構築し、操作中は初見�
   assert.match(html, /if \(WG_ON && level\) return vecMountWG\(/, '旧モード(WG_OFF)は従来経路');
   assert.match(html, /rec\.partial = false/, 'relevel 完了で partial 解除(無限再計画しない)');
   assert.match(html, /prioOnly = true; else return;/);
-  assert.match(html, /mvBudget = WG_ON && moving \? \{ vertices: 1500 \}/, '操作中の視野セル先行は小予算・WG のみ');
+  assert.match(html, /mvBudget = WG_ON && moving \? LC45K\.makeBudget\(1500, 6\)/, '操作中の視野セル先行は小予算・WG のみ');
   assert.match(html, /wgStampFirst\('firstRoadMs'\)/);
 });
 test('222A: 先行→残り構築の状態遷移(偽 layer): major/waterways が先に ready、残りは停止後に完了、stale は残留0', async () => {
@@ -184,4 +184,67 @@ test('223A: wardgroups では LOD2 を既定で idle 後送(lod2idle=0 で従来
   assert.ok(h.includes("q.get('lod2idle') !== '0'"));
   assert.ok(!h.includes("q.get('lod2idle') === '1'"));
   assert.ok(/report\(\) \{[\s\S]*?firstRoadMs: x\.firstRoadMs/.test(h));
+});
+
+// ── Mission 224A: 合算予算・公平回転・視界先読み(実行時) ──
+const k45 = { self: {} }; vm.runInNewContext(fs.readFileSync(pub('mission45k-viewcull.js'), 'utf8'), Object.assign(k45, { performance }));
+const LC45K = k45.self.LC45K || k45.LC45K;
+const mkIdx = (nCells, vtx) => { const cells = new Map(); for (let i = 0; i < nCells; i++) cells.set(i + ',0', { cx: i, cz: 0, vertices: vtx, runs: [] }); return { cells, cell: 400 }; };
+const mkRes = (idx, built) => LC45K.makeResidency(idx, (k) => { built.push(k); return k; }, () => {}, {});
+const bigRect = { minX: -1e5, maxX: 1e5, minZ: -1e5, maxZ: 1e5, cx: 0, cz: 0, r: 1e5 };
+
+test('224A: 合算予算 — 複数レイヤーの合計が予算内、巨大セル単独でも1つは進む', () => {
+  const a = [], b = [], c = [];
+  const layers = [mkRes(mkIdx(10, 400), a), mkRes(mkIdx(10, 400), b), mkRes(mkIdx(10, 400), c)];
+  const bud = LC45K.makeBudget(1500);
+  let pend = 0; for (const l of layers) pend += l.sync(bigRect, true, bud).pending;
+  assert.ok(bud.spent <= 1500, 'spent=' + bud.spent);   // 400×3=1200 (+400=1600>1500 のため3つまで)
+  assert.strictEqual(a.length + b.length + c.length, 3);
+  assert.ok(pend > 0);
+  const big = [], r = mkRes(mkIdx(2, 50000), big), b2 = LC45K.makeBudget(1500);
+  assert.strictEqual(r.sync(bigRect, true, b2).built, 1);   // 巨大セルでも進捗ゼロにならない
+  assert.strictEqual(r.sync(bigRect, true, LC45K.makeBudget(1500)).built, 1);   // 次回で残りも完了(drain)
+  assert.strictEqual(r.size(), 2);
+});
+
+test('224A: 公平回転 — 全レイヤーが繰り返しで飢餓せず、最終的に全セル構築(drain)', () => {
+  const bs = [[], [], []], layers = bs.map((x) => mkRes(mkIdx(6, 600), x));
+  for (let i = 0; i < 20; i++) { const bud = LC45K.makeBudget(1500); for (const l of LC45K.rotate(layers, i)) l.sync(bigRect, true, bud); }
+  assert.deepStrictEqual(bs.map((x) => x.length), [6, 6, 6]);
+  assert.strictEqual(LC45K.rotate([1, 2, 3], 1).join(), '2,3,1');
+});
+
+test('224A: 非 shared 予算(従来/停止後)は挙動不変', () => {
+  const a = [], r = mkRes(mkIdx(20, 400), a);
+  r.sync(bigRect, true, { vertices: 1500 });
+  assert.strictEqual(a.length, 4);   // bv>=1500 まで: 400×4=1600
+});
+
+test('224A: 視界先読み — 前方の選択グループ内の区だけ要求、反転で破棄、再利用', () => {
+  const html = fs.readFileSync(pub('mission37g-osaka-24ward-mvp.html'), 'utf8');
+  const src = html.slice(html.indexOf('const WGPF ='), html.indexOf('let vecRetryT = 0;'));
+  const fetched = [], jsonCache = new Map(), vecAll = new Map(); let now = 0;
+  const env = { performance: { now: () => now }, stats: { wg: {} }, jsonCache, vecAll, allMode: true, bldgGen: 1, Math, Promise, console,
+    fetchLayerJson: (n, base) => { const k = base + n; if (!jsonCache.has(k)) { fetched.push(k); jsonCache.set(k, Promise.resolve({})); } return jsonCache.get(k); } };
+  const api = vm.runInNewContext('(function(){' + src + ';return {wgPrefetch, WGPF};})()', env);
+  const mk = (id, minX) => ({ wardCode: id, wardId: id, bbox: { minX, maxX: minX + 1000, minZ: -500, maxZ: 500 } });
+  const cand = [mk('east', 1200), mk('west', -3000), mk('far', 20000)];   // 呼び出し側が選択グループで絞った候補
+  const step = (x) => { now += 1000; api.wgPrefetch({ x, z: 0 }, 800, cand, 1); };
+  step(0); step(400); step(800);   // 東向き 400m/s → 1.5s先=+600m(上限 1500)
+  assert.deepStrictEqual(fetched.sort(), ['ext-3dtiles/east/layers/roads.json', 'ext-3dtiles/east/layers/waterways.json']);
+  step(1000); assert.strictEqual(fetched.length, 2, '同一URLの重複要求なし');
+  return new Promise((r) => setImmediate(r)).then(() => {   // 取得完了後に反転 → 未使用の east は破棄、west は近づけば要求
+    for (const x of [600, 200, -200, -600, -1000]) step(x);
+    assert.ok(!jsonCache.has('ext-3dtiles/east/layers/roads.json'), '反転で東の先読みを破棄');
+    assert.ok(fetched.some((u) => u.includes('/west/')));
+    assert.ok(!fetched.some((u) => u.includes('/far/')), '遠方は要求しない');
+    assert.ok(api.WGPF.evicted >= 1 && api.WGPF.ents.size <= 2);
+  });
+});
+
+test('224A: HTML 配線 — 合算予算・回転・先読み呼び出し(wardgroups限定)', () => {
+  const html = fs.readFileSync(pub('mission37g-osaka-24ward-mvp.html'), 'utf8');
+  assert.ok(/WG_ON && moving \? LC45K\.makeBudget\(1500, 6\)/.test(html));
+  assert.ok(/if \(WG_ON\) wgPrefetch\(c, height, cand, gen\)/.test(html));
+  assert.ok(/sync: \(rect, canBuild, budget\) => res\.sync\(rect, canBuild, budget\)/.test(html));   // 45P も予算を受ける
 });
