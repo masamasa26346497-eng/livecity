@@ -86,7 +86,7 @@
     const o = Object.assign({}, DEFAULTS, opt || {});
     const res = new Map();   // key -> { handle, vertices, last }
     const st = { builtTotal: 0, droppedTotal: 0, resident: 0, residentVertices: 0, syncs: 0, lastBuilt: 0, lastDropped: 0, deferred: 0 };
-    let tick = 0;
+    let tick = 0, selCache = null;
     // 225A: 常駐頂点は追加/削除時の差分更新（全件走査しない）。recount は resident 数の同期のみ。
     function recount() { st.resident = res.size; }
     function dropKey(k) { const r = res.get(k); if (!r) return; try { destroy(r.handle); } catch (e) { /* noop */ } res.delete(k); st.residentVertices -= r.vertices; st.droppedTotal++; st.lastDropped++; }
@@ -94,9 +94,16 @@
     /** rect = 構築対象（margin 込み）。buildBudget 超過分は deferred（次回 sync）。canBuild=false なら構築せず破棄だけ行う。 */
     function sync(rect, canBuild, budget) {
       tick++; st.syncs++; st.lastBuilt = 0; st.lastDropped = 0;
-      const want = [];
-      for (const w of selectCells(index, rect)) for (const ch of chunksOf(w.key, w.cell)) want.push({ key: ch.key, cell: ch.cell, dist: w.dist });
-      const wantKeys = new Set(want.map((w) => w.key));
+      // 226A: セル範囲(整数)とおおよその注視点が同じなら選択/sort/Set を再利用(毎回の全選択を省略)。dist は 1 セル未満の誤差で並びが僅かにずれるのみ。
+      const cs0 = index.cell, sk = Math.floor(rect.minX / cs0) + ',' + Math.floor(rect.maxX / cs0) + ',' + Math.floor(rect.minZ / cs0) + ',' + Math.floor(rect.maxZ / cs0);
+      let want, wantKeys;
+      if (selCache && selCache.k === sk && Math.hypot(selCache.cx - rect.cx, selCache.cz - rect.cz) < cs0 * 0.25) { want = selCache.want; wantKeys = selCache.wantKeys; st.selHits = (st.selHits | 0) + 1; }
+      else {
+        want = [];
+        for (const w of selectCells(index, rect)) for (const ch of chunksOf(w.key, w.cell)) want.push({ key: ch.key, cell: ch.cell, dist: w.dist });
+        wantKeys = new Set(want.map((w) => w.key));
+        selCache = { k: sk, cx: rect.cx, cz: rect.cz, want, wantKeys }; st.selMisses = (st.selMisses | 0) + 1;
+      }
       // 破棄: 構築矩形を hysteresis 倍に広げた外にあるセルだけ（端でのスラッシング防止）
       const hr = { minX: rect.cx - rect.r * o.hysteresis, maxX: rect.cx + rect.r * o.hysteresis, minZ: rect.cz - rect.r * o.hysteresis, maxZ: rect.cz + rect.r * o.hysteresis };
       for (const k of [...res.keys()]) {
@@ -131,7 +138,7 @@
       const overCap = st.residentVertices > o.maxResidentVertices; if (overCap) st.overCapMax = Math.max(st.overCapMax | 0, st.residentVertices);
       return { built, pending, wanted: want.length, vertices: bv, oversize, overCap };
     }
-    function clear() { for (const k of [...res.keys()]) dropKey(k); st.residentVertices = 0; recount(); }
+    function clear() { for (const k of [...res.keys()]) dropKey(k); st.residentVertices = 0; selCache = null; recount(); }
     return { sync, clear, stats: st, has: (k) => res.has(k), size: () => res.size };
   }
 

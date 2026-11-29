@@ -64,3 +64,17 @@ test('225A P: 多数の独立面は feature 境界で分割、重複なし。単
   assert.ok(t > 3); assert.strictEqual(live.size, idx.units.length);
   assert.strictEqual(res.stats.residentVertices, idx.units.reduce((s, u) => s + u.vertices, 0));
 });
+
+// 226A: 選択キャッシュ
+test('226A: 同一セル範囲の再 sync は選択を再利用し、構築結果は同じ・移動すると再選択', () => {
+  const idx = K.buildIndex([{ id: 'a', p: line(200, 10, 10, 2) }], st, 400);
+  const built = []; const r = K.makeResidency(idx, (k) => { built.push(k); return k; }, () => {});
+  r.sync(K.viewRect(100, 10, 300), true); const n = built.length;
+  assert.ok(n > 0);
+  r.sync(K.viewRect(103, 10, 300), true);
+  assert.equal(built.length, n);
+  assert.equal(r.stats.selHits, 1);
+  r.sync(K.viewRect(3000, 3000, 300), true);
+  assert.equal(r.stats.selMisses, 2);
+  r.clear(); assert.equal(r.stats.residentVertices, 0);
+});
