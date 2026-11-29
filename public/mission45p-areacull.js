@@ -49,11 +49,53 @@
     return { units, stats: st, opt: o };
   }
 
-  /** rect {minX,maxX,minZ,maxZ,cx,cz}（45K の viewRect と同形）に触れるユニット。近い順。 */
-  function selectUnits(index, rect) {
+  // 227A: 空間 bin 索引。ユニット bbox が重なる全 bin に登録し、選択時は視野 rect の bin だけを候補にして
+  // 厳密な bbox 接触判定(touches)を行う。結果の key 集合・順序は全走査版(selectUnitsLinear)と完全一致する
+  // (候補を元の units 順に戻してから距離で安定 sort)。bbox が非常に広いユニットは「巨大」リストで常に候補にする。
+  const GRID = { binSize: 800, minUnits: 48, maxBinsPerUnit: 64 };
+  const bk = (ix, iz) => ix * 100003 + iz;
+  function ensureGrid(index) {
+    if (index._grid !== undefined) return index._grid;
+    const us = index.units;
+    if (us.length < GRID.minUnits) return (index._grid = null);
+    const B = GRID.binSize, bins = new Map(), wide = [];
+    for (let i = 0; i < us.length; i++) {
+      const u = us[i], b = u.bbox;
+      if (!b || !isFinite(b.minX + b.maxX + b.minZ + b.maxZ)) return (index._grid = null);   // 不正 bbox は安全側(全走査)
+      const x0 = Math.floor(b.minX / B), x1 = Math.floor(b.maxX / B), z0 = Math.floor(b.minZ / B), z1 = Math.floor(b.maxZ / B);
+      if ((x1 - x0 + 1) * (z1 - z0 + 1) > GRID.maxBinsPerUnit) { wide.push(i); continue; }
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = bk(x, z); let a = bins.get(k); if (!a) bins.set(k, (a = [])); a.push(i); }
+    }
+    return (index._grid = { bins, wide, B, mark: new Int32Array(us.length), stamp: 0 });
+  }
+  function selectUnitsLinear(index, rect) {
     const out = [];
     for (const u of index.units) {
       if (!touches(u.bbox, rect)) continue;
+      const mx = Math.min(Math.max(rect.cx, u.bbox.minX), u.bbox.maxX), mz = Math.min(Math.max(rect.cz, u.bbox.minZ), u.bbox.maxZ);
+      out.push({ unit: u, dist: Math.hypot(mx - rect.cx, mz - rect.cz) });
+    }
+    out.sort((a, b) => a.dist - b.dist);
+    return out;
+  }
+  /** rect {minX,maxX,minZ,maxZ,cx,cz}（45K の viewRect と同形）に触れるユニット。近い順。 */
+  function selectUnits(index, rect) {
+    const g = ensureGrid(index);
+    if (!g || !isFinite(rect.minX + rect.maxX + rect.minZ + rect.maxZ)) return selectUnitsLinear(index, rect);
+    const B = g.B, x0 = Math.floor(rect.minX / B), x1 = Math.floor(rect.maxX / B), z0 = Math.floor(rect.minZ / B), z1 = Math.floor(rect.maxZ / B);
+    if ((x1 - x0 + 1) * (z1 - z0 + 1) > g.bins.size) return selectUnitsLinear(index, rect);   // 視野が広い: bin 走査より全走査が安い
+    const st = ++g.stamp, cand = [], us = index.units;
+    if (st >= 2147483647) { g.mark.fill(0); g.stamp = 1; }
+    const stampNow = g.stamp;
+    for (const i of g.wide) { g.mark[i] = stampNow; cand.push(i); }
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+      const a = g.bins.get(bk(x, z)); if (!a) continue;
+      for (let j = 0; j < a.length; j++) { const i = a[j]; if (g.mark[i] !== stampNow) { g.mark[i] = stampNow; cand.push(i); } }
+    }
+    cand.sort((a, b) => a - b);   // 元の units 順 → 距離 sort(安定)で全走査版と同一順序
+    const out = [];
+    for (const i of cand) {
+      const u = us[i]; if (!touches(u.bbox, rect)) continue;
       const mx = Math.min(Math.max(rect.cx, u.bbox.minX), u.bbox.maxX), mz = Math.min(Math.max(rect.cz, u.bbox.minZ), u.bbox.maxZ);
       out.push({ unit: u, dist: Math.hypot(mx - rect.cx, mz - rect.cz) });
     }
@@ -98,6 +140,6 @@
     return { sync, clear, stats: st, has: (k) => res.has(k), size: () => res.size, handles: () => [...res.values()].map((r) => r.handle) };
   }
 
-  const api = { DEFAULTS, buildIndex, selectUnits, makeResidency, bboxOf };
+  const api = { DEFAULTS, buildIndex, selectUnits, selectUnitsLinear, makeResidency, bboxOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LC45P = api;
 })(typeof window !== 'undefined' ? window : globalThis);
