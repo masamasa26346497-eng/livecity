@@ -860,7 +860,14 @@
     async function mountCulled(data) {
       coll = scene.primitives.add(new Cesium.PolylineCollection()); roadColls.add(coll);
       const K = stats.vec45k, t0 = performance.now();
-      const idx = LC45K.buildIndex(data.features || [], styleOf, 400);
+      let idx;
+      if (WG_ON && LC45K.buildIndexAsync) {
+        // 228A: wardgroups のみ。索引生成を ~6ms ごとに譲り、操作入力を塞がない。破棄/世代切替なら構築を止めて何も作らない。
+        const myColl = coll, gen0 = bldgGen;
+        idx = await LC45K.buildIndexAsync(data.features || [], styleOf, 400, { budgetMs: 6, isStale: () => coll !== myColl || gen0 !== bldgGen });
+        if (!idx || coll !== myColl) { K.indexAborted = (K.indexAborted || 0) + 1; if (coll === myColl && coll) { roadColls.delete(coll); try { scene.primitives.remove(coll); } catch (e) { /* noop */ } coll = null; } return { count: 0, aborted: true }; }
+        K.indexYields = (K.indexYields || 0) + idx.stats.yields; K.indexSliceMsMax = Math.max(K.indexSliceMsMax || 0, idx.stats.maxSliceMs);
+      } else idx = LC45K.buildIndex(data.features || [], styleOf, 400);
       const prebuilt = data.clipped === 'ward-polygon';
       const build = (key, cell) => {
         const made = [];

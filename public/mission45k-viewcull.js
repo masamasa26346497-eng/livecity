@@ -55,6 +55,57 @@
     return { cells, cell, stats };
   }
 
+  /** 228A: buildIndex と同一結果を返す協調版。時間予算(既定 6ms)ごとに yield し、1 本の長大 feature の途中でも譲る。
+   *  opt: { budgetMs, checkEvery, yieldFn:()=>Promise, now:()=>ms, isStale:()=>bool, maxChunk }。stale になったら null を返す(以降の処理はしない)。
+   *  戻り値に stats.yields / stats.maxSliceMs を追加(同期版の stats とは別キー)。 */
+  async function buildIndexAsync(features, styleOf, cell, opt) {
+    opt = opt || {};
+    cell = cell || DEFAULTS.cell; const maxChunk = opt.maxChunk || DEFAULTS.maxChunkVertices;
+    const budget = opt.budgetMs > 0 ? opt.budgetMs : 6, every = opt.checkEvery > 0 ? opt.checkEvery : 256;
+    const now = opt.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+    const yieldFn = opt.yieldFn || (() => new Promise((r) => setTimeout(r, 0)));
+    const isStale = opt.isStale || (() => false);
+    const cells = new Map();
+    const stats = { features: 0, segments: 0, runs: 0, vertices: 0, chunks: 0, splitCells: 0 };
+    let yields = 0, maxSlice = 0, sliceStart = now(), tick = 0;
+    const maybeYield = async () => {
+      if (++tick < every) return false;
+      tick = 0;
+      const t = now();
+      if (t - sliceStart < budget) return false;
+      if (t - sliceStart > maxSlice) maxSlice = t - sliceStart;
+      yields++; await yieldFn(); sliceStart = now();
+      return isStale();
+    };
+    if (isStale()) return null;
+    for (const f of features || []) {
+      const st = styleOf ? styleOf(f) : {};
+      if (!st || !Array.isArray(f.p) || f.p.length < 2) { if (await maybeYield()) return null; continue; }
+      stats.features++;
+      let cur = null, curKey = null;
+      for (let i = 0; i < f.p.length - 1; i++) {
+        const a = f.p[i], b = f.p[i + 1];
+        const k = keyOf(Math.floor(a[0] / cell), Math.floor(a[1] / cell));
+        stats.segments++;
+        if (k !== curKey) {
+          curKey = k;
+          cur = { f, st, pts: [a] };
+          let c = cells.get(k); if (!c) { c = { runs: [], vertices: 0, cx: Math.floor(a[0] / cell), cz: Math.floor(a[1] / cell) }; cells.set(k, c); }
+          c.runs.push(cur); stats.runs++;
+        }
+        cur.pts.push(b);
+        if (await maybeYield()) return null;
+      }
+    }
+    for (const c of cells.values()) {
+      c.vertices = c.runs.reduce((s, r) => s + r.pts.length, 0); stats.vertices += c.vertices; c.chunks = chunkCell(c, maxChunk); stats.chunks += c.chunks.length; if (c.chunks.length > 1) stats.splitCells++;
+      if (await maybeYield()) return null;
+    }
+    const last = now() - sliceStart; if (last > maxSlice) maxSlice = last;
+    stats.yields = yields; stats.maxSliceMs = Math.round(maxSlice * 100) / 100;
+    return { cells, cell, stats };
+  }
+
   /** カメラ足元（地表注視点）と高度から、描画対象にする地表矩形。 */
   function viewRect(cx, cz, height, opt) {
     const o = Object.assign({}, DEFAULTS, opt || {});
@@ -147,6 +198,6 @@
   /** 224A: 配列を毎回 1 つずつ回して並べ替える（公平な round-robin）。 */
   function rotate(arr, n) { const a = [...arr]; if (!a.length) return a; const k = n % a.length; return a.slice(k).concat(a.slice(0, k)); }
 
-  const api = { DEFAULTS, buildIndex, viewRect, selectCells, makeResidency, makeBudget, rotate };
+  const api = { DEFAULTS, buildIndex, buildIndexAsync, viewRect, selectCells, makeResidency, makeBudget, rotate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LC45K = api;
 })(typeof window !== 'undefined' ? window : globalThis);
