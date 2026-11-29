@@ -183,5 +183,5 @@ test('223A: wardgroups では LOD2 を既定で idle 後送(lod2idle=0 で従来
   const h = fs.readFileSync(pub('mission37g-osaka-24ward-mvp.html'), 'utf8');
   assert.ok(h.includes("q.get('lod2idle') !== '0'"));
   assert.ok(!h.includes("q.get('lod2idle') === '1'"));
-  assert.ok(/report\(\) \{[^}]*firstRoadMs/.test(h));
+  assert.ok(/report\(\) \{[\s\S]*?firstRoadMs: x\.firstRoadMs/.test(h));
 });
