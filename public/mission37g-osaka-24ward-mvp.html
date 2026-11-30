@@ -1157,16 +1157,28 @@
     clampOpt('foveatedConeSize', 0, 1); clampOpt('foveatedMinimumScreenSpaceErrorRelaxation', 0, stats.sse || SSE0); clampOpt('foveatedTimeDelay', 0, 5); clampOpt('cacheBytes', 64 * 1048576, 4096 * 1048576);
     for (const k of Object.keys(tOpt)) if (!Number.isFinite(+tOpt[k]) && typeof tOpt[k] !== 'boolean') delete tOpt[k];
     stats.tileOpts = Object.assign({}, tOpt, dseOpt);
+    const wgAt = wgSelectedAt, wgTs = WG_ON && stats.wg;   // 230A: 計測は選択世代(wgSelectedAt)が同じ間だけ有効
+    if (wgTs && wgTs.firstTilesetRequestMs == null) wgTs.firstTilesetRequestMs = Math.round(performance.now() - wgAt);
     const ts = await Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', Object.assign({ maximumScreenSpaceError: stats.sse || SSE0 }, tOpt, dseOpt));
     if (gen !== bldgGen) { try { ts.destroy(); } catch (e) { /* noop */ } return null; }   // 待機中に別の区が選ばれた: 破棄して再表示しない
     ts._lcBase = base;
     scene.primitives.add(ts);
+    if (wgTs && wgAt === wgSelectedAt && wgTs.firstTilesetReadyMs == null) wgTs.firstTilesetReadyMs = Math.round(performance.now() - wgAt);
     ts.style = new Cesium.Cesium3DTileStyle({ color: "color('" + (TONE[$('sel-tone').value] || TONE.pale) + "')" });
     const bl = LayerRegistry.get('buildings');
     ts.show = bl ? bl.visible !== false : true;
     ts.tileLoad.addEventListener(() => { stats.loadedTilesTotal++; });
     ts.tileUnload.addEventListener(() => { stats.loadedTilesTotal--; });
-    ts.tileVisible.addEventListener((tile) => { if (tile.hasRenderableContent !== false) visTiles.add(tile); });
+    ts.tileVisible.addEventListener((tile) => {
+      if (tile.hasRenderableContent === false) return;
+      visTiles.add(tile);
+      // 230A: 描画可能コンテンツを持つタイルが初めて可視になった時刻。tilesLoaded(全読込完了)とは別。実ピクセルは次の postRender で firstBuildingRenderMs。
+      if (wgTs && wgAt === wgSelectedAt && gen === bldgGen && WGS.selected && wgTs.firstTileVisibleMs == null) {
+        wgTs.firstTileVisibleMs = Math.round(performance.now() - wgAt);
+        const f = () => { scene.postRender.removeEventListener(f); if (wgAt === wgSelectedAt && wgTs.firstBuildingRenderMs == null) wgTs.firstBuildingRenderMs = Math.round(performance.now() - wgAt); };
+        scene.postRender.addEventListener(f); scene.requestRender();
+      }
+    });
     return ts;
   }
   // 40G: 区単位の道路・河川・公園・鉄道（<ext>/<区>/layers/*.json。tools/mission40g-build-ward-layers.cjs が旧 OSM タイルから切り出す）。
@@ -1620,7 +1632,14 @@
     } catch (e) { stats.allMode.lastError = String(e && e.message || e); fail('allTick', e); }
     finally { allBusy = false; if (allDirty && allMode) { allDirty = false; allTick(); } else if (WG_ON) wgAfterTick(); }
   }
-  function scheduleAll() { if (!allMode) return; clearTimeout(allT); allT = setTimeout(allTick, 200); }
+  // 230A: fast=true(最初の有効メタ到着)は 200ms debounce を飛ばして即 replan。fast タイマーが待機中は通常の debounce 要求で待ちを延ばさない(coalesce)。
+  let allFastT = 0;
+  function scheduleAll(fast) {
+    if (!allMode) return;
+    if (fast === true) { clearTimeout(allT); allT = allFastT = setTimeout(() => { allFastT = 0; allTick(); }, 0); return; }
+    if (allFastT && allT === allFastT) return;
+    clearTimeout(allT); allT = setTimeout(allTick, 200);
+  }
   async function setAllMode(on) {
     if (on === allMode) return;
     ++bldgGen;   // 進行中の mount を全て無効化
@@ -1737,8 +1756,9 @@
         const ok = await loadOneMeta(d);
         if (!ok) { const p = metaTasks.get(d.id); if (p) p.__failed = true; if (WGS.allows(codeOfDef(d))) stats.allMode.lastError = 'meta failed (再試行できます)'; continue; }
         postExtraMeta();
+        const wasFirst = !firstArrived && !WGS.isStale(tk);
         if (!firstArrived) { firstArrived = true; if (stats.wg && stats.wg.firstMetaMs == null) stats.wg.firstMetaMs = Math.round(performance.now() - wgSelectedAt); }
-        if (allMode) scheduleAll();   // 届いた区から mount を再計画(視点に近い区が先に届く)
+        if (allMode) scheduleAll(wasFirst);   // 届いた区から mount を再計画(視点に近い区が先に届く)。230A: 最初の1区は即 replan
       }
     };
     await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker));
@@ -4213,7 +4233,7 @@
     WGS.select(id);   // 世代トークンを進める
     ++bldgGen;        // 進行中の mount / vec 構築を無効化（旧グループの遅延描画を防ぐ）
     clearBuildingPick();
-    stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null; stats.wg.firstRoadMs = null; stats.wg.firstWaterMs = null; stats.wg.vecPrioMs = null;
+    stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null; stats.wg.firstTilesetRequestMs = null; stats.wg.firstTilesetReadyMs = null; stats.wg.firstTileVisibleMs = null; stats.wg.firstBuildingRenderMs = null; stats.wg.firstRoadMs = null; stats.wg.firstWaterMs = null; stats.wg.vecPrioMs = null;
     stats.wg.selects = WGS.log.selects; stats.wg.switches = WGS.log.switches; stats.wg.via = opt.via || null;
     const prevSel = wgSelectedAt; wgSelectedAt = performance.now();
     if (typeof window.__lcLod2Start === 'function') {   // LOD2 オーバーレイは最初の選択まで読まない
@@ -4342,10 +4362,10 @@
         snapshot() {
           const s = stats.wg;
           return { groupId: s.groupId, state: s.state, allowedWards: Array.from(WGS.allowed), loadedWards: Array.from(allSets.keys()), loadedTilesets: extraSets.length, mountsTotal: stats.allMode.mountsTotal, dropsTotal: stats.allMode.dropsTotal,
-            vecDrops: stats.vec45i.dropsTotal, prunedWards: s.prunedWards, selects: s.selects, switches: s.switches, deferredMoving: s.deferredMoving, firstBuildingMs: s.firstBuildingMs, firstRoadMs: s.firstRoadMs, firstWaterMs: s.firstWaterMs, vecPrioMs: s.vecPrioMs, vecPrioMounts: s.vecPrioMounts, vecCells: { pending: stats.vec45k.pendingCells, built: stats.vec45k.builtTotal }, lastError: s.lastError,
+            vecDrops: stats.vec45i.dropsTotal, prunedWards: s.prunedWards, selects: s.selects, switches: s.switches, deferredMoving: s.deferredMoving, firstBuildingMs: s.firstBuildingMs, firstBuildingMsLegacy: s.firstBuildingMs, firstTilesetRequestMs: s.firstTilesetRequestMs, firstTilesetReadyMs: s.firstTilesetReadyMs, firstTileVisibleMs: s.firstTileVisibleMs, firstBuildingRenderMs: s.firstBuildingRenderMs, firstRoadMs: s.firstRoadMs, firstWaterMs: s.firstWaterMs, vecPrioMs: s.vecPrioMs, vecPrioMounts: s.vecPrioMounts, vecCells: { pending: stats.vec45k.pendingCells, built: stats.vec45k.builtTotal }, lastError: s.lastError,
             initialAssert: s.initialAssert, validation: s.validation, metaNet: Object.assign({}, stats.metaNet), metaReadyMs: s.metaReadyMs, firstMetaMs: s.firstMetaMs == null ? null : s.firstMetaMs, vecDeferred: s.vecDeferred | 0, net: LC219B.summarizeNet(wgNetUrls()), tileOpts: stats.tileOpts || {}, sseMove: stats.sseMoveState ? Object.assign({}, stats.sseMoveState) : null, resolution: { preset: RES_PRESET, scale: perf.resolutionScale == null ? null : perf.resolutionScale, changes: perf.resolutionChanges }, lod2: { started: !!window.__lcLod2Started, startMs: s.lod2StartMs == null ? null : s.lod2StartMs, idle: q.get('lod2idle') !== '0' }, transfer: wgTransfer(), longTasks: Object.assign({}, wgLong), perf: typeof perfSnapshot === 'function' ? perfSnapshot() : null, sinceStartMs: Math.round(performance.now() - T0) };
         },
-        report() { const x = this.snapshot(), f = (x.perf && x.perf.frames) || {}; const r = { flags: location.search, firstRoadMs: x.firstRoadMs, firstWaterMs: x.firstWaterMs, firstBuildingMs: x.firstBuildingMs, metaReadyMs: x.metaReadyMs, lod2StartMs: x.lod2.startMs, lod2Idle: x.lod2.idle, transfer: x.transfer, longTasks: x.longTasks, frames: f, lastError: x.lastError, note: 'real-GPU vs SwiftShader must be recorded separately' }; const t = JSON.stringify(r); try { console.log(t); } catch (e) {} return t; },
+        report() { const x = this.snapshot(), f = (x.perf && x.perf.frames) || {}; const r = { flags: location.search, firstRoadMs: x.firstRoadMs, firstWaterMs: x.firstWaterMs, firstBuildingMs: x.firstBuildingMs, firstMetaMs: x.firstMetaMs, firstTilesetRequestMs: x.firstTilesetRequestMs, firstTilesetReadyMs: x.firstTilesetReadyMs, firstTileVisibleMs: x.firstTileVisibleMs, firstBuildingRenderMs: x.firstBuildingRenderMs, metaReadyMs: x.metaReadyMs, lod2StartMs: x.lod2.startMs, lod2Idle: x.lod2.idle, transfer: x.transfer, longTasks: x.longTasks, frames: f, lastError: x.lastError, note: 'real-GPU vs SwiftShader must be recorded separately' }; const t = JSON.stringify(r); try { console.log(t); } catch (e) {} return t; },
         select: (id) => wgSelect(id, { fly: true, via: 'debug' }), clear: () => wgSelect(null), netUrls: wgNetUrls,
       };
     } catch (e) { stats.wg.lastError = String(e && e.message || e); stats.wg.state = 'error'; fail('wardgroups', e); }
