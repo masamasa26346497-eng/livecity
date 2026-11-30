@@ -1589,6 +1589,28 @@
     r.level = level;
     for (const e of r.entries) { e.level = level; e.tileset.maximumScreenSpaceError = lvlSse(level); }
   }
+  // 232A: 優先順 list を最大 limit 並行で消化する rolling scheduler。空きスロットができ次第、次の項目を開始する(固定バッチの head-of-line 待ちを排除)。
+  // shouldStop(startedCount) が真なら新規開始を止める(開始済みは完了まで待つ)。失敗は mountFn 側で処理済みの前提だが、reject しても他を止めない。
+  async function rollingMount(list, mountFn, o) {
+    const limit = Math.max(1, o.limit | 0 || 2), d = o.diag || {};
+    let next = 0, inflight = 0, started = 0; d.queued = list.length; d.gen = o.gen; d.order = [];
+    await new Promise((resolve) => {
+      const pump = () => {
+        while (inflight < limit && next < list.length && !o.shouldStop(started)) {
+          const item = list[next++]; inflight++; started++;
+          d.inflightMax = Math.max(d.inflightMax | 0, inflight);
+          if (o.onStart) o.onStart(item);
+          Promise.resolve().then(() => mountFn(item)).catch(() => {}).then(() => {
+            inflight--; d.order.push(Array.isArray(item) ? item[0] : item); d.queued = list.length - next;
+            try { if (o.onEach) o.onEach(item); } catch (e) { /* noop */ }
+            pump();
+          });
+        }
+        if (inflight === 0) resolve();
+      };
+      pump();
+    });
+  }
   async function allTick() {
     if (!allMode) return;
     if (allBusy) { allDirty = true; return; }   // 実行中に来た要求は 1 回にまとめて再実行（レース・多重 mount を防ぐ）
@@ -1621,13 +1643,18 @@
       // 45H: 詳細区（近い順）を先に、以降も最大 2 並行で段階 mount。視点が動いた/モード解除なら残りは再計画に任せ、不要な DL / GLB parse を避ける。
       const dist = (code) => { const w = cand.find((x) => x.wardCode === code); return w ? Math.hypot((w.bbox.minX + w.bbox.maxX) / 2 - c.x, (w.bbox.minZ + w.bbox.maxZ) / 2 - c.z) : 0; };
       adds.sort((a, b) => ((a[1] === 'detail' ? 0 : 1) - (b[1] === 'detail' ? 0 : 1)) || dist(a[0]) - dist(b[0]));
-      const BATCH = 2;
-      for (let i = 0; i < adds.length; i += BATCH) {
-        if (!allMode || gen !== bldgGen) break;
-        if (i > 0 && allDirty) break;
-        if (WG_ON && stats.metaDiag && stats.metaDiag.allMountStartMs == null) stats.metaDiag.allMountStartMs = Math.round(performance.now() - wgSelectedAt);
-        await Promise.all(adds.slice(i, i + BATCH).map(([code, lvl]) => allMount(code, lvl, gen)));
-        allSync(); scene.requestRender();
+      const markMountStart = () => { if (WG_ON && stats.metaDiag && stats.metaDiag.allMountStartMs == null) stats.metaDiag.allMountStartMs = Math.round(performance.now() - wgSelectedAt); };
+      if (WG_ON) {   // 232A: 優先順を保った 2 スロット rolling（遅い区が後続区の開始を塞がない）。旧モードは従来の固定 2 件バッチ
+        await rollingMount(adds, ([code, lvl]) => allMount(code, lvl, gen), { limit: 2, shouldStop: (started) => !allMode || gen !== bldgGen || (started > 0 && allDirty), onStart: markMountStart, onEach: () => { allSync(); scene.requestRender(); }, diag: stats.wg.mountSched || (stats.wg.mountSched = { inflightMax: 0, queued: 0, order: [], gen: 0 }), gen });
+      } else {
+        const BATCH = 2;
+        for (let i = 0; i < adds.length; i += BATCH) {
+          if (!allMode || gen !== bldgGen) break;
+          if (i > 0 && allDirty) break;
+          markMountStart();
+          await Promise.all(adds.slice(i, i + BATCH).map(([code, lvl]) => allMount(code, lvl, gen)));
+          allSync(); scene.requestRender();
+        }
       }
       allSync(); scene.requestRender();
     } catch (e) { stats.allMode.lastError = String(e && e.message || e); fail('allTick', e); }
