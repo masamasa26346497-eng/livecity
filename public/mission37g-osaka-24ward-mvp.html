@@ -1142,6 +1142,21 @@
   const BASE_WARD = '27120';   // 住吉区: 基本 tileset（TILES_BASE）
   let wgLod2Timer = 0;
   let bldgGen = 0, bldgWard = null;   // generation token / 現在の建物表示区
+  // 233A-BEGIN: 全世代共通の Cesium3DTileset.fromUrl 同時数上限(単位=tileset。1区に複数 meta があっても fromUrl は合計 limit 以下)。wardgroups のみ。
+  //   fromUrl は中断できないので、開始済みの job は完了まで枠を占有し(完了後に mountTileset 側が stale を安全に destroy)、未開始の旧世代 job は切替後に破棄する。空き枠は現世代の job へ渡す。
+  const TSLOT = { limit: 2, active: 0, q: [], max: 0, staleDropped: 0, completed: 0 };
+  function tsDiag() { if (stats.wg) stats.wg.globalMount = { active: TSLOT.active, max: TSLOT.max, queued: TSLOT.q.length, staleDropped: TSLOT.staleDropped, completed: TSLOT.completed, gen: bldgGen }; }
+  function tsPurge() {
+    for (let i = TSLOT.q.length - 1; i >= 0; i--) if (TSLOT.q[i].gen !== bldgGen) { const j = TSLOT.q.splice(i, 1)[0]; TSLOT.staleDropped++; j.resolve(false); }
+  }
+  function tsPump() {
+    tsPurge();
+    while (TSLOT.active < TSLOT.limit && TSLOT.q.length) { const j = TSLOT.q.shift(); TSLOT.active++; TSLOT.max = Math.max(TSLOT.max, TSLOT.active); j.resolve(true); }
+    tsDiag();
+  }
+  function tsAcquire(gen) { return new Promise((resolve) => { TSLOT.q.push({ gen, resolve }); tsPump(); }); }
+  function tsRelease() { TSLOT.active = Math.max(0, TSLOT.active - 1); TSLOT.completed++; tsPump(); }
+  // 233A-END
   async function mountTileset(base, gen) {
     // Mission213 Phase2(opt-in ?dse=1): Cesium の dynamicScreenSpaceError。カメラから遠い(地平線側)実タイルの SSE を動的に緩め、斜め視で遠方の細部を先読みしすぎない。既定OFF=従来どおり。
     const dseOpt = q.get('dse') === '1' ? { dynamicScreenSpaceError: true, dynamicScreenSpaceErrorDensity: Number(q.get('dsed')) || 2.0e-4, dynamicScreenSpaceErrorFactor: Number(q.get('dsef')) || 24 } : {};
@@ -1158,8 +1173,13 @@
     for (const k of Object.keys(tOpt)) if (!Number.isFinite(+tOpt[k]) && typeof tOpt[k] !== 'boolean') delete tOpt[k];
     stats.tileOpts = Object.assign({}, tOpt, dseOpt);
     const wgAt = wgSelectedAt, wgTs = WG_ON && stats.wg;   // 230A: 計測は選択世代(wgSelectedAt)が同じ間だけ有効
-    if (wgTs && wgTs.firstTilesetRequestMs == null) wgTs.firstTilesetRequestMs = Math.round(performance.now() - wgAt);
-    const ts = await Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', Object.assign({ maximumScreenSpaceError: stats.sse || SSE0 }, tOpt, dseOpt));
+    let slot = false;
+    if (WG_ON) { slot = await tsAcquire(gen); if (!slot) return null; }   // 233A: 旧世代の未開始 job は破棄(null)。枠が空くまで待つ
+    let ts;
+    try {
+      if (wgTs && wgAt === wgSelectedAt && wgTs.firstTilesetRequestMs == null) wgTs.firstTilesetRequestMs = Math.round(performance.now() - wgAt);   // 実際に fromUrl を呼ぶ時刻(枠待ちを含まない)
+      ts = await Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', Object.assign({ maximumScreenSpaceError: stats.sse || SSE0 }, tOpt, dseOpt));
+    } finally { if (slot) tsRelease(); }
     if (gen !== bldgGen) { try { ts.destroy(); } catch (e) { /* noop */ } return null; }   // 待機中に別の区が選ばれた: 破棄して再表示しない
     ts._lcBase = base;
     scene.primitives.add(ts);
@@ -1539,7 +1559,7 @@
   //   ローカル変換済み（external）の区だけを対象に、視線中心・高度から LC45F.plan が選んだ区を遅延 mount / 破棄する。
   //   詳細（ユーザー指定 SSE）は最大 2 区、粗い LOD（SSE 128 = group の簡略 LOD だけ）は最大 8 区。残りの区は mount しない（GPU 常駐しない）。
   //   遠景の粗い LOD は「分布の把握用」であり、全 24 区の詳細描画ではない。HUD / stats に mount 中の区と段階を実数で出す。
-  let allMode = false, allBusy = false, allDirty = false, allT = 0;
+  let allMode = false, allBusy = false, allDirty = false, allT = 0, allOwner = 0, allBusyGen = -1;   // 233A: allOwner=現在 allBusy を保持する tick の token
   const allSets = new Map();   // wardCode → { level: 'detail'|'coarse', entries: [extraSets の要素] }
   stats.allMode = { on: false, mounted: {}, mountsTotal: 0, dropsTotal: 0, ticks: 0, buildings: 0, lastError: null };
   let WGDEF = null, WGS = { selected: null, allowed: new Set(), allows: () => false, isStale: () => false };   // 219B: グループ定義/選択状態(wgStart で本物に置換)
@@ -1613,8 +1633,9 @@
   }
   async function allTick() {
     if (!allMode) return;
-    if (allBusy) { allDirty = true; return; }   // 実行中に来た要求は 1 回にまとめて再実行（レース・多重 mount を防ぐ）
-    allBusy = true; const gen = bldgGen; if (WG_ON) { stats.wg.pendingRetry = false; if (stats.metaDiag) stats.metaDiag.allTickCalls++; }
+    // 233A(wardgroups のみ): 実行中 tick が旧世代なら待たずに新世代 tick が引き継ぐ(旧 tick は開始済み mount の完了を待つだけ。fromUrl 同時数は全世代共通の TSLOT が守る)
+    if (allBusy && !(WG_ON && allBusyGen !== bldgGen)) { allDirty = true; return; }   // 実行中に来た要求は 1 回にまとめて再実行（レース・多重 mount を防ぐ）
+    const tok = ++allOwner; allBusy = true; const gen = bldgGen; allBusyGen = gen; if (WG_ON) tsPurge(); if (WG_ON) { stats.wg.pendingRetry = false; if (stats.metaDiag) stats.metaDiag.allTickCalls++; }
     try {
       try { await ensureExtraMeta(); } catch (e) { /* fail 済み */ }
       const wd = await WardUI.load();
@@ -1657,8 +1678,8 @@
         }
       }
       allSync(); scene.requestRender();
-    } catch (e) { stats.allMode.lastError = String(e && e.message || e); fail('allTick', e); }
-    finally { allBusy = false; if (allDirty && allMode) { allDirty = false; allTick(); } else if (WG_ON) wgAfterTick(); }
+    } catch (e) { if (allOwner === tok) { stats.allMode.lastError = String(e && e.message || e); fail('allTick', e); } }
+    finally { if (allOwner !== tok) return; allBusy = false; if (allDirty && allMode) { allDirty = false; allTick(); } else if (WG_ON) wgAfterTick(); }
   }
   // 230A: fast=true(最初の有効メタ到着)は 200ms debounce を飛ばして即 replan。fast タイマーが待機中は通常の debounce 要求で待ちを延ばさない(coalesce)。
   let allFastT = 0;
@@ -4281,6 +4302,7 @@
     if (opt.force) wgRetryMeta();   // 220A: 失敗したメタだけ再取得
     WGS.select(id);   // 世代トークンを進める
     ++bldgGen;        // 進行中の mount / vec 構築を無効化（旧グループの遅延描画を防ぐ）
+    tsPurge();        // 233A: 旧世代の未開始 tileset job を即破棄(開始済みは中断不可で完了まで枠を占有)
     clearBuildingPick();
     stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null; stats.wg.firstMetaMs = null; if (stats.metaDiag) stats.metaDiag.allMountStartMs = null; stats.wg.firstTilesetRequestMs = null; stats.wg.firstTilesetReadyMs = null; stats.wg.firstTileVisibleMs = null; stats.wg.firstBuildingRenderMs = null; stats.wg.firstRoadMs = null; stats.wg.firstWaterMs = null; stats.wg.vecPrioMs = null;
     stats.wg.selects = WGS.log.selects; stats.wg.switches = WGS.log.switches; stats.wg.via = opt.via || null;
@@ -4304,7 +4326,7 @@
     clearTimeout(wgGoT); const tk = WGS.token; stats.wg.pendingRetry = true;
     // 229A: 直前の選択から 1.2 秒以上空いた単独選択は待たずに開始(連打中のみ 250ms の静止待ちを維持)。
     const goDelay = (prevSel && wgSelectedAt - prevSel < 1200) ? 250 : 0; stats.wg.goDelayMs = goDelay;
-    wgGoT = setTimeout(() => { if (WGS.isStale(tk)) return; stats.wg.pendingRetry = false; if (allBusy) allDirty = true; else allTick(); }, goDelay);
+    wgGoT = setTimeout(() => { if (WGS.isStale(tk)) return; stats.wg.pendingRetry = false; allTick(); }, goDelay);   // 233A: allTick 側で『実行中が旧世代なら引き継ぎ/同世代なら dirty』を判定
     scene.requestRender();
   }
   function wgClear() {
