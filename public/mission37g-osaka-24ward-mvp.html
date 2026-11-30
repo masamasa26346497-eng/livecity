@@ -864,7 +864,7 @@
       if (WG_ON && LC45K.buildIndexAsync) {
         // 228A: wardgroups のみ。索引生成を ~6ms ごとに譲り、操作入力を塞がない。破棄/世代切替なら構築を止めて何も作らない。
         const myColl = coll, gen0 = bldgGen;
-        idx = await LC45K.buildIndexAsync(data.features || [], styleOf, 400, { budgetMs: 6, isStale: () => coll !== myColl || gen0 !== bldgGen });
+        idx = await LC45K.buildIndexAsync(data.features || [], styleOf, 400, { budgetMs: () => (isMoving() ? 6 : 24), checkEvery: 512, isStale: () => coll !== myColl || gen0 !== bldgGen });   // 229A: 操作中は 6ms、静止中は 24ms(総時間のオーバーヘッドを削減)
         if (!idx || coll !== myColl) { K.indexAborted = (K.indexAborted || 0) + 1; if (coll === myColl && coll) { roadColls.delete(coll); try { scene.primitives.remove(coll); } catch (e) { /* noop */ } coll = null; } return { count: 0, aborted: true }; }
         K.indexYields = (K.indexYields || 0) + idx.stats.yields; K.indexSliceMsMax = Math.max(K.indexSliceMsMax || 0, idx.stats.maxSliceMs);
       } else idx = LC45K.buildIndex(data.features || [], styleOf, 400);
@@ -4215,7 +4215,7 @@
     clearBuildingPick();
     stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null; stats.wg.firstRoadMs = null; stats.wg.firstWaterMs = null; stats.wg.vecPrioMs = null;
     stats.wg.selects = WGS.log.selects; stats.wg.switches = WGS.log.switches; stats.wg.via = opt.via || null;
-    wgSelectedAt = performance.now();
+    const prevSel = wgSelectedAt; wgSelectedAt = performance.now();
     if (typeof window.__lcLod2Start === 'function') {   // LOD2 オーバーレイは最初の選択まで読まない
       if (q.get('lod2idle') !== '0') {   // 223A: wardgroups では既定でidle後送(lod2idle=0で従来の選択直後起動)。221A: LOD1 の初建物が出て、操作が止まって1.5秒たってから(最大25秒で必ず)LOD2(都市全体 tileset)を起動。既定は従来どおり選択直後。
         if (!window.__lcLod2Started && !wgLod2Timer) {
@@ -4233,7 +4233,9 @@
     if (!wgPollT) wgPollT = setInterval(wgEvaluate, 500);
     // 急速な連続選択では最後の選択だけを読み込む(途中グループの tileset 要求を発行しない)。250ms 静止後に開始
     clearTimeout(wgGoT); const tk = WGS.token; stats.wg.pendingRetry = true;
-    wgGoT = setTimeout(() => { if (WGS.isStale(tk)) return; stats.wg.pendingRetry = false; if (allBusy) allDirty = true; else allTick(); }, 250);
+    // 229A: 直前の選択から 1.2 秒以上空いた単独選択は待たずに開始(連打中のみ 250ms の静止待ちを維持)。
+    const goDelay = (prevSel && wgSelectedAt - prevSel < 1200) ? 250 : 0; stats.wg.goDelayMs = goDelay;
+    wgGoT = setTimeout(() => { if (WGS.isStale(tk)) return; stats.wg.pendingRetry = false; if (allBusy) allDirty = true; else allTick(); }, goDelay);
     scene.requestRender();
   }
   function wgClear() {

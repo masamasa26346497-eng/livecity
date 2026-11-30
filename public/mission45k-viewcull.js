@@ -61,26 +61,29 @@
   async function buildIndexAsync(features, styleOf, cell, opt) {
     opt = opt || {};
     cell = cell || DEFAULTS.cell; const maxChunk = opt.maxChunk || DEFAULTS.maxChunkVertices;
-    const budget = opt.budgetMs > 0 ? opt.budgetMs : 6, every = opt.checkEvery > 0 ? opt.checkEvery : 256;
+    // 229A: budgetMs は数値または関数(()=>ms)。操作中は短く/静止中は長く、のように slice ごとに評価する。
+    const budgetOf = typeof opt.budgetMs === 'function' ? opt.budgetMs : () => (opt.budgetMs > 0 ? opt.budgetMs : 6), every = opt.checkEvery > 0 ? opt.checkEvery : 256;
     const now = opt.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
     const yieldFn = opt.yieldFn || (() => new Promise((r) => setTimeout(r, 0)));
     const isStale = opt.isStale || (() => false);
     const cells = new Map();
     const stats = { features: 0, segments: 0, runs: 0, vertices: 0, chunks: 0, splitCells: 0 };
     let yields = 0, maxSlice = 0, sliceStart = now(), tick = 0;
-    const maybeYield = async () => {
+    // 229A: 毎線分の async/Promise 生成が総時間 4 倍の主因だった。同期の判定(shouldYield)で Promise を作らず、譲る時だけ await する。
+    const shouldYield = () => {
       if (++tick < every) return false;
       tick = 0;
-      const t = now();
-      if (t - sliceStart < budget) return false;
-      if (t - sliceStart > maxSlice) maxSlice = t - sliceStart;
+      return now() - sliceStart >= budgetOf();
+    };
+    const doYield = async () => {
+      const t = now(); if (t - sliceStart > maxSlice) maxSlice = t - sliceStart;
       yields++; await yieldFn(); sliceStart = now();
       return isStale();
     };
     if (isStale()) return null;
     for (const f of features || []) {
       const st = styleOf ? styleOf(f) : {};
-      if (!st || !Array.isArray(f.p) || f.p.length < 2) { if (await maybeYield()) return null; continue; }
+      if (!st || !Array.isArray(f.p) || f.p.length < 2) { if (shouldYield() && await doYield()) return null; continue; }
       stats.features++;
       let cur = null, curKey = null;
       for (let i = 0; i < f.p.length - 1; i++) {
@@ -94,12 +97,12 @@
           c.runs.push(cur); stats.runs++;
         }
         cur.pts.push(b);
-        if (await maybeYield()) return null;
+        if (shouldYield() && await doYield()) return null;
       }
     }
     for (const c of cells.values()) {
       c.vertices = c.runs.reduce((s, r) => s + r.pts.length, 0); stats.vertices += c.vertices; c.chunks = chunkCell(c, maxChunk); stats.chunks += c.chunks.length; if (c.chunks.length > 1) stats.splitCells++;
-      if (await maybeYield()) return null;
+      if (shouldYield() && await doYield()) return null;
     }
     const last = now() - sliceStart; if (last > maxSlice) maxSlice = last;
     stats.yields = yields; stats.maxSliceMs = Math.round(maxSlice * 100) / 100;
