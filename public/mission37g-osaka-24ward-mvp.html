@@ -1592,7 +1592,7 @@
   async function allTick() {
     if (!allMode) return;
     if (allBusy) { allDirty = true; return; }   // 実行中に来た要求は 1 回にまとめて再実行（レース・多重 mount を防ぐ）
-    allBusy = true; const gen = bldgGen; if (WG_ON) stats.wg.pendingRetry = false;
+    allBusy = true; const gen = bldgGen; if (WG_ON) { stats.wg.pendingRetry = false; if (stats.metaDiag) stats.metaDiag.allTickCalls++; }
     try {
       try { await ensureExtraMeta(); } catch (e) { /* fail 済み */ }
       const wd = await WardUI.load();
@@ -1625,6 +1625,7 @@
       for (let i = 0; i < adds.length; i += BATCH) {
         if (!allMode || gen !== bldgGen) break;
         if (i > 0 && allDirty) break;
+        if (WG_ON && stats.metaDiag && stats.metaDiag.allMountStartMs == null) stats.metaDiag.allMountStartMs = Math.round(performance.now() - wgSelectedAt);
         await Promise.all(adds.slice(i, i + BATCH).map(([code, lvl]) => allMount(code, lvl, gen)));
         allSync(); scene.requestRender();
       }
@@ -1729,6 +1730,27 @@
   //   pending(キュー+取得中)がある間は wgEvaluate が「完了」と言わない。世代が変わって対象外になった区は取得しない。
   const wgMeta = { queued: 0 };
   const wgMetaPending = () => wgMeta.queued > 0 || metaNet.inflight > 0;
+  // 231A: def 単位の claim。allTick ごとに呼ばれる loadGroupMeta が、すでに他の呼び出しが処理予定/取得中の def を再度 queue に入れないようにする。
+  //   claim 中の def は所有 worker が「現在の選択で許可されていれば」取得・後処理するので、新世代はそれを共有して(join)待たずに進む。
+  const metaClaimed = new Set();
+  const metaDiag = stats.metaDiag = { workerStarts: 0, joinHits: 0, processOnce: 0, allTickCalls: 0, allMountStartMs: null };
+  function wgPlanMetaQueue(defs) {
+    const queue = [], joined = [];
+    for (const d of defs) {
+      if (extraMeta.some((m) => m.id === d.id)) continue;   // 取得済み
+      const p = metaTasks.get(d.id); if (p && p.__failed) continue;   // 失敗は wgRetryMeta まで再取得しない(lastError は呼び出し側が報告)
+      if (metaClaimed.has(d.id)) { joined.push(d); metaDiag.joinHits++; continue; }
+      metaClaimed.add(d.id); queue.push(d);
+    }
+    return { queue, joined };
+  }
+  let wgFirstTickTok = -1;   // 選択世代(token)ごとに最初の有効メタだけ即 replan
+  function wgOnMetaArrived(code) {
+    postExtraMeta(); metaDiag.processOnce++;
+    const cur = WGS.token, fast = !!WGS.selected && WGS.allows(code) && wgFirstTickTok !== cur;
+    if (fast) { wgFirstTickTok = cur; if (stats.wg && stats.wg.firstMetaMs == null) stats.wg.firstMetaMs = Math.round(performance.now() - wgSelectedAt); }
+    if (allMode) scheduleAll(fast);
+  }
   async function loadGroupMeta() {
     if (!WGS || !WGS.selected || q.get('extra') === '0') return;
     const wd = await WardUI.load();
@@ -1736,7 +1758,7 @@
     const wardIds = new Set(Array.from(WGS.allowed).map((c) => (wd.wards.find((w) => w.wardCode === c) || {}).wardId).filter(Boolean));
     const codeOfDef = (d) => codeOfId.get(d.base.replace(/\/$/, '').split('/').pop());
     const defs = EXTRA_SET_DEFS.filter((d) => wardIds.has(d.base.replace(/\/$/, '').split('/').pop()));
-    const queue = defs.filter((d) => !metaTasks.has(d.id) || !extraMeta.some((m) => m.id === d.id));
+    const plan = wgPlanMetaQueue(defs); const queue = plan.queue;   // 231A: 取得中/処理予定の def は再投入しない(重複 worker・重複後処理・重複 allTick の排除)
     let cc = null;
     try {
       const cam = viewer.camera, ctr = cam.pickEllipsoid(new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2), scene.globe.ellipsoid);
@@ -1748,17 +1770,17 @@
     }
     wgMeta.queued += queue.length;
     const tk = WGS.token;
-    let idx = 0, firstArrived = false;
+    let idx = 0;
     const worker = async () => {
+      metaDiag.workerStarts++;
       while (idx < queue.length) {
         const d = queue[idx++]; wgMeta.queued--;
-        if (WGS.isStale(tk) && !WGS.allows(codeOfDef(d))) continue;   // 切替で対象外になった区は取得しない
-        const ok = await loadOneMeta(d);
-        if (!ok) { const p = metaTasks.get(d.id); if (p) p.__failed = true; if (WGS.allows(codeOfDef(d))) stats.allMode.lastError = 'meta failed (再試行できます)'; continue; }
-        postExtraMeta();
-        const wasFirst = !firstArrived && !WGS.isStale(tk);
-        if (!firstArrived) { firstArrived = true; if (stats.wg && stats.wg.firstMetaMs == null) stats.wg.firstMetaMs = Math.round(performance.now() - wgSelectedAt); }
-        if (allMode) scheduleAll(wasFirst);   // 届いた区から mount を再計画(視点に近い区が先に届く)。230A: 最初の1区は即 replan
+        try {
+          if (WGS.isStale(tk) && !WGS.allows(codeOfDef(d))) continue;   // 切替で対象外になった区は取得しない(claim は finally で解放)
+          const ok = await loadOneMeta(d);
+          if (!ok) { const p = metaTasks.get(d.id); if (p) p.__failed = true; if (WGS.allows(codeOfDef(d))) stats.allMode.lastError = 'meta failed (再試行できます)'; continue; }
+          wgOnMetaArrived(codeOfDef(d));   // 後処理は def ごとに1回(最初の有効メタは世代につき1回だけ即 replan)
+        } finally { metaClaimed.delete(d.id); }
       }
     };
     await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker));
@@ -4233,7 +4255,7 @@
     WGS.select(id);   // 世代トークンを進める
     ++bldgGen;        // 進行中の mount / vec 構築を無効化（旧グループの遅延描画を防ぐ）
     clearBuildingPick();
-    stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null; stats.wg.firstTilesetRequestMs = null; stats.wg.firstTilesetReadyMs = null; stats.wg.firstTileVisibleMs = null; stats.wg.firstBuildingRenderMs = null; stats.wg.firstRoadMs = null; stats.wg.firstWaterMs = null; stats.wg.vecPrioMs = null;
+    stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null; stats.wg.firstMetaMs = null; if (stats.metaDiag) stats.metaDiag.allMountStartMs = null; stats.wg.firstTilesetRequestMs = null; stats.wg.firstTilesetReadyMs = null; stats.wg.firstTileVisibleMs = null; stats.wg.firstBuildingRenderMs = null; stats.wg.firstRoadMs = null; stats.wg.firstWaterMs = null; stats.wg.vecPrioMs = null;
     stats.wg.selects = WGS.log.selects; stats.wg.switches = WGS.log.switches; stats.wg.via = opt.via || null;
     const prevSel = wgSelectedAt; wgSelectedAt = performance.now();
     if (typeof window.__lcLod2Start === 'function') {   // LOD2 オーバーレイは最初の選択まで読まない
@@ -4363,7 +4385,7 @@
           const s = stats.wg;
           return { groupId: s.groupId, state: s.state, allowedWards: Array.from(WGS.allowed), loadedWards: Array.from(allSets.keys()), loadedTilesets: extraSets.length, mountsTotal: stats.allMode.mountsTotal, dropsTotal: stats.allMode.dropsTotal,
             vecDrops: stats.vec45i.dropsTotal, prunedWards: s.prunedWards, selects: s.selects, switches: s.switches, deferredMoving: s.deferredMoving, firstBuildingMs: s.firstBuildingMs, firstBuildingMsLegacy: s.firstBuildingMs, firstTilesetRequestMs: s.firstTilesetRequestMs, firstTilesetReadyMs: s.firstTilesetReadyMs, firstTileVisibleMs: s.firstTileVisibleMs, firstBuildingRenderMs: s.firstBuildingRenderMs, firstRoadMs: s.firstRoadMs, firstWaterMs: s.firstWaterMs, vecPrioMs: s.vecPrioMs, vecPrioMounts: s.vecPrioMounts, vecCells: { pending: stats.vec45k.pendingCells, built: stats.vec45k.builtTotal }, lastError: s.lastError,
-            initialAssert: s.initialAssert, validation: s.validation, metaNet: Object.assign({}, stats.metaNet), metaReadyMs: s.metaReadyMs, firstMetaMs: s.firstMetaMs == null ? null : s.firstMetaMs, vecDeferred: s.vecDeferred | 0, net: LC219B.summarizeNet(wgNetUrls()), tileOpts: stats.tileOpts || {}, sseMove: stats.sseMoveState ? Object.assign({}, stats.sseMoveState) : null, resolution: { preset: RES_PRESET, scale: perf.resolutionScale == null ? null : perf.resolutionScale, changes: perf.resolutionChanges }, lod2: { started: !!window.__lcLod2Started, startMs: s.lod2StartMs == null ? null : s.lod2StartMs, idle: q.get('lod2idle') !== '0' }, transfer: wgTransfer(), longTasks: Object.assign({}, wgLong), perf: typeof perfSnapshot === 'function' ? perfSnapshot() : null, sinceStartMs: Math.round(performance.now() - T0) };
+            initialAssert: s.initialAssert, validation: s.validation, metaNet: Object.assign({}, stats.metaNet), metaDiag: stats.metaDiag ? Object.assign({}, stats.metaDiag) : null, metaReadyMs: s.metaReadyMs, firstMetaMs: s.firstMetaMs == null ? null : s.firstMetaMs, vecDeferred: s.vecDeferred | 0, net: LC219B.summarizeNet(wgNetUrls()), tileOpts: stats.tileOpts || {}, sseMove: stats.sseMoveState ? Object.assign({}, stats.sseMoveState) : null, resolution: { preset: RES_PRESET, scale: perf.resolutionScale == null ? null : perf.resolutionScale, changes: perf.resolutionChanges }, lod2: { started: !!window.__lcLod2Started, startMs: s.lod2StartMs == null ? null : s.lod2StartMs, idle: q.get('lod2idle') !== '0' }, transfer: wgTransfer(), longTasks: Object.assign({}, wgLong), perf: typeof perfSnapshot === 'function' ? perfSnapshot() : null, sinceStartMs: Math.round(performance.now() - T0) };
         },
         report() { const x = this.snapshot(), f = (x.perf && x.perf.frames) || {}; const r = { flags: location.search, firstRoadMs: x.firstRoadMs, firstWaterMs: x.firstWaterMs, firstBuildingMs: x.firstBuildingMs, firstMetaMs: x.firstMetaMs, firstTilesetRequestMs: x.firstTilesetRequestMs, firstTilesetReadyMs: x.firstTilesetReadyMs, firstTileVisibleMs: x.firstTileVisibleMs, firstBuildingRenderMs: x.firstBuildingRenderMs, metaReadyMs: x.metaReadyMs, lod2StartMs: x.lod2.startMs, lod2Idle: x.lod2.idle, transfer: x.transfer, longTasks: x.longTasks, frames: f, lastError: x.lastError, note: 'real-GPU vs SwiftShader must be recorded separately' }; const t = JSON.stringify(r); try { console.log(t); } catch (e) {} return t; },
         select: (id) => wgSelect(id, { fly: true, via: 'debug' }), clear: () => wgSelect(null), netUrls: wgNetUrls,

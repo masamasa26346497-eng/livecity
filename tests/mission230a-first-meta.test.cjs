@@ -28,8 +28,8 @@ test('subsequent metas coalesce and never delay the pending fast tick', () => {
 });
 test('allMode off schedules nothing', () => { const e = mkEnv(); e.allMode = false; e.scheduleAll(true); e.scheduleAll(); e.advance(500); assert.equal(e.ticks.length, 0); });
 test('HTML wiring: only first non-stale meta is fast; timing fields reset per select and exposed', () => {
-  assert.match(html, /const wasFirst = !firstArrived && !WGS\.isStale\(tk\)/);
-  assert.match(html, /scheduleAll\(wasFirst\)/);
+  assert.match(html, /wgFirstTickTok !== cur/);   // 231A: 世代 token ごとに最初の有効メタのみ即 replan
+  assert.match(html, /scheduleAll\(fast\)/);
   for (const k of ['firstTilesetRequestMs', 'firstTilesetReadyMs', 'firstTileVisibleMs', 'firstBuildingRenderMs', 'firstBuildingMsLegacy']) assert.ok(html.includes(k), k);
   assert.match(html, /wgAt === wgSelectedAt && gen === bldgGen && WGS\.selected/);
 });
