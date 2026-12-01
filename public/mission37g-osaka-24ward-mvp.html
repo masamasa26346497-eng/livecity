@@ -1145,7 +1145,7 @@
   // 233A-BEGIN: 全世代共通の Cesium3DTileset.fromUrl 同時数上限(単位=tileset。1区に複数 meta があっても fromUrl は合計 limit 以下)。wardgroups のみ。
   //   fromUrl は中断できないので、開始済みの job は完了まで枠を占有し(完了後に mountTileset 側が stale を安全に destroy)、未開始の旧世代 job は切替後に破棄する。空き枠は現世代の job へ渡す。
   const TSLOT = { limit: 2, active: 0, q: [], max: 0, staleDropped: 0, completed: 0 };
-  function tsDiag() { if (stats.wg) stats.wg.globalMount = { active: TSLOT.active, max: TSLOT.max, queued: TSLOT.q.length, staleDropped: TSLOT.staleDropped, completed: TSLOT.completed, gen: bldgGen }; }
+  function tsDiag() { if (stats.wg) stats.wg.globalMount = { active: TSLOT.active, max: TSLOT.max, queued: TSLOT.q.length, staleDropped: TSLOT.staleDropped, completed: TSLOT.completed, gen: bldgGen, joins: (typeof TSHARE !== 'undefined' ? TSHARE.joins : 0), saves: (typeof TSHARE !== 'undefined' ? TSHARE.saves : 0), sharedActive: (typeof TFLIGHT !== 'undefined' ? TFLIGHT.size : 0), orphanDestroyed: (typeof TSHARE !== 'undefined' ? TSHARE.orphanDestroyed : 0) }; }
   function tsPurge() {
     for (let i = TSLOT.q.length - 1; i >= 0; i--) if (TSLOT.q[i].gen !== bldgGen) { const j = TSLOT.q.splice(i, 1)[0]; TSLOT.staleDropped++; j.resolve(false); }
   }
@@ -1157,6 +1157,41 @@
   function tsAcquire(gen) { return new Promise((resolve) => { TSLOT.q.push({ gen, resolve }); tsPump(); }); }
   function tsRelease() { TSLOT.active = Math.max(0, TSLOT.active - 1); TSLOT.completed++; tsPump(); }
   // 233A-END
+  // 234A-BEGIN: 進行中(開始済み)の同一 tileset 要求の join。key = base + fromUrl に渡す実 option。未開始 job は 233A の purge で破棄済みなので対象は「fromUrl 実行中」のみ。
+  //   Cesium3DTileset instance は 1 つだけ作られ、解決時点で現世代(bldgGen)の waiter のうち最後の 1 件だけに渡す(他は null=stale)。現世代の waiter が無ければ即 destroy。
+  //   join は新規枠を取らない(同一 URL の fromUrl は全世代合計 1 件)。fromUrl は中断不可なので、解決しない場合は枠も flight も残る(解決/reject で必ず解放)。長期常駐キャッシュではない。
+  const TFLIGHT = new Map();
+  const TSHARE = { joins: 0, saves: 0, orphanDestroyed: 0 };
+  function tsFlightFetch(key, gen, doFetch, hooks) {
+    hooks = hooks || {};
+    const addWaiter = (fl) => new Promise((resolve, reject) => { fl.waiters.push({ gen, resolve, reject }); });
+    const join = (fl) => { TSHARE.joins++; if (hooks.onJoin) hooks.onJoin(); tsDiag(); return addWaiter(fl); };
+    const ex = TFLIGHT.get(key);
+    if (ex) return join(ex);
+    return tsAcquire(gen).then((slot) => {
+      if (!slot) return null;                                   // 旧世代の未開始 job
+      const ex2 = TFLIGHT.get(key);
+      if (ex2) { tsRelease(); return join(ex2); }              // 待機中に同一 key の flight が開始された
+      const fl = { waiters: [] };
+      TFLIGHT.set(key, fl);
+      const result = addWaiter(fl);
+      (async () => {
+        let ts = null, err = null, failed = false;
+        try { if (hooks.onStart) hooks.onStart(); ts = await doFetch(); } catch (e) { failed = true; err = e; }
+        finally { TFLIGHT.delete(key); tsRelease(); }
+        const ws = fl.waiters;
+        if (failed) { ws.forEach((w) => w.reject(err)); return; }
+        let ad = null;
+        for (let i = ws.length - 1; i >= 0; i--) if (ws[i].gen === bldgGen) { ad = ws[i]; break; }
+        ws.forEach((w) => { if (w !== ad) w.resolve(null); });
+        if (ad) { if (ad !== ws[0]) TSHARE.saves++; ad.resolve(ts); }
+        else { try { ts && ts.destroy(); } catch (e) { /* noop */ } TSHARE.orphanDestroyed++; }
+        tsDiag();
+      })();
+      return result;
+    });
+  }
+  // 234A-END
   async function mountTileset(base, gen) {
     // Mission213 Phase2(opt-in ?dse=1): Cesium の dynamicScreenSpaceError。カメラから遠い(地平線側)実タイルの SSE を動的に緩め、斜め視で遠方の細部を先読みしすぎない。既定OFF=従来どおり。
     const dseOpt = q.get('dse') === '1' ? { dynamicScreenSpaceError: true, dynamicScreenSpaceErrorDensity: Number(q.get('dsed')) || 2.0e-4, dynamicScreenSpaceErrorFactor: Number(q.get('dsef')) || 24 } : {};
@@ -1173,13 +1208,17 @@
     for (const k of Object.keys(tOpt)) if (!Number.isFinite(+tOpt[k]) && typeof tOpt[k] !== 'boolean') delete tOpt[k];
     stats.tileOpts = Object.assign({}, tOpt, dseOpt);
     const wgAt = wgSelectedAt, wgTs = WG_ON && stats.wg;   // 230A: 計測は選択世代(wgSelectedAt)が同じ間だけ有効
-    let slot = false;
-    if (WG_ON) { slot = await tsAcquire(gen); if (!slot) return null; }   // 233A: 旧世代の未開始 job は破棄(null)。枠が空くまで待つ
+    const fuOpt = Object.assign({ maximumScreenSpaceError: stats.sse || SSE0 }, tOpt, dseOpt);
+    const markReq = () => { if (wgTs && wgAt === wgSelectedAt && wgTs.firstTilesetRequestMs == null) wgTs.firstTilesetRequestMs = Math.round(performance.now() - wgAt); };
     let ts;
-    try {
-      if (wgTs && wgAt === wgSelectedAt && wgTs.firstTilesetRequestMs == null) wgTs.firstTilesetRequestMs = Math.round(performance.now() - wgAt);   // 実際に fromUrl を呼ぶ時刻(枠待ちを含まない)
-      ts = await Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', Object.assign({ maximumScreenSpaceError: stats.sse || SSE0 }, tOpt, dseOpt));
-    } finally { if (slot) tsRelease(); }
+    if (WG_ON) {
+      // 233A/234A: 全世代共通の枠 + 進行中の同一 tileset 要求の join。旧世代の未開始 job / 現世代でない解決は null(stale)。
+      ts = await tsFlightFetch(base + 'tileset.json|' + JSON.stringify(fuOpt), gen, () => Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', fuOpt), { onStart: markReq, onJoin: markReq });
+      if (!ts) return null;
+    } else {
+      markReq();
+      ts = await Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', fuOpt);
+    }
     if (gen !== bldgGen) { try { ts.destroy(); } catch (e) { /* noop */ } return null; }   // 待機中に別の区が選ばれた: 破棄して再表示しない
     ts._lcBase = base;
     scene.primitives.add(ts);

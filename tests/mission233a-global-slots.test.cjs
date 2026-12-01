@@ -106,8 +106,9 @@ test('rejection releases the slot (no orphan active)', async () => {
   assert.equal(w.api.TSLOT.active, 0); assert.ok(w.starts.W3 != null);
 });
 test('HTML wiring: real mountTileset uses tsAcquire/tsRelease; wgSelect purges; wgGoT delegates to allTick', () => {
-  assert.match(html, /slot = await tsAcquire\(gen\); if \(!slot\) return null;/);
-  assert.match(html, /finally \{ if \(slot\) tsRelease\(\); \}/);
+  assert.match(html, /ts = await tsFlightFetch\(/);   // 234A: 枠(tsAcquire/tsRelease)は tsFlightFetch 内で取得・解放
+  assert.match(html, /return tsAcquire\(gen\)\.then\(/);
+  assert.match(html, /finally \{ TFLIGHT\.delete\(key\); tsRelease\(\); \}/);
   assert.match(html, /tsPurge\(\);\s+\/\/ 233A/);
   assert.match(html, /pendingRetry = false; allTick\(\); \}, goDelay\)/);
   assert.match(html, /globalMount/);
