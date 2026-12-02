@@ -17,6 +17,20 @@
   }
   function wardOf(b) { const m = /ext-3dtiles\/([a-z0-9-]+)\//.exec(b || ''); return m ? m[1] : null; }
 
+  // Mission 237A: ブラウザ側ベクタ(道路/河川)の段階判定。静的 diag の server.layers.off とは独立。
+  function classifyVector(m) {
+    const v = (m && m.vec45i) || null;
+    if (!v) return { stage: 'no-stats', verdict: 'stats.vec45i が無い(旧版または ext45 無効)' };
+    const mounted = Object.keys(v.mounted || {});
+    const geom = mounted.reduce((n, k) => n + ((v.mounted[k].layers || []).reduce((a, l) => a + (+String(l).split(':').pop() || 0), 0)), 0);
+    let stage, verdict;
+    if (!(v.available > 0)) { stage = 'index-empty'; verdict = 'available=0: index.json の layersWards が空/未取得(生成失敗・index 不整合・取得失敗のいずれか。Network で ext-3dtiles/index.json を確認)'; }
+    else if (v.lastError) { stage = 'error'; verdict = 'lastError: ' + v.lastError; }
+    else if (!mounted.length) { stage = 'not-mounted'; verdict = 'available>0 だが mounted 空: 選択区が layersWards 外/未計画/カメラが遠い(layerFetches=' + v.layerFetches + ')'; }
+    else if (!(geom > 0)) { stage = 'zero-geometry'; verdict = 'mounted はあるがレイヤーの地物数 0(layers/*.json が空)'; }
+    else { stage = 'mounted'; verdict = 'mounted 区 ' + mounted.length + '・地物数 ' + geom + '(描画準備済み。見た目の可否は目視)'; }
+    return { stage, available: v.available, mounted, geometryCount: geom, layerFetches: v.layerFetches, lastError: v.lastError || null, wardVec: (m && m.wardVec) || null, verdict };
+  }
   async function collect({ Cesium, viewer, state }) {
     const m = root.__mission37g || {};
     const sel = document.getElementById('sel-bldg-mode'), wardSel = document.getElementById('sel-bldg-ward');
@@ -64,6 +78,8 @@
     if (out.camera.h > 90000) hints.push('カメラ高度が 90km 超: 全域3D の計画対象外');
     if (out.lod2.clipMode === 'on') hints.push('LOD2 の ClippingPolygon が ON(?lod2clip=1): 固まる/他区が消える原因になりうる');
     for (const [w, v] of Object.entries(wards)) if (v.served && v.served.glb && v.served.glb[1] > 0) hints.push(w + ': GLB の HTTP 404/400 が ' + v.served.glb[1] + ' 件');
+    out.vector = classifyVector(m);
+    out.facilities = { maxCamH: 9000, cameraH: out.camera.h, inRange: out.camera.h <= 9000, note: out.camera.h > 9000 ? '高度が 9000m 超: 施設の区ロードは走らない設計。404 が無いことは配信成功の証明ではない。9km 未満で ward-manifest.json / wards/*.json の 200 を Network で確認' : '9km 以内: 区ロード対象' };
     out.wardgroups = /[?&]wardgroups=1/.test(out.query || '');
     out.hints = hints;
     return sanitize(out);
@@ -81,6 +97,6 @@
     };
     root.__lc152.diagnose = () => collect({ Cesium, viewer, state });
   }
-  root.LC152Diag = { collect, attachUi, sanitize };
-  if (typeof module !== 'undefined') module.exports = { sanitize };
+  root.LC152Diag = { collect, attachUi, sanitize, classifyVector };
+  if (typeof module !== 'undefined') module.exports = { sanitize, classifyVector };
 })(typeof window !== 'undefined' ? window : globalThis);
