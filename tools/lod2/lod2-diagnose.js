@@ -55,8 +55,8 @@
     // 判定ヒント(断定ではなく、次に見る場所)
     const hints = [];
     if (!out.mode.allOptionPresent || out.mode.allOptionDisabled) hints.push('「全域3D」の選択肢が無効: 37G が external の区を 1 つも登録していない(extraMeta が空。index.json/source.json/build-report.json の取得失敗)');
-    else if (out.mode.selectValue !== 'all') hints.push('3D表示モードが「全域3D」ではない: 建物は出ません');
-    else if (!am.on) hints.push('select は all だが 37G allMode.on=false: 切替ハンドラが走っていない');
+    else if (out.mode.selectValue !== 'all' && !am.on && !(/[?&]wardgroups=1/.test(out.query || '')) && !(am.mounted && Object.keys(am.mounted).length)) hints.push('3D表示モードが「全域3D」ではない: 建物は出ません');
+    else if (!am.on && out.mode.selectValue === 'all') hints.push('select は all だが 37G allMode.on=false: 切替ハンドラが走っていない');
     if (am.on && !(am.ticks > 0)) hints.push('allMode は on だが allTick が 0 回');
     if (am.on && am.lastPlan && !Object.keys(am.lastPlan).length) hints.push('allTick の計画が空: 視点が遠すぎる(高度 90km 超)/区の bbox から 30km 超/候補区が 0');
     if (am.lastError) hints.push('allMode.lastError: ' + am.lastError);
@@ -64,6 +64,7 @@
     if (out.camera.h > 90000) hints.push('カメラ高度が 90km 超: 全域3D の計画対象外');
     if (out.lod2.clipMode === 'on') hints.push('LOD2 の ClippingPolygon が ON(?lod2clip=1): 固まる/他区が消える原因になりうる');
     for (const [w, v] of Object.entries(wards)) if (v.served && v.served.glb && v.served.glb[1] > 0) hints.push(w + ': GLB の HTTP 404/400 が ' + v.served.glb[1] + ' 件');
+    out.wardgroups = /[?&]wardgroups=1/.test(out.query || '');
     out.hints = hints;
     return sanitize(out);
   }

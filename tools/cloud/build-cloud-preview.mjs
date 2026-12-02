@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { verifyWard } from '../lod2/lod2-all-wards.mjs';
 import { auditWard, auditSinglePass } from './lod1-id-audit.mjs';
 import { selectMeshes } from '../mission79-run.mjs';
+import { copyFacilities } from './facilities-pack.mjs';
 import { buildIndex, shardWards } from './ward-plan.mjs';
 import { writeWardManifest, verifyWardDir, checkWardsDistinct } from './ward-manifest.mjs';
 import { buildRoadLayer } from './tran-to-layers.mjs';
@@ -250,6 +251,8 @@ for (const n of fs.readdirSync(path.join(ROOT, 'public'))) {
 }
 const stripLocal = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) stripLocal(p); else if (/\.local\.json$/.test(e.name)) fs.rmSync(p); } };
 stripLocal(OUT);
+// Mission 236A: 施設データ(許可リストのみ・fail-closed)。map-data 全体は引き続き載せない。
+log('施設データ同梱:', JSON.stringify(copyFacilities(path.join(ROOT, 'public'), OUT)));
 // 3b. LOD1: 許可リストのみコピー(alignment.json 等の内部レポートは載せない)
 for (const w of wardInfo) {
   if (SINGLE) break; // single-pass は区ごとに配置済み

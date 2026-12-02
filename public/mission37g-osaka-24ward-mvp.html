@@ -2762,7 +2762,7 @@
   // 38F 統合: 区別ファイルの取得・同時リクエスト共有・LRU（既定 3 区）は mission38f-facility-fastload.js のローダーに任せる。
   //   LRU から外れた区の施設は POI レイヤーから取り除いてメモリを解放する（選択中の施設は残す）。
   const FacMod = window.Mission38FFacility;
-  const facLoader = FacMod ? FacMod.createLoader({ baseUrl: 'map-data/osaka-city/facilities/', maxCachedWards: 3 }) : null;
+  const facLoader = FacMod ? FacMod.createLoader({ baseUrl: 'map-data/osaka-city/facilities/', maxCachedWards: 3, failCooldownMs: 20000 }) : null;
   const facWardRecs = new Map();       // wardId → 現在 POI に載っている施設（重複除去済み）
   function dropWardFacilities(wardId) {
     const recs = facWardRecs.get(wardId);
@@ -2804,7 +2804,7 @@
         stats.facilityWards[id] = { loaded: fresh.length, fileRecords: recs.length, license: 'ODbL 1.0 / © OpenStreetMap contributors' };
         stats.facilityCachedWards = facLoader.getCachedWards();
         return fresh.length;
-      })().then((n) => { facWards.delete(id); return n; }, (e) => { facWards.delete(id); facRetry = true; fail('facilities:' + id, e); return 0; }));
+      })().then((n) => { facWards.delete(id); return n; }, (e) => { facWards.delete(id); facRetry = true; if (!(e && e.suppressed)) fail('facilities:' + id, e); return 0; }));
     }
     return facWards.get(id);
   }
