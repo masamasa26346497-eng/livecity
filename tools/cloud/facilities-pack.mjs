@@ -38,3 +38,11 @@ export function copyFacilities(publicDir, outDir) {
   }
   return { files: files.length, wards: m.wards.length, records: total, bytes };
 }
+
+// Mission 236B: 成果物の混入検査。map-data は原則禁止だが、236A の施設 allowlist 配下(REL)だけは許可する。
+// (236A は copyFacilities を足しただけで、この検査が map-data/ を一律禁止していたためビルドが失敗していた)
+const FORBIDDEN = /osaka_3d_buildings|[\\/]map-data[\\/]|mission3[78]h?-3dtiles|mission38e-3dtiles|\.local\.json$/;
+export function findForbidden(files, outDir) {
+  const allowRoot = path.join(outDir, REL) + path.sep;
+  return files.filter((f) => FORBIDDEN.test(f) && !(f.startsWith(allowRoot) && !/\.local\.json$/.test(f) && !/osaka_3d_buildings|mission3[78]h?-3dtiles|mission38e-3dtiles/.test(f.slice(allowRoot.length))));
+}

@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { verifyWard } from '../lod2/lod2-all-wards.mjs';
 import { auditWard, auditSinglePass } from './lod1-id-audit.mjs';
 import { selectMeshes } from '../mission79-run.mjs';
-import { copyFacilities } from './facilities-pack.mjs';
+import { copyFacilities, findForbidden } from './facilities-pack.mjs';
 import { buildIndex, shardWards } from './ward-plan.mjs';
 import { writeWardManifest, verifyWardDir, checkWardsDistinct } from './ward-manifest.mjs';
 import { buildRoadLayer } from './tran-to-layers.mjs';
@@ -382,7 +382,7 @@ const files = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFi
 const bytes = files.reduce((n, f) => n + fs.statSync(f).size, 0);
 const big = files.filter((f) => fs.statSync(f).size > 90 * 1048576);
 if (big.length) throw new Error('90MB 超のファイル(Vercel 制限に近い): ' + big.map(rel).join(','));
-const forbidden = files.filter((f) => /osaka_3d_buildings|[\\/]map-data[\\/]|mission3[78]h?-3dtiles|mission38e-3dtiles|\.local\.json$/.test(f));
+const forbidden = findForbidden(files, OUT);
 if (forbidden.length) throw new Error('旧データ/ローカル専用ファイルが混入: ' + forbidden.slice(0, 3).map(rel).join(','));
 const sizeOf = (sub) => { let n = 0, c = 0; for (const f of files) if (f.startsWith(path.join(OUT, sub) + path.sep)) { n += fs.statSync(f).size; c++; } return { files: c, bytes: n }; };
 const report = {
