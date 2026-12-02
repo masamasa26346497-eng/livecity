@@ -20,4 +20,24 @@
 3. 都心→他→都心を読み込み中に素早く行い `stats.wg.globalMount`（joins/active/max）を貼る。建物・道路・河川の位置ずれは目視で報告。
 
 ## 未解決
-- 45V の 4xx/5xx の原因調査、Preview 実測、位置整合の代表点比較。
+- Preview 実測（認証ブロック継続）、位置整合の代表点比較。45V の 4xx は 235B で原因特定済み（下記）。
+
+## Mission 235B: 45V の 4xx/5xx 原因
+ローカル 45E サーバ + Chrome headless（合成 fixture、空 GLB）で再現。基点 `869b3d0` と現 HEAD で**同一の 3 件**:
+
+| HTTP | URL | 呼び出し元 | 分類 |
+|---|---|---|---|
+| 404 | `/mission145-data/stations-24.local.json` | HTML ~L2437（localhost で .local を先に試し、無ければ `stations-24.json` へ） | optional（フォールバックあり） |
+| 404 | `/mission145-data/towns-24.local.json` | HTML ~L2512（同上） | optional |
+| 404 | `/mission145-data/towns-24.json` | HTML ~L2513（生成データ。リポジトリ/fixture に無い。未接続エラーで縮退） | optional（fixture 欠落） |
+
+認証 302・CDN 不可・URL 構築誤りではありません（`stations-24.json` は存在し 200）。道路 E2E の必須資産（roads/waterways/parks/railways/labels）は全て 200。
+修正: テストに上記 3 件のみの allowlist（根拠付き）を追加し、それ以外の 4xx/5xx は従来どおり fail。45V は 2/2 PASS。実装コードは無変更。
+注意: これは **空 GLB の合成 fixture** の結果で、実 PLATEAU 建物の描画合格ではありません。
+
+## 回帰結果（235B）
+関連 `209/219b/22x/23x/45i/j/k/p/r`: 120 tests, pass 120, fail 0, skip 0。45V: 2/2 PASS（browser 部は Chrome が使えたため実行）。実 PLATEAU E2E: BLOCKED（Vercel 保護で 302、保護は維持）。
+
+## ユーザー向け最小手順
+ログイン済み Chrome で Preview URL（`...?nobuiltin=1&ext45=1&lod2=1&lod2ov=1&lod2auto3d=0&wardgroups=1&wgdebug=1&perf=1`）を開き、「都心」選択後に Console で
+`copy(JSON.stringify({wg:__lcWG.report(),s:__lcWG.snapshot(),m:__mission45m.snapshot(),l:__mission45l.snapshot()}))` を実行して貼り付け。cold/warm 各3回、比較項目: firstMetaMs / firstTilesetRequestMs / firstTileVisibleMs / firstBuildingRenderMs / firstRoadMs / firstWaterMs / globalMount.max / inputToRenderMs.p95 / longTasks。位置ズレは目視で報告（未検証のため「ズレなし」とは言えません）。
