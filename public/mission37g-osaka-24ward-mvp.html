@@ -3628,7 +3628,10 @@
   const PHOTO_REVIEW_URL = 'map-data/osaka-city/derived/photo-review.json';
   const PHOTO_INDEX_URL ='map-data/osaka-city/derived/building-photo-index.json';
   let photoIdxPromise = null;
+  let photoIdxFailAt = 0, photoIdxFailErr = null; // 失敗後 20 秒は再取得せず同じエラーを返す(404 連打防止)
+  const PHOTO_FAIL_COOLDOWN_MS = 20000;
   function loadPhotoIndex() {
+    if (!photoIdxPromise && photoIdxFailErr && Date.now() - photoIdxFailAt < PHOTO_FAIL_COOLDOWN_MS) return Promise.reject(photoIdxFailErr);
     if (!photoIdxPromise) {
       // 撮影日表（Mission 37F, Commons DateTimeOriginal）は任意。取得できなくても写真表示は従来どおり（日付は「未確認」扱い）
       const datesP = fetch(PHOTO_DATES_URL).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.dates) || null).catch(() => null);
@@ -3638,7 +3641,7 @@
         if (!r.ok) throw new Error(PHOTO_INDEX_URL + ' → HTTP ' + r.status);
         return r.json();
       }).then(async (idx) => { idx.__dates = await datesP; const rv = await reviewP; idx.__holds = rv.holds; idx.__adds = rv.adds; return idx; });
-      photoIdxPromise.catch(() => { photoIdxPromise = null; }); // 失敗時は次のクリックで再試行
+      photoIdxPromise.catch((e) => { photoIdxPromise = null; photoIdxFailAt = Date.now(); photoIdxFailErr = e; }); // 失敗時はクールダウン後に再試行
     }
     return photoIdxPromise;
   }

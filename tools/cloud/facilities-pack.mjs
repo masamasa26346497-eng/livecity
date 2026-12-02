@@ -39,10 +39,43 @@ export function copyFacilities(publicDir, outDir) {
   return { files: files.length, wards: m.wards.length, records: total, bytes };
 }
 
-// Mission 236B: 成果物の混入検査。map-data は原則禁止だが、236A の施設 allowlist 配下(REL)だけは許可する。
-// (236A は copyFacilities を足しただけで、この検査が map-data/ を一律禁止していたためビルドが失敗していた)
+// Mission 238A: 建物写真索引(3ファイルのみ)を allowlist でコピーする。derived/ の他ファイル(google-places-*-mapping 等)は載せない。fail-closed。
+const PHOTO_REL = 'map-data/osaka-city/derived';
+export const PHOTO_FILES = ['building-photo-index.json', 'photo-dates.json', 'photo-review.json'];
+const PHOTO_MAX_BYTES = { 'building-photo-index.json': 12e6, 'photo-dates.json': 1e6, 'photo-review.json': 1e6 };
+export function copyPhotoIndex(publicDir, outDir) {
+  const src = path.join(publicDir, PHOTO_REL);
+  const dst = path.join(outDir, PHOTO_REL);
+  const parsed = {};
+  for (const n of PHOTO_FILES) {
+    if (path.basename(n) !== n) throw new Error('photo: 不正なファイル名 ' + n);
+    const f = path.join(src, n);
+    if (!fs.existsSync(f)) throw new Error('photo: ' + n + ' がありません');
+    const size = fs.statSync(f).size;
+    if (size === 0 || size > PHOTO_MAX_BYTES[n]) throw new Error(`photo: ${n} の容量が範囲外 (${size})`);
+    try { parsed[n] = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw new Error('photo: ' + n + ' が JSON として不正'); }
+  }
+  const idx = parsed['building-photo-index.json'], dates = parsed['photo-dates.json'], rv = parsed['photo-review.json'];
+  const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  if (!isObj(idx) || !Array.isArray(idx.records) || idx.records.length === 0 || !isObj(idx.byCanonicalId) || !isObj(idx.policy) || !Array.isArray(idx.sources)) throw new Error('photo: building-photo-index.json の構造が不正');
+  if (!isObj(dates) || !isObj(dates.dates)) throw new Error('photo: photo-dates.json の構造が不正');
+  if (!isObj(rv) || !Array.isArray(rv.holds) || !Array.isArray(rv.adds)) throw new Error('photo: photo-review.json の構造が不正');
+  fs.mkdirSync(dst, { recursive: true });
+  let bytes = 0;
+  for (const n of PHOTO_FILES) { fs.copyFileSync(path.join(src, n), path.join(dst, n)); bytes += fs.statSync(path.join(dst, n)).size; }
+  return { files: PHOTO_FILES.length, records: idx.records.length, byCanonicalId: Object.keys(idx.byCanonicalId).length, bytes };
+}
+
+// Mission 236B/238A: 成果物の混入検査。map-data は原則禁止だが、施設 allowlist 配下と写真索引の3ファイルだけは許可する。
 const FORBIDDEN = /osaka_3d_buildings|[\\/]map-data[\\/]|mission3[78]h?-3dtiles|mission38e-3dtiles|\.local\.json$/;
 export function findForbidden(files, outDir) {
   const allowRoot = path.join(outDir, REL) + path.sep;
-  return files.filter((f) => FORBIDDEN.test(f) && !(f.startsWith(allowRoot) && !/\.local\.json$/.test(f) && !/osaka_3d_buildings|mission3[78]h?-3dtiles|mission38e-3dtiles/.test(f.slice(allowRoot.length))));
+  const photoRoot = path.join(outDir, PHOTO_REL) + path.sep;
+  return files.filter((f) => {
+    if (!FORBIDDEN.test(f)) return false;
+    if (/\.local\.json$/.test(f)) return true;
+    if (f.startsWith(photoRoot)) return PHOTO_FILES.indexOf(f.slice(photoRoot.length)) < 0;
+    if (f.startsWith(allowRoot)) return /osaka_3d_buildings|mission3[78]h?-3dtiles|mission38e-3dtiles/.test(f.slice(allowRoot.length));
+    return true;
+  });
 }
