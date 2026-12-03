@@ -2410,6 +2410,11 @@
       box.style.cssText = 'position:absolute;z-index:15;right:14px;bottom:152px;max-width:210px;padding:7px 9px;border-radius:8px;background:rgba(10,20,36,.88);color:#dbe8ff;font:11px/1.5 sans-serif;border:1px solid rgba(80,160,255,.25)';
       document.body.appendChild(box);
     }
+    if (!stationData.connected) {   // M240: 未接続は 247 行の「不明」ではなく 1 回だけ知らせる
+      box.textContent = '';
+      const n = document.createElement('div'); n.textContent = '路線情報(運営会社)は未接続です。駅名と位置のみ表示'; box.appendChild(n);
+      return box;
+    }
     const cnt = {}; for (const s of list) for (const c of stationOpColors(s)) cnt[c.key] = (cnt[c.key] || 0) + 1;
     box.textContent = '';
     const h = document.createElement('div'); h.textContent = '駅の運営会社（色）'; h.style.cssText = 'font-weight:700;margin-bottom:3px'; box.appendChild(h);
@@ -2429,10 +2434,21 @@
     if (s.operators && s.operators.length) return s.operators.map((o) => o.label).join('・');
     return stationData.connected ? '不明（OSM タグ・近くの路線名に運営会社の記載なし）' : '未取得（路線データ未接続: ランチャー再実行で自動接続）';
   }
+  /** M240: 駅名ラベルの画面空間間引き(純関数)。items=[{i,x,y,w,h,pri}] を pri 降順(同順位は入力順)に貪欲採用し、重なる/上限超過を除く。採用 index の配列を返す。 */
+  function declutterLabels(items, max) {
+    const order = items.slice().sort((a, b) => (b.pri - a.pri) || (a.i - b.i)), kept = [], out = [];
+    for (const it of order) {
+      if (out.length >= max) break;
+      let hit = false;
+      for (const k of kept) { if (Math.abs(it.x - k.x) * 2 < it.w + k.w && Math.abs(it.y - k.y) * 2 < it.h + k.h) { hit = true; break; } }
+      if (!hit) { kept.push(it); out.push(it.i); }
+    }
+    return out;
+  }
   const stationLayer = {
     id: 'stations', label: '駅（24区・運営会社）', swatch: '#c8b6ff', defaultOn: true,
     hint: 'OSM の駅。運営会社は根拠がある場合のみ表示（不明は「不明」）。クリックで会社・路線・出典',
-    pts: null, labels: null,
+    pts: null, labels: null, nameLbls: [],
     async mount() {
       const urls = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? ['mission145-data/stations-24.local.json', 'mission145-data/stations-24.json'] : ['mission145-data/stations-24.json'];
       // 148: 全候補を no-store で読み、運営会社が接続済み（operatorData.connected）のものを優先する。古いキャッシュ／事業者なしの静的版に負けない。
@@ -2451,7 +2467,7 @@
       stationData.connected = !!(j.operatorData && j.operatorData.connected);
       stationData.loaded = true;
       this.pts = scene.primitives.add(new Cesium.PointPrimitiveCollection());
-      this.labels = scene.primitives.add(new Cesium.LabelCollection());
+      this.labels = scene.primitives.add(new Cesium.LabelCollection()); this.nameLbls = [];
       for (const s of stationData.list) {
         const rec = stationRec(s), transfer = (s.operators || []).length >= 2;
         const far = transfer ? 14000 : 6500;   // 乗換駅（複数事業者）は遠くから、それ以外は中景から
@@ -2465,16 +2481,19 @@
         const opText = oc.map((c) => c.label).join('・');
         // 148: 駅名は距離フェードなし・不透明。駅名＝白の太字＋濃い縁取り＋ほぼ不透明の背景、会社名＝別ラベルで運営会社色（駅名の薄さの原因だった translucencyByDistance 0.2 と、無彩色に近い明色を廃止）
         const dd = new Cesium.DistanceDisplayCondition(0, far);
-        this.labels.add({ position: toCart(s.x, s.z, 8), text: '◉ ' + s.name, font: '700 15px sans-serif', fillColor: Cesium.Color.WHITE,
+        const nameLbl = this.labels.add({ position: toCart(s.x, s.z, 8), text: '◉ ' + s.name, font: '700 15px sans-serif', fillColor: Cesium.Color.WHITE,
           outlineColor: Cesium.Color.fromCssColorString('#050a18'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
           showBackground: true, backgroundColor: Cesium.Color.fromCssColorString('rgba(8,14,26,0.94)'), backgroundPadding: new Cesium.Cartesian2(7, 4),
           pixelOffset: new Cesium.Cartesian2(0, -26), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY,
           distanceDisplayCondition: dd, id: { poi: rec } });
-        this.labels.add({ position: toCart(s.x, s.z, 8), text: opText, font: '700 12px sans-serif', fillColor: Cesium.Color.fromCssColorString(oc[0].color).brighten(0.3, new Cesium.Color()),
-          outlineColor: Cesium.Color.fromCssColorString('#050a18'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-          showBackground: true, backgroundColor: Cesium.Color.fromCssColorString('rgba(8,14,26,0.94)'), backgroundPadding: new Cesium.Cartesian2(6, 2),
-          pixelOffset: new Cesium.Cartesian2(0, -9), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY,
-          distanceDisplayCondition: dd, id: { poi: rec } });
+        this.nameLbls.push({ lbl: nameLbl, pos: nameLbl.position, transfer, len: s.name.length + 2 });
+        if (stationData.connected) {   // M240: 未接続時は会社名サブラベルを作らない(「路線データ未接続」の反復を避ける)
+          this.labels.add({ position: toCart(s.x, s.z, 8), text: opText, font: '700 12px sans-serif', fillColor: Cesium.Color.fromCssColorString(oc[0].color).brighten(0.3, new Cesium.Color()),
+            outlineColor: Cesium.Color.fromCssColorString('#050a18'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+            showBackground: true, backgroundColor: Cesium.Color.fromCssColorString('rgba(8,14,26,0.94)'), backgroundPadding: new Cesium.Cartesian2(6, 2),
+            pixelOffset: new Cesium.Cartesian2(0, -9), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            distanceDisplayCondition: dd, id: { poi: rec } });
+        }
       }
       stats.stations145 = { total: stationData.list.length, operatorDataConnected: stationData.connected, origin: stationData.origin,
         withOperator: stationData.list.filter((s) => s.operators && s.operators.length).length };
@@ -2483,6 +2502,27 @@
         let minA = 1, fades = 0, white = 0; for (let i = 0; i < this.labels.length; i++) { const l = this.labels.get(i); minA = Math.min(minA, l.fillColor.alpha); if (l.translucencyByDistance) fades++; if (l.fillColor.equals(Cesium.Color.WHITE)) white++; }
         stats.stations145.render = { pointColors: [...pc], labelCount: this.labels.length, labelMinFillAlpha: minA, labelsWithDistanceFade: fades, whiteNameLabels: white, labelBackgroundAlpha: 0.94 }; }
       const lg = renderStationLegend(stationData.list); this.legend = lg;
+      { // M240: 駅名の画面空間間引き。moveEnd(300ms throttle)と初回のみ。毎フレーム処理はしない。優先=乗換駅>画面中心に近い駅。上限60。
+        const self = this; let dT = 0, dLast = 0;
+        const run = () => {
+          dLast = performance.now(); dT = 0;
+          if (!self.labels || !self.labels.show) return;
+          const cv = scene.canvas, W = cv.clientWidth, H = cv.clientHeight, items = [];
+          const wc = Cesium.SceneTransforms.worldToWindowCoordinates || Cesium.SceneTransforms.wgs84ToWindowCoordinates;
+          self.nameLbls.forEach((n, i) => {
+            const p = wc.call(Cesium.SceneTransforms, scene, n.pos);
+            if (!p || p.x < -40 || p.y < -40 || p.x > W + 40 || p.y > H + 40) return;
+            const d = Math.hypot(p.x - W / 2, p.y - H / 2) / Math.max(W, H);
+            items.push({ i, x: p.x, y: p.y, w: n.len * 15 + 20, h: 26, pri: (n.transfer ? 10 : 0) - d });
+          });
+          const keep = new Set(declutterLabels(items, 60));
+          const inView = new Set(items.map((t) => t.i));
+          self.nameLbls.forEach((n, i) => { n.lbl.show = keep.has(i); });
+          stats.stations145.declutter = { inView: items.length, shown: keep.size, ms: +(performance.now() - dLast).toFixed(2) };
+        };
+        const sched = () => { if (dT) return; dT = setTimeout(run, Math.max(0, 300 - (performance.now() - dLast))); };
+        viewer.camera.moveEnd.addEventListener(sched); this.declutterNow = run; setTimeout(run, 0);
+      }
       const byKey = {}; for (const s of stationData.list) { const ks = stationOpColors(s).map((c) => c.key); for (const k of ks) byKey[k] = (byKey[k] || 0) + 1; }
       stats.stations145.operatorColors = { byOperator: byKey, transferStations: stationData.list.filter((s) => stationOpColors(s).length >= 2).length,
         confirmedByTag: stationData.list.filter((s) => (s.operators || []).some((o) => o.basis === 'osm-operator-tag')).length,
@@ -2491,7 +2531,7 @@
       searchIndex = null;
       return { count: stationData.list.length };
     },
-    applyVisible(on) { if (this.pts) this.pts.show = on; if (this.labels) this.labels.show = on; if (this.legend) this.legend.style.display = on ? '' : 'none'; },
+    applyVisible(on) { if (this.pts) this.pts.show = on; if (this.labels) this.labels.show = on; if (on && this.declutterNow) setTimeout(this.declutterNow, 0); if (this.legend) this.legend.style.display = on ? '' : 'none'; },
   };
   LayerRegistry.register(stationLayer);
 

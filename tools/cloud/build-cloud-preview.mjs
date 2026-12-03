@@ -338,8 +338,7 @@ const BUILD_SHA = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA |
 const LOD2_COLOR_MODE = 'lod1-colorFor-unlit(M207)';
 prov.buildSha = BUILD_SHA; prov.lod2ColorMode = LOD2_COLOR_MODE;
 const UMEDA = [135.4960, 34.7055];
-const banner = `<div id="lc196-banner" style="position:fixed;left:8px;bottom:8px;z-index:100000;background:rgba(14,18,26,.92);color:#fff;font:12px/1.5 sans-serif;padding:8px 10px;border-radius:6px;max-width:360px">` +
-  `<b style="color:#fc8">Preview(非本番・レビュー専用)</b><br>データ: <b>公式 PLATEAU 大阪市 2025</b>(CityGML v5)のみ。旧データ・OSM 不使用<br>` +
+const detailHtml = `<b style="color:#fc8">Preview(非本番・レビュー専用)</b><br>データ: <b>公式 PLATEAU 大阪市 2025</b>(CityGML v5)のみ。旧データ・OSM 不使用<br>` +
   (prov.wards.length > 6
     ? '全' + prov.wards.length + '区合計: 元LOD1 ' + prov.wards.reduce((n, w) => n + w.lod1OriginalBuildings, 0).toLocaleString('en-US') + '棟 − LOD2と同一ID ' + prov.wards.reduce((n, w) => n + w.lod1ExcludedForLod2, 0).toLocaleString('en-US') + '棟 = 補完LOD1 ' + prov.wards.reduce((n, w) => n + w.lod1Buildings, 0).toLocaleString('en-US') + '棟(区別は cloud-preview.json)'
     : prov.wards.map((w) => w.name + ': 元LOD1 ' + w.lod1OriginalBuildings.toLocaleString('en-US') + '棟 − LOD2と同一ID ' + w.lod1ExcludedForLod2.toLocaleString('en-US') + '棟 = 補完LOD1 ' + w.lod1Buildings.toLocaleString('en-US') + '棟').join('<br>')) +
@@ -347,7 +346,13 @@ const banner = `<div id="lc196-banner" style="position:fixed;left:8px;bottom:8px
   `<span style="opacity:.7">build ${BUILD_SHA} / lod2color=${LOD2_COLOR_MODE}</span><br>` +
   `<b>クラウド配信: ${prov.cloudCoverage.servedWardCount}/${prov.cloudCoverage.totalWards}区のみ${wardInfo.length > 6 ? '' : '(' + wardInfo.map((w) => w.name).join('/') + ')'}</b>${wardInfo.length < reg.length ? '(他区は未接続)' : '(区は選択で遅延読込。同時全区描画は既定OFF)'}。道路・河川・公園・駅は未接続(2025道路との整合は未検証)<br>` +
   `<button id="lc196-umeda" style="margin:4px 4px 0 0">梅田(大阪駅周辺)のLOD2へ近づく</button><button id="lc196-umeda-near" style="margin-top:4px">さらに近景</button><br>` +
-  `<span style="opacity:.8">出典：国土交通省 Project PLATEAU（3D都市モデル 大阪市 2025 / CityGML v5）を加工して作成。<a style="color:#9cf" href="https://www.mlit.go.jp/plateau/site-policy/" target="_blank" rel="noopener">利用条件</a> / <a style="color:#9cf" href="/cloud-preview.json" target="_blank">provenance</a></span></div>` +
+  `<a style="color:#9cf" href="/cloud-preview.json" target="_blank">provenance</a>`;
+// M240: 常時表示は出典1行のみ。ビルド情報/棟数/梅田ジャンプは「詳細」内(出典・利用条件リンクは常時残す)。
+const banner = `<div id="lc196-banner" style="position:fixed;left:8px;bottom:8px;z-index:100000;background:rgba(14,18,26,.92);color:#fff;font:11px/1.5 sans-serif;padding:4px 8px;border-radius:6px;max-width:min(360px,calc(100vw - 16px))">` +
+  `<div id="lc196-detail" style="display:none;max-height:45vh;overflow:auto;margin-bottom:4px;font-size:12px">${detailHtml}</div>` +
+  `<span style="opacity:.9">Preview(非本番) / 出典：国土交通省 Project PLATEAU（3D都市モデル 大阪市 2025 / CityGML v5）を加工して作成。<a style="color:#9cf" href="https://www.mlit.go.jp/plateau/site-policy/" target="_blank" rel="noopener">利用条件</a></span> ` +
+  `<button id="lc196-more" type="button" aria-expanded="false" aria-controls="lc196-detail" style="font-size:11px;padding:0 6px">詳細</button></div>` +
+  `<script>(function(){var m=document.getElementById('lc196-more'),d=document.getElementById('lc196-detail');m.onclick=function(){var o=d.style.display==='none';d.style.display=o?'':'none';m.setAttribute('aria-expanded',o?'true':'false')};document.addEventListener('keydown',function(e){if(e.key==='Escape'&&d.style.display!=='none'){d.style.display='none';m.setAttribute('aria-expanded','false')}})})()</script>` +
   `<script>(function(){function go(r){var f=window.__lc152&&window.__lc152.lookAtFirst;if(f)f(r,-40,[${UMEDA[0]},${UMEDA[1]}]);else alert('LOD2 の読み込み中です。数秒後にもう一度押してください')}` +
   `document.getElementById('lc196-umeda').onclick=function(){go(450)};document.getElementById('lc196-umeda-near').onclick=function(){go(160)}})()</script>`;
 const defaults = `<script>(function(){var q=new URLSearchParams(location.search);if(!q.has('nobuiltin')){q.set('nobuiltin','1');q.set('ext45','1');q.set('lod2','1');if(!q.has('lod2fly')&&!q.has('lod2ov'))q.set('lod2ov','1');history.replaceState(null,'','?'+q.toString())}})()</script>`;
