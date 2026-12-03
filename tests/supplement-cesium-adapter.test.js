@@ -50,7 +50,41 @@ test('メッシュ: 内周は holes、MultiPolygon は複数インスタンス�
   assert.equal(ins[0].geometry.height, 0); assert.equal(ins[0].geometry.extrudedHeight, 9);
   assert.equal(ins[1].geometry.height, 2); assert.equal(ins[1].geometry.extrudedHeight, 6);
   assert.equal(ins[0].id.layer, 'supplement'); assert.equal(out.pickMap.get(ins[0].id).id, 'a');
-  assert.equal(ins[1].id, ins[2].id, 'MultiPolygon は同一 id');
+  assert.notEqual(ins[1].id, ins[2].id, 'MultiPolygon の各パートは別 id');
+  assert.equal(ins[1].id.featureId, ins[2].id.featureId); assert.deepEqual([ins[1].id.part, ins[2].id.part], [0, 1]);
+  assert.equal(new Set(ins.map((i) => i.id.key)).size, 3, 'key は衝突しない');
+  assert.equal(out.pickMap.get(ins[2].id).id, 'm', 'どのパートを拾っても同じ建物レコード');
+});
+
+test('注視点: 斜め俯瞰では画面中心の地表点を範囲中心にし、取れなければカメラ直下へ退避', async () => {
+  const P = makeProjection(); const urls = [];
+  const fetchImpl = async (u) => { urls.push(u); return json(u.endsWith('manifest.json') ? manifest : tile); };
+  const C2 = { ...Cesium, Cartesian2: class { constructor(x, y) { this.x = x; this.y = y; } }, Cartographic: { fromCartesian: (c) => c } };
+  // カメラは 5000m 東(タイル外)、注視点は (50,-50)(タイル0,0内)
+  const viewer = mkViewer(P.toLon(5000), P.toLat(0), 400);
+  viewer.scene.canvas = { clientWidth: 800, clientHeight: 600 };
+  viewer.camera.pickEllipsoid = () => ({ longitude: P.toLon(50) * Math.PI / 180, latitude: P.toLat(-50) * Math.PI / 180, height: 0 });
+  const c = connectSupplement({ Cesium: C2, viewer, baseUrl: 'x/', fetchImpl });
+  await c.enable(); await c.layer.idle();
+  assert.equal(c.viewFocus().from, 'focus'); assert.ok(Math.abs(c.viewFocus().x - 50) < 1e-3);
+  assert.ok(urls.includes('x/tile_0_0.json'), '注視点側のタイルを取得');
+  viewer.camera.pickEllipsoid = () => undefined; // 空を向いている
+  assert.equal(c.viewFocus().from, 'nadir');
+});
+
+test('グループ切替: onGroupChange で旧プリミティブを全破棄（OFF では何もしない）、再取得される', async () => {
+  const P = makeProjection(); const urls = [];
+  const fetchImpl = async (u) => { urls.push(u); return json(u.endsWith('manifest.json') ? manifest : tile); };
+  const viewer = mkViewer(P.toLon(50), P.toLat(-50), 100);
+  const c = connectSupplement({ Cesium, viewer, baseUrl: 'x/', fetchImpl });
+  c.onGroupChange(); assert.equal(urls.length, 0, 'OFF は通信なし');
+  await c.enable(); await c.layer.idle(); assert.equal(viewer.scene.prims.length, 1);
+  viewer.camera.positionCartographic = { longitude: P.toLon(9000) * Math.PI / 180, latitude: P.toLat(0) * Math.PI / 180, height: 100 }; // 別グループへ移動
+  c.onGroupChange(); await c.layer.idle();
+  assert.equal(viewer.scene.prims.length, 0, '旧補完プリミティブが残らない');
+  assert.equal(c.describe(null), null);
+  const d = c.describe({ id: 'a', heightClass: 'estimated', heightSource: 'levels*3m', height: 9, matchedExistingIds: [] });
+  assert.equal(d.heightLabel, '推定高さ'); assert.equal(d.photo, null);
 });
 
 test('グループ: add/remove で requestRender、二重 remove は無害', () => {

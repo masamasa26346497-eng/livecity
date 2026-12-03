@@ -135,8 +135,10 @@ export function createSupplementLayer({ baseUrl, fetchImpl, buildMesh, group, al
     for (const w of want) { if (st.inflight.size >= maxConcurrent) break; load(w.key, w.t); }
   }
 
+  /** 読込済み・取得中を全破棄して ready のまま再取得可能にする（地域グループ切替用）。 */
+  function clear() { st.epoch++; if (st.ctrl) { st.stats.aborted += st.inflight.size; st.ctrl.abort(); st.ctrl = new AbortController(); } clearAll(); st.view = null; }
   async function idle() { while (st.inflight.size) await Promise.allSettled([...st.inflight.values()]); }
-  return { enable, disable, update, idle, dispose: disable,
+  return { enable, disable, update, clear, idle, dispose: disable,
     get state() { return st.state; }, get error() { return st.error; }, get stats() { return { ...st.stats, loadedTiles: st.loaded.size, inflight: st.inflight.size }; },
     get manifestInfo() { const m = st.manifest; return m ? { publishable: m.publishable, license: m.license, source: m.source, counts: m.counts, tileCount: m.tiles.length } : null; },
     pick(mesh) { for (const t of st.loaded.values()) { const b = t.pickMap && t.pickMap.get(mesh); if (b) return b; } return null; },
