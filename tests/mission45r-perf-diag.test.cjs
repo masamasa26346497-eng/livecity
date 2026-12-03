@@ -23,9 +23,11 @@ test('45R: HUD skips updates during gestures by default; ?hudmove=1 restores old
   assert.match(html, /if \(!HUD_MOVE && IX\.isActive\(performance\.now\(\)\)\)/);
 });
 test('45R: sseMove is opt-in (default off) and restores the original SSE', () => {
-  assert.match(html, /SSE_MOVE = Math\.max\(0, \+q\.get\('sseMove'\) \|\| 0\)/);
-  assert.match(html, /if \(EXT45 && SSE_MOVE > 0\)/);
-  assert.match(html, /orig\.get\(t\)/);
+  // 221B で丸め込み(8..128)・不正値無効化・wardgroups 許可に仕様変更。旧文字列ではなく現仕様を確認する。
+  assert.match(html, /SSE_MOVE_RAW = \+q\.get\('sseMove'\) \|\| 0/);
+  assert.match(html, /SSE_MOVE = SSE_MOVE_RAW > 0 && Number\.isFinite\(SSE_MOVE_RAW\) \? Math\.min\(128, Math\.max\(8, SSE_MOVE_RAW\)\) : 0/);
+  assert.match(html, /\(EXT45 \|\| WG_ON\) && SSE_MOVE > 0/);
+  assert.match(html, /t\.maximumScreenSpaceError = v\.o/);
 });
 test('45R: no external send / Google references in the diagnostic block', () => {
   const k = html.indexOf('45R: HUD 自身');

@@ -139,10 +139,11 @@
       state.tilesetReady = true; state.status = 'ready';
 
       // 凡例(限定表示であることを明示)
+      // Mission 239A: 凡例はコンパクト化(出典表示は常時残し、説明と操作は折りたたみ)。
       const d = document.createElement('div');
-      d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;background:rgba(20,24,32,.88);color:#fff;font:12px/1.5 sans-serif;padding:6px 10px;border-radius:6px;max-width:340px';
-      d.innerHTML = '<b>LOD2 プレビュー(限定)</b><br>実 PLATEAU 大阪2025 の LOD2 ' + fp.footprints.length + ' 棟のみ。他の建物は LOD1。色は頂点色のみ(テクスチャ未対応)。' +
-        '<br><button id="lc152-fly" style="margin-top:4px">LOD2 建物へ移動</button> <label><input id="lc152-show" type="checkbox" checked> LOD2表示</label><br>出典: 国土交通省 PLATEAU(3D都市モデル 大阪市 2025)';
+      d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;background:rgba(20,24,32,.78);color:#fff;font:11px/1.4 sans-serif;padding:3px 8px;border-radius:6px;max-width:min(340px,calc(100vw - 80px))';
+      d.innerHTML = '<details id="lc152-legend"><summary style="cursor:pointer">出典: 国土交通省 PLATEAU(3D都市モデル 大阪市 2025)</summary><b>LOD2 プレビュー(限定)</b><br>実 PLATEAU 大阪2025 の LOD2 ' + fp.footprints.length + ' 棟のみ。他の建物は LOD1。色は頂点色のみ(テクスチャ未対応)。' +
+        '<br><button id="lc152-fly" style="margin-top:4px">LOD2 建物へ移動</button> <label><input id="lc152-show" type="checkbox" checked> LOD2表示</label></details>';
       document.body.appendChild(d);
       const fly = () => viewer.camera.flyTo({ destination: Cesium.Rectangle.fromDegrees(state.bbox.west - 0.002, state.bbox.south - 0.002, state.bbox.east + 0.002, state.bbox.north + 0.002), duration: 1.5 });
       d.querySelector('#lc152-fly').onclick = fly;
@@ -172,8 +173,16 @@
       const spots = [...cells.values()].sort((a, b) => b.n - a.n).slice(0, 10).map((c, i) => ({ no: i + 1, n: c.n, lon: c.sx / c.n, lat: c.sy / c.n }));
       state.spots = spots;
       const goSpot = (s) => window.__lc152.lookAtFirst(450, -40, [s.lon, s.lat]);
+      // Mission 239A: 診断ナビは既定で閉じる(?lod2panel=1 で初期表示)。閉じている間はポーリングしない。
       const panel = document.createElement('div');
-      panel.style.cssText = 'position:fixed;right:8px;top:8px;z-index:99999;background:rgba(20,24,32,.9);color:#fff;font:12px/1.5 sans-serif;padding:8px 10px;border-radius:6px;max-width:330px;max-height:80vh;overflow:auto';
+      panel.id = 'lc152-panel';
+      panel.hidden = true;
+      panel.style.cssText = 'position:fixed;right:8px;bottom:44px;z-index:99999;background:rgba(20,24,32,.92);color:#fff;font:12px/1.5 sans-serif;padding:8px 10px;border-radius:6px;width:330px;max-width:calc(100vw - 16px);max-height:min(60vh,calc(100vh - 100px));overflow:auto';
+      const toggle = document.createElement('button');
+      toggle.id = 'lc152-toggle'; toggle.type = 'button'; toggle.textContent = 'LOD2 診断';
+      toggle.setAttribute('aria-controls', 'lc152-panel'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'LOD2 診断ナビを開閉');
+      toggle.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99999;background:rgba(20,24,32,.78);color:#fff;font:11px sans-serif;padding:4px 8px;border:1px solid rgba(255,255,255,.25);border-radius:6px;cursor:pointer;opacity:.75';
+      document.body.appendChild(toggle);
       panel.innerHTML = '<b>LOD2 ナビ</b><div style="margin:4px 0"><button id="lc152-ov">大阪24区を俯瞰</button></div>' +
         '<div style="opacity:.8">LOD2 のある場所(大阪2025 全 ' + fp.footprints.length + ' 棟。駅名・町名ではなく座標の集中地点です)</div>' +
         spots.map((s) => '<div><button data-s="' + s.no + '">LOD2 地点' + s.no + '</button> ' + s.n + '棟 (' + s.lon.toFixed(3) + ', ' + s.lat.toFixed(3) + ')</div>').join('') +
@@ -214,7 +223,6 @@
           (cam.h > 25000 ? '<br><span style="color:#fc8">高度が高すぎて LOD2 は描かれません。「LOD2 地点」ボタンで近づいてください</span>' : '');
       };
       state.live = refreshLive;
-      setInterval(refreshLive, 1000);
       // Mission 171: 区ごとの LOD1 状態。「接続した」ではなく、ブラウザで tileset が実際に読めたか(tileLoad)・描かれたか(tileVisible)・失敗したか(tileFailed)と、
       //   サーバ側の HTTP 結果(200/404)を並べる。GLB が 0 枚しか読めていない区は「接続済み」と書かない。
       const wardSt = {};   // wardId -> { loads, visible, failed, lastError, mounted }
@@ -260,12 +268,25 @@
           }
           const ly = dg.layers; h += '<div style="margin-top:3px">道路・河川・公園: ' + (ly && ly.attached ? ly.wards.length + ' 区接続' : '<span style="color:#fc8">未接続(区境界のみ。--layers-root または LiveCity-MapLayers-Out-24 が必要)</span>') + '</div>';
           const mode = document.getElementById('sel-bldg-mode');
-          if (c && mode && mode.value !== 'all') h += '<div style="color:#fc8">左パネル「3D表示モード」を「全域3D」にするか「3D建物の区」で区を選ぶと建物が出ます(既定は「建物を表示しない」)</div>';
+          if (c && mode && mode.value !== 'all' && !/[?&]wardgroups=1/.test(location.search) && !Object.values(wardSt).some((x) => x.mounted > 0)) h += '<div style="color:#fc8">左パネル「3D表示モード」を「全域3D」にするか「3D建物の区」で区を選ぶと建物が出ます(既定は「建物を表示しない」)</div>';
           if (c && Object.keys(wardSt).length && !Object.values(wardSt).some((x) => x.visible > 0)) h += '<div style="color:#fc8">いまの視点では LOD1 が描かれていません。区に近づいてください(高度が高いと全域3Dは遠景扱いで建物を出しません)</div>';
           sec.innerHTML = h;
         }).catch(() => { sec.textContent = '診断情報(diag.json)を取得できません'; });
       };
-      setInterval(refreshWards, 3000); refreshWards();
+      let tLive = null, tWards = null;
+      const setOpen = (open) => {
+        panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); state.panelOpen = open;
+        if (open) {
+          refreshLive(); refreshWards();
+          if (!tLive) tLive = setInterval(refreshLive, 1000);
+          if (!tWards) tWards = setInterval(refreshWards, 3000);
+          const f = panel.querySelector('button'); if (f) f.focus();
+        } else { clearInterval(tLive); clearInterval(tWards); tLive = tWards = null; }
+      };
+      toggle.onclick = () => setOpen(panel.hidden);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { setOpen(false); toggle.focus(); } });
+      window.__lc152.setPanelOpen = setOpen;
+      setOpen(new URLSearchParams(location.search).get('lod2panel') === '1');
       // 既定では 37G は「建物を表示しない / 選択した1区のみ」。24区 LOD1 を接続できているときだけ、全域3Dを自動で有効化する(?lod2auto3d=0 で止める)。
       autoAll();
       Object.assign(window.__lc152, { overview, goSpot });

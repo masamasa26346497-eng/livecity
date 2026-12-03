@@ -472,6 +472,7 @@
 <script src="mission45p-areacull.js"></script>
 <script src="mission45l-interaction.js"></script>
 <script src="mission45y-gfp.js"></script>
+<script src="mission219b-ward-groups.js"></script>
 <script src="mission138-footprints.js"></script>
 <script src="./mission37e-places-ui-kit.js"></script>
 <script>
@@ -480,6 +481,9 @@
   const T0 = performance.now();
   const q = new URLSearchParams(location.search);
   const SET = q.get('set') || 'osaka-sumiyoshi-9tile';
+  // Mission 219B: ?wardgroups=1 — 起動時は詳細3D 0区。地域グループを選んだときだけ、その所属区の詳細(LOD1/LOD2・道路等)を遅延ロードする。既定(未指定)の挙動は不変。
+  const WG_ON = q.get('wardgroups') === '1' && typeof LC219B !== 'undefined';
+  if (WG_ON) { try { performance.setResourceTimingBufferSize(20000); } catch (e) { /* 診断用: 既定 250 件だと要求数を数え落とす */ } }
   const SSE0 = [8, 16, 32].includes(+q.get('sse')) ? +q.get('sse') : 16;
   const TILES_BASE = 'mission37b-3dtiles/' + SET + '/';   // Mission 37B の生成物（読むだけ）
   const LAYER_BASE = 'mission37c-layers/' + SET + '/';    // Mission 37C のレイヤー束
@@ -568,10 +572,14 @@
   }
   // Mission 161 (PR#50): LOD2 オーバーレイ opt-in。localhost かつ ?lod2=1 のときだけ /lod2-preview/overlay.js を読む。公開ホストでは何もしない。
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get('lod2') === '1') {
+   window.__lcLod2Start = function () {   // 219B: グループモードでは最初のグループ選択まで LOD2 オーバーレイ(都市全体 tileset)を読み込まない
+    if (window.__lcLod2Started) return; window.__lcLod2Started = true;
     const s152 = document.createElement('script'); s152.src = '/lod2-preview/overlay.js';
     s152.onload = () => window.LC152 && window.LC152.attach({ Cesium, viewer });
     s152.onerror = () => { window.__lc152 = { state: { status: 'error', error: 'overlay.js を読み込めません(LOD2 用サーバ以外で開いています)' } }; const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;background:#7a1f1f;color:#fff;font:13px/1.5 sans-serif;padding:8px 12px;border-radius:6px;max-width:380px'; d.textContent = 'LOD2 を表示できません: LOD2 用サーバ経由で開いていません。Start-LOD2-Preview.ps1 を実行して表示されたURLを開いてください。'; document.body.appendChild(d); };
     document.body.appendChild(s152);
+   };
+   if (!WG_ON) window.__lcLod2Start();
   }
   scene.skyAtmosphere.show = false;
   scene.sun.show = false;
@@ -852,7 +860,14 @@
     async function mountCulled(data) {
       coll = scene.primitives.add(new Cesium.PolylineCollection()); roadColls.add(coll);
       const K = stats.vec45k, t0 = performance.now();
-      const idx = LC45K.buildIndex(data.features || [], styleOf, 400);
+      let idx;
+      if (WG_ON && LC45K.buildIndexAsync) {
+        // 228A: wardgroups のみ。索引生成を ~6ms ごとに譲り、操作入力を塞がない。破棄/世代切替なら構築を止めて何も作らない。
+        const myColl = coll, gen0 = bldgGen;
+        idx = await LC45K.buildIndexAsync(data.features || [], styleOf, 400, { budgetMs: () => (isMoving() ? 6 : 24), checkEvery: 512, isStale: () => coll !== myColl || gen0 !== bldgGen });   // 229A: 操作中は 6ms、静止中は 24ms(総時間のオーバーヘッドを削減)
+        if (!idx || coll !== myColl) { K.indexAborted = (K.indexAborted || 0) + 1; if (coll === myColl && coll) { roadColls.delete(coll); try { scene.primitives.remove(coll); } catch (e) { /* noop */ } coll = null; } return { count: 0, aborted: true }; }
+        K.indexYields = (K.indexYields || 0) + idx.stats.yields; K.indexSliceMsMax = Math.max(K.indexSliceMsMax || 0, idx.stats.maxSliceMs);
+      } else idx = LC45K.buildIndex(data.features || [], styleOf, 400);
       const prebuilt = data.clipped === 'ward-polygon';
       const build = (key, cell) => {
         const made = [];
@@ -873,7 +888,7 @@
       };
       const destroyH = (made) => { for (const pl of made) { try { coll.remove(pl); } catch (e) { /* noop */ } } };
       const res = LC45K.makeResidency(idx, build, destroyH, {});
-      const rec = { res, idx, file, sync: (rect, canBuild) => (coll ? res.sync(rect, canBuild) : null) };
+      const rec = { res, idx, file, sync: (rect, canBuild, budget) => (coll ? res.sync(rect, canBuild, budget) : null) };
       cullRec = rec; cullLayers.add(rec);
       K.indexedSegments += idx.stats.segments; K.indexedFeatures += idx.stats.features;
       K.indexMs = Math.round((K.indexMs + performance.now() - t0) * 10) / 10;
@@ -892,8 +907,16 @@
     const rect = LC45K.viewRect(c.x, c.z, height), moving = isMoving(), K = stats.vec45k;
     const t = performance.now();
     let pending = 0;
-    for (const rec of cullLayers) { const r = rec.sync(rect, !moving); if (r) pending += r.pending; }
+    // 222A: wardgroups では操作中も小さな頂点予算(1500/層/回)で「新たに見えたセル」を先行構築し、空白を止まるまで放置しない。既定/旧モードは従来(操作中は構築しない)。
+    // 224A: 操作中の予算は全レイヤー合算(1500頂点 / 6ms)。層の順序は毎回回して公平化(飢餓防止)。停止後は従来どおり層ごと。
+    const mvBudget = WG_ON && moving ? LC45K.makeBudget(1500, 6) : undefined;
+    const layers = mvBudget ? LC45K.rotate(cullLayers, K.rr = ((K.rr | 0) + 1) % 1000) : cullLayers;
+    for (const rec of layers) { const r = rec.sync(rect, !moving || !!mvBudget, mvBudget); if (r) { pending += r.pending; K.lastVertices = (K.lastVertices | 0) + (r.vertices | 0); if (r.oversize) K.oversizeBuilds = (K.oversizeBuilds | 0) + r.oversize; if (r.overCap) K.overCapSyncs = (K.overCapSyncs | 0) + 1; } }
     const ms = performance.now() - t;
+    // 224B: 同期コストの p95(直近60回)。budget は「構築」のみ対象で、選択/hysteresis/recount を含む全 sync の ms 上限ではない。
+    (K.ring || (K.ring = [])).push(ms); if (K.ring.length > 60) K.ring.shift();
+    { const a = [...K.ring].sort((x, y) => x - y); K.syncMsP95 = Math.round(a[Math.min(a.length - 1, Math.floor(a.length * 0.95))] * 10) / 10; }
+    if (mvBudget) { K.movingSyncs = (K.movingSyncs | 0) + 1; K.movingVertices = (K.movingVertices | 0) + mvBudget.spent; K.movingMsMax = Math.max(K.movingMsMax || 0, Math.round(ms * 10) / 10); }
     K.syncs++; K.syncMsTotal = Math.round((K.syncMsTotal + ms) * 10) / 10; K.syncMsMax = Math.max(K.syncMsMax, Math.round(ms * 10) / 10);
     K.pendingCells = pending; K.lastRectRadius = Math.round(rect.r);
     if (pending || moving) { clearTimeout(cullRetryT); cullRetryT = setTimeout(() => { if (allMode) scheduleAll(); else scheduleSingleCull(); }, moving ? 450 : 120); }   // 予算超過/移動中に見送った分は止まってから段階的に
@@ -962,7 +985,7 @@
       };
       const destroyH = (h) => { try { scene.primitives.remove(h); } catch (e) { /* noop */ } };
       const res = LC45P.makeResidency(idx, build, destroyH, { deferDropWhileMoving: q.get('vcdefer') === '1' });
-      cullRec = { res, idx, file, sync: (rect, canBuild) => res.sync(rect, canBuild) };
+      cullRec = { res, idx, file, sync: (rect, canBuild, budget) => res.sync(rect, canBuild, budget) };
       cullLayers.add(cullRec);
       P.indexedFeatures += idx.stats.features; P.indexedUnits += idx.units.length; P.bigUnits += idx.stats.big;
       P.indexMs = Math.round((P.indexMs + performance.now() - t0) * 10) / 10;
@@ -1117,20 +1140,104 @@
   const extraMeta = [];   // { id, base, source, report }
   const extraSets = [];   // 現在 mount 中の追加区: { id, base, tileset, source, report }
   const BASE_WARD = '27120';   // 住吉区: 基本 tileset（TILES_BASE）
+  let wgLod2Timer = 0;
   let bldgGen = 0, bldgWard = null;   // generation token / 現在の建物表示区
+  // 233A-BEGIN: 全世代共通の Cesium3DTileset.fromUrl 同時数上限(単位=tileset。1区に複数 meta があっても fromUrl は合計 limit 以下)。wardgroups のみ。
+  //   fromUrl は中断できないので、開始済みの job は完了まで枠を占有し(完了後に mountTileset 側が stale を安全に destroy)、未開始の旧世代 job は切替後に破棄する。空き枠は現世代の job へ渡す。
+  const TSLOT = { limit: 2, active: 0, q: [], max: 0, staleDropped: 0, completed: 0 };
+  function tsDiag() { if (stats.wg) stats.wg.globalMount = { active: TSLOT.active, max: TSLOT.max, queued: TSLOT.q.length, staleDropped: TSLOT.staleDropped, completed: TSLOT.completed, gen: bldgGen, joins: (typeof TSHARE !== 'undefined' ? TSHARE.joins : 0), saves: (typeof TSHARE !== 'undefined' ? TSHARE.saves : 0), sharedActive: (typeof TFLIGHT !== 'undefined' ? TFLIGHT.size : 0), orphanDestroyed: (typeof TSHARE !== 'undefined' ? TSHARE.orphanDestroyed : 0) }; }
+  function tsPurge() {
+    for (let i = TSLOT.q.length - 1; i >= 0; i--) if (TSLOT.q[i].gen !== bldgGen) { const j = TSLOT.q.splice(i, 1)[0]; TSLOT.staleDropped++; j.resolve(false); }
+  }
+  function tsPump() {
+    tsPurge();
+    while (TSLOT.active < TSLOT.limit && TSLOT.q.length) { const j = TSLOT.q.shift(); TSLOT.active++; TSLOT.max = Math.max(TSLOT.max, TSLOT.active); j.resolve(true); }
+    tsDiag();
+  }
+  function tsAcquire(gen) { return new Promise((resolve) => { TSLOT.q.push({ gen, resolve }); tsPump(); }); }
+  function tsRelease() { TSLOT.active = Math.max(0, TSLOT.active - 1); TSLOT.completed++; tsPump(); }
+  // 233A-END
+  // 234A-BEGIN: 進行中(開始済み)の同一 tileset 要求の join。key = base + fromUrl に渡す実 option。未開始 job は 233A の purge で破棄済みなので対象は「fromUrl 実行中」のみ。
+  //   Cesium3DTileset instance は 1 つだけ作られ、解決時点で現世代(bldgGen)の waiter のうち最後の 1 件だけに渡す(他は null=stale)。現世代の waiter が無ければ即 destroy。
+  //   join は新規枠を取らない(同一 URL の fromUrl は全世代合計 1 件)。fromUrl は中断不可なので、解決しない場合は枠も flight も残る(解決/reject で必ず解放)。長期常駐キャッシュではない。
+  const TFLIGHT = new Map();
+  const TSHARE = { joins: 0, saves: 0, orphanDestroyed: 0 };
+  function tsFlightFetch(key, gen, doFetch, hooks) {
+    hooks = hooks || {};
+    const addWaiter = (fl) => new Promise((resolve, reject) => { fl.waiters.push({ gen, resolve, reject }); });
+    const join = (fl) => { TSHARE.joins++; if (hooks.onJoin) hooks.onJoin(); tsDiag(); return addWaiter(fl); };
+    const ex = TFLIGHT.get(key);
+    if (ex) return join(ex);
+    return tsAcquire(gen).then((slot) => {
+      if (!slot) return null;                                   // 旧世代の未開始 job
+      const ex2 = TFLIGHT.get(key);
+      if (ex2) { tsRelease(); return join(ex2); }              // 待機中に同一 key の flight が開始された
+      const fl = { waiters: [] };
+      TFLIGHT.set(key, fl);
+      const result = addWaiter(fl);
+      (async () => {
+        let ts = null, err = null, failed = false;
+        try { if (hooks.onStart) hooks.onStart(); ts = await doFetch(); } catch (e) { failed = true; err = e; }
+        finally { TFLIGHT.delete(key); tsRelease(); }
+        const ws = fl.waiters;
+        if (failed) { ws.forEach((w) => w.reject(err)); return; }
+        let ad = null;
+        for (let i = ws.length - 1; i >= 0; i--) if (ws[i].gen === bldgGen) { ad = ws[i]; break; }
+        ws.forEach((w) => { if (w !== ad) w.resolve(null); });
+        if (ad) { if (ad !== ws[0]) TSHARE.saves++; ad.resolve(ts); }
+        else { try { ts && ts.destroy(); } catch (e) { /* noop */ } TSHARE.orphanDestroyed++; }
+        tsDiag();
+      })();
+      return result;
+    });
+  }
+  // 234A-END
   async function mountTileset(base, gen) {
     // Mission213 Phase2(opt-in ?dse=1): Cesium の dynamicScreenSpaceError。カメラから遠い(地平線側)実タイルの SSE を動的に緩め、斜め視で遠方の細部を先読みしすぎない。既定OFF=従来どおり。
     const dseOpt = q.get('dse') === '1' ? { dynamicScreenSpaceError: true, dynamicScreenSpaceErrorDensity: Number(q.get('dsed')) || 2.0e-4, dynamicScreenSpaceErrorFactor: Number(q.get('dsef')) || 24 } : {};
-    const ts = await Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', Object.assign({ maximumScreenSpaceError: stats.sse || SSE0 }, dseOpt));
+    // Mission221A(各 opt-in・既定OFF=従来どおり): fovcone/fovrelax/fovdelay=foveatedScreenSpaceError 系, skiplod=1/0=skipLevelOfDetail, cachemb=N=cacheBytes。個別に A/B する。
+    const tOpt = {};
+    if (q.get('fovcone') != null) tOpt.foveatedConeSize = +q.get('fovcone');
+    if (q.get('fovrelax') != null) tOpt.foveatedMinimumScreenSpaceErrorRelaxation = +q.get('fovrelax');
+    if (q.get('fovdelay') != null) tOpt.foveatedTimeDelay = +q.get('fovdelay');
+    if (q.get('skiplod') != null) tOpt.skipLevelOfDetail = q.get('skiplod') === '1';
+    if (+q.get('cachemb') > 0) tOpt.cacheBytes = Math.round(+q.get('cachemb') * 1048576);
+    // 221B: Cesium 1.121 の有効範囲へ丸める(不正値は破棄)。foveatedConeSize 0..1 / foveatedMinimumScreenSpaceErrorRelaxation 0..SSE / foveatedTimeDelay 0..5s / cacheBytes 64..4096MB。
+    const clampOpt = (k, lo, hi) => { if (!(k in tOpt)) return; const v = +tOpt[k]; if (!Number.isFinite(v)) { delete tOpt[k]; return; } tOpt[k] = Math.min(hi, Math.max(lo, v)); };
+    clampOpt('foveatedConeSize', 0, 1); clampOpt('foveatedMinimumScreenSpaceErrorRelaxation', 0, stats.sse || SSE0); clampOpt('foveatedTimeDelay', 0, 5); clampOpt('cacheBytes', 64 * 1048576, 4096 * 1048576);
+    for (const k of Object.keys(tOpt)) if (!Number.isFinite(+tOpt[k]) && typeof tOpt[k] !== 'boolean') delete tOpt[k];
+    stats.tileOpts = Object.assign({}, tOpt, dseOpt);
+    const wgAt = wgSelectedAt, wgTs = WG_ON && stats.wg;   // 230A: 計測は選択世代(wgSelectedAt)が同じ間だけ有効
+    const fuOpt = Object.assign({ maximumScreenSpaceError: stats.sse || SSE0 }, tOpt, dseOpt);
+    const markReq = () => { if (wgTs && wgAt === wgSelectedAt && wgTs.firstTilesetRequestMs == null) wgTs.firstTilesetRequestMs = Math.round(performance.now() - wgAt); };
+    let ts;
+    if (WG_ON) {
+      // 233A/234A: 全世代共通の枠 + 進行中の同一 tileset 要求の join。旧世代の未開始 job / 現世代でない解決は null(stale)。
+      ts = await tsFlightFetch(base + 'tileset.json|' + JSON.stringify(fuOpt), gen, () => Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', fuOpt), { onStart: markReq, onJoin: markReq });
+      if (!ts) return null;
+    } else {
+      markReq();
+      ts = await Cesium.Cesium3DTileset.fromUrl(base + 'tileset.json', fuOpt);
+    }
     if (gen !== bldgGen) { try { ts.destroy(); } catch (e) { /* noop */ } return null; }   // 待機中に別の区が選ばれた: 破棄して再表示しない
     ts._lcBase = base;
     scene.primitives.add(ts);
+    if (wgTs && wgAt === wgSelectedAt && wgTs.firstTilesetReadyMs == null) wgTs.firstTilesetReadyMs = Math.round(performance.now() - wgAt);
     ts.style = new Cesium.Cesium3DTileStyle({ color: "color('" + (TONE[$('sel-tone').value] || TONE.pale) + "')" });
     const bl = LayerRegistry.get('buildings');
     ts.show = bl ? bl.visible !== false : true;
     ts.tileLoad.addEventListener(() => { stats.loadedTilesTotal++; });
     ts.tileUnload.addEventListener(() => { stats.loadedTilesTotal--; });
-    ts.tileVisible.addEventListener((tile) => { if (tile.hasRenderableContent !== false) visTiles.add(tile); });
+    ts.tileVisible.addEventListener((tile) => {
+      if (tile.hasRenderableContent === false) return;
+      visTiles.add(tile);
+      // 230A: 描画可能コンテンツを持つタイルが初めて可視になった時刻。tilesLoaded(全読込完了)とは別。実ピクセルは次の postRender で firstBuildingRenderMs。
+      if (wgTs && wgAt === wgSelectedAt && gen === bldgGen && WGS.selected && wgTs.firstTileVisibleMs == null) {
+        wgTs.firstTileVisibleMs = Math.round(performance.now() - wgAt);
+        const f = () => { scene.postRender.removeEventListener(f); if (wgAt === wgSelectedAt && wgTs.firstBuildingRenderMs == null) wgTs.firstBuildingRenderMs = Math.round(performance.now() - wgAt); };
+        scene.postRender.addEventListener(f); scene.requestRender();
+      }
+    });
     return ts;
   }
   // 40G: 区単位の道路・河川・公園・鉄道（<ext>/<区>/layers/*.json。tools/mission40g-build-ward-layers.cjs が旧 OSM タイルから切り出す）。
@@ -1246,9 +1353,37 @@
     if (!ok) { for (const l of layers) l.layer.destroy(); release(); return null; }
     return { layers, release, clipKind: ctx.clipKind, ctx, files };
   }
-  async function vecMount(w, level, gen) {
+  // 222A: 表示（primitive 追加後の最初の postRender）までの時間を選択時点から記録。HTTP 200 / JSON 取得完了は「表示」と数えない。
+  function wgStampFirst(field) {
+    if (!WG_ON || !stats.wg || stats.wg[field] != null) return;
+    const at = wgSelectedAt; scene.requestRender();
+    const f = () => { scene.postRender.removeEventListener(f); if (stats.wg[field] == null && at === wgSelectedAt) stats.wg[field] = Math.round(performance.now() - at); };
+    scene.postRender.addEventListener(f);
+  }
+  const VEC_PRIO_KEYS = ['roads:major', 'waterways'];   // 222A: 基盤(主要道路 + 河川)を先に。細街路・公園・鉄道は次段
+  // wardgroups 専用: 主要道路と河川を並行構築して先に表示し、残りのキーは続けて(操作中なら止まってから)追加する。
+  async function vecMountWG(w, level, gen, prioOnly, rec) {
+    const isStale = () => gen !== bldgGen || !allMode || vecAll.get(w.wardCode) !== rec;
+    const ctx = await vecContext(w.wardCode);
+    if (isStale()) { if (vecAll.get(w.wardCode) === rec) vecAll.delete(w.wardCode); return; }
+    const files = {}, first = LC45I.planKeys([], level).add.filter((k) => VEC_PRIO_KEYS.includes(k));
+    const outs = first.map(() => []);
+    const oks = await Promise.all(first.map((k, i) => vecBuildKeys(ctx, rec.base, [k], isStale, outs[i], files)));
+    const release = () => { for (const f of Object.keys(files)) jsonCache.delete(f); };
+    if (oks.some((x) => !x) || isStale()) { for (const o of outs) for (const l of o) l.layer.destroy(); release(); if (vecAll.get(w.wardCode) === rec) vecAll.delete(w.wardCode); return; }
+    rec.layers = outs.flat(); rec.release = release; rec.ctx = ctx; rec.files = files; rec.partial = true;
+    vecVis(rec);
+    stats.vec45i.mountsTotal++; stats.wg.vecPrioMounts = (stats.wg.vecPrioMounts | 0) + 1; vecSync(); scene.requestRender();
+    if (rec.layers.some((l) => l.id === 'roads')) wgStampFirst('firstRoadMs');
+    if (rec.layers.some((l) => l.id === 'waterways' && l.count > 0)) wgStampFirst('firstWaterMs');
+    wgStampFirst('vecPrioMs');
+    if (!prioOnly && !isMoving()) await vecRelevel(w.wardCode, level, gen);   // 残りのキー(vecRelevel が partial を解除)。操作中は vecTick が停止後に完了させる
+    if (q.get('align') === '1') vecAlignDiag(w, rec);
+  }
+  async function vecMount(w, level, gen, prioOnly) {
     const rec = { level, layers: [], release() {}, ctx: null, files: {}, base: 'ext-3dtiles/' + w.wardId + '/layers/' };
     vecAll.set(w.wardCode, rec);   // pending 中も上限・重複判定に数える
+    if (WG_ON && level) return vecMountWG(w, level, gen, prioOnly, rec);
     const set = await buildVecSet(w.wardCode, rec.base, level, () => gen !== bldgGen || !allMode || vecAll.get(w.wardCode) !== rec);
     if (!set) { if (vecAll.get(w.wardCode) === rec) vecAll.delete(w.wardCode); return; }
     rec.layers = set.layers; rec.release = set.release; rec.ctx = set.ctx; rec.files = set.files;
@@ -1285,35 +1420,79 @@
       if (!ok) { for (const l of extra) l.layer.destroy(); return 0; }
       rec.layers.push(...extra);
     } else stats.vec45i.reuseTotal = (stats.vec45i.reuseTotal | 0) + 1;
-    rec.level = level; vecVis(rec);
+    rec.level = level; rec.partial = false; vecVis(rec);
     stats.vec45i.relevelsTotal = (stats.vec45i.relevelsTotal | 0) + 1; vecSync(); scene.requestRender();
     return pk.add.length;
   }
+  // 224A: 視界先読み(wardgroups 専用)。カメラ進行方向 ~1.5 秒先の点に近い「選択グループ内・未構築」の区 1 つだけ、roads/waterways の JSON を先に取得(描画準備のみ・GPU 常駐は増やさない)。
+  //   上限 2 区。向きが変わって対象外になった取得済み(未使用)は jsonCache から外す(取得中は触らない)。選択外の区・layersWards 外の区は要求しない。
+  const WGPF = { max: 2, ents: new Map(), prev: null, requests: 0, reversals: 0, evicted: 0, staleDropped: 0, lastWard: null };
+  function wgPrefetchPoint(prev, cur) {
+    if (!prev || cur.t <= prev.t) return null;
+    const dt = (cur.t - prev.t) / 1000; if (dt > 2) return null;
+    const vx = (cur.x - prev.x) / dt, vz = (cur.z - prev.z) / dt, sp = Math.hypot(vx, vz);
+    if (sp < 20) return null;   // ほぼ静止は予測しない
+    const lead = Math.min(1500, sp * 1.5), k = lead / sp;
+    return { x: cur.x + vx * k, z: cur.z + vz * k };
+  }
+  function wgPrefetch(c, height, cand, gen) {
+    stats.wg.prefetch = WGPF;
+    const cur = { x: c.x, z: c.z, t: performance.now() }, pt = wgPrefetchPoint(WGPF.prev, cur); WGPF.prev = cur;
+    for (const [wc, e] of [...WGPF.ents]) {
+      if (vecAll.has(wc)) { WGPF.ents.delete(wc); continue; }   // 構築側が引き継いだ
+      if (e.gen !== gen) {   // 224B: 旧世代は取得中でも枠を即解放(新地域の先読みを妨げない)。取得完了時に e.dead を見て復活させず、キャッシュも破棄する
+        e.dead = true; WGPF.ents.delete(wc); WGPF.staleDropped++;
+        if (e.done) { for (const f of e.files) jsonCache.delete(f); WGPF.evicted++; }
+        continue;
+      }
+      if (e.done && (!pt || wgBoxDist(e.bbox, pt) > 2500)) { for (const f of e.files) jsonCache.delete(f); WGPF.ents.delete(wc); WGPF.evicted++; if (pt) WGPF.reversals++; }
+    }
+    if (!pt || !allMode || gen !== bldgGen || WGPF.ents.size >= WGPF.max) return;
+    let best = null, bd = 1500;
+    for (const w of cand) {
+      if (vecAll.has(w.wardCode) || WGPF.ents.has(w.wardCode) || !w.bbox) continue;
+      const d = wgBoxDist(w.bbox, pt); if (d < bd) { bd = d; best = w; }
+    }
+    if (!best) return;
+    const base = 'ext-3dtiles/' + best.wardId + '/layers/', e = { gen, bbox: best.bbox, done: false, files: [base + 'roads.json', base + 'waterways.json'] };
+    WGPF.ents.set(best.wardCode, e); WGPF.lastWard = best.wardCode;
+    Promise.all(['roads.json', 'waterways.json'].map((n) => { WGPF.requests++; return fetchLayerJson(n, base).catch(() => null); })).then(() => {
+      e.done = true;
+      // 旧世代の取得が後から終わっても管理枠は復活させない。構築側/新しい先読みが使っていないキーだけ解放(fetch 自体は中断不可=不要な転送は残りうる)
+      if (e.dead && !vecAll.has(best.wardCode) && !WGPF.ents.has(best.wardCode)) { for (const f of e.files) jsonCache.delete(f); WGPF.evicted++; }
+    });
+  }
+  function wgBoxDist(b, p) { const dx = Math.max(b.minX - p.x, 0, p.x - b.maxX), dz = Math.max(b.minZ - p.z, 0, p.z - b.maxZ); return Math.hypot(dx, dz); }
   let vecRetryT = 0;
   async function vecTick(c, height, gen) {
     if (!vecWards.size || q.get('vec') === '0') return;
     if (vecBusy) { vecDirty = true; return; }
     vecBusy = true;
     try {
-      const cand = (await WardUI.load()).wards.filter((w) => vecWards.has(w.wardId));
+      const cand = (await WardUI.load()).wards.filter((w) => vecWards.has(w.wardId) && (!WG_ON || WGS.allows(w.wardCode)));   // 219B: グループモードでは選択グループの区だけ
       const cur = {}; for (const [k, r] of vecAll) cur[k] = r.level;
       const p = LC45I.plan({ x: c.x, z: c.z, height }, cand, cur);
+      if (WG_ON) wgPrefetch(c, height, cand, gen);
       stats.vec45i.ticks++; stats.vec45i.lastPlan = p.want;
       for (const code of p.drop) vecDrop(code);   // 常駐上限（4 区）を超える/遠い区だけ破棄。relevel では破棄しない
       // カメラ操作中は新規構築しない（重い構築を操作と競合させない）。止まったら再計画する
-      if (isMoving() && (p.mount.length || p.relevel.length)) {
+      // 222A(wardgroups): 初めて見える区だけは操作中でも「主要道路+河川」の段階(prioOnly)を許可し、残りの詳細は停止後。partial 区の仕上げも停止後。
+      const partial = WG_ON ? [...vecAll].filter(([k, r]) => r.partial && r.ctx && p.want[k]).map(([k]) => k) : [];
+      let prioOnly = false;
+      if (isMoving() && (p.mount.length || p.relevel.length) || (WG_ON && isMoving() && partial.length)) {
         stats.vec45i.deferredMoving = (stats.vec45i.deferredMoving | 0) + 1;
+        if (WG_ON) stats.wg.vecDeferred = (stats.wg.vecDeferred | 0) + 1;
         clearTimeout(vecRetryT); vecRetryT = setTimeout(() => { if (allMode) scheduleAll(); }, 450);
-        return;
+        if (WG_ON && p.mount.length) prioOnly = true; else return;
       }
       // 1 tick に構築するのは 1 区まで（最も近い区から）。残りは次の tick（vecDirty）
-      const todo = p.relevel.concat(p.mount);
+      const todo = prioOnly ? p.mount.slice(0, 1) : p.relevel.concat(p.mount, partial);
       let did = 0;
       for (const code of todo) {
         if (!allMode || gen !== bldgGen) break;
         if (did >= 1) { vecDirty = true; break; }
         if (vecAll.has(code)) { if (await vecRelevel(code, p.want[code], gen)) did++; }   // 再利用だけ（構築なし）の relevel は数えない
-        else { await vecMount(cand.find((x) => x.wardCode === code), p.want[code], gen); did++; }
+        else { await vecMount(cand.find((x) => x.wardCode === code), p.want[code], gen, prioOnly); did++; }
       }
     } catch (e) { stats.vec45i.lastError = String(e && e.message || e); fail('vecTick', e); }
     finally { vecBusy = false; if (vecDirty && allMode) { vecDirty = false; scheduleAll(); } }
@@ -1419,9 +1598,11 @@
   //   ローカル変換済み（external）の区だけを対象に、視線中心・高度から LC45F.plan が選んだ区を遅延 mount / 破棄する。
   //   詳細（ユーザー指定 SSE）は最大 2 区、粗い LOD（SSE 128 = group の簡略 LOD だけ）は最大 8 区。残りの区は mount しない（GPU 常駐しない）。
   //   遠景の粗い LOD は「分布の把握用」であり、全 24 区の詳細描画ではない。HUD / stats に mount 中の区と段階を実数で出す。
-  let allMode = false, allBusy = false, allDirty = false, allT = 0;
+  let allMode = false, allBusy = false, allDirty = false, allT = 0, allOwner = 0, allBusyGen = -1;   // 233A: allOwner=現在 allBusy を保持する tick の token
   const allSets = new Map();   // wardCode → { level: 'detail'|'coarse', entries: [extraSets の要素] }
   stats.allMode = { on: false, mounted: {}, mountsTotal: 0, dropsTotal: 0, ticks: 0, buildings: 0, lastError: null };
+  let WGDEF = null, WGS = { selected: null, allowed: new Set(), allows: () => false, isStale: () => false };   // 219B: グループ定義/選択状態(wgStart で本物に置換)
+  stats.wg = { on: WG_ON, groupId: null, state: 'idle', deferredMoving: 0, selects: 0, switches: 0, wardMountsAfterSelect: 0, prunedWards: 0, firstBuildingMs: null, lastError: null, initialAssert: null };
   const cartToLocal = (c) => { const g = Cesium.Cartographic.fromCartesian(c); return { x: (Cesium.Math.toDegrees(g.longitude) - PROJ.clon) * COS_CLAT * PROJ.mpd, z: -(Cesium.Math.toDegrees(g.latitude) - PROJ.clat) * PROJ.mpd, h: g.height }; };
   const lvlSse = (lvl) => (lvl === 'coarse' ? LC45F.DEFAULTS.coarseSse : (stats.sse || SSE0));
   function allSync() {
@@ -1467,10 +1648,33 @@
     r.level = level;
     for (const e of r.entries) { e.level = level; e.tileset.maximumScreenSpaceError = lvlSse(level); }
   }
+  // 232A: 優先順 list を最大 limit 並行で消化する rolling scheduler。空きスロットができ次第、次の項目を開始する(固定バッチの head-of-line 待ちを排除)。
+  // shouldStop(startedCount) が真なら新規開始を止める(開始済みは完了まで待つ)。失敗は mountFn 側で処理済みの前提だが、reject しても他を止めない。
+  async function rollingMount(list, mountFn, o) {
+    const limit = Math.max(1, o.limit | 0 || 2), d = o.diag || {};
+    let next = 0, inflight = 0, started = 0; d.queued = list.length; d.gen = o.gen; d.order = [];
+    await new Promise((resolve) => {
+      const pump = () => {
+        while (inflight < limit && next < list.length && !o.shouldStop(started)) {
+          const item = list[next++]; inflight++; started++;
+          d.inflightMax = Math.max(d.inflightMax | 0, inflight);
+          if (o.onStart) o.onStart(item);
+          Promise.resolve().then(() => mountFn(item)).catch(() => {}).then(() => {
+            inflight--; d.order.push(Array.isArray(item) ? item[0] : item); d.queued = list.length - next;
+            try { if (o.onEach) o.onEach(item); } catch (e) { /* noop */ }
+            pump();
+          });
+        }
+        if (inflight === 0) resolve();
+      };
+      pump();
+    });
+  }
   async function allTick() {
     if (!allMode) return;
-    if (allBusy) { allDirty = true; return; }   // 実行中に来た要求は 1 回にまとめて再実行（レース・多重 mount を防ぐ）
-    allBusy = true; const gen = bldgGen;
+    // 233A(wardgroups のみ): 実行中 tick が旧世代なら待たずに新世代 tick が引き継ぐ(旧 tick は開始済み mount の完了を待つだけ。fromUrl 同時数は全世代共通の TSLOT が守る)
+    if (allBusy && !(WG_ON && allBusyGen !== bldgGen)) { allDirty = true; return; }   // 実行中に来た要求は 1 回にまとめて再実行（レース・多重 mount を防ぐ）
+    const tok = ++allOwner; allBusy = true; const gen = bldgGen; allBusyGen = gen; if (WG_ON) tsPurge(); if (WG_ON) { stats.wg.pendingRetry = false; if (stats.metaDiag) stats.metaDiag.allTickCalls++; }
     try {
       try { await ensureExtraMeta(); } catch (e) { /* fail 済み */ }
       const wd = await WardUI.load();
@@ -1479,10 +1683,12 @@
       const ctr = cam.pickEllipsoid(new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2), scene.globe.ellipsoid);
       const pos = cartToLocal(cam.positionWC);
       const c = ctr ? cartToLocal(ctr) : pos;
+      if (WG_ON) wgPrune();   // 219B: 選択グループ外の区を破棄(切替時の旧グループ・GPU 解放)
       vecViewSync(c, pos.h);   // 45K: 視野セルの GPU 常駐を更新
-      vecTick(c, pos.h, gen);   // 45I: 道路などのベクタは建物 mount を待たず独立に計画（内部で直列化・世代 token で無効化）
+      vecTick(c, pos.h, gen);   // 222A: 操作中の判断は vecTick 内(主要道路+河川のみ先行、詳細は停止後)。221C の全面スキップは廃止   // 45I: 道路などのベクタは建物 mount を待たず独立に計画（内部で直列化・世代 token で無効化）
+      if (WG_ON && isMoving()) { stats.wg.deferredMoving++; stats.wg.pendingRetry = true; clearTimeout(allT); allT = setTimeout(allTick, 350); return; }   // 219B: ドラッグ/ズーム中は新規 mount を始めず、止まってから順次追加
       const extCodes = new Set(extraMeta.filter((m) => m.external).map((m) => m.source.wardCode));
-      const cand = wd.wards.filter((w) => extCodes.has(w.wardCode));
+      const cand = wd.wards.filter((w) => extCodes.has(w.wardCode) && (!WG_ON || WGS.allows(w.wardCode)));
       const mounted = {}; for (const [k, r] of allSets) mounted[k] = r.level;
       let p = LC45F.plan({ x: c.x, z: c.z, height: pos.h }, cand, mounted);
       if (EXT45 && q.get('cull') !== '0') {   // 45G: 斜め視点で画面外の粗 LOD 区は mount しない（詳細区は対象外）
@@ -1497,18 +1703,31 @@
       // 45H: 詳細区（近い順）を先に、以降も最大 2 並行で段階 mount。視点が動いた/モード解除なら残りは再計画に任せ、不要な DL / GLB parse を避ける。
       const dist = (code) => { const w = cand.find((x) => x.wardCode === code); return w ? Math.hypot((w.bbox.minX + w.bbox.maxX) / 2 - c.x, (w.bbox.minZ + w.bbox.maxZ) / 2 - c.z) : 0; };
       adds.sort((a, b) => ((a[1] === 'detail' ? 0 : 1) - (b[1] === 'detail' ? 0 : 1)) || dist(a[0]) - dist(b[0]));
-      const BATCH = 2;
-      for (let i = 0; i < adds.length; i += BATCH) {
-        if (!allMode || gen !== bldgGen) break;
-        if (i > 0 && allDirty) break;
-        await Promise.all(adds.slice(i, i + BATCH).map(([code, lvl]) => allMount(code, lvl, gen)));
-        allSync(); scene.requestRender();
+      const markMountStart = () => { if (WG_ON && stats.metaDiag && stats.metaDiag.allMountStartMs == null) stats.metaDiag.allMountStartMs = Math.round(performance.now() - wgSelectedAt); };
+      if (WG_ON) {   // 232A: 優先順を保った 2 スロット rolling（遅い区が後続区の開始を塞がない）。旧モードは従来の固定 2 件バッチ
+        await rollingMount(adds, ([code, lvl]) => allMount(code, lvl, gen), { limit: 2, shouldStop: (started) => !allMode || gen !== bldgGen || (started > 0 && allDirty), onStart: markMountStart, onEach: () => { allSync(); scene.requestRender(); }, diag: stats.wg.mountSched || (stats.wg.mountSched = { inflightMax: 0, queued: 0, order: [], gen: 0 }), gen });
+      } else {
+        const BATCH = 2;
+        for (let i = 0; i < adds.length; i += BATCH) {
+          if (!allMode || gen !== bldgGen) break;
+          if (i > 0 && allDirty) break;
+          markMountStart();
+          await Promise.all(adds.slice(i, i + BATCH).map(([code, lvl]) => allMount(code, lvl, gen)));
+          allSync(); scene.requestRender();
+        }
       }
       allSync(); scene.requestRender();
-    } catch (e) { stats.allMode.lastError = String(e && e.message || e); fail('allTick', e); }
-    finally { allBusy = false; if (allDirty && allMode) { allDirty = false; allTick(); } }
+    } catch (e) { if (allOwner === tok) { stats.allMode.lastError = String(e && e.message || e); fail('allTick', e); } }
+    finally { if (allOwner !== tok) return; allBusy = false; if (allDirty && allMode) { allDirty = false; allTick(); } else if (WG_ON) wgAfterTick(); }
   }
-  function scheduleAll() { if (!allMode) return; clearTimeout(allT); allT = setTimeout(allTick, 200); }
+  // 230A: fast=true(最初の有効メタ到着)は 200ms debounce を飛ばして即 replan。fast タイマーが待機中は通常の debounce 要求で待ちを延ばさない(coalesce)。
+  let allFastT = 0;
+  function scheduleAll(fast) {
+    if (!allMode) return;
+    if (fast === true) { clearTimeout(allT); allT = allFastT = setTimeout(() => { allFastT = 0; allTick(); }, 0); return; }
+    if (allFastT && allT === allFastT) return;
+    clearTimeout(allT); allT = setTimeout(allTick, 200);
+  }
   async function setAllMode(on) {
     if (on === allMode) return;
     ++bldgGen;   // 進行中の mount を全て無効化
@@ -1551,8 +1770,110 @@
       : stats.buildingState === 'unavailable' ? '3D建物未整備（区境界・道路・施設は使えます）' : stats.buildingState === 'error' ? '3D建物の読み込みに失敗しました' : '3D建物は非表示（区を選ぶと表示）';
   }
   function ensureExtraMeta() {
+    if (WG_ON) {   // 220A: ?wardgroups=1 は定義(index/published)だけ先に読み、メタ JSON は選択グループの区だけ並行数上限つきで取得
+      if (!extraReady) extraReady = loadExtraDefsOnly();
+      // 221C: メタは待たない。区ごとに届き次第 scheduleAll() で mount を再計画する(初建物を全区のメタ完了から切り離す)。
+      return extraReady.then(() => { loadGroupMeta().catch((e) => { stats.allMode.lastError = 'meta: ' + String(e && e.message || e); fail('loadGroupMeta', e); }); });
+    }
     if (!extraReady) extraReady = loadExtraMeta();
     return extraReady;
+  }
+  function postExtraMeta() {
+    if (publishedWards.length) { try { updateSources(); } catch (e) { /* noop */ } }
+    stats.extraMeta = extraMeta.map((m) => ({ id: m.id, wardCode: m.source.wardCode, buildings: m.report.totals.buildings }));
+    const opt = document.querySelector('#sel-bldg-mode option[value="all"]');
+    if (opt && extraMeta.some((m) => m.external)) opt.disabled = false;
+  }
+  async function loadExtraDefsOnly() {
+    if (q.get('extra') === '0') return;
+    await loadPublishedDefs();
+    await loadExt45Defs();
+    if (publishedWards.length) { try { updateSources(); } catch (e) { /* noop */ } }
+  }
+  // 220A: def 単位のキャッシュ。成功は永続、失敗は wgRetryMeta() で消すまで再取得しない(allTick ごとの再試行ストームを避ける)。
+  const metaTasks = new Map();   // def.id -> Promise<boolean>
+  const metaNet = stats.metaNet = { requests: 0, inflightMax: 0, inflight: 0, failed: 0, wards: [] };
+  function loadOneMeta(def) {
+    if (metaTasks.has(def.id)) return metaTasks.get(def.id);
+    const p = (async () => {
+      metaNet.inflight++; metaNet.inflightMax = Math.max(metaNet.inflightMax, metaNet.inflight);
+      try {
+        metaNet.requests += 2;
+        const [src, rep] = await Promise.all([
+          fetch(def.base + 'source.json').then((r) => { if (!r.ok) throw new Error('source.json HTTP ' + r.status); return r.json(); }),
+          fetch(def.base + 'build-report.json').then((r) => { if (!r.ok) throw new Error('build-report.json HTTP ' + r.status); return r.json(); }),
+        ]);
+        if (!extraMeta.some((m) => m.id === def.id)) extraMeta.push({ id: def.id, base: def.base, source: src, report: rep, external: !!def.external, verified45: def.verified45 === true });
+        metaNet.wards.push(def.id); return true;
+      } catch (e) { metaNet.failed++; fail('extra-meta ' + def.id, e); return false; }
+      finally { metaNet.inflight--; }
+    })();
+    metaTasks.set(def.id, p); return p;
+  }
+  function wgRetryMeta() {   // 失敗した def だけキャッシュから外す(成功分は再取得しない)
+    for (const [id, p] of Array.from(metaTasks)) { if (p.__failed) metaTasks.delete(id); }
+  }
+  // 221C: 選択グループの区メタを「画面中心に近い順」に同時3で取得し、1区届くたびに mount を再計画する。
+  //   pending(キュー+取得中)がある間は wgEvaluate が「完了」と言わない。世代が変わって対象外になった区は取得しない。
+  const wgMeta = { queued: 0 };
+  const wgMetaPending = () => wgMeta.queued > 0 || metaNet.inflight > 0;
+  // 231A: def 単位の claim。allTick ごとに呼ばれる loadGroupMeta が、すでに他の呼び出しが処理予定/取得中の def を再度 queue に入れないようにする。
+  //   claim 中の def は所有 worker が「現在の選択で許可されていれば」取得・後処理するので、新世代はそれを共有して(join)待たずに進む。
+  const metaClaimed = new Set();
+  const metaDiag = stats.metaDiag = { workerStarts: 0, joinHits: 0, processOnce: 0, allTickCalls: 0, allMountStartMs: null };
+  function wgPlanMetaQueue(defs) {
+    const queue = [], joined = [];
+    for (const d of defs) {
+      if (extraMeta.some((m) => m.id === d.id)) continue;   // 取得済み
+      const p = metaTasks.get(d.id); if (p && p.__failed) continue;   // 失敗は wgRetryMeta まで再取得しない(lastError は呼び出し側が報告)
+      if (metaClaimed.has(d.id)) { joined.push(d); metaDiag.joinHits++; continue; }
+      metaClaimed.add(d.id); queue.push(d);
+    }
+    return { queue, joined };
+  }
+  let wgFirstTickTok = -1;   // 選択世代(token)ごとに最初の有効メタだけ即 replan
+  function wgOnMetaArrived(code) {
+    postExtraMeta(); metaDiag.processOnce++;
+    const cur = WGS.token, fast = !!WGS.selected && WGS.allows(code) && wgFirstTickTok !== cur;
+    if (fast) { wgFirstTickTok = cur; if (stats.wg && stats.wg.firstMetaMs == null) stats.wg.firstMetaMs = Math.round(performance.now() - wgSelectedAt); }
+    if (allMode) scheduleAll(fast);
+  }
+  async function loadGroupMeta() {
+    if (!WGS || !WGS.selected || q.get('extra') === '0') return;
+    const wd = await WardUI.load();
+    const codeOfId = new Map(wd.wards.map((w) => [w.wardId, w.wardCode]));
+    const wardIds = new Set(Array.from(WGS.allowed).map((c) => (wd.wards.find((w) => w.wardCode === c) || {}).wardId).filter(Boolean));
+    const codeOfDef = (d) => codeOfId.get(d.base.replace(/\/$/, '').split('/').pop());
+    const defs = EXTRA_SET_DEFS.filter((d) => wardIds.has(d.base.replace(/\/$/, '').split('/').pop()));
+    const plan = wgPlanMetaQueue(defs); const queue = plan.queue;   // 231A: 取得中/処理予定の def は再投入しない(重複 worker・重複後処理・重複 allTick の排除)
+    let cc = null;
+    try {
+      const cam = viewer.camera, ctr = cam.pickEllipsoid(new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2), scene.globe.ellipsoid);
+      cc = cartToLocal(ctr || cam.positionWC);
+    } catch (e) { /* 中心不明: 定義順 */ }
+    if (cc) {
+      const dist = (d) => { const w = wd.wards.find((x) => x.wardCode === codeOfDef(d)); return w ? Math.hypot((w.bbox.minX + w.bbox.maxX) / 2 - cc.x, (w.bbox.minZ + w.bbox.maxZ) / 2 - cc.z) : 1e12; };
+      queue.sort((a, b) => dist(a) - dist(b));
+    }
+    wgMeta.queued += queue.length;
+    const tk = WGS.token;
+    let idx = 0;
+    const worker = async () => {
+      metaDiag.workerStarts++;
+      while (idx < queue.length) {
+        const d = queue[idx++]; wgMeta.queued--;
+        try {
+          if (WGS.isStale(tk) && !WGS.allows(codeOfDef(d))) continue;   // 切替で対象外になった区は取得しない(claim は finally で解放)
+          const ok = await loadOneMeta(d);
+          if (!ok) { const p = metaTasks.get(d.id); if (p) p.__failed = true; if (WGS.allows(codeOfDef(d))) stats.allMode.lastError = 'meta failed (再試行できます)'; continue; }
+          wgOnMetaArrived(codeOfDef(d));   // 後処理は def ごとに1回(最初の有効メタは世代につき1回だけ即 replan)
+        } finally { metaClaimed.delete(d.id); }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker));
+    if (queue.length && stats.wg) stats.wg.metaReadyMs = Math.round(performance.now() - wgSelectedAt);
+    if (defs.some((d) => { const p = metaTasks.get(d.id); return p && p.__failed; })) stats.allMode.lastError = 'meta failed (再試行できます)';
+    if (typeof wgEvaluate === 'function') wgEvaluate();
   }
   async function loadExtraMeta() {
     if (q.get('extra') === '0') return;
@@ -1696,14 +2017,16 @@
     if (ts.length === lastBudgetN) return;
     lastBudgetN = ts.length;
     const b = LC45G.cacheBudget(ts.length || 1, q.get('cacheMB') ? { cacheTotalMB: +q.get('cacheMB') || 768 } : {});
-    for (const t of ts) { if ('cacheBytes' in t) t.cacheBytes = b.cacheBytes; if ('maximumCacheOverflowBytes' in t) t.maximumCacheOverflowBytes = b.maximumCacheOverflowBytes; }
+    for (const t of ts) { if ('cacheBytes' in t && !(+q.get('cachemb') > 0)) t.cacheBytes = b.cacheBytes;   // 221B: ?cachemb=N 指定時は予算ロジックで上書きしない
+       if ('maximumCacheOverflowBytes' in t) t.maximumCacheOverflowBytes = b.maximumCacheOverflowBytes; }
     perf.cachePerTilesetMB = b.perMB;
   }
   // 45H: プリセット。balanced(既定: 下限 0.8) / speed(下限 0.6) / quality(?res=fixed|quality: 常に 1.0)。いずれも静止後 700ms で必ず 1.0 に戻す。
   // 45M: ext45 の既定は固定解像度（実 PC で rr=0&res=fixed が軽かったため）。動的解像度は ?res=auto|balanced で opt-in。
   const RES_PRESET = q.get('res') === 'speed' ? 'speed' : (q.get('res') === 'auto' || q.get('res') === 'balanced') ? 'balanced' : (q.get('res') === 'fixed' || q.get('res') === 'quality' || EXT45) ? 'quality' : 'balanced';
   perf.preset = RES_PRESET;
-  const resCtl = LC45G.createResolutionController({ fixed: !EXT45 || RES_PRESET === 'quality', minScale: RES_PRESET === 'speed' ? 0.6 : LC45G.DEFAULTS.minScale });
+  // 221B: Preview(非localhost)は従来 fixed。?wardgroups=1 かつ res=speed|auto|balanced を明示したときだけ動的解像度(静止後 1.0 へ復元)
+  const resCtl = LC45G.createResolutionController({ fixed: !(EXT45 || (WG_ON && /^(speed|auto|balanced)$/.test(q.get('res') || ''))) || RES_PRESET === 'quality', minScale: RES_PRESET === 'speed' ? 0.6 : LC45G.DEFAULTS.minScale });
   function applyRes(s) { if (s === null) return; if (SMOOTH && !IX.allowResChange(performance.now(), s >= viewer.resolutionScale)) return; viewer.resolutionScale = s; perf.resolutionScale = s; perf.resolutionChanges++; scene.requestRender(); }
   let resT = 0;
   viewer.camera.moveEnd.addEventListener(() => { clearTimeout(resT); resT = setTimeout(() => applyRes(resCtl.tick(performance.now(), false)), LC45G.DEFAULTS.restoreMs + 50); });
@@ -1793,6 +2116,18 @@
   async function lod0Sync() {
     if (!EXT45 || q.get('lod0') === '0' || !lod0Wards.length) return;
     const show = (code) => !allSets.has(code) && allMode;
+    // 220A: ?wardgroups=1 では未ロード区の fromUrl を並行数 4 で実行(従来は 1 区ずつ直列)。既定モードは従来どおり。
+    if (WG_ON && allMode) {
+      const todo = lod0Wards.filter((c) => !lod0Sets.has(c) && !lod0Pending.has(c));
+      todo.forEach((c) => { lod0Pending.add(c); lod0Sets.set(c, null); });
+      let i = 0;
+      const worker = async () => { while (i < todo.length) { const code = todo[i++]; try {
+        const t = await Cesium.Cesium3DTileset.fromUrl('ext-3dtiles/_lod0/' + code + '/tileset.json', { maximumScreenSpaceError: 16 });
+        t._lcLod0 = true; t.style = new Cesium.Cesium3DTileStyle({ color: "color('#c9d4e2')" });
+        scene.primitives.add(t); lod0Sets.set(code, t); t.show = show(code); scene.requestRender();
+      } catch (e) { lod0Sets.delete(code); } finally { lod0Pending.delete(code); } } };
+      await Promise.all(Array.from({ length: Math.min(4, todo.length) }, worker));
+    }
     for (const code of lod0Wards) {
       let t = lod0Sets.get(code);
       if (!t && allMode && !lod0Pending.has(code)) {   // 45H: pending 中の二重 fromUrl を防ぐ
@@ -1866,13 +2201,30 @@
   setTimeout(roadScaleSync, 0);
   // 45R: opt-in の比較スイッチ ?sseMove=N（既定 OFF）。操作中だけ全 tileset の maximumScreenSpaceError を N（現在値より大きいときのみ）へ上げ、止まって 400ms で元の値に戻す。
   //   既定では建物の品質・表示範囲を変えない。操作中は粗くなる（画質トレードオフ）ため、測ってから採否を決める。
-  const SSE_MOVE = Math.max(0, +q.get('sseMove') || 0);
-  if (EXT45 && SSE_MOVE > 0) {
-    const orig = new WeakMap(); let raised = false, restoreT = 0;
-    const restore = () => { raised = false; for (const t of allTilesetsNow()) { if (orig.has(t)) { t.maximumScreenSpaceError = orig.get(t); orig.delete(t); } } scene.requestRender(); };
-    const raise = () => { clearTimeout(restoreT); if (!raised) { raised = true; for (const t of allTilesetsNow()) { orig.set(t, t.maximumScreenSpaceError); if (SSE_MOVE > t.maximumScreenSpaceError) t.maximumScreenSpaceError = SSE_MOVE; } } restoreT = setTimeout(restore, 400); };
-    viewer.camera.moveStart.addEventListener(raise); viewer.camera.changed.addEventListener(raise);
+  // 221B: ガードは「localhost+ext45=1」または「?wardgroups=1」(Preview 含む)。不正値は無視、有効値は 8..128 に丸める。旧モード/flag なしは無変更。
+  const SSE_MOVE_RAW = +q.get('sseMove') || 0;
+  const SSE_MOVE = SSE_MOVE_RAW > 0 && Number.isFinite(SSE_MOVE_RAW) ? Math.min(128, Math.max(8, SSE_MOVE_RAW)) : 0;
+  const sseSt = { enabled: false, value: SSE_MOVE, raises: 0, restores: 0, raised: false, tilesRaised: 0, lastRestoreMs: null };
+  stats.sseMoveState = sseSt;
+  if ((EXT45 || WG_ON) && SSE_MOVE > 0) {
+    sseSt.enabled = true;
+    const orig = new Map(); let restoreT = 0;   // tileset -> { o: 元の値, r: 引き上げ後の値 }
+    const restore = () => {
+      for (const [t, v] of orig) { if (!t.isDestroyed() && t.maximumScreenSpaceError === v.r) t.maximumScreenSpaceError = v.o; }   // 他所で変更済みなら上書きしない
+      orig.clear(); sseSt.raised = false; sseSt.restores++; sseSt.lastRestoreMs = Math.round(performance.now()); scene.requestRender();
+    };
+    const raise = () => {
+      clearTimeout(restoreT);
+      for (const t of allTilesetsNow()) {   // 操作中に mount された tileset も次のイベントで拾う。破棄済みは除外
+        if (orig.has(t) || t.maximumScreenSpaceError >= SSE_MOVE) continue;
+        orig.set(t, { o: t.maximumScreenSpaceError, r: SSE_MOVE }); t.maximumScreenSpaceError = SSE_MOVE; sseSt.tilesRaised++;
+      }
+      if (!sseSt.raised) { sseSt.raised = true; sseSt.raises++; }
+      restoreT = setTimeout(restore, 400);
+    };
+    viewer.camera.moveStart.addEventListener(raise); viewer.camera.changed.addEventListener(raise); viewer.camera.moveEnd.addEventListener(() => { clearTimeout(restoreT); restoreT = setTimeout(restore, 400); });
     stats.sseMove = SSE_MOVE;
+    window.__lcSseMove = { state: () => Object.assign({}, sseSt, { current: allTilesetsNow().map((t) => t.maximumScreenSpaceError) }) };
   }
   if (EXT45 && q.get('perf') === '1') {
     const el = document.createElement('pre');
@@ -2058,6 +2410,11 @@
       box.style.cssText = 'position:absolute;z-index:15;right:14px;bottom:152px;max-width:210px;padding:7px 9px;border-radius:8px;background:rgba(10,20,36,.88);color:#dbe8ff;font:11px/1.5 sans-serif;border:1px solid rgba(80,160,255,.25)';
       document.body.appendChild(box);
     }
+    if (!stationData.connected) {   // M240: 未接続は 247 行の「不明」ではなく 1 回だけ知らせる
+      box.textContent = '';
+      const n = document.createElement('div'); n.textContent = '路線情報(運営会社)は未接続です。駅名と位置のみ表示'; box.appendChild(n);
+      return box;
+    }
     const cnt = {}; for (const s of list) for (const c of stationOpColors(s)) cnt[c.key] = (cnt[c.key] || 0) + 1;
     box.textContent = '';
     const h = document.createElement('div'); h.textContent = '駅の運営会社（色）'; h.style.cssText = 'font-weight:700;margin-bottom:3px'; box.appendChild(h);
@@ -2077,10 +2434,21 @@
     if (s.operators && s.operators.length) return s.operators.map((o) => o.label).join('・');
     return stationData.connected ? '不明（OSM タグ・近くの路線名に運営会社の記載なし）' : '未取得（路線データ未接続: ランチャー再実行で自動接続）';
   }
+  /** M240: 駅名ラベルの画面空間間引き(純関数)。items=[{i,x,y,w,h,pri}] を pri 降順(同順位は入力順)に貪欲採用し、重なる/上限超過を除く。採用 index の配列を返す。 */
+  function declutterLabels(items, max) {
+    const order = items.slice().sort((a, b) => (b.pri - a.pri) || (a.i - b.i)), kept = [], out = [];
+    for (const it of order) {
+      if (out.length >= max) break;
+      let hit = false;
+      for (const k of kept) { if (Math.abs(it.x - k.x) * 2 < it.w + k.w && Math.abs(it.y - k.y) * 2 < it.h + k.h) { hit = true; break; } }
+      if (!hit) { kept.push(it); out.push(it.i); }
+    }
+    return out;
+  }
   const stationLayer = {
     id: 'stations', label: '駅（24区・運営会社）', swatch: '#c8b6ff', defaultOn: true,
     hint: 'OSM の駅。運営会社は根拠がある場合のみ表示（不明は「不明」）。クリックで会社・路線・出典',
-    pts: null, labels: null,
+    pts: null, labels: null, nameLbls: [],
     async mount() {
       const urls = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? ['mission145-data/stations-24.local.json', 'mission145-data/stations-24.json'] : ['mission145-data/stations-24.json'];
       // 148: 全候補を no-store で読み、運営会社が接続済み（operatorData.connected）のものを優先する。古いキャッシュ／事業者なしの静的版に負けない。
@@ -2099,7 +2467,7 @@
       stationData.connected = !!(j.operatorData && j.operatorData.connected);
       stationData.loaded = true;
       this.pts = scene.primitives.add(new Cesium.PointPrimitiveCollection());
-      this.labels = scene.primitives.add(new Cesium.LabelCollection());
+      this.labels = scene.primitives.add(new Cesium.LabelCollection()); this.nameLbls = [];
       for (const s of stationData.list) {
         const rec = stationRec(s), transfer = (s.operators || []).length >= 2;
         const far = transfer ? 14000 : 6500;   // 乗換駅（複数事業者）は遠くから、それ以外は中景から
@@ -2113,16 +2481,19 @@
         const opText = oc.map((c) => c.label).join('・');
         // 148: 駅名は距離フェードなし・不透明。駅名＝白の太字＋濃い縁取り＋ほぼ不透明の背景、会社名＝別ラベルで運営会社色（駅名の薄さの原因だった translucencyByDistance 0.2 と、無彩色に近い明色を廃止）
         const dd = new Cesium.DistanceDisplayCondition(0, far);
-        this.labels.add({ position: toCart(s.x, s.z, 8), text: '◉ ' + s.name, font: '700 15px sans-serif', fillColor: Cesium.Color.WHITE,
+        const nameLbl = this.labels.add({ position: toCart(s.x, s.z, 8), text: '◉ ' + s.name, font: '700 15px sans-serif', fillColor: Cesium.Color.WHITE,
           outlineColor: Cesium.Color.fromCssColorString('#050a18'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
           showBackground: true, backgroundColor: Cesium.Color.fromCssColorString('rgba(8,14,26,0.94)'), backgroundPadding: new Cesium.Cartesian2(7, 4),
           pixelOffset: new Cesium.Cartesian2(0, -26), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY,
           distanceDisplayCondition: dd, id: { poi: rec } });
-        this.labels.add({ position: toCart(s.x, s.z, 8), text: opText, font: '700 12px sans-serif', fillColor: Cesium.Color.fromCssColorString(oc[0].color).brighten(0.3, new Cesium.Color()),
-          outlineColor: Cesium.Color.fromCssColorString('#050a18'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-          showBackground: true, backgroundColor: Cesium.Color.fromCssColorString('rgba(8,14,26,0.94)'), backgroundPadding: new Cesium.Cartesian2(6, 2),
-          pixelOffset: new Cesium.Cartesian2(0, -9), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY,
-          distanceDisplayCondition: dd, id: { poi: rec } });
+        this.nameLbls.push({ lbl: nameLbl, pos: nameLbl.position, transfer, len: s.name.length + 2 });
+        if (stationData.connected) {   // M240: 未接続時は会社名サブラベルを作らない(「路線データ未接続」の反復を避ける)
+          this.labels.add({ position: toCart(s.x, s.z, 8), text: opText, font: '700 12px sans-serif', fillColor: Cesium.Color.fromCssColorString(oc[0].color).brighten(0.3, new Cesium.Color()),
+            outlineColor: Cesium.Color.fromCssColorString('#050a18'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+            showBackground: true, backgroundColor: Cesium.Color.fromCssColorString('rgba(8,14,26,0.94)'), backgroundPadding: new Cesium.Cartesian2(6, 2),
+            pixelOffset: new Cesium.Cartesian2(0, -9), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            distanceDisplayCondition: dd, id: { poi: rec } });
+        }
       }
       stats.stations145 = { total: stationData.list.length, operatorDataConnected: stationData.connected, origin: stationData.origin,
         withOperator: stationData.list.filter((s) => s.operators && s.operators.length).length };
@@ -2131,6 +2502,27 @@
         let minA = 1, fades = 0, white = 0; for (let i = 0; i < this.labels.length; i++) { const l = this.labels.get(i); minA = Math.min(minA, l.fillColor.alpha); if (l.translucencyByDistance) fades++; if (l.fillColor.equals(Cesium.Color.WHITE)) white++; }
         stats.stations145.render = { pointColors: [...pc], labelCount: this.labels.length, labelMinFillAlpha: minA, labelsWithDistanceFade: fades, whiteNameLabels: white, labelBackgroundAlpha: 0.94 }; }
       const lg = renderStationLegend(stationData.list); this.legend = lg;
+      { // M240: 駅名の画面空間間引き。moveEnd(300ms throttle)と初回のみ。毎フレーム処理はしない。優先=乗換駅>画面中心に近い駅。上限60。
+        const self = this; let dT = 0, dLast = 0;
+        const run = () => {
+          dLast = performance.now(); dT = 0;
+          if (!self.labels || !self.labels.show) return;
+          const cv = scene.canvas, W = cv.clientWidth, H = cv.clientHeight, items = [];
+          const wc = Cesium.SceneTransforms.worldToWindowCoordinates || Cesium.SceneTransforms.wgs84ToWindowCoordinates;
+          self.nameLbls.forEach((n, i) => {
+            const p = wc.call(Cesium.SceneTransforms, scene, n.pos);
+            if (!p || p.x < -40 || p.y < -40 || p.x > W + 40 || p.y > H + 40) return;
+            const d = Math.hypot(p.x - W / 2, p.y - H / 2) / Math.max(W, H);
+            items.push({ i, x: p.x, y: p.y, w: n.len * 15 + 20, h: 26, pri: (n.transfer ? 10 : 0) - d });
+          });
+          const keep = new Set(declutterLabels(items, 60));
+          const inView = new Set(items.map((t) => t.i));
+          self.nameLbls.forEach((n, i) => { n.lbl.show = keep.has(i); });
+          stats.stations145.declutter = { inView: items.length, shown: keep.size, ms: +(performance.now() - dLast).toFixed(2) };
+        };
+        const sched = () => { if (dT) return; dT = setTimeout(run, Math.max(0, 300 - (performance.now() - dLast))); };
+        viewer.camera.moveEnd.addEventListener(sched); this.declutterNow = run; setTimeout(run, 0);
+      }
       const byKey = {}; for (const s of stationData.list) { const ks = stationOpColors(s).map((c) => c.key); for (const k of ks) byKey[k] = (byKey[k] || 0) + 1; }
       stats.stations145.operatorColors = { byOperator: byKey, transferStations: stationData.list.filter((s) => stationOpColors(s).length >= 2).length,
         confirmedByTag: stationData.list.filter((s) => (s.operators || []).some((o) => o.basis === 'osm-operator-tag')).length,
@@ -2139,7 +2531,7 @@
       searchIndex = null;
       return { count: stationData.list.length };
     },
-    applyVisible(on) { if (this.pts) this.pts.show = on; if (this.labels) this.labels.show = on; if (this.legend) this.legend.style.display = on ? '' : 'none'; },
+    applyVisible(on) { if (this.pts) this.pts.show = on; if (this.labels) this.labels.show = on; if (on && this.declutterNow) setTimeout(this.declutterNow, 0); if (this.legend) this.legend.style.display = on ? '' : 'none'; },
   };
   LayerRegistry.register(stationLayer);
 
@@ -2410,7 +2802,7 @@
   // 38F 統合: 区別ファイルの取得・同時リクエスト共有・LRU（既定 3 区）は mission38f-facility-fastload.js のローダーに任せる。
   //   LRU から外れた区の施設は POI レイヤーから取り除いてメモリを解放する（選択中の施設は残す）。
   const FacMod = window.Mission38FFacility;
-  const facLoader = FacMod ? FacMod.createLoader({ baseUrl: 'map-data/osaka-city/facilities/', maxCachedWards: 3 }) : null;
+  const facLoader = FacMod ? FacMod.createLoader({ baseUrl: 'map-data/osaka-city/facilities/', maxCachedWards: 3, failCooldownMs: 20000 }) : null;
   const facWardRecs = new Map();       // wardId → 現在 POI に載っている施設（重複除去済み）
   function dropWardFacilities(wardId) {
     const recs = facWardRecs.get(wardId);
@@ -2452,7 +2844,7 @@
         stats.facilityWards[id] = { loaded: fresh.length, fileRecords: recs.length, license: 'ODbL 1.0 / © OpenStreetMap contributors' };
         stats.facilityCachedWards = facLoader.getCachedWards();
         return fresh.length;
-      })().then((n) => { facWards.delete(id); return n; }, (e) => { facWards.delete(id); facRetry = true; fail('facilities:' + id, e); return 0; }));
+      })().then((n) => { facWards.delete(id); return n; }, (e) => { facWards.delete(id); facRetry = true; if (!(e && e.suppressed)) fail('facilities:' + id, e); return 0; }));
     }
     return facWards.get(id);
   }
@@ -3007,7 +3399,7 @@
       if (!c) return null;
       const g = Cesium.Cartographic.fromCartesian(c);
       const w = hit((Cesium.Math.toDegrees(g.longitude) - PROJ.clon) * COS_CLAT * PROJ.mpd, -(Cesium.Math.toDegrees(g.latitude) - PROJ.clat) * PROJ.mpd);
-      if (w) select(w, false);
+      if (w) { if (WG_ON && !WGS.selected && WGDEF) wgSelect(LC219B.groupOfCode(WGDEF, w.wardCode).id, { fly: true, via: 'map' }); select(w, false); }
       return w;
     }
     function clear() {
@@ -3019,6 +3411,7 @@
     function select(w, fly) {
       clear();
       selected = w;
+      if (WG_ON) wgOnWardSelect(w, fly);   // 219B: 区を選ぶ=その区が属するグループの詳細ロード(または他グループへの切替案内)
       // 44A: 区を選ぶだけで建物が見えるように、3D が実際に mount できたら、建物データのある範囲（tileset の境界球）へ寄せる。
       //   区全体の俯瞰（下の flyToBoundingSphere）では、一部メッシュだけの 3D が小さすぎて「建物がない」ように見えるため。
       //   45F: 全域3Dモードでは区の選択で mount を切り替えない（視点に応じたストリーミングが担当）。区全域 fit だけ行う。
@@ -3275,7 +3668,10 @@
   const PHOTO_REVIEW_URL = 'map-data/osaka-city/derived/photo-review.json';
   const PHOTO_INDEX_URL ='map-data/osaka-city/derived/building-photo-index.json';
   let photoIdxPromise = null;
+  let photoIdxFailAt = 0, photoIdxFailErr = null; // 失敗後 20 秒は再取得せず同じエラーを返す(404 連打防止)
+  const PHOTO_FAIL_COOLDOWN_MS = 20000;
   function loadPhotoIndex() {
+    if (!photoIdxPromise && photoIdxFailErr && Date.now() - photoIdxFailAt < PHOTO_FAIL_COOLDOWN_MS) return Promise.reject(photoIdxFailErr);
     if (!photoIdxPromise) {
       // 撮影日表（Mission 37F, Commons DateTimeOriginal）は任意。取得できなくても写真表示は従来どおり（日付は「未確認」扱い）
       const datesP = fetch(PHOTO_DATES_URL).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.dates) || null).catch(() => null);
@@ -3285,7 +3681,7 @@
         if (!r.ok) throw new Error(PHOTO_INDEX_URL + ' → HTTP ' + r.status);
         return r.json();
       }).then(async (idx) => { idx.__dates = await datesP; const rv = await reviewP; idx.__holds = rv.holds; idx.__adds = rv.adds; return idx; });
-      photoIdxPromise.catch(() => { photoIdxPromise = null; }); // 失敗時は次のクリックで再試行
+      photoIdxPromise.catch((e) => { photoIdxPromise = null; photoIdxFailAt = Date.now(); photoIdxFailErr = e; }); // 失敗時はクールダウン後に再試行
     }
     return photoIdxPromise;
   }
@@ -3915,6 +4311,7 @@
     }
     // 39B: 区境界が読めなかったときだけ、住吉区の建物を従来どおり既定で出す（空の地図で止めない）
     if (!cityHome) { await setBuildingWard(BASE_WARD); resetCamera(); }
+    else if (WG_ON) { await wgStart(); }   // 219B: グループモード(起動時は詳細0区)
     else if (q.get('bw')) { await setBuildingWard(q.get('bw')); }   // ?bw=<区コード>: 起動時に建物を出す区を指定（QA・共有リンク用）
     if (stats.status !== 'error') {
       if (stats.firstDisplayMs == null) {
@@ -3927,6 +4324,205 @@
     }
     console.log('[37D] layers', JSON.stringify(stats.layers));
   })();
+
+  // ══════════════════════════════════════════════════════════════
+  // Mission 219B: 地域グループ選択 → 選択範囲だけ詳細3Dを遅延ロード（?wardgroups=1・既定OFF）
+  //   起動時: 24区の区境・地名・軽量LOD0(あれば)のみ。LOD1/LOD2建物の tileset/GLB・道路レイヤー・LOD2オーバーレイは要求しない。
+  //   選択時: allTick/vecTick の対象区を「選択グループの所属区」に限定。切替時は世代トークン(bldgGen)で旧要求を無効化し、旧グループの区を破棄(GPU解放)。
+  //   操作中(isMoving)は新規 mount を始めず、停止後に順次追加。既存の LC45F 計画(詳細≤2区・粗LOD≤8区)・親SSE・Promiseキャッシュはそのまま使う。
+  // ══════════════════════════════════════════════════════════════
+  let wgUiEls = null, wgPollT = 0, wgMoveT = 0, wgGoT = 0, wgSelectedAt = 0, wgLabelsC = null, wgLinesC = null;
+  const wgLong = { count: 0, maxMs: 0, totalMs: 0 };
+  const wgNetUrls = () => { try { return performance.getEntriesByType('resource').map((e) => e.name); } catch (e) { return []; } };
+  function wgPrune() {
+    let n = 0;
+    for (const code of Array.from(allSets.keys())) if (!WGS.allows(code)) { allDrop(code); n++; }
+    for (const code of Array.from(vecAll.keys())) if (!WGS.allows(code)) { vecDrop(code); n++; }
+    if (n) { stats.wg.prunedWards += n; allSync(); }
+  }
+  function wgSetStatus(text, kind) {
+    if (!wgUiEls) return;
+    wgUiEls.status.textContent = text; wgUiEls.status.parentNode.dataset.kind = kind || '';
+    wgUiEls.retry.style.display = kind === 'failed' ? '' : 'none';
+    wgUiEls.clear.style.display = WGS.selected ? '' : 'none';
+    for (const b of wgUiEls.btns) b.setAttribute('aria-pressed', String(!!WGS.selected && WGS.selected.id === b.dataset.group));
+  }
+  function wgEvaluate() {
+    const g = WGS.selected;
+    if (!g) { clearInterval(wgPollT); wgPollT = 0; stats.wg.state = 'idle'; wgSetStatus('地域グループ未選択（区境と地名のみ表示中・詳細3Dは未読み込み）', 'idle'); return; }
+    if (stats.wg.pendingRetry || allBusy || wgMetaPending()) { if (stats.allMode.lastError && !wgMetaPending() && !allBusy) { /* 失敗確定は下で報告 */ } else { wgSetStatus('「' + g.name + '」を読み込み中…', 'loading'); return; } }
+    const sets = extraSets.filter((e) => allSets.has(e.source.wardCode) && e.tileset && !e.tileset.isDestroyed()).map((e) => e.tileset);
+    const pend = sets.filter((t) => !t.tilesLoaded).length;
+    if (stats.allMode.lastError) { stats.wg.state = 'failed'; stats.wg.lastError = stats.allMode.lastError; clearInterval(wgPollT); wgPollT = 0; wgSetStatus('「' + g.name + '」の読み込みに失敗しました（' + stats.wg.lastError + '）', 'failed'); return; }
+    if (sets.length && stats.wg.firstBuildingMs == null && sets.some((t) => t.tilesLoaded)) stats.wg.firstBuildingMs = Math.round(performance.now() - wgSelectedAt);
+    if (!sets.length) { stats.wg.state = 'done'; clearInterval(wgPollT); wgPollT = 0; wgSetStatus('「' + g.name + '」: 3D建物データは未配信です（区境・地名のみ）', 'done'); return; }
+    if (pend) { stats.wg.state = 'loading'; wgSetStatus('「' + g.name + '」を読み込み中…（' + sets.length + '区分 / 残 ' + pend + '）', 'loading'); return; }
+    stats.wg.state = 'done'; clearInterval(wgPollT); wgPollT = 0;
+    wgSetStatus('「' + g.name + '」読み込み完了（詳細表示 ' + sets.length + '区分・視点に近い区から順次）', 'done');
+  }
+  function wgAfterTick() { wgEvaluate(); }
+  function wgFly() {
+    const d = WardUI.data, g = WGS.selected; if (!d || !g) return;
+    viewer.camera.cancelFlight();
+    fitWard({ bbox: LC219B.unionBBox(d.wards, g.wards), wardCode: g.id }, null);
+  }
+  function wgHideBanner() { if (wgUiEls) wgUiEls.banner.style.display = 'none'; }
+  function wgShowBanner(g, msg) {
+    if (!wgUiEls) return;
+    const b = wgUiEls.banner; b.textContent = '';
+    const t = document.createElement('span'); t.textContent = msg + ' '; b.appendChild(t);
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'lc-btn'; bt.textContent = '「' + g.name + '」に切り替え';
+    bt.onclick = () => wgSelect(g.id, { fly: true, via: 'banner' }); b.appendChild(bt);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'lc-btn'; x.textContent = '×'; x.setAttribute('aria-label', '閉じる'); x.onclick = wgHideBanner; b.appendChild(x);
+    b.style.display = '';
+  }
+  function wgSelect(id, opt) {
+    opt = opt || {};
+    if (!WGDEF) return;
+    if (!id) { wgClear(); return; }
+    if (WGS.selected && WGS.selected.id === id && stats.wg.state !== 'failed' && !opt.force) { if (opt.fly) wgFly(); return; }
+    if (opt.force) wgRetryMeta();   // 220A: 失敗したメタだけ再取得
+    WGS.select(id);   // 世代トークンを進める
+    ++bldgGen;        // 進行中の mount / vec 構築を無効化（旧グループの遅延描画を防ぐ）
+    tsPurge();        // 233A: 旧世代の未開始 tileset job を即破棄(開始済みは中断不可で完了まで枠を占有)
+    clearBuildingPick();
+    stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null; stats.wg.firstMetaMs = null; if (stats.metaDiag) stats.metaDiag.allMountStartMs = null; stats.wg.firstTilesetRequestMs = null; stats.wg.firstTilesetReadyMs = null; stats.wg.firstTileVisibleMs = null; stats.wg.firstBuildingRenderMs = null; stats.wg.firstRoadMs = null; stats.wg.firstWaterMs = null; stats.wg.vecPrioMs = null;
+    stats.wg.selects = WGS.log.selects; stats.wg.switches = WGS.log.switches; stats.wg.via = opt.via || null;
+    const prevSel = wgSelectedAt; wgSelectedAt = performance.now();
+    if (typeof window.__lcLod2Start === 'function') {   // LOD2 オーバーレイは最初の選択まで読まない
+      if (q.get('lod2idle') !== '0') {   // 223A: wardgroups では既定でidle後送(lod2idle=0で従来の選択直後起動)。221A: LOD1 の初建物が出て、操作が止まって1.5秒たってから(最大25秒で必ず)LOD2(都市全体 tileset)を起動。既定は従来どおり選択直後。
+        if (!window.__lcLod2Started && !wgLod2Timer) {
+          const t0 = performance.now();
+          wgLod2Timer = setInterval(() => {
+            const waited = performance.now() - t0, ready = stats.wg.firstBuildingMs != null && !isMoving();
+            if ((ready && waited > 1500) || waited > 25000) { clearInterval(wgLod2Timer); wgLod2Timer = 0; stats.wg.lod2StartMs = Math.round(performance.now() - T0); window.__lcLod2Start(); }
+          }, 500);
+        }
+      } else { stats.wg.lod2StartMs = Math.round(performance.now() - T0); window.__lcLod2Start(); }
+    }
+    wgPrune(); wgHideBanner();
+    if (opt.fly !== false) wgFly();
+    wgSetStatus('「' + WGS.selected.name + '」を読み込み中…', 'loading');
+    if (!wgPollT) wgPollT = setInterval(wgEvaluate, 500);
+    // 急速な連続選択では最後の選択だけを読み込む(途中グループの tileset 要求を発行しない)。250ms 静止後に開始
+    clearTimeout(wgGoT); const tk = WGS.token; stats.wg.pendingRetry = true;
+    // 229A: 直前の選択から 1.2 秒以上空いた単独選択は待たずに開始(連打中のみ 250ms の静止待ちを維持)。
+    const goDelay = (prevSel && wgSelectedAt - prevSel < 1200) ? 250 : 0; stats.wg.goDelayMs = goDelay;
+    wgGoT = setTimeout(() => { if (WGS.isStale(tk)) return; stats.wg.pendingRetry = false; allTick(); }, goDelay);   // 233A: allTick 側で『実行中が旧世代なら引き継ぎ/同世代なら dirty』を判定
+    scene.requestRender();
+  }
+  function wgClear() {
+    WGS.clear(); clearTimeout(wgGoT); ++bldgGen; stats.wg.groupId = null; stats.wg.state = 'idle'; stats.wg.pendingRetry = false;
+    wgPrune(); wgHideBanner(); clearBuildingPick();
+    const v = cityHome; if (v) { viewer.camera.cancelFlight(); viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(v.center, v.range / 2.2), { duration: 1.2, offset: new Cesium.HeadingPitchRange(0, v.pitch, v.range) }); }
+    wgEvaluate(); allSync(); scene.requestRender();
+  }
+  function wgOnWardSelect(w, fly) {
+    if (!WGDEF) return;
+    const g = LC219B.groupOfCode(WGDEF, w.wardCode); if (!g) return;
+    if (!WGS.selected) { wgSelect(g.id, { fly: false, via: 'ward' }); return; }
+    if (WGS.selected.id === g.id) return;
+    if (fly) wgSelect(g.id, { fly: false, via: 'ward-list' });
+    else wgShowBanner(g, '「' + w.wardName + '」は「' + g.name + '」グループです。');
+  }
+  function wgCheckRange() {
+    const d = WardUI.data, g = WGS.selected; if (!d || !g || isMoving()) return;
+    const cam = viewer.camera;
+    const ctr = cam.pickEllipsoid(new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2), scene.globe.ellipsoid);
+    if (!ctr) return;
+    const l = cartToLocal(ctr), w = WardUI.hit(l.x, l.z);
+    const og = w ? LC219B.groupOfCode(WGDEF, w.wardCode) : null;
+    if (og && og.id !== g.id && cam.positionCartographic.height < 30000) wgShowBanner(og, 'この付近は「' + og.name + '」グループの範囲です（詳細3Dは未読み込み）。'); else wgHideBanner();
+  }
+  function wgBuildUi() {
+    const css = document.createElement('style');
+    css.textContent = '#wg-bar{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:96vw}'
+      + '#wg-row{display:flex;gap:6px;overflow-x:auto;max-width:96vw;padding:2px}'
+      + '#wg-row button{white-space:nowrap;background:rgba(10,24,48,.88);color:#e8f1ff;border:1px solid #3d7fd6;border-radius:14px;padding:5px 10px;font:12px sans-serif;cursor:pointer;min-height:32px}'
+      + '#wg-row button[aria-pressed=true]{background:#1d5fb8;border-color:#9cc8ff;font-weight:700}'
+      + '#wg-status{background:rgba(10,24,48,.88);color:#cfe3ff;font:12px/1.4 sans-serif;padding:4px 10px;border-radius:10px;display:flex;gap:6px;align-items:center}'
+      + '#wg-status[data-kind=failed]{background:#7a1f1f;color:#fff}#wg-status[data-kind=done]{color:#aef0c3}'
+      + '#wg-banner{position:fixed;left:50%;top:calc(var(--lc-header-h,48px) + 8px);transform:translateX(-50%);z-index:61;background:rgba(10,24,48,.92);color:#fff;font:12px/1.5 sans-serif;padding:6px 10px;border-radius:8px;display:none;max-width:94vw}'
+      + '#wg-banner button{margin-left:6px}.wg-sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}'
+      + '#wg-sec .wg-item{display:block;width:100%;text-align:left;margin:0 0 4px;background:rgba(80,160,255,.08);border:1px solid var(--lc-line);color:var(--lc-text);border-radius:6px;padding:5px 8px;font:12px var(--lc-font);cursor:pointer}'
+      + '#wg-sec .wg-item[aria-pressed=true]{border-color:#9cc8ff;background:rgba(80,160,255,.28)}#wg-sec .wg-sub{display:block;color:var(--lc-text-mute);font-size:11px}';
+    document.head.appendChild(css);
+    const byCode = new Map(WardUI.data.wards.map((w) => [w.wardCode, w]));
+    const bar = document.createElement('div'); bar.id = 'wg-bar';
+    const status = document.createElement('div'); status.id = 'wg-status'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    const stx = document.createElement('span'); status.appendChild(stx);
+    const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'lc-btn'; retry.textContent = '再試行'; retry.style.display = 'none'; retry.onclick = () => { if (WGS.selected) wgSelect(WGS.selected.id, { force: true, fly: false, via: 'retry' }); };
+    const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'lc-btn'; clr.textContent = '全体に戻る'; clr.style.display = 'none'; clr.onclick = () => wgSelect(null);
+    status.appendChild(retry); status.appendChild(clr);
+    const row = document.createElement('div'); row.id = 'wg-row'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', '地域グループ');
+    const btns = [], items = [];
+    const sec = document.createElement('div'); sec.className = 'lc-sec'; sec.id = 'wg-sec';
+    const h2 = document.createElement('h2'); h2.textContent = '地域グループ（選んだ範囲だけ3D詳細を読み込み）'; sec.appendChild(h2);
+    for (const g of WGDEF.groups) {
+      const names = g.wards.map((c) => (byCode.get(c) || {}).wardName).filter(Boolean);
+      const mk = (cls) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.group = g.id; b.setAttribute('aria-pressed', 'false'); if (cls) b.className = cls; b.onclick = () => { wgSelect(g.id, { fly: true, via: 'list' }); document.body.classList.remove('show-left'); }; return b; };
+      const b1 = mk(); const sw = document.createElement('span'); sw.className = 'wg-sw'; sw.style.background = g.color; b1.appendChild(sw); b1.appendChild(document.createTextNode(g.name + '（' + g.wards.length + '区）')); b1.title = names.join('・'); row.appendChild(b1); btns.push(b1);
+      const b2 = mk('wg-item'); const sw2 = sw.cloneNode(); b2.appendChild(sw2); b2.appendChild(document.createTextNode(g.name)); const sub = document.createElement('span'); sub.className = 'wg-sub'; sub.textContent = names.join('・'); b2.appendChild(sub); sec.appendChild(b2); btns.push(b2);
+    }
+    bar.appendChild(status); bar.appendChild(row); document.body.appendChild(bar);
+    const left = $('lc-left'); if (left) left.insertBefore(sec, left.firstChild);
+    const banner = document.createElement('div'); banner.id = 'wg-banner'; banner.setAttribute('role', 'status'); document.body.appendChild(banner);
+    wgUiEls = { bar, status: stx, retry, clear: clr, btns, banner, items };
+    // 旧「3D表示モード / 建物を表示する区」セレクタはグループモードでは使わない（グループ選択が置き換える）
+    for (const id of ['sel-bldg-mode', 'sel-bldg-ward']) { const r = $(id) && $(id).closest('.lc-row'); if (r) r.style.display = 'none'; }
+    const note = $('bldg-ward-note'); if (note) note.textContent = '地域グループを選ぶと、その範囲の3D建物だけを読み込みます';
+    const wc = $('ward-cov-note'); if (wc) wc.textContent = '起動時は区境・地名のみ。下の地域グループ（または地図上の区）を選ぶと、そのグループの3D建物・道路を読み込みます。';
+    // 地図上のグループ境界(グループ色の太線)と名称
+    wgLinesC = scene.primitives.add(new Cesium.PolylineCollection());
+    wgLabelsC = scene.primitives.add(new Cesium.LabelCollection());
+    for (const g of WGDEF.groups) {
+      let cx = 0, cz = 0, n = 0;
+      for (const c of g.wards) {
+        const w = byCode.get(c); if (!w) continue;
+        cx += w.centroid[0]; cz += w.centroid[1]; n++;
+        for (const p of w.polygons) { const pts = p.outer.map((q) => toCart(q[0], q[1], 7)); pts.push(pts[0]); wgLinesC.add({ positions: pts, width: 3, material: solidMat(g.color) }); }
+      }
+      if (n) wgLabelsC.add({ position: toCart(cx / n, cz / n, 40), text: g.name, font: '700 22px sans-serif', fillColor: Cesium.Color.fromCssColorString(g.color), outlineColor: Cesium.Color.fromCssColorString('#0a1220'), outlineWidth: 4, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM, horizontalOrigin: Cesium.HorizontalOrigin.CENTER, disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(9000, 900000) });
+    }
+  }
+  async function wgStart() {
+    try {
+      const r = await fetch('mission37g-data/ward-groups.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('ward-groups.json HTTP ' + r.status);
+      WGDEF = await r.json();
+      const d = await WardUI.load();
+      const v = LC219B.validateGroups(WGDEF, d.wards, { skipAdjacency: true });   // 連結性(O(n^2))は Node テストで検証。実行時は欠落/重複のみ
+      stats.wg.validation = { ok: v.ok, problems: v.problems, groups: v.groupCount, assigned: v.assigned };
+      if (!v.ok) throw new Error('グループ定義の検証失敗: ' + v.problems.join(' / '));
+      WGS = LC219B.createSelector(WGDEF);
+      wgBuildUi();
+      try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { wgLong.count++; wgLong.totalMs += e.duration; wgLong.maxMs = Math.max(wgLong.maxMs, e.duration); } }).observe({ type: 'longtask', buffered: true }); } catch (e) { /* 非対応環境 */ }
+      viewer.camera.moveEnd.addEventListener(() => { clearTimeout(wgMoveT); wgMoveT = setTimeout(wgCheckRange, 500); });
+      await setAllMode(true);   // メタ(source/build-report JSON)のみ取得。区は未選択なので建物 tileset/GLB・道路は要求しない。遠景LOD0(あれば)は lod0Sync が表示
+      if (cityHome) { viewer.camera.cancelFlight(); }
+      wgEvaluate();
+      setTimeout(() => {   // 起動時に詳細(LOD1/LOD2 GLB・tileset・道路)が 0 件であることの自動アサート。その間にユーザーが選択したら対象外
+        stats.wg.initialAssert = WGS.selected || stats.wg.selects ? { skipped: 'group-selected-before-assert' } : Object.assign({ atMs: Math.round(performance.now() - T0) }, LC219B.assertNoInitialDetail(wgNetUrls()));
+        if (stats.wg.initialAssert.pass === false) console.error('[219B] 起動時に詳細3D要求が発生', JSON.stringify(stats.wg.initialAssert));
+      }, 4000);
+      function wgTransfer() {   // 221A: 読み取り専用。件数とバイト数のみ(URLは出さない)
+        const o = { glb: { n: 0, bytes: 0 }, tileset: { n: 0, bytes: 0 }, other: { n: 0, bytes: 0 } };
+        try { for (const e of performance.getEntriesByType('resource')) { const k = /\.(glb|b3dm)(\?|$)/i.test(e.name) ? 'glb' : /tileset\.json/i.test(e.name) ? 'tileset' : 'other'; o[k].n++; o[k].bytes += e.transferSize || 0; } } catch (er) { /* noop */ }
+        return o;
+      }
+      if (q.get('wgdebug') === '1') window.__lcWG = {
+        snapshot() {
+          const s = stats.wg;
+          return { groupId: s.groupId, state: s.state, allowedWards: Array.from(WGS.allowed), loadedWards: Array.from(allSets.keys()), loadedTilesets: extraSets.length, mountsTotal: stats.allMode.mountsTotal, dropsTotal: stats.allMode.dropsTotal,
+            vecDrops: stats.vec45i.dropsTotal, prunedWards: s.prunedWards, selects: s.selects, switches: s.switches, deferredMoving: s.deferredMoving, firstBuildingMs: s.firstBuildingMs, firstBuildingMsLegacy: s.firstBuildingMs, firstTilesetRequestMs: s.firstTilesetRequestMs, firstTilesetReadyMs: s.firstTilesetReadyMs, firstTileVisibleMs: s.firstTileVisibleMs, firstBuildingRenderMs: s.firstBuildingRenderMs, firstRoadMs: s.firstRoadMs, firstWaterMs: s.firstWaterMs, vecPrioMs: s.vecPrioMs, vecPrioMounts: s.vecPrioMounts, vecCells: { pending: stats.vec45k.pendingCells, built: stats.vec45k.builtTotal }, lastError: s.lastError,
+            initialAssert: s.initialAssert, validation: s.validation, metaNet: Object.assign({}, stats.metaNet), metaDiag: stats.metaDiag ? Object.assign({}, stats.metaDiag) : null, metaReadyMs: s.metaReadyMs, firstMetaMs: s.firstMetaMs == null ? null : s.firstMetaMs, vecDeferred: s.vecDeferred | 0, net: LC219B.summarizeNet(wgNetUrls()), tileOpts: stats.tileOpts || {}, sseMove: stats.sseMoveState ? Object.assign({}, stats.sseMoveState) : null, resolution: { preset: RES_PRESET, scale: perf.resolutionScale == null ? null : perf.resolutionScale, changes: perf.resolutionChanges }, lod2: { started: !!window.__lcLod2Started, startMs: s.lod2StartMs == null ? null : s.lod2StartMs, idle: q.get('lod2idle') !== '0' }, transfer: wgTransfer(), longTasks: Object.assign({}, wgLong), perf: typeof perfSnapshot === 'function' ? perfSnapshot() : null, sinceStartMs: Math.round(performance.now() - T0) };
+        },
+        report() { const x = this.snapshot(), f = (x.perf && x.perf.frames) || {}; const r = { flags: location.search, firstRoadMs: x.firstRoadMs, firstWaterMs: x.firstWaterMs, firstBuildingMs: x.firstBuildingMs, firstMetaMs: x.firstMetaMs, firstTilesetRequestMs: x.firstTilesetRequestMs, firstTilesetReadyMs: x.firstTilesetReadyMs, firstTileVisibleMs: x.firstTileVisibleMs, firstBuildingRenderMs: x.firstBuildingRenderMs, metaReadyMs: x.metaReadyMs, lod2StartMs: x.lod2.startMs, lod2Idle: x.lod2.idle, transfer: x.transfer, longTasks: x.longTasks, frames: f, lastError: x.lastError, note: 'real-GPU vs SwiftShader must be recorded separately' }; const t = JSON.stringify(r); try { console.log(t); } catch (e) {} return t; },
+        select: (id) => wgSelect(id, { fly: true, via: 'debug' }), clear: () => wgSelect(null), netUrls: wgNetUrls,
+      };
+    } catch (e) { stats.wg.lastError = String(e && e.message || e); stats.wg.state = 'error'; fail('wardgroups', e); }
+  }
 
   // ══════════════════════════════════════════════════════════════
   // モードタブ（観光/不動産/人口・統計/防災/ビジネス）— 現段階は安全なダミー表示
