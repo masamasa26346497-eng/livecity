@@ -92,6 +92,29 @@ export function rectInUnion(t, rects) {
   return true;
 }
 
+const worldToLonLat = (x, z, p = PLATEAU_PROJECTION) => [p.centerLon + x / (Math.cos(p.centerLat * Math.PI / 180) * p.metersPerDegree), p.centerLat - z / p.metersPerDegree];
+export function meshCodeOf(lat, lon) {
+  const p = Math.floor(lat * 1.5), a = lat * 1.5 - p, q = Math.floor(a * 8), b = a * 8 - q, r = Math.floor(b * 10);
+  const u = Math.floor(lon) - 100, f = lon - Math.floor(lon), v = Math.floor(f * 8), g = f * 8 - v, w = Math.floor(g * 10);
+  return `${p}${u}${q}${v}${r}${w}`;
+}
+/**
+ * 評価 bbox（候補を判定したい範囲）から、判定に必要な「走査範囲」を導出する。
+ * buildSupplement は 候補タイル＋8近傍 がすべて covered のときだけ判定するため、
+ * 走査範囲は 評価範囲が触れるタイル格子を外側へ 2 タイル分（covered 化の1 + 3×3近傍の1）広げた矩形になる。
+ * 走査 bbox == 評価 bbox のままだと、400m 評価域 × 200m タイルでは判定可能タイルが 0 になり全件が no-existing-coverage で保留される。
+ */
+export function planScanFromEval(evalBbox, tileSize = 200) {
+  const e = bboxRectWorld(evalBbox);
+  const scan = { minX: (Math.floor(e.minX / tileSize) - 1) * tileSize, maxX: (Math.floor(e.maxX / tileSize) + 2) * tileSize, minZ: (Math.floor(e.minZ / tileSize) - 1) * tileSize, maxZ: (Math.floor(e.maxZ / tileSize) + 2) * tileSize };
+  const nw = worldToLonLat(scan.minX, scan.minZ), se = worldToLonLat(scan.maxX, scan.maxZ);
+  const scanBbox = [nw[0], se[1], se[0], nw[1]];
+  const meshes = new Set(), sLat = 30 / 3600 / 2, sLon = 45 / 3600 / 2;
+  for (let lat = scanBbox[1]; lat < scanBbox[3] + sLat; lat += sLat) for (let lon = scanBbox[0]; lon < scanBbox[2] + sLon; lon += sLon) meshes.add(meshCodeOf(Math.min(lat, scanBbox[3]), Math.min(lon, scanBbox[2])));
+  return { evalRect: e, scanRect: scan, scanBbox, requiredMeshes: [...meshes].sort(), tileSize };
+}
+const rectContains = (o, i) => o.minX <= i.minX + 1e-6 && o.maxX >= i.maxX - 1e-6 && o.minZ <= i.minZ + 1e-6 && o.maxZ >= i.maxZ - 1e-6;
+
 export const REQUIRED_JSONL_SPEC = {
   jsonl: 'mission36k-convert-citygml-runtime の出力 JSONL（1行1建物 {id, fp|rings, sourceMesh, coordinateConvention:"znorth-neg-v1", h, heightSource}）',
   report: '<jsonl>.report.json（stats.files/converted/duplicateIds/skipped）。skipped>0 は既定で受理しない',
@@ -103,7 +126,14 @@ export const REQUIRED_JSONL_SPEC = {
  * @returns {Promise<{items, tileSize, coveredTiles:Set<string>, missingTiles:[], degradedTiles:object[], meta:object, stats:object, manifestRef:object}>}
  */
 export async function extractPlateau2025Existing(o) {
-  const { jsonlPath, reportPath, scanBbox, scanMeshes, tileSize = 200, acceptConverterSkips = false } = o || {};
+  const { jsonlPath, reportPath, evalBbox, scanMeshes, tileSize = 200, acceptConverterSkips = false } = o || {};
+  let scanBbox = o && o.scanBbox, plan = null;
+  if (evalBbox) {
+    if (!(tileSize > 0)) throw new SupplementInputError('bad-tile-size', 'tileSize must be > 0');
+    plan = planScanFromEval(evalBbox, tileSize);
+    if (scanBbox) { if (!rectContains(bboxRectWorld(scanBbox), plan.scanRect)) throw new SupplementInputError('scan-bbox-too-small', '指定 scanBbox が 評価範囲＋周辺2タイルを含まない。判定可能範囲が空になるため受理しない', { required: plan.scanBbox }); }
+    else scanBbox = plan.scanBbox;
+  }
   if (!jsonlPath || !reportPath) throw new SupplementInputError('jsonl-required', 'jsonlPath と reportPath が必須（件数だけ・形状なしでは採用しない）', REQUIRED_JSONL_SPEC);
   if (!Array.isArray(scanMeshes) || !scanMeshes.length) throw new SupplementInputError('scan-meshes-required', 'scanMeshes（完全に変換済みと宣言するメッシュ）が必須。未宣言範囲は走査済み扱いにしない', REQUIRED_JSONL_SPEC);
   if (!(tileSize > 0)) throw new SupplementInputError('bad-tile-size', 'tileSize must be > 0');
@@ -156,14 +186,26 @@ export async function extractPlateau2025Existing(o) {
   const tx0 = Math.floor(bbox.minX / tileSize), tx1 = Math.floor(bbox.maxX / tileSize), tz0 = Math.floor(bbox.minZ / tileSize), tz1 = Math.floor(bbox.maxZ / tileSize);
   for (let tx = tx0; tx <= tx1; tx++) for (let tz = tz0; tz <= tz1; tz++) {
     const t = { minX: tx * tileSize, maxX: (tx + 1) * tileSize, minZ: tz * tileSize, maxZ: (tz + 1) * tileSize };
-    const inside = t.minX >= bbox.minX && t.maxX <= bbox.maxX && t.minZ >= bbox.minZ && t.maxZ <= bbox.maxZ;
+    const E = 1e-6, inside = t.minX >= bbox.minX - E && t.maxX <= bbox.maxX + E && t.minZ >= bbox.minZ - E && t.maxZ <= bbox.maxZ + E;
     if (inside && usable.length && rectInUnion(t, usable)) coveredTiles.add(`${tx},${tz}`);
+  }
+  // 判定可能タイル = 評価範囲が触れるタイルのうち 3×3 近傍が全て covered のもの（buildSupplement と同じ規則）
+  let judgeableTiles = 0, evalTiles = 0;
+  if (plan) {
+    const e = plan.evalRect;
+    for (let tx = Math.floor(e.minX / tileSize); tx <= Math.floor(e.maxX / tileSize); tx++) for (let tz = Math.floor(e.minZ / tileSize); tz <= Math.floor(e.maxZ / tileSize); tz++) {
+      evalTiles++;
+      let ok = true; for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (!coveredTiles.has(`${tx + dx},${tz + dz}`)) ok = false;
+      if (ok) judgeableTiles++;
+    }
   }
   const degradedTiles = [...degradeMeshes.values()].map((d) => ({ key: `mesh:${d.mesh}`, mesh: d.mesh, reasons: d.reasons }));
   const manifestRef = { kind: 'plateau2025-jsonl', jsonl: jsonlPath.split(/[\\/]/).pop(), scanBboxWgs84: scanBbox, scanMeshes: [...meshRect.keys()], tileSize, converterReport: { files: st.files, converted: st.converted, duplicateIds: st.duplicateIds ?? null, skipped: st.skipped ?? {} } };
   return {
     items, tileSize, coveredTiles, missingTiles: [], degradedTiles, manifestRef,
-    stats: { ...stats, extracted: items.length, coveredTileCount: coveredTiles.size, degradedMeshes: degradeMeshes.size, converterSkipped: skipped, holesAvailable: stats.anyHoles },
-    meta: { scope: 'bbox-limited', note: 'bbox 外・宣言外メッシュ・不良メッシュ・bbox 辺縁の tile は covered ではない。区全体件数(source.json counts.inWard)との照合は別（bbox 限定入力では行わない）。', holesAvailable: stats.anyHoles, partsAvailable: false },
+    stats: { ...stats, extracted: items.length, coveredTileCount: coveredTiles.size, degradedMeshes: degradeMeshes.size, converterSkipped: skipped, holesAvailable: stats.anyHoles, evalTiles, judgeableTiles },
+    plan,
+    meta: { scope: 'bbox-limited', evalBbox: evalBbox ?? null, scanBboxWgs84: scanBbox, requiredMeshes: plan ? plan.requiredMeshes : null,
+      adoption: 'provisional-until-source-geometry-check（JSONL は分棟・内周を持たない。元 GML 形状との照合が済むまで candidate は採用確定にしない）', note: 'bbox 外・宣言外メッシュ・不良メッシュ・bbox 辺縁の tile は covered ではない。区全体件数(source.json counts.inWard)との照合は別（bbox 限定入力では行わない）。', holesAvailable: stats.anyHoles, partsAvailable: false },
   };
 }

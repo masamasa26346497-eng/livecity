@@ -80,3 +80,14 @@
 - 走査範囲: covered tile = scan bbox 内 かつ 宣言メッシュ和集合内 のみ。bbox 外/宣言外/不良レコード含むメッシュ/ID 競合は covered にならず `no-existing-coverage` で保留。区全体の件数検証（`counts.inWard`、tools/lib/plateau2025-source-adapter.js）は別系統で、bbox 限定入力では行わない。変換器 skipped>0 は既定で fail closed。
 - 穴が JSONL に無い場合、中庭内の候補は既存と重なる側（保留/一致）に倒れ、誤追加しない。取りこぼし（中庭の別建物）は元 GML 再パースが必要（未実装）。
 - **テスト NOT_TESTED**（node 実行は 1 回試し権限拒否。反復せず）。実データ未取得・件数は未計測。proposed CI の `node --test` に新テストを追加。
+
+## 第10段階（Mission 241E: 評価 bbox と走査 bbox の分離）
+- 問題（コード読取）: 17145fc は `covered` を「scan bbox に完全内包されるタイル」に限り、`buildSupplement` は「候補タイル＋8近傍が全て covered」を要求する。
+  住吉の 400m 評価域 × 既定 tileSize 200 では、scan bbox==評価 bbox だと完全内包タイルが高々1枚で 3×3 を満たせず、**全候補が no-existing-coverage で保留**になる（判定可能範囲が空）。
+- 対応: `planScanFromEval(evalBbox, tileSize)` を追加。走査範囲 = 評価範囲が触れるタイル格子を外側へ2タイル広げた矩形、必要3次メッシュも返す。
+  `extractPlateau2025Existing({evalBbox,...})` はこれを走査範囲に使い、`stats.evalTiles/judgeableTiles` を出す。`scanBbox` 併用時は不足なら `scan-bbox-too-small`。
+  CLI: `--eval-bbox`（推奨）、`--plan-eval-bbox`（必要 bbox/メッシュの表示のみ、ファイル不要）。`judgeableTiles==0` は `no-judgeable-area` で中断。
+- 分棟/内周は JSONL に無いため、manifest(`existingMeta.adoption`)に「provisional-until-source-geometry-check」を記録。candidate は元 GML 形状との照合まで採用確定にしない。
+- テスト: tests/plateau2025-jsonl-extract.test.js に 6 件追加（合成 fixture。**NOT_TESTED**: node 実行は restrict_untrusted_prs で拒否される想定のため今回は試行していない）。
+- 実データ: 住吉 JSONL 未取得。照合/追加/保留件数は未計測。
+- 既存CI: main に `.github/workflows/supplement-offline-test.yml`（workflow_dispatch, sha 入力, node --test は旧2ファイルのみ）。この checkout の `.github/workflows` には無い（ブランチが古い）。実行履歴の有無は確認できていない。

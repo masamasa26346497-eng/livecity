@@ -122,3 +122,71 @@ test('高さ: measuredHeight のみ height として渡し、lod1-zRange/storeys
   assert.equal(by.m.height, 9); assert.equal(by.s.height, null); assert.equal(by.d.height, null);
   assert.equal(by.s.heightSource, 'storeys');
 });
+
+// ---- Mission 241E: 評価 bbox と走査 bbox の分離（既定 tileSize 200 / 400m 評価域）----
+import { planScanFromEval, meshCodeOf } from '../tools/lib/plateau2025-jsonl-extract.js';
+{
+  const TS = 200, ECX = Math.round((R.minX + R.maxX) / 2 / TS) * TS, ECZ = Math.round((R.minZ + R.maxZ) / 2 / TS) * TS; // タイル格子上の中心
+  const evalBbox = [lonOf(ECX - 200 + 0.5), latOf(ECZ + 200 - 0.5), lonOf(ECX + 200 - 0.5), latOf(ECZ - 200 + 0.5)];     // 約400m四方（格子とは僅かにずらす）
+  const meshOf = (x, z) => { const [lo, la] = [lonOf(x), latOf(z)]; return meshCodeOf(la, lo); };
+  const recAt = (id, x, z, s = 20) => rec(id, sq(x, z, s), { sourceMesh: meshOf(x + s / 2, z + s / 2) });
+  const setupEval = (recs, over = {}) => {
+    const plan = planScanFromEval(evalBbox, TS);
+    const s = setup(recs); // jsonl/report の書出しだけ利用
+    return { ...s, scanBbox: undefined, evalBbox, scanMeshes: plan.requiredMeshes, tileSize: TS, ...over };
+  };
+
+  test('回帰: 走査 bbox==評価 bbox(400m)・tileSize 200 では判定可能範囲が空（中央の候補も no-existing-coverage）', async () => {
+    const recs = [recAt('ex1', ECX - 50, ECZ - 50)];
+    const plan = planScanFromEval(evalBbox, TS);
+    const L = await extractPlateau2025Existing({ ...setupEval(recs), evalBbox: undefined, scanBbox: evalBbox, scanMeshes: plan.requiredMeshes });
+    const r = buildSupplement({ existing: L, ctx: {}, candidates: [{ id: 'mid', polys: [[sq(ECX + 60, ECZ + 60, 15)]] }] });
+    assert.equal(r.records[0].decisionReason, 'no-existing-coverage');
+  });
+
+  test('planScanFromEval: 走査範囲は評価範囲＋2タイルを含み、必要メッシュを返す', () => {
+    const p = planScanFromEval(evalBbox, TS);
+    assert.ok(p.scanRect.minX <= p.evalRect.minX - TS && p.scanRect.maxX >= p.evalRect.maxX + TS);
+    assert.ok(p.scanRect.minZ <= p.evalRect.minZ - TS && p.scanRect.maxZ >= p.evalRect.maxZ + TS);
+    assert.ok(p.requiredMeshes.length >= 1 && p.requiredMeshes.every((m) => /^\d{8}$/.test(m)));
+    assert.equal(p.scanRect.minX % TS, 0);
+  });
+
+  test('evalBbox 指定: 中央で 既存一致 / 新規候補 / 周辺保留 を区別できる（判定可能タイル>0）', async () => {
+    const ex = recAt('ex_same', ECX - 100, ECZ - 100, 30);
+    const L = await extractPlateau2025Existing(setupEval([ex, recAt('ex_other', ECX + 100, ECZ + 100, 30)]));
+    assert.ok(L.stats.judgeableTiles > 0, `judgeable=${L.stats.judgeableTiles}`);
+    assert.equal(L.stats.degradedMeshes, 0);
+    const ring = TS * 3;                                     // 走査範囲の外縁タイル内（3×3 近傍が走査外へ出る）
+    const cands = [
+      { id: 'dup', polys: [[sq(ECX - 100, ECZ - 100, 30)]] },                // 既存と同一形状
+      { id: 'new', polys: [[sq(ECX + 20, ECZ - 150, 15)]] },                  // 空き地
+      { id: 'edge', polys: [[sq(ECX - ring + 10, ECZ, 15)]] },                // 走査外縁
+      { id: 'far', polys: [[sq(ECX + 5000, ECZ, 15)]] },                     // 走査外
+    ];
+    const by = Object.fromEntries(buildSupplement({ existing: L, ctx: {}, candidates: cands }).records.map((x) => [x._cand.id, x]));
+    assert.equal(by.dup.status, 'matched-existing'); assert.ok(by.dup.matchedExistingIds.includes('ex_same'));
+    assert.equal(by.new.status, 'candidate');
+    assert.equal(by.edge.decisionReason, 'no-existing-coverage');
+    assert.equal(by.far.decisionReason, 'no-existing-coverage');
+  });
+
+  test('必要メッシュが一部しか宣言されない場合は judgeable が減り、全く無ければ 0（CLI は no-judgeable-area で中断）', async () => {
+    const plan = planScanFromEval(evalBbox, TS);
+    const L = await extractPlateau2025Existing(setupEval([recAt('a', ECX, ECZ)], { scanMeshes: [MESH] }));
+    if (plan.requiredMeshes.length > 1) assert.ok(L.stats.judgeableTiles < L.stats.evalTiles);
+    const none = await extractPlateau2025Existing(setupEval([recAt('a', ECX, ECZ)], { scanMeshes: ['00000000'] }));
+    assert.equal(none.stats.judgeableTiles, 0);
+  });
+
+  test('scanBbox が評価範囲＋周辺2タイルより小さい指定は scan-bbox-too-small', async () => {
+    await assert.rejects(() => extractPlateau2025Existing(setupEval([recAt('a', ECX, ECZ)], { scanBbox: evalBbox })), (e) => e.code === 'scan-bbox-too-small');
+  });
+
+  test('分棟が JSONL から抜ける場合: 既存の大棟に内包される分棟候補は新規にならない（採用確定は元形状照合後と meta に明記）', async () => {
+    const L = await extractPlateau2025Existing(setupEval([recAt('big', ECX - 60, ECZ - 60, 80)]));
+    const r = buildSupplement({ existing: L, ctx: {}, candidates: [{ id: 'part', polys: [[sq(ECX - 40, ECZ - 40, 20)]] }] });
+    assert.notEqual(r.records[0].status, 'candidate');
+    assert.match(L.meta.adoption, /provisional/); assert.equal(L.meta.partsAvailable, false);
+  });
+}

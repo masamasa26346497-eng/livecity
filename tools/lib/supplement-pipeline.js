@@ -189,7 +189,7 @@ export function writeSupplement({ outDir, result, meta }) {
     licenseStatus: { verified: meta.ctx.licenseVerified === true, attribution: meta.ctx.attribution ?? null, note: 'publishable は licenseVerified=true かつ license≠unknown かつ attribution 非空のときのみ true' },
     source: { name: meta.ctx.source, version: meta.ctx.sourceVersion, acquiredAt: meta.ctx.acquiredAt ?? null },
     inputs: meta.inputs, existingRef: meta.existingRef, existingMissingTiles: meta.missingTiles,
-    existingDegradedTiles: meta.degradedTiles ?? [], existingStats: meta.existingStats ?? null,
+    existingDegradedTiles: meta.degradedTiles ?? [], existingStats: meta.existingStats ?? null, existingMeta: meta.existingMeta ?? null,
     counts: { ...result.summary, newTiles: tileList.length, newBuildings: tileList.reduce((s, t) => s + t.count, 0), hold: hold.length, matchedExisting: matched.length },
     tiles: tileList, generatedAt: meta.generatedAt ?? new Date().toISOString(),
   };
