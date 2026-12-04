@@ -91,3 +91,9 @@
 - テスト: tests/plateau2025-jsonl-extract.test.js に 6 件追加（合成 fixture。**NOT_TESTED**: node 実行は restrict_untrusted_prs で拒否される想定のため今回は試行していない）。
 - 実データ: 住吉 JSONL 未取得。照合/追加/保留件数は未計測。
 - 既存CI: main に `.github/workflows/supplement-offline-test.yml`（workflow_dispatch, sha 入力, node --test は旧2ファイルのみ）。この checkout の `.github/workflows` には無い（ブランチが古い）。実行履歴の有無は確認できていない。
+
+## 第10段階（Mission 241F）: ローカル1コマンド入口
+- `tools/supplement/run-local-compare.mjs`（Windows用ラッパ `run-sumiyoshi-compare.cmd`）。評価bbox→`planScanFromEval`→必要メッシュを source-lock で事前点検（年度・ファイル数・圧縮/展開MB。lock外メッシュ/`--max-mb`(既定100)超過は中断、全市DLへ自動移行しない）→PR74の `mission79-plateau2025-fetch.mjs` / `mission36k-convert-citygml-runtime.mjs` を必要メッシュだけspawn（PR74無変更、`--pr74-root`）→Overture候補(`--fetch-candidates`: 評価bboxのみ、1回のみ)→既存CLIで照合。
+- ローカル準備済みなら `--offline --jsonl <f> [--converter-report <f>] --candidates <geojson>` で全工程オフライン。`--dry-run` は取得なしの事前点検のみ。
+- 出力は git追跡ディレクトリ配下を拒否（既定 `temp/supplement-run/…`）。`summary.json` は入力別件数・status別・保留/一致の理由別（形状なし）。権利未確認は `candidate-hold-license`。
+- 状態: **NOT_TESTED**（`tests/run-local-compare.test.js` 追加、未実行）。実データ未取得・件数は未計測。採用は元GML形状照合まで暫定。
