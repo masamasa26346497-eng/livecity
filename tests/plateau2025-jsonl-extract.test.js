@@ -166,7 +166,11 @@ import { planScanFromEval, meshCodeOf } from '../tools/lib/plateau2025-jsonl-ext
     ];
     const by = Object.fromEntries(buildSupplement({ existing: L, ctx: {}, candidates: cands }).records.map((x) => [x._cand.id, x]));
     assert.equal(by.dup.status, 'matched-existing'); assert.ok(by.dup.matchedExistingIds.includes('ex_same'));
-    assert.equal(by.new.status, 'candidate');
+    // ctx={}（出典条件未確認）のため、幾何上の新規候補は権利保留 'candidate-hold-license' になるのが正しい（'candidate' は licenseConfirmed 時のみ）。
+    // fixture で権利確認済みを装わない。実データの採用ではない。
+    assert.equal(by.new.status, 'candidate-hold-license');
+    assert.equal(by.new.decisionReason === 'no-existing-coverage', false, '新規候補は保留(coverage不足)ではなく判定可能範囲で出る');
+    assert.notEqual(by.new.status, 'hold');
     assert.equal(by.edge.decisionReason, 'no-existing-coverage');
     assert.equal(by.far.decisionReason, 'no-existing-coverage');
   });
