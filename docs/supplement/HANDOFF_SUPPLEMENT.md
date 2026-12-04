@@ -72,3 +72,11 @@
 - ビューア接続: PR#68 実 HTML を読み、投影・viewer・IIFE 位置・RR 利用は確認した。**接続自体は未適用**（PR#68 書込み禁止）。ブラウザ表示は未確認。
 - 実データ: 未取得。件数（照合/採用/保留）は**未計測**（0 件ではない）。建物追加は**完了していない**。
 - 次の1操作（owner）: ① `.github/workflows/supplement-offline-test.yml` の `node --test` 行を proposed の行に差し替え、現 HEAD の SHA で workflow_dispatch。② `supplement-asset-list.yml.proposed` を `.github/workflows/supplement-asset-list.yml` として配置し workflow_dispatch（1回）。結果の RESULT 行を共有。
+
+## 第9段階（Mission 241D: 2025 変換前形状の bbox 限定抽出）
+- PR#74 HEAD `1a535a6` を read-only で読んだ事実: `tools/mission79-run.mjs` は CityGML を取得→`mission36k-convert-citygml-runtime.mjs` で JSONL 化→`mission79-build-ward-2025.cjs` で区分類・3D Tiles 化。`tools/cloud/build-cloud-preview.mjs` はそれを区ごとに呼ぶ orchestrator で、形状は読まない。
+- 変換前に取得できる形状は JSONL（`{id=gml:id, fp:[[x,z]] world・閉じ点なし, sourceMesh, h, heightSource, coordinateConvention:'znorth-neg-v1'}`、座標は osaka-city projection = PR#74 PROJ と同一）。**変換器は面積最大の1リングだけを残すため、内周（中庭）と BuildingPart 分棟は JSONL に無い**。また no-footprint/self-intersection は位置情報なしで落とされる（report の skipped）。
+- 追加: `tools/lib/plateau2025-jsonl-extract.js`（bbox 交差抽出。頂点/矩形角包含/辺交差の厳密判定、境界またぎは切り取らず保持、`rings` があれば内周保持）。CLI `build-supplement-layer.js` に `--existing-jsonl --converter-report --scan-bbox --scan-meshes` を追加（`--existing-dir` と排他）。テスト `tests/plateau2025-jsonl-extract.test.js`（合成 fixture・実データではない）。
+- 走査範囲: covered tile = scan bbox 内 かつ 宣言メッシュ和集合内 のみ。bbox 外/宣言外/不良レコード含むメッシュ/ID 競合は covered にならず `no-existing-coverage` で保留。区全体の件数検証（`counts.inWard`、tools/lib/plateau2025-source-adapter.js）は別系統で、bbox 限定入力では行わない。変換器 skipped>0 は既定で fail closed。
+- 穴が JSONL に無い場合、中庭内の候補は既存と重なる側（保留/一致）に倒れ、誤追加しない。取りこぼし（中庭の別建物）は元 GML 再パースが必要（未実装）。
+- **テスト NOT_TESTED**（node 実行は 1 回試し権限拒否。反復せず）。実データ未取得・件数は未計測。proposed CI の `node --test` に新テストを追加。

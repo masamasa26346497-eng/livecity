@@ -13,13 +13,22 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { isMainModule } from '../lib/paths.js';
 import { loadFeatures } from '../audit/building-supplement-audit.js';
+import { extractPlateau2025Existing } from '../lib/plateau2025-jsonl-extract.js';
 import { loadExistingTiles, loadWorldCandidates, buildSupplement, writeSupplement, SupplementInputError } from '../lib/supplement-pipeline.js';
 
-export function run(argv) {
+//   既存側の代替入力(正規 PLATEAU 2025 変換前 JSONL。bbox 限定。--existing-dir と排他):
+//     --existing-jsonl <file> --converter-report <file> --scan-bbox minLon,minLat,maxLon,maxLat --scan-meshes m1,m2 [--tile-size 200] [--accept-converter-skips true]
+//   bbox 外・宣言外メッシュは covered にならず、その近傍の候補は no-existing-coverage で保留される（新規扱いしない）。
+export async function run(argv) {
   const a = {}; for (let i = 0; i < argv.length; i += 2) a[argv[i].replace(/^--/, '')] = argv[i + 1];
-  for (const k of ['existing-dir', 'candidates', 'source', 'source-version', 'out-dir']) if (!a[k]) throw new SupplementInputError('missing-arg', `--${k} required`);
+  const useJsonl = !!a['existing-jsonl'];
+  if (useJsonl && a['existing-dir']) throw new SupplementInputError('conflicting-args', '--existing-dir と --existing-jsonl は同時指定不可');
+  for (const k of ['candidates', 'source', 'source-version', 'out-dir', ...(useJsonl ? ['converter-report', 'scan-bbox', 'scan-meshes'] : ['existing-dir'])]) if (!a[k]) throw new SupplementInputError('missing-arg', `--${k} required`);
   const fmt = a['candidates-format'] || 'geojson';
-  const existing = loadExistingTiles(a['existing-dir']);
+  const existing = useJsonl
+    ? await extractPlateau2025Existing({ jsonlPath: a['existing-jsonl'], reportPath: a['converter-report'], scanBbox: a['scan-bbox'].split(',').map(Number), scanMeshes: a['scan-meshes'].split(',').filter(Boolean), tileSize: a['tile-size'] ? Number(a['tile-size']) : 200, acceptConverterSkips: a['accept-converter-skips'] === 'true' })
+    : loadExistingTiles(a['existing-dir']);
+
   let candidates, candSha, candInfo = {};
   if (fmt === 'world') { const w = loadWorldCandidates(a.candidates); candidates = w.candidates; candSha = w.sha256; candInfo = { adapter: w.format, declaredCount: w.declaredCount, countMismatch: w.countMismatch }; }
   else if (fmt === 'geojson') {
@@ -30,12 +39,12 @@ export function run(argv) {
   const result = buildSupplement({ existing, candidates, ctx });
   return writeSupplement({
     outDir: a['out-dir'], result,
-    meta: { ctx, tileSize: existing.tileSize, existingDir: a['existing-dir'], existingRef: existing.manifestRef, missingTiles: existing.missingTiles, degradedTiles: existing.degradedTiles, existingStats: existing.stats,
-      inputs: { candidates: { file: path.basename(a.candidates), format: fmt, sha256: candSha, count: candidates.length, ...candInfo }, existingTiles: { count: existing.items.length, covered: existing.coveredTiles.size } } },
+    meta: { ctx, tileSize: existing.tileSize, existingDir: a['existing-dir'] ?? null, existingRef: existing.manifestRef, missingTiles: existing.missingTiles, degradedTiles: existing.degradedTiles, existingStats: existing.stats,
+      inputs: { candidates: { file: path.basename(a.candidates), format: fmt, sha256: candSha, count: candidates.length, ...candInfo }, existingTiles: { count: existing.items.length, covered: existing.coveredTiles.size, scope: useJsonl ? 'bbox-limited' : 'tile-dir' } } },
   });
 }
 if (isMainModule(import.meta.url)) {
-  try { const m = run(process.argv.slice(2)); console.log(JSON.stringify(m.counts, null, 1)); }
+  try { const m = await run(process.argv.slice(2)); console.log(JSON.stringify(m.counts, null, 1)); }
   catch (e) {
     if (e instanceof SupplementInputError) { console.error(JSON.stringify({ error: { code: e.code, message: e.message, detail: e.detail } })); process.exit(2); }
     throw e;

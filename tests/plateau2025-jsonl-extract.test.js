@@ -1,0 +1,124 @@
+// 2025 変換前 JSONL の bbox 限定抽出の回帰。fixture は mission36k 変換器のレコード形式を写した合成物（実データではない）。NOT_TESTED（実行未承認）。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { extractPlateau2025Existing, meshRectWorld, ringIntersectsRect, rectInUnion, PLATEAU_PROJECTION } from '../tools/lib/plateau2025-jsonl-extract.js';
+import { buildSupplement } from '../tools/lib/supplement-pipeline.js';
+
+const P = PLATEAU_PROJECTION, COS = Math.cos(P.centerLat * Math.PI / 180);
+const lonOf = (x) => P.centerLon + x / (COS * P.metersPerDegree), latOf = (z) => P.centerLat - z / P.metersPerDegree;
+function meshCode(lat, lon) {
+  const p = Math.floor(lat * 1.5), a = lat * 1.5 - p, q = Math.floor(a * 8), b = a * 8 - q, r = Math.floor(b * 10);
+  const u = Math.floor(lon) - 100, f = lon - Math.floor(lon), v = Math.floor(f * 8), g = f * 8 - v, w = Math.floor(g * 10);
+  return `${p}${u}${q}${v}${r}${w}`;
+}
+const MESH = meshCode(P.centerLat, P.centerLon), R = meshRectWorld(MESH);
+const X0 = Math.ceil((R.minX + 100) / 100) * 100, Z0 = Math.ceil((R.minZ + 100) / 100) * 100;   // bbox は 100m タイル境界 600x600
+const BB = { minX: X0, maxX: X0 + 600, minZ: Z0, maxZ: Z0 + 600 };
+const scanBbox = [lonOf(BB.minX - 0.5), latOf(BB.maxZ + 0.5), lonOf(BB.maxX + 0.5), latOf(BB.minZ - 0.5)];
+const sq = (x, z, s) => [[x, z], [x + s, z], [x + s, z + s], [x, z + s]];
+const rec = (id, fp, extra = {}) => ({ id, fp, z0: 0, dz: 9, h: 9, heightSource: 'measuredHeight', footprintSource: 'lod0FootPrint', sourceMesh: MESH, sourceFile: 'x.gml', coordinateConvention: 'znorth-neg-v1', ...extra });
+
+function setup(recs, report = {}) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'p25j-'));
+  fs.writeFileSync(path.join(d, 'w.jsonl'), recs.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  fs.writeFileSync(path.join(d, 'w.report.json'), JSON.stringify({ stats: { files: 1, converted: recs.length, duplicateIds: 0, skipped: {}, ...report } }));
+  return { jsonlPath: path.join(d, 'w.jsonl'), reportPath: path.join(d, 'w.report.json'), scanBbox, scanMeshes: [MESH], tileSize: 100 };
+}
+const cx = X0 + 300, cz = Z0 + 300;
+
+test('メッシュ宣言範囲: fixture の bbox は 1 メッシュ内に収まる', () => {
+  assert.ok(BB.minX >= R.minX && BB.maxX <= R.maxX && BB.minZ >= R.minZ && BB.maxZ <= R.maxZ, `${JSON.stringify(R)} ${JSON.stringify(BB)}`);
+});
+
+test('bbox と交差する棟は境界をまたいでも切り取らず全形状で保持し、bbox 外は除外する', async () => {
+  const cross = rec('bldg_cross', sq(BB.maxX - 10, cz, 40));                 // bbox 東辺をまたぐ
+  const inside = rec('bldg_in', sq(cx, cz, 20));
+  const outside = rec('bldg_out', sq(BB.maxX + 60, cz, 20));
+  const notch = rec('bldg_bboxcorner_edge', [[BB.minX - 30, BB.minZ - 30], [BB.minX + 5, BB.minZ - 30], [BB.minX + 5, BB.minZ + 5], [BB.minX - 30, BB.minZ + 5]]); // 角だけ交差
+  const L = await extractPlateau2025Existing(setup([cross, inside, outside, notch]));
+  const ids = L.items.map((i) => i.id).sort();
+  assert.deepEqual(ids, ['bldg_bboxcorner_edge', 'bldg_cross', 'bldg_in']);
+  const c = L.items.find((i) => i.id === 'bldg_cross');
+  assert.equal(c.polys[0][0].length, 4);
+  assert.ok(Math.max(...c.polys[0][0].map((p) => p[0])) > BB.maxX, '切り取られていない');
+  assert.equal(L.stats.intersectingBbox, 3);
+});
+
+test('bbox の辺・頂点をまたぐ細長い棟（頂点が bbox 外・辺だけ交差）も検出する（重心判定ではない）', () => {
+  const r = { minX: 0, maxX: 10, minZ: 0, maxZ: 10 };
+  assert.equal(ringIntersectsRect([[-5, 4], [15, 4], [15, 6], [-5, 6]], r), true);   // 貫通
+  assert.equal(ringIntersectsRect([[-50, -50], [60, -50], [60, 60], [-50, 60]], r), true); // bbox を内包
+  assert.equal(ringIntersectsRect([[11, 0], [20, 0], [20, 5]], r), false);
+  assert.equal(ringIntersectsRect([[-5, 5], [-5, 15], [5, 15], [5, 5]].map(([x, z]) => [x, z - 0]), r), true);
+});
+
+test('rectInUnion: 2 メッシュにまたがる tile は両方宣言時のみ covered', () => {
+  const a = { minX: 0, maxX: 100, minZ: 0, maxZ: 100 }, b = { minX: 100, maxX: 200, minZ: 0, maxZ: 100 };
+  const t = { minX: 50, maxX: 150, minZ: 0, maxZ: 100 };
+  assert.equal(rectInUnion(t, [a, b]), true);
+  assert.equal(rectInUnion(t, [a]), false);
+});
+
+test('rings（内周）が付けば保持し、中庭内の候補は既存と衝突しない／無ければ塗りつぶし扱いで新規にならない', async () => {
+  const outer = sq(cx, cz, 60), hole = sq(cx + 20, cz + 20, 20);
+  const withHoles = await extractPlateau2025Existing(setup([rec('bldg_ring', outer, { rings: [outer, hole] })]));
+  assert.equal(withHoles.items[0].polys[0].length, 2);
+  assert.equal(withHoles.stats.holesAvailable, true);
+  const noHoles = await extractPlateau2025Existing(setup([rec('bldg_ring', outer)]));
+  assert.equal(noHoles.stats.holesAvailable, false);
+  const court = { id: 'court', polys: [[sq(cx + 25, cz + 25, 10)]] };
+  const r1 = buildSupplement({ existing: noHoles, ctx: {}, candidates: [court] });
+  assert.doesNotMatch(r1.records[0].status, /^candidate/,'穴が JSONL に無い場合、中庭の候補を新規扱いにしない（保守側）');
+});
+
+test('未走査範囲は covered にならず、そこの候補は新規でなく no-existing-coverage で保留される', async () => {
+  const L = await extractPlateau2025Existing(setup([rec('bldg_in', sq(cx, cz, 20))]));
+  // bbox 内部の tile は covered、bbox 辺縁 tile を中心にする候補は 3x3 が bbox 外へ出るので保留
+  assert.ok(L.coveredTiles.has(`${(X0 + 300) / 100},${(Z0 + 300) / 100}`));
+  const edge = { id: 'edge', polys: [[sq(BB.minX + 10, BB.minZ + 10, 10)]] };
+  const far = { id: 'far', polys: [[sq(cx - 150, cz - 150, 10)]] };
+  const out = { id: 'outside-scan', polys: [[sq(BB.maxX + 400, cz, 10)]] };
+  const r = buildSupplement({ existing: L, ctx: {}, candidates: [edge, far, out] });
+  const by = Object.fromEntries(r.records.map((x) => [x._cand.id, x]));
+  assert.equal(by.edge.decisionReason, 'no-existing-coverage');
+  assert.doesNotMatch(by['outside-scan'].status, /^candidate/);
+  assert.match(String(by.far.status), /^candidate/, `far: ${by.far.status}`);
+});
+
+test('宣言外メッシュの棟は取り込まれても covered に寄与しない／不良レコードを含むメッシュは covered から外す', async () => {
+  const bad = rec('bldg_bad', [[0, 0], [1, 1]]);
+  const L = await extractPlateau2025Existing(setup([rec('bldg_in', sq(cx, cz, 20)), bad]));
+  assert.equal(L.coveredTiles.size, 0);
+  assert.equal(L.degradedTiles[0].mesh, MESH);
+  assert.equal(L.stats.invalidGeometry, 1);
+});
+
+test('同一ID・異形状は両方除外しメッシュを degraded。同一ID・同形状は 1 件', async () => {
+  const dup = await extractPlateau2025Existing(setup([rec('bldg_a', sq(cx, cz, 20)), rec('bldg_a', sq(cx, cz, 20))]));
+  assert.equal(dup.items.length, 1); assert.equal(dup.stats.duplicateIdSame, 1); assert.ok(dup.coveredTiles.size > 0);
+  const conf = await extractPlateau2025Existing(setup([rec('bldg_a', sq(cx, cz, 20)), rec('bldg_a', sq(cx + 5, cz, 20))]));
+  assert.equal(conf.items.length, 0); assert.equal(conf.stats.duplicateIdConflict, 1); assert.equal(conf.coveredTiles.size, 0);
+});
+
+test('fail closed: 変換器 skipped>0 / report 無し / scanMeshes 無し / 座標規約違い / 壊れた行 / bbox 不正', async () => {
+  const code = async (p) => { try { await p; return null; } catch (e) { return e.code; } };
+  assert.equal(await code(extractPlateau2025Existing(setup([rec('a', sq(cx, cz, 9))], { skipped: { 'self-intersection': 2 } }))), 'converter-skipped');
+  assert.equal((await extractPlateau2025Existing({ ...setup([rec('a', sq(cx, cz, 9))], { skipped: { 'self-intersection': 2 } }), acceptConverterSkips: true })).stats.converterSkipped, 2);
+  assert.equal(await code(extractPlateau2025Existing({ ...setup([rec('a', sq(cx, cz, 9))]), reportPath: '/nonexistent/r.json' })), 'report-read');
+  assert.equal(await code(extractPlateau2025Existing({ ...setup([rec('a', sq(cx, cz, 9))]), scanMeshes: [] })), 'scan-meshes-required');
+  assert.equal(await code(extractPlateau2025Existing(setup([rec('a', sq(cx, cz, 9), { coordinateConvention: 'znorth-pos' })]))), 'bad-convention');
+  const s = setup([rec('a', sq(cx, cz, 9))]); fs.appendFileSync(s.jsonlPath, '{broken\n');
+  assert.equal(await code(extractPlateau2025Existing(s)), 'jsonl-bad-line');
+  assert.equal(await code(extractPlateau2025Existing({ ...setup([rec('a', sq(cx, cz, 9))]), scanBbox: [1, 1, 0, 0] })), 'bad-bbox');
+  assert.equal(await code(extractPlateau2025Existing({ ...setup([rec('a', sq(cx, cz, 9))]), jsonlPath: '/nonexistent/x.jsonl' })), 'jsonl-read');
+});
+
+test('高さ: measuredHeight のみ height として渡し、lod1-zRange/storeys/default は measured 扱いにしない', async () => {
+  const L = await extractPlateau2025Existing(setup([rec('m', sq(cx, cz, 9)), rec('s', sq(cx + 20, cz, 9), { heightSource: 'storeys', h: 6 }), rec('d', sq(cx + 40, cz, 9), { heightSource: 'default', h: 6 })]));
+  const by = Object.fromEntries(L.items.map((i) => [i.id, i]));
+  assert.equal(by.m.height, 9); assert.equal(by.s.height, null); assert.equal(by.d.height, null);
+  assert.equal(by.s.heightSource, 'storeys');
+});
