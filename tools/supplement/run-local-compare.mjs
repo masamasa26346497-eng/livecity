@@ -6,7 +6,7 @@
 // 既存部品を再利用: PR74 の mission79-plateau2025-fetch.mjs / mission36k-convert-citygml-runtime.mjs（spawn、PR74側は無変更）、
 //   本PRの extractPlateau2025Existing / buildSupplement / writeSupplement。
 // 安全設計:
-//  - 取得対象は planScanFromEval が返す必要メッシュのみ。source-lock に無いメッシュ・上限(--max-mb 既定 100)超過なら中断（全市DLへ自動移行しない）。
+//  - 取得対象は planScanFromEval が返す必要メッシュのみ。source-lock に無いメッシュ・上限(--max-mb 既定 256 = 実lockの住吉4メッシュ233.52MiBに対する明示上限)超過なら中断（全市DLへ自動移行しない）。
 //  - --offline: ネットワーク禁止。--jsonl/--converter-report/--candidates の準備済みローカルファイルだけで全工程を実行。
 //  - Overture は評価bboxのみ（--fetch-candidates 指定時に uvx overturemaps を1回だけ実行。失敗しても再試行しない）。
 //  - 出力は git追跡ディレクトリ(public/ docs/ tools/ tests/ config/ data/)配下を拒否。既定 temp/（.gitignore済み）。秘密は扱わない。
@@ -21,6 +21,7 @@ import { SupplementInputError } from '../lib/supplement-pipeline.js';
 import { run as runBuild } from './build-supplement-layer.js';
 
 const FORBIDDEN_OUT = ['public', 'docs', 'tools', 'tests', 'config', 'data', '.github'];
+export const DEFAULT_MAX_MB = 256;
 const BOOL = new Set(['offline', 'fetch-candidates', 'dry-run', 'accept-converter-skips']);
 
 export function parseArgs(argv) {
@@ -55,6 +56,14 @@ const sh = (cmd, args, cwd) => {
   if (r.error || r.status !== 0) throw new SupplementInputError('subprocess-failed', `${path.basename(cmd)} ${args[0] ?? ''} failed (exit ${r.status ?? r.error?.code}); 再試行しない`, { cmd: path.basename(cmd) });
 };
 
+/** Overture 取得引数の組立。CLIが版指定オプション(--release)を持たない/版未指定なら中断（最新版を指定版と誤記録しない）。 */
+export function buildOvertureArgs({ helpText, release, bbox, out }) {
+  if (!release || release === 'unspecified') throw new SupplementInputError('overture-release-required', '--candidates-source-version（Overture release）が必要。未指定のまま取得しない');
+  if (!/^[0-9A-Za-z._-]+$/.test(release)) throw new SupplementInputError('overture-release-invalid', 'release 文字列が不正', { release });
+  if (!/--release\b/.test(helpText || '')) throw new SupplementInputError('overture-release-unsupported', '導入中の overturemaps CLI の download が --release を持たない。最新版が混入し出典を誤記録するため中断。--candidates で版が確定した準備済みGeoJSONを使うこと');
+  return ['overturemaps', 'download', `--bbox=${bbox.join(',')}`, '-f', 'geojson', '--type=building', '--release', release, '-o', out];
+}
+
 /** 結果を入力別件数・判定理由別に集計（形状は含めない）。 */
 export function summarize(outDir, manifest) {
   const rd = (f) => JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8'));
@@ -81,7 +90,8 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
   const workDir = a['work-dir'] || path.join(path.dirname(outDir), path.basename(outDir) + '-work');
   checkOutDir(workDir, cwd);
   const offline = !!a.offline;
-  const maxMb = a['max-mb'] ? Number(a['max-mb']) : 100;
+  // 既定256MiB: 実source-lockで住吉4メッシュの展開合計は244864939B(233.52MiB)。対象メッシュ限定の上限であり全市取得の許可ではない。
+  const maxMb = a['max-mb'] ? Number(a['max-mb']) : DEFAULT_MAX_MB;
 
   // ---- 2025 既存側: ローカル準備済み or PR74ツールで必要メッシュだけ取得 ----
   let jsonl = a.jsonl, report = a['converter-report'], pre = null;
@@ -109,7 +119,9 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
     if (offline || !a['fetch-candidates']) throw new SupplementInputError('missing-arg', '--candidates <geojson> か --fetch-candidates（非offline）が必要');
     cand = path.resolve(cwd, workDir, 'overture-eval-bbox.geojson');
     fs.mkdirSync(path.dirname(cand), { recursive: true });
-    sh('uvx', ['overturemaps', 'download', `--bbox=${evalBbox.join(',')}`, '-f', 'geojson', '--type=building', '-o', cand], cwd);
+    const h = spawnSync('uvx', ['overturemaps', 'download', '--help'], { cwd, encoding: 'utf8' });
+    if (h.error || h.status !== 0) throw new SupplementInputError('subprocess-failed', 'uvx overturemaps download --help failed; 再試行しない');
+    sh('uvx', buildOvertureArgs({ helpText: h.stdout, release: a['candidates-source-version'], bbox: evalBbox, out: cand }), cwd);
   }
   const verified = a['license-verified'] === 'true';
   const args = ['--existing-jsonl', jsonl, '--converter-report', report, '--eval-bbox', evalBbox.join(','), '--scan-meshes', meshes.join(','), '--tile-size', String(tileSize),

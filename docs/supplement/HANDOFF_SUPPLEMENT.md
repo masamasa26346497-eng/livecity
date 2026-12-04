@@ -97,3 +97,8 @@
 - ローカル準備済みなら `--offline --jsonl <f> [--converter-report <f>] --candidates <geojson>` で全工程オフライン。`--dry-run` は取得なしの事前点検のみ。
 - 出力は git追跡ディレクトリ配下を拒否（既定 `temp/supplement-run/…`）。`summary.json` は入力別件数・status別・保留/一致の理由別（形状なし）。権利未確認は `candidate-hold-license`。
 - 状態: **NOT_TESTED**（`tests/run-local-compare.test.js` 追加、未実行）。実データ未取得・件数は未計測。採用は元GML形状照合まで暫定。
+
+## 第11段階（Mission 241G）: 上限と Overture 版指定の修正
+- `run-local-compare.mjs` の `--max-mb` 既定を 100 → 256 に変更。PR74 実 source-lock の住吉4メッシュ展開合計 244864939B（233.52MiB）が収まる。対象メッシュ限定の上限で、lock外メッシュは従来どおり中断（全市DLへ移行しない）。
+- Overture 取得は `buildOvertureArgs` が `--release <版>` を実引数に渡す。版未指定・不正文字・導入CLIの `download --help` に `--release` が無い場合は中断（最新版を指定版と誤記録しない）。`--release` の存在は実行時に help で確認する方式で、CLI実体での確認は未実施。
+- 実lockでの `--dry-run` 実行は job で権限拒否（1回、再試行なし）。NOT_TESTED。owner 側で `--dry-run` を実行し、4メッシュ・files・inflatedMB≈233.52 を確認すること。
