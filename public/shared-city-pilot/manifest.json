@@ -1,0 +1,780 @@
+{
+ "schema": "livecity-shared-city-manifest/1",
+ "version": "pilot-1",
+ "area": "osaka-sumiyoshi",
+ "coordinate": {
+  "convention": "znorth-neg-v1",
+  "system": "local-meters",
+  "projection": {
+   "clat": 34.604208,
+   "clon": 135.52502,
+   "metersPerDegree": 111320,
+   "note": "lon = clon + x/(cos(clat)*mpd), lat = clat - z/mpd"
+  },
+  "bboxLocal": {
+   "minX": -3300,
+   "maxX": -1200,
+   "minZ": -1800,
+   "maxZ": 300
+  },
+  "tileSizeM": 500
+ },
+ "canonicalId": {
+  "policy": "building.id unchanged (bldg_<uuid>)",
+  "sidecar": "ids/*.json",
+  "note": "GLB 内 EXT_structural_metadata canonicalId と同値。共通版でも書き換えない"
+ },
+ "source": {
+  "buildings": "PLATEAU(既存 Mission37B 生成物)",
+  "roads_water_rail": "OSM/ODbL(既存 37C レイヤー)",
+  "note": "元データ再取得なし"
+ },
+ "rights": {
+  "gate": "unchanged",
+  "publish": "NOT approved: localhost / 認可済みpreview専用。CDN/R2への実アップロード禁止(Issue #75)"
+ },
+ "lodPolicy": {
+  "overview": "overview.svg (固定俯瞰・GPU不要・クリックで範囲選択)",
+  "coarse": "glb-coarse (LOD0/bbox 集約)",
+  "detail": "glb-detail (実建物 LOD1/2 相当、選択範囲のみ)"
+ },
+ "totals": {
+  "glbCoarse": 2192056,
+  "glbDetail": 8249432,
+  "layers": 291194,
+  "attrs": 767252,
+  "ids": 634447
+ },
+ "assets": [
+  {
+   "id": "attrs:attrs/t_-4_-1.json",
+   "kind": "attrs",
+   "src": "attrs/t_-4_-1.json",
+   "url": "a/attrs/389330e0aa169b58.json",
+   "sha256": "389330e0aa169b580e24f2eae8d9e9d62ad2129729531155da4c254bc0abe22e",
+   "bytes": 61927,
+   "gzipBytes": 25954
+  },
+  {
+   "id": "attrs:attrs/t_-4_-2.json",
+   "kind": "attrs",
+   "src": "attrs/t_-4_-2.json",
+   "url": "a/attrs/045aad646bbf998b.json",
+   "sha256": "045aad646bbf998bdd50808169c26a1538590ebbbce4e9a4557fc3bdb25e8dbd",
+   "bytes": 83283,
+   "gzipBytes": 34672
+  },
+  {
+   "id": "attrs:attrs/t_-4_-3.json",
+   "kind": "attrs",
+   "src": "attrs/t_-4_-3.json",
+   "url": "a/attrs/78cdf40f0ab1eeec.json",
+   "sha256": "78cdf40f0ab1eeec9abe529cf3d2f13846763e73d1c1c6b3b40f307c5419ccbb",
+   "bytes": 66744,
+   "gzipBytes": 27423
+  },
+  {
+   "id": "attrs:attrs/t_-5_-1.json",
+   "kind": "attrs",
+   "src": "attrs/t_-5_-1.json",
+   "url": "a/attrs/7c5c15b3e56bea19.json",
+   "sha256": "7c5c15b3e56bea1997c0bd430d567b551718ee635327567a369c175382e5736a",
+   "bytes": 63174,
+   "gzipBytes": 26435
+  },
+  {
+   "id": "attrs:attrs/t_-5_-2.json",
+   "kind": "attrs",
+   "src": "attrs/t_-5_-2.json",
+   "url": "a/attrs/2cd120e0f310db62.json",
+   "sha256": "2cd120e0f310db629126327c96e3fc2a87e26b97ceacac18a20dd567d0f91a2a",
+   "bytes": 76329,
+   "gzipBytes": 31869
+  },
+  {
+   "id": "attrs:attrs/t_-5_-3.json",
+   "kind": "attrs",
+   "src": "attrs/t_-5_-3.json",
+   "url": "a/attrs/52c30bbf7224abd1.json",
+   "sha256": "52c30bbf7224abd1847c6ed276cd466cb52a51757cd3fb7d8be9eb336a84fb2b",
+   "bytes": 105196,
+   "gzipBytes": 42932
+  },
+  {
+   "id": "attrs:attrs/t_-6_-1.json",
+   "kind": "attrs",
+   "src": "attrs/t_-6_-1.json",
+   "url": "a/attrs/950ebf891ef75109.json",
+   "sha256": "950ebf891ef75109f5e531725c361e1a1a8032371c8bcbe22ffdba992641844c",
+   "bytes": 104542,
+   "gzipBytes": 43211
+  },
+  {
+   "id": "attrs:attrs/t_-6_-2.json",
+   "kind": "attrs",
+   "src": "attrs/t_-6_-2.json",
+   "url": "a/attrs/5a9a9290e73b3ea9.json",
+   "sha256": "5a9a9290e73b3ea9b5025eb29a35b1fc23cd6a5154a0984e02a01bec19f44c5a",
+   "bytes": 96292,
+   "gzipBytes": 40052
+  },
+  {
+   "id": "attrs:attrs/t_-6_-3.json",
+   "kind": "attrs",
+   "src": "attrs/t_-6_-3.json",
+   "url": "a/attrs/aefac563c3d6b7d7.json",
+   "sha256": "aefac563c3d6b7d70631a88007a93f6641e27e19d0fc1e02fc2e877861a1a42a",
+   "bytes": 109765,
+   "gzipBytes": 44677
+  },
+  {
+   "id": "glb-coarse:lod/g_-1_-1.glb",
+   "kind": "glb-coarse",
+   "src": "lod/g_-1_-1.glb",
+   "url": "a/glb-coarse/f47062e7ea54ea0d.glb",
+   "sha256": "f47062e7ea54ea0d876db4266483d80368244230c6be737fd1837869eaa3c52d",
+   "bytes": 679900,
+   "gzipBytes": 228069,
+   "lod": "coarse",
+   "parent": null,
+   "regionRad": [
+    2.364969529402706,
+    0.6039568049229506,
+    2.3650747079557943,
+    0.6041939106926049,
+    0,
+    64
+   ],
+   "geometricError": 40,
+   "modelMatrix": [
+    -0.7008372351075267,
+    -0.713321224895795,
+    0,
+    0,
+    0.4051673923952843,
+    -0.39807646980295447,
+    0.8230276473660063,
+    0,
+    -0.587083089542224,
+    0.5768084207970443,
+    0.5680013130893069,
+    0,
+    -3748546.5770812314,
+    3682942.448736436,
+    3602430.183748688,
+    1
+   ],
+   "buildings": 1200,
+   "idsUrlSrc": "ids/g_-1_-1.json",
+   "tile": null
+  },
+  {
+   "id": "glb-coarse:lod/g_-2_-1.glb",
+   "kind": "glb-coarse",
+   "src": "lod/g_-2_-1.glb",
+   "url": "a/glb-coarse/ab36aacfe1868915.glb",
+   "sha256": "ab36aacfe1868915a65eb30b25702771ec5246ebe3365acdb5681d543c2afab5",
+   "bytes": 1512156,
+   "gzipBytes": 499511,
+   "lod": "coarse",
+   "parent": null,
+   "regionRad": [
+    2.364783809263508,
+    0.6039524321927281,
+    2.364982270756666,
+    0.6041943496902609,
+    0,
+    52
+   ],
+   "geometricError": 40,
+   "modelMatrix": [
+    -0.7009364360957475,
+    -0.7132237464873081,
+    0,
+    0,
+    0.4051108699743447,
+    -0.39813168142813365,
+    0.8230287645470459,
+    0,
+    -0.5870036589170646,
+    0.5768908490258925,
+    0.5679996943028784,
+    0,
+    -3748039.3865713268,
+    3683468.7332112654,
+    3602419.8947105343,
+    1
+   ],
+   "buildings": 2673,
+   "idsUrlSrc": "ids/g_-2_-1.json",
+   "tile": null
+  },
+  {
+   "id": "glb-detail:tiles/t_-4_-1.glb",
+   "kind": "glb-detail",
+   "src": "tiles/t_-4_-1.glb",
+   "url": "a/glb-detail/77a5881de5dc78be.glb",
+   "sha256": "77a5881de5dc78bed20c19d6220f0dba41fbdd87ff947cf3b9dafd1b26d85ca7",
+   "bytes": 678232,
+   "gzipBytes": 226583,
+   "lod": "detail",
+   "parent": "lod/g_-1_-1.glb",
+   "regionRad": [
+    2.3649714189860704,
+    0.6039568049229506,
+    2.365073991742744,
+    0.6040361317993735,
+    0,
+    51
+   ],
+   "geometricError": 0,
+   "modelMatrix": [
+    -0.7008355550113068,
+    -0.7133228755843972,
+    -4.523748861401042e-17,
+    0,
+    0.4051220682706797,
+    -0.39803006363871707,
+    0.823072401578285,
+    0,
+    -0.5871163723079781,
+    0.5768384033746065,
+    0.5679364592629659,
+    0,
+    -3748758.1623375183,
+    3683132.9783901405,
+    3602017.9717108756,
+    1
+   ],
+   "buildings": 855,
+   "idsUrlSrc": "ids/t_-4_-1.json",
+   "tile": {
+    "tx": -4,
+    "tz": -1
+   }
+  },
+  {
+   "id": "glb-detail:tiles/t_-4_-2.glb",
+   "kind": "glb-detail",
+   "src": "tiles/t_-4_-2.glb",
+   "url": "a/glb-detail/ca9e06faa060d51f.glb",
+   "sha256": "ca9e06faa060d51f595e55adf66135b4bcd10292955b24f7ac3a7f37a9d50cbc",
+   "bytes": 870192,
+   "gzipBytes": 291547,
+   "lod": "detail",
+   "parent": "lod/g_-1_-1.glb",
+   "regionRad": [
+    2.364969529402706,
+    0.6040354952527723,
+    2.3650747079557943,
+    0.6041149992961065,
+    0,
+    46
+   ],
+   "geometricError": 0,
+   "modelMatrix": [
+    -0.7008355550113068,
+    -0.7133228755843972,
+    -4.523748861401042e-17,
+    0,
+    0.40516809250996016,
+    -0.39807528218474175,
+    0.8230278771253007,
+    0,
+    -0.5870846119971413,
+    0.5768071990548875,
+    0.568000980170476,
+    0,
+    -3748556.293254914,
+    3682934.6431966554,
+    3602428.0677100806,
+    1
+   ],
+   "buildings": 1149,
+   "idsUrlSrc": "ids/t_-4_-2.json",
+   "tile": {
+    "tx": -4,
+    "tz": -2
+   }
+  },
+  {
+   "id": "glb-detail:tiles/t_-4_-3.glb",
+   "kind": "glb-detail",
+   "src": "tiles/t_-4_-3.glb",
+   "url": "a/glb-detail/fa3b6f82621664b7.glb",
+   "sha256": "fa3b6f82621664b75570f5ee2f8b0e835815581749cbbb0239a316d13fe95553",
+   "bytes": 700836,
+   "gzipBytes": 234586,
+   "lod": "detail",
+   "parent": "lod/g_-1_-1.glb",
+   "regionRad": [
+    2.364973426668396,
+    0.6041125816733014,
+    2.365073749830358,
+    0.6041939106926049,
+    0,
+    64
+   ],
+   "geometricError": 0,
+   "modelMatrix": [
+    -0.7008355550113068,
+    -0.7133228755843972,
+    -4.523748861401042e-17,
+    0,
+    0.4052141142593309,
+    -0.3981204982844448,
+    0.8229833476145015,
+    0,
+    -0.5870528480784498,
+    0.5767759911904722,
+    0.5680654975874073,
+    0,
+    -3748354.401091813,
+    3682736.285326717,
+    3602838.14182557,
+    1
+   ],
+   "buildings": 908,
+   "idsUrlSrc": "ids/t_-4_-3.json",
+   "tile": {
+    "tx": -4,
+    "tz": -3
+   }
+  },
+  {
+   "id": "glb-detail:tiles/t_-5_-1.glb",
+   "kind": "glb-detail",
+   "src": "tiles/t_-5_-1.glb",
+   "url": "a/glb-detail/36c5fa4ed93d6e6a.glb",
+   "sha256": "36c5fa4ed93d6e6a0b3f642f74734beb56fb068e04563464190c11bfce82bc75",
+   "bytes": 703660,
+   "gzipBytes": 233891,
+   "lod": "detail",
+   "parent": "lod/g_-2_-1.glb",
+   "regionRad": [
+    2.3648808523220883,
+    0.6039524321927281,
+    2.364982270756666,
+    0.6040361333672223,
+    0,
+    52
+   ],
+   "geometricError": 0,
+   "modelMatrix": [
+    -0.7009034894858146,
+    -0.7132561240021764,
+    -4.975810345350662e-17,
+    0,
+    0.40508415761342315,
+    -0.398068646103631,
+    0.8230724015782851,
+    0,
+    -0.5870614309228903,
+    0.5768943183656898,
+    0.5679364592629659,
+    0,
+    -3748407.359710455,
+    3683489.9975248594,
+    3602017.9717108756,
+    1
+   ],
+   "buildings": 874,
+   "idsUrlSrc": "ids/t_-5_-1.json",
+   "tile": {
+    "tx": -5,
+    "tz": -1
+   }
+  },
+  {
+   "id": "glb-detail:tiles/t_-5_-2.glb",
+   "kind": "glb-detail",
+   "src": "tiles/t_-5_-2.glb",
+   "url": "a/glb-detail/aa1897c0b17de94d.glb",
+   "sha256": "aa1897c0b17de94d83c85338e2709bc6fdfc67f02a23ba87f5b5cbcd82cc4ed9",
+   "bytes": 842624,
+   "gzipBytes": 279854,
+   "lod": "detail",
+   "parent": "lod/g_-2_-1.glb",
+   "regionRad": [
+    2.3648803989744662,
+    0.6040339101576648,
+    2.3649780572905335,
+    0.604116708251267,
+    0,
+    48
+   ],
+   "geometricError": 0,
+   "modelMatrix": [
+    -0.7009034894858146,
+    -0.7132561240021764,
+    -4.975810345350662e-17,
+    0,
+    0.40513017754583075,
+    -0.39811386903284973,
+    0.8230278771253006,
+    0,
+    -0.5870296735841314,
+    0.5768631110212257,
+    0.5680009801704761,
+    0,
+    -3748205.5095184282,
+    3683291.6431060405,
+    3602428.0677100806,
+    1
+   ],
+   "buildings": 1054,
+   "idsUrlSrc": "ids/t_-5_-2.json",
+   "tile": {
+    "tx": -5,
+    "tz": -2
+   }
+  },
+  {
+   "id": "glb-detail:tiles/t_-5_-3.glb",
+   "kind": "glb-detail",
+   "src": "tiles/t_-5_-3.glb",
+   "url": "a/glb-detail/8a65351855be7a5b.glb",
+   "sha256": "8a65351855be7a5b8943eaa58a7c08464f5cc39a6af7a0c9630c98ca22bb9f5b",
+   "bytes": 1109916,
+   "gzipBytes": 367668,
+   "lod": "detail",
+   "parent": "lod/g_-2_-1.glb",
+   "regionRad": [
+    2.364878852259051,
+    0.6041129281678798,
+    2.3649783582524,
+    0.6041943496902609,
+    0,
+    47
+   ],
+   "geometricError": 0,
+   "modelMatrix": [
+    -0.7009034894858146,
+    -0.7132561240021764,
+    -4.975810345350662e-17,
+    0,
+    0.40517619498856183,
+    -0.39815908951550943,
+    0.8229833476145014,
+    0,
+    -0.5869979126378552,
+    0.5768319001317215,
+    0.5680654975874073,
+    0,
+    -3748003.6362480638,
+    3683093.266008571,
+    3602838.14182557,
+    1
+   ],
+   "buildings": 1432,
+   "idsUrlSrc": "ids/t_-5_-3.json",
+   "tile": {
+    "tx": -5,
+    "tz": -3
+   }
+  },
+  {
+   "id": "glb-detail:tiles/t_-6_-1.glb",
+   "kind": "glb-detail",
+   "src": "tiles/t_-6_-1.glb",
+   "url": "a/glb-detail/7923f43d6ee86d87.glb",
+   "sha256": "7923f43d6ee86d879dd578a24b280af5b66732f63a16640cf9f5f17781b1f032",
+   "bytes": 1109456,
+   "gzipBytes": 369337,
+   "lod": "detail",
+   "parent": "lod/g_-2_-1.glb",
+   "regionRad": [
+    2.3647843026123905,
+    0.6039566152132493,
+    2.3648903535739274,
+    0.6040366382145266,
+    0,
+    40
+   ],
+   "geometricError": 0,
+   "modelMatrix": [
+    -0.7009714176025205,
+    -0.713189365950105,
+    -2.2453149365816993e-17,
+    0,
+    0.40504624328170225,
+    -0.39810722495771733,
+    0.823072401578285,
+    0,
+    -0.5870064842126472,
+    0.5769502281238416,
+    0.567936459262966,
+    0,
+    -3748056.523082091,
+    3683846.98324713,
+    3602017.9717108756,
+    1
+   ],
+   "buildings": 1449,
+   "idsUrlSrc": "ids/t_-6_-1.json",
+   "tile": {
+    "tx": -6,
+    "tz": -1
+   }
+  },
+  {
+   "id": "glb-detail:tiles/t_-6_-2.glb",
+   "kind": "glb-detail",
+   "src": "tiles/t_-6_-2.glb",
+   "url": "a/glb-detail/8e5d096bb2e079d2.glb",
+   "sha256": "8e5d096bb2e079d2a281a4a91841cc7bb0c762a757cf0ee089805a46018c38aa",
+   "bytes": 1048320,
+   "gzipBytes": 349891,
+   "lod": "detail",
+   "parent": "lod/g_-2_-1.glb",
+   "regionRad": [
+    2.3647846245272985,
+    0.6040347348461185,
+    2.3648835324065582,
+    0.6041165655770288,
+    0,
+    43
+   ],
+   "geometricError": 0,
+   "modelMatrix": [
+    -0.7009714176025205,
+    -0.713189365950105,
+    -2.2453149365816993e-17,
+    0,
+    0.4050922589068198,
+    -0.3981524522697197,
+    0.8230278771253005,
+    0,
+    -0.5869747298462539,
+    0.5769190177549149,
+    0.5680009801704761,
+    0,
+    -3747854.6917824717,
+    3683648.609604778,
+    3602428.0677100806,
+    1
+   ],
+   "buildings": 1329,
+   "idsUrlSrc": "ids/t_-6_-2.json",
+   "tile": {
+    "tx": -6,
+    "tz": -2
+   }
+  },
+  {
+   "id": "glb-detail:tiles/t_-6_-3.glb",
+   "kind": "glb-detail",
+   "src": "tiles/t_-6_-3.glb",
+   "url": "a/glb-detail/fd2246317ad3e743.glb",
+   "sha256": "fd2246317ad3e74387ae6ab94644728d3198e0cf7e101512de29f637048104cc",
+   "bytes": 1186196,
+   "gzipBytes": 395059,
+   "lod": "detail",
+   "parent": "lod/g_-2_-1.glb",
+   "regionRad": [
+    2.364783809263508,
+    0.6041111925592901,
+    2.3648825799955886,
+    0.6041936849223818,
+    0,
+    36
+   ],
+   "geometricError": 0,
+   "modelMatrix": [
+    -0.7009714176025205,
+    -0.713189365950105,
+    -2.2453149365816993e-17,
+    0,
+    0.4051382720424939,
+    -0.39819767713492604,
+    0.8229833476145014,
+    0,
+    -0.5869429718726811,
+    0.5768878038406051,
+    0.5680654975874073,
+    0,
+    -3747652.8374066753,
+    3683450.2132815756,
+    3602838.14182557,
+    1
+   ],
+   "buildings": 1496,
+   "idsUrlSrc": "ids/t_-6_-3.json",
+   "tile": {
+    "tx": -6,
+    "tz": -3
+   }
+  },
+  {
+   "id": "ids:ids/g_-1_-1.json",
+   "kind": "ids",
+   "src": "ids/g_-1_-1.json",
+   "url": "a/ids/d3bfbd097ecc5a89.json",
+   "sha256": "d3bfbd097ecc5a89e00957debf5aeede15aaa3d578555a9bdec80564d534ecb2",
+   "bytes": 52801,
+   "gzipBytes": 25445,
+   "forTile": "lod/g_-1_-1.glb"
+  },
+  {
+   "id": "ids:ids/g_-2_-1.json",
+   "kind": "ids",
+   "src": "ids/g_-2_-1.json",
+   "url": "a/ids/5043972084ded9eb.json",
+   "sha256": "5043972084ded9eb2fb5d99feb0b78a870b3c04763a4c1b99b67226c3e2a3977",
+   "bytes": 117613,
+   "gzipBytes": 56446,
+   "forTile": "lod/g_-2_-1.glb"
+  },
+  {
+   "id": "ids:ids/t_-4_-1.json",
+   "kind": "ids",
+   "src": "ids/t_-4_-1.json",
+   "url": "a/ids/0fcbdda7ec241f3b.json",
+   "sha256": "0fcbdda7ec241f3b1a34fa89d660f4f2fb1f66cb24d4e25a219204ae1249bf2b",
+   "bytes": 37621,
+   "gzipBytes": 18150,
+   "forTile": "tiles/t_-4_-1.glb"
+  },
+  {
+   "id": "ids:ids/t_-4_-2.json",
+   "kind": "ids",
+   "src": "ids/t_-4_-2.json",
+   "url": "a/ids/a699f680893bd206.json",
+   "sha256": "a699f680893bd2067e6b8ac8402defd9daedf1721f809366ca55c865be334821",
+   "bytes": 50557,
+   "gzipBytes": 24381,
+   "forTile": "tiles/t_-4_-2.glb"
+  },
+  {
+   "id": "ids:ids/t_-4_-3.json",
+   "kind": "ids",
+   "src": "ids/t_-4_-3.json",
+   "url": "a/ids/d0e2a761aeb9bc44.json",
+   "sha256": "d0e2a761aeb9bc44af0c93fddafe5f9df3138761435c51f54356b4d8739cb75c",
+   "bytes": 39953,
+   "gzipBytes": 19254,
+   "forTile": "tiles/t_-4_-3.glb"
+  },
+  {
+   "id": "ids:ids/t_-5_-1.json",
+   "kind": "ids",
+   "src": "ids/t_-5_-1.json",
+   "url": "a/ids/5fd755ff503b0d7f.json",
+   "sha256": "5fd755ff503b0d7fa5d574c3bc9d1fd95be1cfcfb30a509574664f15df88d012",
+   "bytes": 38457,
+   "gzipBytes": 18563,
+   "forTile": "tiles/t_-5_-1.glb"
+  },
+  {
+   "id": "ids:ids/t_-5_-2.json",
+   "kind": "ids",
+   "src": "ids/t_-5_-2.json",
+   "url": "a/ids/9c815b4fb662a567.json",
+   "sha256": "9c815b4fb662a567b1144e731323283546742d47603076f02e35c2b690f0f09a",
+   "bytes": 46377,
+   "gzipBytes": 22350,
+   "forTile": "tiles/t_-5_-2.glb"
+  },
+  {
+   "id": "ids:ids/t_-5_-3.json",
+   "kind": "ids",
+   "src": "ids/t_-5_-3.json",
+   "url": "a/ids/79c894481343e1e6.json",
+   "sha256": "79c894481343e1e6604bfd1bc1953483ac134a078e62ac1fcbc733d48daf8866",
+   "bytes": 63009,
+   "gzipBytes": 30316,
+   "forTile": "tiles/t_-5_-3.glb"
+  },
+  {
+   "id": "ids:ids/t_-6_-1.json",
+   "kind": "ids",
+   "src": "ids/t_-6_-1.json",
+   "url": "a/ids/d02a85a5da4f9ebb.json",
+   "sha256": "d02a85a5da4f9ebb21caf3f1d4410afecee4a6c67652cba98de28fa3a7be98b1",
+   "bytes": 63757,
+   "gzipBytes": 30644,
+   "forTile": "tiles/t_-6_-1.glb"
+  },
+  {
+   "id": "ids:ids/t_-6_-2.json",
+   "kind": "ids",
+   "src": "ids/t_-6_-2.json",
+   "url": "a/ids/f76360beaa0d47e7.json",
+   "sha256": "f76360beaa0d47e766b8ae052fa7e4e12c162dd0b0bd23af83a24961904b90e3",
+   "bytes": 58477,
+   "gzipBytes": 28144,
+   "forTile": "tiles/t_-6_-2.glb"
+  },
+  {
+   "id": "ids:ids/t_-6_-3.json",
+   "kind": "ids",
+   "src": "ids/t_-6_-3.json",
+   "url": "a/ids/e753af37fb747e6e.json",
+   "sha256": "e753af37fb747e6e6c1c726c964cb0e87875e065f8572816d1eb6720b3f6d258",
+   "bytes": 65825,
+   "gzipBytes": 31660,
+   "forTile": "tiles/t_-6_-3.glb"
+  },
+  {
+   "id": "layer:labels.json",
+   "kind": "layer",
+   "src": "labels.json",
+   "url": "a/layer/823bdc2394c10024.json",
+   "sha256": "823bdc2394c1002485a9721382d9e18080e21091d307347ce719658d0256fcd4",
+   "bytes": 3838,
+   "gzipBytes": 1082,
+   "layer": "labels",
+   "count": 26
+  },
+  {
+   "id": "layer:parks.json",
+   "kind": "layer",
+   "src": "parks.json",
+   "url": "a/layer/26a43a39f11e661f.json",
+   "sha256": "26a43a39f11e661f52935e123befa332e233299dcdabbf15fa6cbd15009d68a2",
+   "bytes": 6398,
+   "gzipBytes": 2250,
+   "layer": "parks",
+   "count": 26
+  },
+  {
+   "id": "layer:railways.json",
+   "kind": "layer",
+   "src": "railways.json",
+   "url": "a/layer/11710936584534bb.json",
+   "sha256": "11710936584534bb4f38044d7dcb2e0424e45b2c4639064a8a403aa6ccbfe14c",
+   "bytes": 13894,
+   "gzipBytes": 3018,
+   "layer": "railways",
+   "count": 67
+  },
+  {
+   "id": "layer:roads.json",
+   "kind": "layer",
+   "src": "roads.json",
+   "url": "a/layer/e491b46a0d858d93.json",
+   "sha256": "e491b46a0d858d932e2f73a618abda0dbddc0954b7725f291d3aa4c8db5fa60a",
+   "bytes": 254862,
+   "gzipBytes": 45915,
+   "layer": "roads",
+   "count": 969
+  },
+  {
+   "id": "layer:waterways.json",
+   "kind": "layer",
+   "src": "waterways.json",
+   "url": "a/layer/ec7b464dc814bb0a.json",
+   "sha256": "ec7b464dc814bb0a7d4e7f9c17001edac07e98d60e2e5a1621bee2c97e17a620",
+   "bytes": 12202,
+   "gzipBytes": 3773,
+   "layer": "waterways",
+   "count": 20
+  }
+ ],
+ "overview": {
+  "url": "a/overview/262c60a8ec85394b.svg",
+  "sha256": "262c60a8ec85394b3f548f0ed38302a55819b439bf0c65e74b933eccd96057d1",
+  "bytes": 66565,
+  "src": "overview.svg"
+ }
+}

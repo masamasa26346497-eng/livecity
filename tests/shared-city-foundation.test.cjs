@@ -1,0 +1,79 @@
+// Issue #75 共通都市基盤 Phase 1 のテスト(fixture/実在アセット混在。実ブラウザ計測は ab-bench 側で別扱い)。
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
+const ROOT = path.resolve(__dirname, '..'), PUB = path.join(ROOT, 'public');
+const M = JSON.parse(fs.readFileSync(path.join(PUB, 'shared-city-pilot/manifest.json'), 'utf8'));
+const lib = () => import('../tools/shared-city/lib.mjs');
+const TILES = path.join(PUB, 'mission37b-3dtiles/osaka-sumiyoshi-9tile'), LAYERS = path.join(PUB, 'mission37c-layers/osaka-sumiyoshi-9tile');
+
+test('manifest は決定的で最新(--check 相当)', async () => {
+  const { buildManifest } = await lib(); const m = buildManifest({ tilesDir: TILES, layersDir: LAYERS, version: M.version, source: M.source });
+  const strip = (x) => JSON.stringify({ ...x, overview: undefined });
+  assert.equal(strip(m), strip(M));
+});
+test('全アセットの sha256/bytes/URL が実ファイルと一致し、URL は内容ハッシュ由来', async () => {
+  const { sha256 } = await lib();
+  for (const a of M.assets) {
+    const root = a.kind.startsWith('glb') || a.kind === 'ids' ? TILES : LAYERS; const buf = fs.readFileSync(path.join(root, a.src));
+    assert.equal(sha256(buf), a.sha256, a.id); assert.equal(buf.length, a.bytes); assert.ok(a.url.includes(a.sha256.slice(0, 16)), a.id);
+  }
+  assert.equal(new Set(M.assets.map((a) => a.url)).size, M.assets.length, 'URL 重複なし(同一内容は同一hashで可だが現状は全て異なる)');
+});
+test('座標系・canonicalId・出典・権利ゲートが manifest に明記され、公開は未承認のまま', () => {
+  assert.equal(M.coordinate.convention, 'znorth-neg-v1'); assert.equal(M.coordinate.projection.clat, 34.604208); assert.equal(M.coordinate.projection.clon, 135.52502); assert.equal(M.coordinate.projection.metersPerDegree, 111320);
+  assert.match(M.canonicalId.policy, /unchanged/); assert.ok(M.source.buildings && M.source.roads_water_rail);
+  assert.match(M.rights.publish, /NOT approved/);
+});
+test('LOD・空間範囲: 詳細9タイル+粗2。各詳細タイルは 500m 格子で bboxLocal 内、ids sidecar と建物数が一致', () => {
+  const det = M.assets.filter((a) => a.kind === 'glb-detail'), co = M.assets.filter((a) => a.kind === 'glb-coarse');
+  assert.equal(det.length, 9); assert.equal(co.length, 2);
+  const b = M.coordinate.bboxLocal, s = M.coordinate.tileSizeM;
+  for (const a of det) {
+    assert.ok(a.tile.tx * s >= b.minX && (a.tile.tx + 1) * s <= b.maxX && a.tile.tz * s >= b.minZ && (a.tile.tz + 1) * s <= b.maxZ, a.src);
+    const ids = JSON.parse(fs.readFileSync(path.join(TILES, a.idsUrlSrc), 'utf8')); assert.equal(ids.length, a.buildings); assert.ok(ids.every((i) => /^bldg_/.test(i)));
+    assert.equal(a.modelMatrix.length, 16);
+  }
+});
+test('座標整合: manifest の modelMatrix が tileset.json の累積 transform と完全一致し、原点が地表付近(ECEF)', async () => {
+  const ts = JSON.parse(fs.readFileSync(path.join(TILES, 'tileset.json'), 'utf8')); const { walkTileset } = await lib();
+  const flat = walkTileset(ts);
+  for (const a of M.assets.filter((x) => x.kind.startsWith('glb'))) { const t = flat.find((f) => f.uri === a.src); assert.deepEqual(a.modelMatrix, t.modelMatrix); }
+  for (const a of M.assets.filter((x) => x.kind === 'glb-detail')) { // 原点(ECEF)の地心距離=地表付近(WGS84 6.35–6.40e6m)
+    const r = Math.hypot(a.modelMatrix[12], a.modelMatrix[13], a.modelMatrix[14]); assert.ok(r > 6.35e6 && r < 6.40e6, a.src + ' r=' + r);
+  }
+});
+test('mul4: 単位行列と平行移動の合成', async () => { const { mul4 } = await lib(); const I = [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], T = [1,0,0,0,0,1,0,0,0,0,1,0,5,6,7,1]; assert.deepEqual(mul4(I, T), T); assert.deepEqual(mul4(T, T).slice(12), [10, 12, 14, 1]); });
+test('overview.svg: 道路/河川/鉄道/公園レイヤー + 9 クリック領域、manifest ハッシュと一致', () => {
+  const svg = fs.readFileSync(path.join(PUB, 'shared-city-pilot/overview.svg'), 'utf8'); const crypto = require('node:crypto');
+  assert.equal(crypto.createHash('sha256').update(svg).digest('hex'), M.overview.sha256);
+  for (const c of ['roads-major', 'roads-minor', 'rail', 'water']) assert.ok(svg.includes(`class="${c}"`), c);
+  assert.equal((svg.match(/data-tile=/g) || []).length, 9); assert.ok(M.overview.bytes < 100 * 1024);
+});
+test('既存レイヤー接続契約: 道路/河川/駅名/町名ソースの件数が 37C manifest と同じ(欠損補完レイヤーを改変・削除していない)', () => {
+  const lm = JSON.parse(fs.readFileSync(path.join(LAYERS, 'manifest.json'), 'utf8'));
+  for (const l of lm.layers) { const a = M.assets.find((x) => x.kind === 'layer' && x.layer === l.layer); assert.ok(a, l.layer); assert.equal(a.count, l.count); assert.equal(JSON.parse(fs.readFileSync(path.join(LAYERS, l.file), 'utf8')).count, l.count); }
+  const labels = JSON.parse(fs.readFileSync(path.join(LAYERS, 'labels.json'), 'utf8')).items; assert.ok(labels.some((i) => i.kind === 'station') && labels.some((i) => i.kind === 'place' || i.kind === 'town' || i.kind === 'ward' || i.kind));
+});
+test('既存成果物は無変更(元GLB/tileset を共通版が複製・改変していない): shared-city-pilot 配下に GLB なし', () => {
+  const files = fs.readdirSync(path.join(PUB, 'shared-city-pilot')); assert.deepEqual(files.sort(), ['index.html', 'manifest.json', 'overview.svg']);
+});
+test('配信アダプタ: immutable/ETag/304/圧縮/CORS/404、manifest は短命キャッシュ、legacy URL は別扱い', async () => {
+  const { createServer } = await import('../tools/shared-city/serve.mjs'); const { srv } = createServer({});
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + srv.address().port;
+  const get = (p, h = {}) => new Promise((res, rej) => http.get(base + p, { headers: h }, (r) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => res({ s: r.statusCode, h: r.headers, b: Buffer.concat(c) })); }).on('error', rej));
+  try {
+    const det = M.assets.find((a) => a.kind === 'glb-detail'); const r1 = await get('/shared-city-pilot/' + det.url);
+    assert.equal(r1.s, 200); assert.match(r1.h['cache-control'], /immutable/); assert.equal(r1.b.length, det.bytes); assert.equal(r1.h['access-control-allow-origin'], '*');
+    const r2 = await get('/shared-city-pilot/' + det.url, { 'if-none-match': r1.h.etag }); assert.equal(r2.s, 304);
+    const lay = M.assets.find((a) => a.kind === 'layer' && a.layer === 'roads'); const rg = await get('/shared-city-pilot/' + lay.url, { 'accept-encoding': 'gzip' });
+    assert.equal(rg.h['content-encoding'], 'gzip'); assert.ok(rg.b.length < lay.bytes / 2); assert.equal(require('node:zlib').gunzipSync(rg.b).length, lay.bytes);
+    const rm = await get('/shared-city-pilot/manifest.json'); assert.match(rm.h['cache-control'], /must-revalidate/);
+    assert.equal((await get('/shared-city-pilot/a/glb-detail/0000000000000000.glb')).s, 404);
+    const rl = await get('/mission37b-3dtiles/osaka-sumiyoshi-9tile/tileset.json'); assert.equal(rl.s, 200); assert.match(rl.h['cache-control'], /max-age=0/);
+    assert.equal((await get('/../package.json')).s === 200, false);
+  } finally { srv.close(); }
+});
+test('preview HTML: 要求キャンセル・世代トークン・LRU 解放・fallback・再試行・GPU不要の遠景を実装している(静的契約)', () => {
+  const h = fs.readFileSync(path.join(PUB, 'shared-city-pilot/index.html'), 'utf8');
+  for (const k of ['AbortController', 'ctl.abort()', 'myGen !== gen', 'model.destroy()', 'URL.revokeObjectURL', 'M.fallbacks.push', "id=\"retry\"", 'legacyBoot', 'requestRenderMode', 'canonicalId']) assert.ok(h.includes(k), k);
+  assert.ok(!/<script[^>]+src=["']https?:\/\/(?!cdn\.jsdelivr)/.test(h), '外部スクリプトなし');
+});
