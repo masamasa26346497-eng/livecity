@@ -77,3 +77,27 @@ test('preview HTML: 要求キャンセル・世代トークン・LRU 解放・fa
   for (const k of ['AbortController', 'ctl.abort()', 'myGen !== gen', 'model.destroy()', 'URL.revokeObjectURL', 'M.fallbacks.push', "id=\"retry\"", 'legacyBoot', 'requestRenderMode', 'canonicalId']) assert.ok(h.includes(k), k);
   assert.ok(!/<script[^>]+src=["']https?:\/\/(?!cdn\.jsdelivr)/.test(h), '外部スクリプトなし');
 });
+
+// --- ab-bench 逐次保存・再開・集計(ブラウザ不要の純粋ロジック) ---
+test('bench-lib: 試行JSONを逐次保存し、再開で既存を読み、壊れた/別SHAの試行は無視する', async () => {
+  const os = require('node:os'); const B = await import('../tools/shared-city/bench-lib.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bl-'));
+  const mk = (mode, cold, trial, sha, p95) => ({ mode, cold, trial, targetSha: sha, gpuClass: 'headless-swiftshader', marks: { detailStable: 1000 + trial, firstBuilding: 500 }, errors: [], appBytes: 100, frameMsP95: p95 });
+  B.saveTrial(dir, mk('shared', true, 1, 'AAA', 10)); B.saveTrial(dir, mk('shared', true, 2, 'AAA', 30)); B.saveTrial(dir, mk('shared', true, 3, 'BBB', 99));
+  fs.writeFileSync(path.join(dir, 'trial-shared-cold-04.json'), '{"mode":"shared","co'); // 途中で切れた
+  assert.ok(!fs.readdirSync(dir).some((f) => f.endsWith('.tmp')), 'tmp が残らない');
+  const t = B.loadTrials(dir, { sha: 'AAA' }); assert.equal(t.length, 2);
+  assert.ok(B.hasTrial(t, 'shared', true, 2)); assert.ok(!B.hasTrial(t, 'shared', true, 3)); assert.ok(!B.hasTrial(t, 'shared', true, 4)); assert.ok(!B.hasTrial(t, 'shared', false, 1));
+  assert.equal(B.loadTrials(dir).length, 3, 'sha 未指定なら有効な全試行(壊れたものは除外)');
+});
+test('bench-lib: 集計は中央値・失敗(timeout/error/未安定)を数える', async () => {
+  const B = await import('../tools/shared-city/bench-lib.mjs');
+  const r = (trial, p95, extra = {}) => ({ mode: 'shared', cold: true, trial, marks: { detailStable: 1000, firstBuilding: 400 }, errors: [], appBytes: 10 * trial, frameMsP95: p95, ...extra });
+  const agg = B.aggregate([r(1, 10), r(2, 20), r(3, 30), r(4, 0, { timedOut: true, marks: {} })], ['shared']);
+  const c = agg['shared/cold']; assert.equal(c.n, 4); assert.equal(c.failures, 1); assert.equal(c.frameMsP95, 20); assert.equal(agg['shared/warm'].n, 0);
+  assert.equal(B.trialPath('/x', 'shared-coarse', false, 3), path.join('/x', 'trial-shared-coarse-warm-03.json'));
+});
+test('ab-bench: 試行timeout・逐次保存・resume・対象SHA記録のオプションが実装されている', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'tools/shared-city/ab-bench.mjs'), 'utf8');
+  for (const k of ['trials-dir', 'resume', 'trial-timeout-ms', 'TARGET_SHA', 'saveTrial', 'TRIAL TIMEOUT', 'hasTrial']) assert.ok(s.includes(k), k);
+});

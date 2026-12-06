@@ -33,3 +33,4 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 
 ## 追記(smoke)
 - smoke 完了(n=1、headless のみ)。`RESULTS.md` 参照。ab-bench に `--frames` / `--timeout-ms` を追加。次回: 本計測5回、serve.mjs 安全化、実GPU計測。
+- (job 1222) ab-bench に試行単位の逐次JSON保存/timeout/resume/集計(bench-lib.mjs, ab-aggregate.mjs)を追加、テスト14件pass。5回計測・serve.mjs安全化・クリック同等性・Windows実GPUは未着手。ロードマップ: 各5回比較→クリック同等性・配信安全化→Windows実GPU→住吉区合格判定→R2/CDN設計・承認→24区→更新基盤。

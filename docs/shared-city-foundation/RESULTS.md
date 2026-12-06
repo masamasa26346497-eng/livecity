@@ -43,3 +43,17 @@ SVG概要の表示(約30〜50ms)は実3Dではなく別指標。実3Dの比較�
 - 実GPU(Windows)計測 — 未実施
 - serve.mjs 安全化(path.relative/realpath、decodeURIComponent 例外→400、事前圧縮キャッシュ、fileURLToPath)と回帰テスト
 - pick hit 数差の原因確認
+
+## 追記: ab-bench の逐次保存・再開・集計(再現性基盤。計測値の結論ではない)
+- 基点 SHA: e7f4278(PR #76 head 041dab2 の子孫)。PR #76 のブランチへは本ジョブから push できない(push はジョブ専用ブランチのみ許可)ため、反映は別途必要。
+- 追加: `tools/shared-city/bench-lib.mjs`(試行ファイル名・tmp→rename の逐次保存・再開判定・集計)、`ab-aggregate.mjs`(ブラウザ不要の集計)、`ab-bench.mjs` に `--trials-dir --resume --trial-timeout-ms --sha --only`。各試行 JSON に `trial`/`mode`/`cold`/`targetSha`/`gpuClass`/`savedAt`、timeout・例外は `timedOut`/`errors` 付きで記録(失敗も保存)。
+- smoke(n=1, frames=10, headless SwiftShader, legacy+shared): `results/trials-smoke/`、`results/smoke2-headless.json`、`smoke2-headless.stderr.log`。warm 試行を削除して `--resume` し、既存3件が skip・欠けた1件のみ再実行されることを確認。**n=1 のため性能の結論には使わない**(値は試行間でも大きくぶれる: shared cold first 571ms→1805ms)。実GPU は未計測。
+- 次ジョブ(各5回、分割実行):
+  ```
+  S=$(git rev-parse HEAD); D=docs/shared-city-foundation/results/trials-n5
+  for m in legacy shared shared-coarse; do for c in cold warm; do
+    node tools/shared-city/ab-bench.mjs --cesium /tmp/cesium-x/package/Build/Cesium --runs 5 --frames 40 --trial-timeout-ms 120000 --timeout-ms 900000 --modes $m --only $m/$c --trials-dir $D --resume --sha $S
+  done; done
+  node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
+  ```
+  (`--modes` 単独だと legacy の基準リーフ取得が走るが `leaves.json` を再利用。中断しても同コマンドで続きから再開。)
