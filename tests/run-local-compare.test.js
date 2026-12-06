@@ -61,3 +61,9 @@ test('main: offline without local jsonl fails closed; mesh mismatch rejected; mi
   await assert.rejects(main([]), (e) => e.code === 'missing-arg');
   await assert.rejects(main(['--eval-bbox', BB, '--jsonl', 'a.jsonl', '--out-dir', 'public/x']), (e) => e.code === 'out-dir-tracked');
 });
+test('runRecheck: 暫定候補なし=not-needed、GML無し=not-run（0件ではなく未実施）', async () => {
+  const { runRecheck } = await import('../tools/supplement/run-local-compare.mjs');
+  assert.equal((await runRecheck({ captured: { result: { records: [] } }, gmlDir: null, outDir: '.' })).status, 'not-needed');
+  const r = await runRecheck({ captured: { result: { records: [{ status: 'candidate-hold-license', sourceId: 'a', _cand: { polys: [] } }] } }, gmlDir: null, outDir: '.' });
+  assert.equal(r.status, 'not-run'); assert.equal(r.provisional, 1);
+});

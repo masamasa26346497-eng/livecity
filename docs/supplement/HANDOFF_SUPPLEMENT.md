@@ -107,3 +107,13 @@
 - `docs/supplement/proposed-ci/supplement-sumiyoshi-compare.yml.proposed` を追加（未登録）。GitHub App は `.github/workflows` へ書けないため、owner が `.github/workflows/supplement-sumiyoshi-compare.yml` として配置する。
 - workflow_dispatch のみ / contents:read / secrets無し / persist-credentials:false / timeout 30分 / upload・deploy無し。入力: supplement_sha, pr74_sha, overture_release（実在版をownerが確認、未指定不可）。
 - 登録・実行・measured は別状態。現時点: 登録=未、実行=未、measured=未（件数は0ではなく未計測）。テストも NOT_TESTED。
+
+## 第12段階（Mission 241I）: 元CityGML形状での暫定候補の再照合 + 保留原因の診断
+入力となる実測（ownerからの報告・未再確認）: 住吉第4回 評価域948件＝既存449 / 保留487（数値境界478）/ 重複なし暫定12（全件高さ不明・権利保留）。
+- 新規 `tools/lib/citygml-footprint-recheck.js`: 取得済み bldg GML を変換器(PR74 mission36k)と同じ規則(lod0FootPrint→GroundSurface→lod1最低面、同一投影/軸判定/0.01m丸め)で読み、**内周(interior)と複数ポリゴン(分棟・入れ子BuildingPart)を保持**。`scanGmlGeometries`(注目bbox±5mの建物だけ保持)、`recheckWithSourceGeometry`(JSONL外周のみの既存を完全形状で置換/GMLのみの建物を追加→既存の `auditCandidates` で再判定。閾値・重複防止条件は不変、高さ推測なし)。
+- `diagnoseHolds`: 保留のうち numerically-ambiguous-boundary / threshold-borderline について、最重なり相手との重なり比バケット・候補頂点→相手境界の最大偏差バケット(<1e-6m〜>=1m)・`nearIdenticalRoundingLike`(重なり≥0.95かつ偏差<1cm)を**集計のみ**で出す。EPS_ON/EPS_SLIVER は diff 側から export（値は不変: 1e-6 / 1e-3 m）。**保留を既存一致へ昇格しない**。
+- `run-local-compare.mjs`（登録済みworkflowが呼ぶCLI）: 照合後に自動で診断と再照合を実行し `summary.json` の `holdDiagnosis` / `recheck` と `recheck.json`(件数・理由・指標のみ、形状なし)へ出力。GMLは取得済みの `<work-dir>/bldg` を**再取得せず再利用**（`--gml-dir` で準備済みを指定可、`--no-recheck` で無効化）。GMLが無ければ `recheck.status:'not-run'`（0件ではなく未実施）、読込失敗は `status:'error'`。**workflow側の変更は不要**。
+- `build-supplement-layer.js` の `run(argv, hooks)` に `onResult` フック追加（既存挙動不変）。
+- テスト `tests/citygml-footprint-recheck.test.js`（合成GML。実データではない）: 内周/分棟の保持、中庭内の別建物、分棟への重なり、GMLのみの建物追加、ストリーム走査・重複id・入れ子Part、診断の集計。**NOT_TESTED**（実行権限なし、期待値は手計算）。
+- 未実測: 12候補の再照合結果、478保留の原因内訳は**未計測**。次回の住吉実行の `summary.json` の `recheck` / `holdDiagnosis` で確定する。
+- 注意: lod0FootPrint を持たない建物は GroundSurface / lod1最低面にフォールバックし、後者は内周を持たない。`recheck.gmlScan.bySource` で内訳を確認すること。

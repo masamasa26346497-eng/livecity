@@ -19,10 +19,12 @@ import { isMainModule } from '../lib/paths.js';
 import { planScanFromEval } from '../lib/plateau2025-jsonl-extract.js';
 import { SupplementInputError } from '../lib/supplement-pipeline.js';
 import { run as runBuild } from './build-supplement-layer.js';
+import { geomBbox } from '../lib/building-supplement-diff.js';
+import { diagnoseHolds, listGmlFiles, scanGmlGeometries, recheckWithSourceGeometry } from '../lib/citygml-footprint-recheck.js';
 
 const FORBIDDEN_OUT = ['public', 'docs', 'tools', 'tests', 'config', 'data', '.github'];
 export const DEFAULT_MAX_MB = 256;
-const BOOL = new Set(['offline', 'fetch-candidates', 'dry-run', 'accept-converter-skips']);
+const BOOL = new Set(['offline', 'fetch-candidates', 'dry-run', 'accept-converter-skips', 'no-recheck']);
 
 export function parseArgs(argv) {
   const a = {};
@@ -76,7 +78,33 @@ export function summarize(outDir, manifest) {
   return { byStatus, holdByReason: byReason, matchedByReason: mReason };
 }
 
-export async function main(argv, { cwd = process.cwd() } = {}) {
+/**
+ * 暫定候補(candidate / candidate-hold-license)を、取得済み元GMLの完全形状（内周・分棟）で再照合する。
+ * GML が無い場合は status:'not-run'（0件ではなく未実施）。GML 読込失敗は status:'error'（握りつぶさない）。
+ * 出力 recheck.json は件数・理由・指標のみ（形状を含めない）。採用確定ではない（権利保留・高さ根拠は不変）。
+ */
+export async function runRecheck({ captured, gmlDir, outDir }) {
+  const prov = captured.result.records.filter((r) => r.status === 'candidate' || r.status === 'candidate-hold-license');
+  if (!prov.length) return { status: 'not-needed', reason: 'no-provisional-candidates', provisional: 0 };
+  if (!gmlDir || !fs.existsSync(gmlDir)) return { status: 'not-run', reason: 'no-gml-dir（取得済みGMLが無い。--gml-dir か取得経路が必要。件数は未計測）', provisional: prov.length };
+  try {
+    const cands = prov.map((r) => r._cand);
+    const boxes = cands.map((c) => geomBbox(c.polys));
+    const files = listGmlFiles(gmlDir);
+    const { found, stats } = await scanGmlGeometries({ files, focusBoxes: boxes, marginM: 5 });
+    const before = new Map(prov.map((r) => [r.sourceId, 'provisional-new']));
+    const rc = recheckWithSourceGeometry({ candidates: cands, existingItems: captured.existing.items, gml: found, ctx: captured.ctx, before });
+    const out = { status: 'done', provisional: prov.length, gmlScan: stats, refined: rc.refinedStats, afterSummary: { byDecision: rc.summary.byDecision, byReason: rc.summary.byReason }, transitions: rc.transitions,
+      adoption: 'provisional（権利保留・高さ根拠は不変。採用確定ではない）' };
+    fs.writeFileSync(path.join(outDir, 'recheck.json'), JSON.stringify({ ...out, items: rc.results }, null, 1));
+    return out;
+  } catch (e) {
+    if (e instanceof SupplementInputError) return { status: 'error', code: e.code, message: e.message, provisional: prov.length };
+    throw e;
+  }
+}
+
+export async function main(argv,{ cwd = process.cwd() } = {}) {
   const a = parseArgs(argv);
   if (!a['eval-bbox']) throw new SupplementInputError('missing-arg', '--eval-bbox minLon,minLat,maxLon,maxLat が必要');
   const evalBbox = a['eval-bbox'].split(',').map(Number);
@@ -131,7 +159,13 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
   if (verified) args.push('--license-verified', 'true');
   if (a.attribution) args.push('--attribution', a.attribution);
   if (a['accept-converter-skips']) args.push('--accept-converter-skips', 'true');
-  const manifest = await runBuild(args);
+  let captured = null;
+  const manifest = await runBuild(args, { onResult: (c) => { captured = c; } });
+
+  // ---- 保留原因の診断 + 元CityGML(内周・分棟)での暫定候補の再照合（閾値・重複防止条件は不変、高さ推測なし） ----
+  const gmlDir = a['gml-dir'] ? path.resolve(cwd, a['gml-dir']) : (pre ? path.resolve(cwd, workDir, 'bldg') : null); // 取得ジョブ内で取得済みのGMLを再利用
+  const diagnosis = diagnoseHolds(captured.result.records, captured.existing.items);
+  const recheck = a['no-recheck'] ? { status: 'skipped', reason: 'no-recheck' } : await runRecheck({ captured, gmlDir, outDir });
 
   // ---- 結果（実入力に到達した場合のみ measured:true）。形状・秘密は含めない ----
   const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
@@ -140,7 +174,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
     measured: true, scope: 'bbox-limited（区全体の網羅率ではない。未走査範囲は no-existing-coverage で保留）',
     evalBbox, scanBbox: plan.scanBbox, requiredMeshes: meshes, tileSize, generatedAt: new Date().toISOString(),
     inputs: { existing2025: { file: path.basename(jsonl), sha256: sha(jsonl), extractedBuildings: manifest.inputs.existingTiles.count, coveredTiles: manifest.inputs.existingTiles.covered, stats: ex }, candidates: { file: path.basename(cand), sha256: sha(cand), count: manifest.inputs.candidates.count, source: a.source || 'overture-buildings', sourceVersion: a['candidates-source-version'] || 'unspecified' }, preflight: pre },
-    counts: m, ...summarize(outDir, manifest),
+    counts: m, ...summarize(outDir, manifest), holdDiagnosis: diagnosis, recheck,
     publishable: manifest.publishable, licenseStatus: manifest.licenseStatus,
     adoption: 'provisional-until-source-geometry-check（JSONLは内周・分棟を持たない。採用確定は元GML形状照合後）',
     note: '出力は非公開ローカル専用。Git/Previewへ置かないこと。',

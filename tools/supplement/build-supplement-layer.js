@@ -19,7 +19,7 @@ import { loadExistingTiles, loadWorldCandidates, buildSupplement, writeSupplemen
 //   既存側の代替入力(正規 PLATEAU 2025 変換前 JSONL。bbox 限定。--existing-dir と排他):
 //     --existing-jsonl <file> --converter-report <file> --scan-bbox minLon,minLat,maxLon,maxLat --scan-meshes m1,m2 [--tile-size 200] [--accept-converter-skips true]
 //   bbox 外・宣言外メッシュは covered にならず、その近傍の候補は no-existing-coverage で保留される（新規扱いしない）。
-export async function run(argv) {
+export async function run(argv, hooks = {}) {
   const a = {}; for (let i = 0; i < argv.length; i += 2) a[argv[i].replace(/^--/, '')] = argv[i + 1];
   const useJsonl = !!a['existing-jsonl'];
   // 計画のみ: --plan-eval-bbox minLon,minLat,maxLon,maxLat [--tile-size 200] → 必要な走査 bbox と3次メッシュを返す（ファイル不要）
@@ -41,6 +41,7 @@ export async function run(argv) {
   } else throw new SupplementInputError('bad-format', `--candidates-format must be geojson|world`);
   const ctx = { source: a.source, sourceVersion: a['source-version'], license: a.license, licenseVerified: a['license-verified'] === 'true', attribution: a.attribution, acquiredAt: a['acquired-at'] };
   const result = buildSupplement({ existing, candidates, ctx });
+  if (typeof hooks.onResult === 'function') hooks.onResult({ result, existing, ctx }); // 再照合・診断用（形状は呼び出し側メモリ内のみ）
   return writeSupplement({
     outDir: a['out-dir'], result,
     meta: { ctx, tileSize: existing.tileSize, existingDir: a['existing-dir'] ?? null, existingRef: existing.manifestRef, missingTiles: existing.missingTiles, degradedTiles: existing.degradedTiles, existingStats: existing.stats, existingMeta: existing.meta ?? null,

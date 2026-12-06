@@ -23,8 +23,8 @@ export const TH = Object.freeze({
   thresholdMargin: 1e-3,       // 判定閾値(0.05/0.15/0.5)からこの幅以内は保留（浮動小数/入力丸めに対する安全帯）
   metersPerLevel: 3.0,
 });
-const EPS_ON = 1e-6;       // 境界上とみなす距離(m)
-const EPS_SLIVER = 1e-3;   // これ未満の「境界ぎりぎり」は数値的に曖昧 → unsure
+export const EPS_ON = 1e-6;       // 境界上とみなす距離(m)
+export const EPS_SLIVER = 1e-3;   // これ未満の「境界ぎりぎり」は数値的に曖昧 → unsure
 
 // ---------- 正規化 ----------
 const closeOpen = (r) => (r.length > 1 && r[0][0] === r.at(-1)[0] && r[0][1] === r.at(-1)[1] ? r.slice(0, -1) : r);
