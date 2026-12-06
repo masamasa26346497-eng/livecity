@@ -12,14 +12,26 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 /** Cesium 用 buildMesh。1 タイル = 1 Primitive。内周=PolygonHierarchy の holes、MultiPolygon=複数 GeometryInstance。 */
 export function createCesiumMeshBuilder({ Cesium, toCart, alpha = 0.9 }) {
   return (prepared, { tx, tz }) => {
-    const instances = [], pickMap = new Map();
+    const instances = [], lineInstances = [], pickMap = new Map();
     for (const b of prepared.buildings) {
-      const color = Cesium.Color.fromCssColorString(hex(COLORS[b.heightClass] ?? COLORS.unknown)).withAlpha(alpha);
+      const baseColor = Cesium.Color.fromCssColorString(hex(COLORS[b.heightClass] ?? COLORS.unknown));
+      const color = baseColor.withAlpha(alpha);
       let part = 0;
       for (const poly of b.polys) {
         // 一意ID: tile + 元ID + 高さ区分 + 分棟番号。PR74 既存の canonicalId(bldg_*)/poi/fp とは layer:'supplement' で型区別
         const id = { layer: 'supplement', key: `supplement:${tx},${tz}:${b.id}:${b.heightClass}:${part}`, featureId: b.id, sourceId: b.sourceId, part: part++, heightClass: b.heightClass, heightSource: b.heightSource, tile: `${tx},${tz}` };
         pickMap.set(id, b);
+        if (b.outlineOnly) {
+          // 高さ不明: 押出さず地面（z0。PR74 と同じ楕円体0m基準）の輪郭線。外周+内周を各1本、同じ id でピック可能。
+          for (const r of [poly[0], ...poly.slice(1)]) {
+            lineInstances.push(new Cesium.GeometryInstance({
+              geometry: new Cesium.PolylineGeometry({ positions: [...r, r[0]].map((p) => toCart(p[0], p[1], b.z0)), width: 2, vertexFormat: Cesium.PolylineColorAppearance.VERTEX_FORMAT }),
+              attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(baseColor) },
+              id,
+            }));
+          }
+          continue;
+        }
         const holes = poly.slice(1).map((r) => new Cesium.PolygonHierarchy(r.map((p) => toCart(p[0], p[1], 0))));
         instances.push(new Cesium.GeometryInstance({
           // Cesium: height=底面, extrudedHeight=上面（逆でも内部で min/max に入替わる）。底面=z0（PR74 の toCart(..,0) と同じ楕円体0m基準）、上面=z0+height
@@ -33,10 +45,17 @@ export function createCesiumMeshBuilder({ Cesium, toCart, alpha = 0.9 }) {
         }));
       }
     }
-    const prim = new Cesium.Primitive({
+    const parts = [];
+    if (instances.length || !lineInstances.length) parts.push(new Cesium.Primitive({
       geometryInstances: instances, releaseGeometryInstances: true, asynchronous: false,
       appearance: new Cesium.PerInstanceColorAppearance({ flat: false, translucent: true }),
-    });
+    }));
+    if (lineInstances.length) parts.push(new Cesium.Primitive({
+      geometryInstances: lineInstances, releaseGeometryInstances: true, asynchronous: false,
+      appearance: new Cesium.PolylineColorAppearance(),
+    }));
+    let prim = parts[0];
+    if (parts.length > 1) { prim = new Cesium.PrimitiveCollection(); parts.forEach((p) => prim.add(p)); } // 1タイル=1オブジェクト（破棄は子も）
     return { object: prim, pickMap, dispose() { /* destroy は group.remove（scene.primitives.remove）が行う */ } };
   };
 }
@@ -107,8 +126,10 @@ export function connectSupplement({ Cesium, viewer, PROJ, baseUrl, fetchImpl, de
   /** 補完建物の詳細パネル用の文言（既存 bldg_ パネル・写真とは別。種別と高さ根拠を明示。写真は紐付けない）。 */
   function describe(rec) {
     if (!rec) return null;
-    const cls = { measured: '実測高さ', estimated: '推定高さ', unverified: '高さ根拠未確認', unknown: '高さ不明（仮表示）' }[rec.heightClass] || rec.heightClass;
-    return { title: '補完建物（PLATEAU未収録の候補）', id: rec.id, sourceId: rec.sourceId, heightLabel: cls, heightSource: rec.heightSource, height: rec.height, matchedExistingIds: rec.matchedExistingIds, photo: null };
+    const cls = { measured: '実測高さ', estimated: '推定高さ', unverified: '高さ根拠未確認', unknown: '高さ不明（輪郭のみ）' }[rec.heightClass] || rec.heightClass;
+    const mi = layer.manifestInfo || {}; // 出典は manifest に記録された確認済みの値のみ表示（無ければ null=未確認）
+    const src = { sourceDataset: rec.sourceDataset ?? null, source: mi.source ?? null, license: mi.license ?? null, attribution: mi.attribution ?? null };
+    return { title: '補完建物（PLATEAU未収録の候補）', id: rec.id, sourceId: rec.sourceId, heightLabel: cls, outlineOnly: !!rec.outlineOnly, heightSource: rec.heightSource, height: rec.outlineOnly ? null : rec.height, ...src, matchedExistingIds: rec.matchedExistingIds, photo: null };
   }
   /** 拾った Cesium の picked.id から補完建物のレコードを返す（既存のピック処理とは混ぜない）。 */
   function pickRecord(picked) {

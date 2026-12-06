@@ -7,7 +7,7 @@
 //  * publishable !== true の manifest は allowUnpublishable:true を渡さない限り読まない。
 // 依存（fetch / メッシュ生成 / Group）は注入するため、Node のテストで検証できる。THREE は createThreeMeshBuilder(THREE) でのみ使う。
 export const SCHEMA = 'livecity-supplement-layer-v1';
-export const DEFAULT_PLACEHOLDER_HEIGHT_M = 6; // h=null（根拠なし）の表示用仮高さ。実測/推定ではない。
+export const DEFAULT_PLACEHOLDER_HEIGHT_M = 6; // 旧仮高さ。現在は描画に使わない（高さ不明は輪郭線のみ）。互換のため export 維持。
 export const COLORS = { measured: 0x7fb8e8, estimated: 0xe8c27f, unverified: 0xd9a0d9, unknown: 0xb0b0b0 };
 
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -30,7 +30,8 @@ export function prepareTile(tile) {
     if (!b || b.diagnostic || b.geometry === null || !polys || !polys.length || !polys.every((p) => Array.isArray(p) && p.length && p.every(validRing))) { skipped++; continue; }
     const cls = heightClass(b);
     buildings.push({ id: String(b.id), sourceId: b.sourceId ?? null, polys, z0: fin(b.z0) ? b.z0 : 0,
-      height: cls === 'unknown' ? DEFAULT_PLACEHOLDER_HEIGHT_M : b.h, heightClass: cls, heightSource: b.heightSource ?? null,
+      // 高さ不明は押出さず（height=0, outlineOnly）地面の輪郭線で描く。仮高さは描画に使わない。
+      height: cls === 'unknown' ? 0 : b.h, outlineOnly: cls === 'unknown', sourceDataset: b.sourceDataset ?? null, heightClass: cls, heightSource: b.heightSource ?? null,
       heightEstimated: b.heightEstimated ?? null, heightAccuracy: b.heightAccuracy ?? null, status: b.status ?? null, matchedExistingIds: b.matchedExistingIds ?? [] });
   }
   return { ok: true, buildings, skipped };
@@ -49,6 +50,16 @@ export function createThreeMeshBuilder(THREE, { opacity = 0.9 } = {}) {
       for (const poly of b.polys) {
         const sh = new THREE.Shape(poly[0].map(([x, z]) => new THREE.Vector2(x, -z)));
         for (const hole of poly.slice(1)) sh.holes.push(new THREE.Path(hole.map(([x, z]) => new THREE.Vector2(x, -z))));
+        if (b.outlineOnly) { // 高さ不明: 地面の輪郭線（押出さない）
+          const rings = [poly[0], ...poly.slice(1)];
+          for (const r of rings) {
+            const pts = [...r, r[0]].map(([x, z]) => new THREE.Vector3(x, b.z0, z));
+            const geo = new THREE.BufferGeometry().setFromPoints(pts);
+            if (!mats.has('line:' + b.heightClass)) mats.set('line:' + b.heightClass, new THREE.LineBasicMaterial({ color: COLORS[b.heightClass] }));
+            const ln = new THREE.Line(geo, mats.get('line:' + b.heightClass)); ln.userData.supplement = b; group.add(ln); geoms.push(geo); pickMap.set(ln, b);
+          }
+          continue;
+        }
         const g = new THREE.ExtrudeGeometry(sh, { depth: b.height, bevelEnabled: false });
         g.rotateX(-Math.PI / 2); g.translate(0, b.z0, 0);
         if (!mats.has(b.heightClass)) mats.set(b.heightClass, new THREE.MeshLambertMaterial({ color: COLORS[b.heightClass], transparent: true, opacity }));
@@ -140,7 +151,7 @@ export function createSupplementLayer({ baseUrl, fetchImpl, buildMesh, group, al
   async function idle() { while (st.inflight.size) await Promise.allSettled([...st.inflight.values()]); }
   return { enable, disable, update, clear, idle, dispose: disable,
     get state() { return st.state; }, get error() { return st.error; }, get stats() { return { ...st.stats, loadedTiles: st.loaded.size, inflight: st.inflight.size }; },
-    get manifestInfo() { const m = st.manifest; return m ? { publishable: m.publishable, license: m.license, source: m.source, counts: m.counts, tileCount: m.tiles.length } : null; },
+    get manifestInfo() { const m = st.manifest; return m ? { publishable: m.publishable, license: m.license, attribution: m.attribution ?? null, source: m.source, counts: m.counts, tileCount: m.tiles.length } : null; },
     pick(mesh) { for (const t of st.loaded.values()) { const b = t.pickMap && t.pickMap.get(mesh); if (b) return b; } return null; },
     loadedKeys() { return [...st.loaded.keys()]; } };
 }

@@ -15,6 +15,9 @@ const Cesium = {
   ColorGeometryInstanceAttribute: { fromColor: (c) => ({ c }) },
   Color: { fromCssColorString: (s) => ({ css: s, withAlpha(a) { return { css: s, a }; } }) },
   Primitive: class { constructor(o) { Object.assign(this, o); } },
+  PolylineGeometry: class { constructor(o) { Object.assign(this, o); } },
+  PolylineColorAppearance: Object.assign(class { constructor(o) { Object.assign(this, o); } }, { VERTEX_FORMAT: 'pvf' }),
+  PrimitiveCollection: class { constructor() { this.items = []; } add(p) { this.items.push(p); } },
 };
 const mkScene = () => { const s = { prims: [], renders: 0, primitives: { add(p) { s.prims.push(p); }, remove(p) { s.prims = s.prims.filter((x) => x !== p); } }, requestRender() { s.renders++; } }; return s; };
 const mkViewer = (lon, lat, height) => { const L = []; return { scene: mkScene(), listeners: L, camera: { positionCartographic: { longitude: lon * Math.PI / 180, latitude: lat * Math.PI / 180, height }, moveEnd: { addEventListener: (f) => L.push(f), removeEventListener: (f) => { const i = L.indexOf(f); if (i >= 0) L.splice(i, 1); } } } }; };
@@ -54,6 +57,41 @@ test('メッシュ: 内周は holes、MultiPolygon は複数インスタンス�
   assert.equal(ins[1].id.featureId, ins[2].id.featureId); assert.deepEqual([ins[1].id.part, ins[2].id.part], [0, 1]);
   assert.equal(new Set(ins.map((i) => i.id.key)).size, 3, 'key は衝突しない');
   assert.equal(out.pickMap.get(ins[2].id).id, 'm', 'どのパートを拾っても同じ建物レコード');
+});
+
+test('高さ不明: 押出さず地面の輪郭線（外周+内周）、高さ付きは従来の押出しを維持、通常の fetch→prepare→build 経路', async () => {
+  const P = makeProjection();
+  const unk = { id: 'u', polys: rec().polys, h: null, heightSource: null };
+  const known = { id: 'k', polys: [[[[20, 20], [30, 20], [30, 30], [20, 30]]]], h: 9, heightEstimated: true, heightSource: 'levels*3m' };
+  const t = { layer: 'supplement', buildings: [unk, known] };
+  const m = { ...manifest, source: 'synthetic-test', license: 'test-only', attribution: null };
+  const viewer = mkViewer(P.toLon(50), P.toLat(-50), 100);
+  const c = connectSupplement({ Cesium, viewer, baseUrl: 'x/', fetchImpl: async (u) => json(u.endsWith('manifest.json') ? m : t) });
+  await c.enable(); await c.layer.idle();
+  const obj = viewer.scene.prims[0];
+  assert.equal(obj.items.length, 2, '押出し Primitive と輪郭線 Primitive');
+  const [ext, lines] = obj.items;
+  assert.equal(ext.geometryInstances.length, 1); assert.equal(ext.geometryInstances[0].id.featureId, 'k');
+  assert.equal(ext.geometryInstances[0].geometry.extrudedHeight, 9);
+  assert.equal(lines.geometryInstances.length, 2, '外周1+内周1');
+  const g = lines.geometryInstances[0].geometry;
+  assert.equal(g.positions.length, 5, '閉じた輪郭'); assert.deepEqual(g.positions[0], g.positions.at(-1)); assert.equal(g.positions[0].h, 0, '地面');
+  assert.equal(lines.geometryInstances[0].geometry.extrudedHeight, undefined);
+  assert.equal(lines.appearance.constructor, Cesium.PolylineColorAppearance);
+  const rcd = c.pickRecord({ id: lines.geometryInstances[1].id });
+  assert.equal(rcd.id, 'u'); assert.equal(rcd.outlineOnly, true);
+  const d = c.describe(rcd);
+  assert.equal(d.heightLabel, '高さ不明（輪郭のみ）'); assert.equal(d.height, null); assert.equal(d.source, 'synthetic-test'); assert.equal(d.license, 'test-only'); assert.equal(d.attribution, null, '未確認の帰属は捏造しない');
+  assert.equal(c.describe(c.pickRecord({ id: ext.geometryInstances[0].id })).outlineOnly, false);
+  c.disable(); assert.equal(viewer.scene.prims.length, 0);
+});
+
+test('高さ不明のみのタイルは輪郭線 Primitive 単体になる', async () => {
+  const P = makeProjection(); const viewer = mkViewer(P.toLon(50), P.toLat(-50), 100);
+  const t = { layer: 'supplement', buildings: [{ id: 'u', polys: rec().polys, h: null }] };
+  const c = connectSupplement({ Cesium, viewer, baseUrl: 'x/', fetchImpl: async (u) => json(u.endsWith('manifest.json') ? manifest : t) });
+  await c.enable(); await c.layer.idle();
+  assert.equal(viewer.scene.prims.length, 1); assert.equal(viewer.scene.prims[0].appearance.constructor, Cesium.PolylineColorAppearance);
 });
 
 test('注視点: 斜め俯瞰では画面中心の地表点を範囲中心にし、取れなければカメラ直下へ退避', async () => {

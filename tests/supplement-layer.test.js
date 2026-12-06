@@ -136,7 +136,8 @@ test('高さ区分: 実測/推定/未検証/不明を識別し、不明は仮高
   assert.equal(heightClass({ h: 9, heightEstimated: true, heightSource: 'levels*3' }), 'estimated');
   assert.equal(heightClass({ h: null }), 'unknown');
   const p = prepareTile(tileJson(0, 0, [bld('u', { h: null, heightEstimated: null, heightSource: null })]));
-  assert.equal(p.buildings[0].height, DEFAULT_PLACEHOLDER_HEIGHT_M); assert.equal(p.buildings[0].heightClass, 'unknown');
+  assert.notEqual(p.buildings[0].height, DEFAULT_PLACEHOLDER_HEIGHT_M, '仮高さで押出さない'); assert.equal(p.buildings[0].height, 0); assert.equal(p.buildings[0].outlineOnly, true);
+  assert.equal(prepareTile(tileJson(0, 0, [bld('k')])).buildings[0].outlineOnly, false, '高さ付きは従来どおり押出し'); assert.equal(p.buildings[0].heightClass, 'unknown');
 });
 
 test('座標は world 座標のまま保持（変換・丸め直しをしない）', () => {
