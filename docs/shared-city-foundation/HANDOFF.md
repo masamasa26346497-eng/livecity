@@ -1,0 +1,32 @@
+# 引継ぎ台帳 / 再現コマンド / 独立 preview 手順
+
+## ブランチ/PR
+- ブランチ: `claude/issue-75-20261206-0239`(基点 `1a535a643bbd02687846b155e94a87b971b8ebf7` = PR #74 head)。Draft PR 想定。main へのマージ禁止。
+- 触っていない: main / production / PR #61・#66・#68・#74 / 既存ブランチ / Secrets / `.github/workflows` / vercel.json。
+- 追加ファイル: `tools/shared-city/*`, `public/shared-city-pilot/{index.html,manifest.json,overview.svg}`, `tests/shared-city-foundation.test.cjs`, `docs/shared-city-foundation/*`。
+
+## 再現コマンド
+```bash
+node tools/shared-city/build-manifest.mjs            # manifest + overview.svg 再生成(決定的)
+node tools/shared-city/build-manifest.mjs --check    # 鮮度検査
+node --test tests/shared-city-foundation.test.cjs    # 11件(ネットワーク不要)
+# A/B(要 Chromium。Cesium 1.121.1 は一時ディレクトリに展開して localhost から配信):
+mkdir -p /tmp/cesium-dl /tmp/cesium-x && (cd /tmp/cesium-dl && npm pack cesium@1.121.1) && tar xzf /tmp/cesium-dl/cesium-1.121.1.tgz -C /tmp/cesium-x
+node tools/shared-city/ab-bench.mjs --cesium /tmp/cesium-x/package/Build/Cesium --runs 5 --out docs/shared-city-foundation/results/ab-headless.json
+node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-city-foundation/results/ab-headless-gzip.json   # GLB 圧縮配信の影響
+```
+## 独立 preview(ユーザーの Windows Chrome で実GPU確認)
+1. `git fetch && git checkout claude/issue-75-20261206-0239 && npm i` は不要(依存なし)。Cesium を上記手順で展開(Windows では tgz を展開し `package/Build/Cesium` を指す)。
+2. `node tools/shared-city/serve.mjs --cesium <path>\Build\Cesium --port 8787`
+3. Chrome で開く: 新方式 `http://127.0.0.1:8787/shared-city-pilot/index.html?mode=shared` / 遠景を粗LODにする比較 `?mode=shared-coarse` / 従来方式 `?mode=legacy`。`?auto=0` で遠景SVGから区画クリック。
+4. 実GPU 計測: `node tools/shared-city/ab-bench.mjs --gpu --chrome "C:\Program Files\Google\Chrome\Application\chrome.exe" --cesium <path> --runs 5 --out results\ab-gpu.json`(headed。結果の `env.gpuClass` が実GPUになる)。
+※ Vercel preview には載らない(vercel.json の出力は `temp/cloud-preview/static` のため)。これは未承認公開を避けるための意図的な状態。
+## 台帳(未決・次段階)
+| # | 項目 | 状態 |
+|---|---|---|
+| 1 | 実GPU A/B | **未実施**(ユーザーPC) |
+| 2 | 町名/駅名ラベル・写真・検索の preview 側統合 | 未実装(37D 側の既存機能のまま。pilot は建物+遠景のみ) |
+| 3 | 欠損補完(#66)レイヤー接続 | 契約テスト(件数不変)のみ。`kind: supplement` は #66 確定後 |
+| 4 | GLB 事前圧縮(meshopt/gzip)の Vercel 実挙動 | 未検証 |
+| 5 | 24区化 / R2 | 別Issue・別承認 |
+| 6 | `supplement-sumiyoshi-compare` workflow が main で連続 failure | 本Issue範囲外・未調査 |
