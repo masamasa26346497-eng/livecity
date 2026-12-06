@@ -101,3 +101,19 @@ test('ab-bench: 試行timeout・逐次保存・resume・対象SHA記録のオプ
   const s = fs.readFileSync(path.join(ROOT, 'tools/shared-city/ab-bench.mjs'), 'utf8');
   for (const k of ['trials-dir', 'resume', 'trial-timeout-ms', 'TARGET_SHA', 'saveTrial', 'TRIAL TIMEOUT', 'hasTrial']) assert.ok(s.includes(k), k);
 });
+
+// --- クリック同等性(Issue #75): shared の Model は Cesium3DTileset と同じ forwardAxis(X)で置く ---
+test('pilot: Model.fromGltfAsync は forwardAxis=Cesium.Axis.X を指定(未指定だと従来方式と水平90°ずれて pick 対象が変わる)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'public/shared-city-pilot/index.html'), 'utf8');
+  const m = h.match(/Cesium\.Model\.fromGltfAsync\(\{[^}]*\}\)/); assert.ok(m, 'fromGltfAsync 呼び出し');
+  assert.ok(/forwardAxis:\s*Cesium\.Axis\.X/.test(m[0]), 'forwardAxis X');
+  assert.ok(/allowPicking:\s*true/.test(m[0]));
+});
+test('pilot: 従来方式では空の #ov を非表示にする(canvas を覆い画面が黒くなる計測アーティファクトの防止)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'public/shared-city-pilot/index.html'), 'utf8');
+  assert.ok(/MODE === 'legacy'\) \{ \$\('ov'\)\.style\.display = 'none'/.test(h));
+});
+test('pick-diag: 診断ハーネスが同一格子・カメラ・境界球・pick対象を記録する', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'tools/shared-city/pick-diag.mjs'), 'utf8');
+  for (const k of ['pickDetail', 'bounds', 'camera', 'visibleContents', 'bySrc']) assert.ok(s.includes(k), k);
+});

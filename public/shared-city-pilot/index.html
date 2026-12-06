@@ -56,7 +56,7 @@
     const buf = await fetchAsset(a, signal); if (myGen !== gen) return null;
     const url = URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
     try {
-      const m = await Cesium.Model.fromGltfAsync({ url, modelMatrix: Cesium.Matrix4.fromArray(a.modelMatrix), incrementallyLoadTextures: false, allowPicking: true });
+      const m = await Cesium.Model.fromGltfAsync({ url, modelMatrix: Cesium.Matrix4.fromArray(a.modelMatrix), incrementallyLoadTextures: false, allowPicking: true, forwardAxis: Cesium.Axis.X /* Cesium3DTileset の GLB 既定 modelForwardAxis=X に一致させる(Model 既定は Z。未指定だと水平 90° ずれる) */ });
       if (myGen !== gen) { m.destroy(); return null; }
       return m;
     } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
@@ -82,7 +82,7 @@
 
   // ---------- shared モード ----------
   async function boot() {
-    if (MODE === 'legacy') { await cesiumInit(); return legacyBoot(); }
+    if (MODE === 'legacy') { $('ov').style.display = 'none'; await cesiumInit(); return legacyBoot(); }
     try {
       const mr = await fetch('/shared-city-pilot/manifest.json'); if (!mr.ok) throw new Error('manifest HTTP ' + mr.status); manifest = await mr.json(); mark('manifest');
       const svg = await (await fetch('/shared-city-pilot/' + manifest.overview.url)).text(); $('ov').innerHTML = svg; mark('overviewShown'); st('遠景(事前生成SVG・GPU不要)。区画をクリックで詳細3D');
@@ -98,8 +98,8 @@
   // ---------- 従来方式(既存 tileset.json をそのまま Cesium3DTileset で) ----------
   async function legacyBoot() {
     const ts = await Cesium.Cesium3DTileset.fromUrl('/' + LEGACY_TILES + 'tileset.json', { maximumScreenSpaceError: +(q.get('sse') || 16) }); mark('tilesetJson');
-    scene.primitives.add(ts); const seen = new Set();
-    ts.tileVisible.addEventListener((t) => { const u = t.content && t.content._resource && t.content._resource.url || ''; if (/tiles\/t_/.test(u)) { mark('firstBuilding'); const k = u.split('/').pop().split('?')[0]; if (!seen.has(k)) { seen.add(k); M.visibleLeaves = [...seen]; } } });
+    scene.primitives.add(ts); window.__ts = ts; const seen = new Set();
+    window.__vis = new Set(); ts.tileVisible.addEventListener((t) => { const u = t.content && t.content._resource && t.content._resource.url || ''; if (u) window.__vis.add(u.split('/').slice(-2).join('/').split('?')[0]); if (/tiles\/t_/.test(u)) { mark('firstBuilding'); const k = u.split('/').pop().split('?')[0]; if (!seen.has(k)) { seen.add(k); M.visibleLeaves = [...seen]; } } });
     ts.initialTilesLoaded.addEventListener(() => mark('initialTilesLoaded'));
     await new Promise((res) => { let n = 0; const f = () => { if (ts.tilesLoaded && ++n >= 3) { scene.postRender.removeEventListener(f); res(); } }; scene.postRender.addEventListener(f); });
     mark('detailStable'); st('従来方式 完了');
@@ -111,6 +111,15 @@
     async orbit(frames) { // 同一操作(heading を一定量回しながら描画)。フレーム時間を取る
       const start = M.frames.length; for (let i = 0; i < frames; i++) { viewer.camera.lookAt(toCart(VIEW.x, VIEW.z, 0), new Cesium.HeadingPitchRange(Cesium.Math.toRadians(i * 360 / frames * 0.25), Cesium.Math.toRadians(VIEW.pitch), VIEW.range)); scene.requestRender(); await new Promise((r) => requestAnimationFrame(r)); }
       viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); return M.frames.slice(start); },
+    // 診断: pick 対象の primitive/タイル/feature を記録(クリック同等性調査用)
+    pickDetail(cx, cy) { const pt = new Cesium.Cartesian2(cx, cy); const p = scene.pick(pt); let src = null, kind = null;
+      if (p) { if (p.content && p.content._resource) { kind = 'tileset-feature'; src = p.content._resource.url.split('/').slice(-2).join('/').split('?')[0]; } else if (p.primitive) { kind = 'model-feature'; for (const [k, v] of live) if (v.model === p.primitive) src = k; if (!src && p.primitive._sc) src = p.primitive._sc; } }
+      const drill = scene.drillPick(pt, 8).length; let pos = null; try { const c = scene.pickPosition(pt); if (c) { const g = Cesium.Cartographic.fromCartesian(c); pos = [+Cesium.Math.toDegrees(g.longitude).toFixed(6), +Cesium.Math.toDegrees(g.latitude).toFixed(6), +g.height.toFixed(1)]; } } catch (e) {} return { hit: !!p, kind, src, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null, featureId: p && p.featureId !== undefined ? p.featureId : null, drill, pos }; },
+    // 診断: 描画中の各タイル/モデルの境界球(ECEF 中心・半径)。方式間で同一タイルの配置が一致するか比較する
+    bounds() { const o = {}; const bs = (b) => ({ c: [b.center.x, b.center.y, b.center.z].map((v) => +v.toFixed(2)), r: +b.radius.toFixed(2) });
+      if (window.__ts) { for (const t of window.__ts._selectedTiles) { const u = t.content && t.content._resource ? t.content._resource.url.split('/').slice(-2).join('/').split('?')[0] : '?'; o[u] = bs(t.content.boundingSphere || t.boundingSphere); o[u].tileBS = bs(t.boundingSphere); const mm = (t.content && t.content._model && t.content._model.modelMatrix) || t.computedTransform; o[u].mm = Array.from(mm).map((v) => +v.toFixed(4)); } }
+      for (const [k, v] of live) if (v.model.show) { o[k] = bs(v.model.boundingSphere); o[k].mm = Array.from(v.model.modelMatrix).map((x) => +x.toFixed(4)); } return o; },
+    visibleContents: () => (window.__vis ? [...window.__vis] : []),
     resetView: setView, state: () => ({ marks: M.marks, loaded: M.loaded, aborted: M.aborted, evicted: M.evicted || 0, errors: M.errors, fallbacks: M.fallbacks, leaves: M.visibleLeaves, longtasks: M.longtasks }),
     selectNamed: (src) => selectRange((a) => a.src === src, src), live: () => [...live.keys()],
   };

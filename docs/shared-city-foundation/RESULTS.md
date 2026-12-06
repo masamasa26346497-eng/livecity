@@ -93,3 +93,48 @@ for k in 1 2 3 4 5; do for m in legacy shared; do
 done; done
 node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
 ```
+
+## クリック同等性の診断と修正(job 1445、基点 03a60fc、headless SwiftShader / 実GPU未検証)
+
+### 症状
+cold n=5 で pick hits が legacy 11 / shared 8 と全回再現。
+
+### 切り分け(`tools/shared-city/pick-diag.mjs`、生ログ `results/pickdiag/diag1..7.json` と png)
+同一 viewport(1000x700)、同一 fixed 視点、詳細安定後、同一画面格子 7x5=35 点で `scene.pick` の対象を記録。
+| 検証項目 | 結果 |
+|---|---|
+| カメラ(位置/向き/up/fov) | legacy と shared で完全一致(diag6) |
+| タイルの配置行列(modelMatrix) | 完全一致(diag5) |
+| タイル境界球 | 半径差 <0.05m、中心差 3〜10m(legacy=region 由来、shared=ジオメトリ由来の定義差) |
+| 同一画素の canonicalId | **18 点で両方ヒットしたが一致 0 件**(diag2) |
+| スクリーンショット | 同カメラなのに建物配置が明確に異なる(shared は水平に回転して見える) |
+| 画像取得の副次発見 | legacy では空の `#ov`(SVG遠景用)が canvas を覆い、スクショが真っ黒だった(計測ハーネスのアーティファクト。pick 自体には無影響) |
+
+### 原因(確定)
+`Cesium3DTileset` は GLB コンテンツの既定が `modelForwardAxis = X` だが、`Cesium.Model.fromGltfAsync` の既定は `forwardAxis = Z`。
+shared は Model で GLB を置くため、**従来方式に対し水平方向に 90° ずれた向きで描画されていた**(座標整合の不具合。単なる計測誤差ではない)。
+→ 画面上の同じ画素に別の建物が来るため、pick の hit 数と canonicalId が一致しなかった。
+
+### 修正(最小)
+`public/shared-city-pilot/index.html`: `Model.fromGltfAsync(... forwardAxis: Cesium.Axis.X)`。従来方式の `#ov` は非表示。診断用 `pickDetail` / `bounds` / `visibleContents` を `__scApi` に追加(計測挙動は不変)。
+
+### 修正後の再検証(diag7)
+- 35 格子点: legacy 25 hit / shared 25 hit、両方ヒット 25 点で **canonicalId 一致 25/25**、hit の食い違い 0。
+- ab-bench 同一リーフ・frames=40・各1回(`results/trials-axisfix-n1/`、n=1 は参考値):
+  | | 最初の建物 | 詳細安定 | app 転送 | frame p50 | frame p95 | pick hits/cid | pick 応答 |
+  |---|---|---|---|---|---|---|---|
+  | legacy cold | 2223ms | 2993ms | 10.45MB | 316ms | 398ms | 11 / 11 | 9.3ms |
+  | shared cold | 986ms | 2342ms | 7.15MB | 278ms | 562ms | 11 / 11 | 19ms |
+  pick hits は両方式 11 で一致。
+
+### 前回 n=5 結果への影響
+- 転送量・requests・最初の建物・詳細安定は、ロードしたバイト列が同じため有効(描画向きに依存しない)。
+- **frame time / FPS / pick 応答 / pick hits は shared が回転した別の画角を描画していたため、比較としては無効**。次回 n=5 で取り直す(今回の n=1 では shared の p50 は legacy 以下、p95 は大きい。runner 変動が大きく結論は不可)。
+- 残る pick 応答差(19 vs 9ms)と frame 差は、Model 個別 8 個 vs tileset 統合の描画/pick 経路の差が候補(未検証、記録のみ)。
+- legacy の「実ロードリーフ」は `visibleContents`(tileVisible 履歴)で記録。例: diag1 では `lod/g_-1_-1.glb` + 6 leaf(基準 8 枚のうち t_-4_-1/t_-5_-1 は LOD 親で代替表示された時刻あり)。基準リストだけでの同等判定は不可で、リーフ集合は実ロード/可視で判定する必要がある(未解決: 8 枚中 2 枚が legacy で leaf として可視にならない場合がある)。
+
+### 再現
+```
+cd /tmp/cesium-x && npm pack cesium@1.121.1 && tar xzf cesium-1.121.1.tgz   # 未用意なら
+node tools/shared-city/pick-diag.mjs --cesium /tmp/cesium-x/package/Build/Cesium --out docs/shared-city-foundation/results/pickdiag/diagN.json
+```
