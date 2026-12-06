@@ -34,3 +34,4 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 ## 追記(smoke)
 - smoke 完了(n=1、headless のみ)。`RESULTS.md` 参照。ab-bench に `--frames` / `--timeout-ms` を追加。次回: 本計測5回、serve.mjs 安全化、実GPU計測。
 - (job 1222) ab-bench に試行単位の逐次JSON保存/timeout/resume/集計(bench-lib.mjs, ab-aggregate.mjs)を追加、テスト14件pass。5回計測・serve.mjs安全化・クリック同等性・Windows実GPUは未着手。ロードマップ: 各5回比較→クリック同等性・配信安全化→Windows実GPU→住吉区合格判定→R2/CDN設計・承認→24区→更新基盤。
+- (job 1328) legacy cold / shared cold 各5回の本計測を完了(SwiftShaderのみ、実GPU未検証)。結果は RESULTS.md 末尾と `results/trials-n5-cold/`。ブランチ `claude/issue-75-20261206-1328`、親SHA `d8426f257b202a4f2141e844b54abd6608c6bffb`(計測対象コードSHA。成果コミットSHAは報告コメント参照)。PR #76(`claude/issue-75-20261206-0239`, head 041dab2)へは push 権限制約のため未反映。次: warm・shared-coarse、pick hits 差(11 vs 8)調査、serve.mjs安全化、Windows実GPU。

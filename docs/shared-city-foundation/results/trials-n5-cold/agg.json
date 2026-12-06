@@ -1,0 +1,99 @@
+{
+ "trials": 10,
+ "modes": [
+  "legacy",
+  "shared"
+ ],
+ "agg": {
+  "legacy/cold": {
+   "n": 5,
+   "overviewShownMs": null,
+   "coarseShownMs": null,
+   "firstFrameMs": 550.6,
+   "firstBuildingMs": 1825.2,
+   "detailStableMs": 2655.8,
+   "appBytes": 10452627,
+   "appRequests": 15,
+   "appNetworkRequests": 14,
+   "longTasks": 6,
+   "longTaskMs": 1098,
+   "frameMsP50": 163.2,
+   "frameMsP95": 1270.3,
+   "fpsMedian": 6.1,
+   "pickMsMedian": 7.1,
+   "pickHits": 11,
+   "heapMBLoad": 13.6,
+   "heapMBAfterOp": 16,
+   "failures": 0
+  },
+  "legacy/warm": {
+   "n": 0,
+   "overviewShownMs": null,
+   "coarseShownMs": null,
+   "firstFrameMs": null,
+   "firstBuildingMs": null,
+   "detailStableMs": null,
+   "appBytes": null,
+   "appRequests": null,
+   "appNetworkRequests": null,
+   "longTasks": null,
+   "longTaskMs": null,
+   "frameMsP50": null,
+   "frameMsP95": null,
+   "fpsMedian": null,
+   "pickMsMedian": null,
+   "pickHits": null,
+   "heapMBLoad": null,
+   "heapMBAfterOp": null,
+   "failures": 0
+  },
+  "shared/cold": {
+   "n": 5,
+   "overviewShownMs": 55.8,
+   "coarseShownMs": null,
+   "firstFrameMs": 538.2,
+   "firstBuildingMs": 655.5,
+   "detailStableMs": 1877.4,
+   "appBytes": 7153310,
+   "appRequests": 21,
+   "appNetworkRequests": 12,
+   "longTasks": 5,
+   "longTaskMs": 942,
+   "frameMsP50": 213.1,
+   "frameMsP95": 516,
+   "fpsMedian": 4.7,
+   "pickMsMedian": 20.4,
+   "pickHits": 8,
+   "heapMBLoad": 12.1,
+   "heapMBAfterOp": 13.3,
+   "failures": 0
+  },
+  "shared/warm": {
+   "n": 0,
+   "overviewShownMs": null,
+   "coarseShownMs": null,
+   "firstFrameMs": null,
+   "firstBuildingMs": null,
+   "detailStableMs": null,
+   "appBytes": null,
+   "appRequests": null,
+   "appNetworkRequests": null,
+   "longTasks": null,
+   "longTaskMs": null,
+   "frameMsP50": null,
+   "frameMsP95": null,
+   "fpsMedian": null,
+   "pickMsMedian": null,
+   "pickHits": null,
+   "heapMBLoad": null,
+   "heapMBAfterOp": null,
+   "failures": 0
+  }
+ },
+ "gpuClass": [
+  "headless-swiftshader"
+ ],
+ "targetSha": [
+  "d8426f257b202a4f2141e844b54abd6608c6bffb"
+ ]
+}

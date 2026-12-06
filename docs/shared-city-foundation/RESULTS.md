@@ -57,3 +57,39 @@ SVG概要の表示(約30〜50ms)は実3Dではなく別指標。実3Dの比較�
   node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
   ```
   (`--modes` 単独だと legacy の基準リーフ取得が走るが `leaves.json` を再利用。中断しても同コマンドで続きから再開。)
+
+## 本計測: legacy cold vs shared cold 各5回 (job 1328)
+- 対象SHA(コード): `d8426f257b202a4f2141e844b54abd6608c6bffb`。基点ブランチ `claude/issue-75-20261206-1222`。
+- 環境: GitHub Actions runner / headless Chromium + **SwiftShader(ソフトウェアGL)**。**実GPUは未検証**。FPS/frame time は実GPU値ではない。localhost配信(帯域/RTT無制限)。frames=40、viewport 1000x700、同一リーフ8枚、Cesium 1.121.1 共通。
+- 順序: 試行1は legacy→shared、以降は奇数=legacy先 / 偶数=shared先 で交互(各試行は新規ブラウザプロファイル=cold)。差: 試行間でrunner負荷が変動しうる(下記ばらつき)。
+- 生データ: `results/trials-n5-cold/trial-{legacy,shared}-cold-0{1..5}.json`、集計 `agg.json`。失敗(timeout/error) 0/10。
+- shared-coarse と warm は本タスク範囲外(次タスク)。
+
+| 指標 (cold, n=5) | legacy 中央値 [範囲] | shared 中央値 [範囲] |
+|---|---|---|
+| 最初の建物 ms | 1825 [1796–2330] | 656 [648–951] |
+| 詳細安定 ms | 2656 [2548–2820] | 1877 [1851–2411] |
+| app 転送 bytes | 10,452,627 (全回同一) | 7,153,310 (全回同一, 約-32%) |
+| app requests | 15 | 21 (うち network 12 / legacy 14) |
+| frame p50 ms | 163 | 213 |
+| frame p95 ms | 1270 [767–1354] | 516 [460–600] |
+| FPS 中央値 | 6.1 | 4.7 |
+| JS long tasks (回/ms) | 6 / 1098 | 5 / 942 |
+| pick hits | 11 (全回同一) | 8 (全回同一) |
+| pick 応答 ms | 7.1 | 20.4 |
+| heap MB (load/操作後) | 13.6 / 16.0 | 12.1 / 13.3 |
+
+- 遠景SVGの表示(shared のみ): 中央値 56ms。実3Dとは別指標。
+- リーフ同等性: shared が読み込んだ8枚は legacy 基準 (`leaves.json`) と一致。legacy 試行JSONの `loaded` は記録されない設計のため基準リストで比較。
+- 所見: 詳細安定は shared が約29%短縮(範囲は重複なし、ただし shared の最悪2411 は legacy の最良2548 に近い)、転送量約32%減、p95 frame 約59%減。一方 **frame p50 と FPS は shared が悪い**(213 vs 163ms、4.7 vs 6.1)、pick応答も遅い(20 vs 7ms)。SwiftShader起因の可能性があるが未確認。30FPS目標は本環境では判定不能で未達。
+- **未解決**: pick hits が legacy 11 / shared 8 で全回再現。クリック同等性は未確認(次タスク: 同一ピクセル・同一建物IDでの比較)。
+- n=5・単一環境。統計的結論ではなく傾向。
+
+再開/追試コマンド(同一コマンドで続きから):
+```
+S=d8426f257b202a4f2141e844b54abd6608c6bffb; D=docs/shared-city-foundation/results/trials-n5-cold
+for k in 1 2 3 4 5; do for m in legacy shared; do
+  node tools/shared-city/ab-bench.mjs --cesium /tmp/cesium-x/package/Build/Cesium --runs $k --frames 40 --trial-timeout-ms 120000 --timeout-ms 380000 --modes $m --only $m/cold --trials-dir $D --resume --sha $S
+done; done
+node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
+```
