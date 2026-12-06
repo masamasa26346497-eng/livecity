@@ -244,7 +244,7 @@ export function toSupplementRecord(cand, verdict, ctx) {
     canonicalId: `supp:${ctx.source}:${cand.id}`,
     source: ctx.source, sourceId: cand.id, sourceVersion: ctx.sourceVersion,
     surveyDate: cand.surveyDate ?? null, acquiredAt: ctx.acquiredAt ?? null,
-    license: ctx.license ?? 'unknown', sourceDatasets: cand.sourceDatasets ?? [],
+    license: ctx.license ?? 'unknown', sourceDatasets: cand.sourceDatasets ?? [], sourceRefs: cand.sourceRefs ?? [],
     geometryConfidence: verdict.decision === DECISION.NEW_CANDIDATE ? 'candidate' : 'unverified',
     ...h,
     representation: 'supplement-extrusion-not-plateau-lod',

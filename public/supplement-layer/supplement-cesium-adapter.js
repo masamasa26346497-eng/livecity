@@ -128,7 +128,7 @@ export function connectSupplement({ Cesium, viewer, PROJ, baseUrl, fetchImpl, de
     if (!rec) return null;
     const cls = { measured: '実測高さ', estimated: '推定高さ', unverified: '高さ根拠未確認', unknown: '高さ不明（輪郭のみ）' }[rec.heightClass] || rec.heightClass;
     const mi = layer.manifestInfo || {}; // 出典は manifest に記録された確認済みの値のみ表示（無ければ null=未確認）
-    const src = { sourceDataset: rec.sourceDataset ?? null, source: mi.source ?? null, license: mi.license ?? null, attribution: mi.attribution ?? null };
+    const src = { sourceDataset: rec.sourceDataset ?? null, sourceDatasets: Array.isArray(rec.sourceDatasets) ? rec.sourceDatasets : [], sourceRefs: Array.isArray(rec.sourceRefs) ? rec.sourceRefs : [], source: mi.source ?? null, license: mi.license ?? null, attribution: mi.attribution ?? null };
     return { title: '補完建物（PLATEAU未収録の候補）', id: rec.id, sourceId: rec.sourceId, heightLabel: cls, outlineOnly: !!rec.outlineOnly, heightSource: rec.heightSource, height: rec.outlineOnly ? null : rec.height, ...src, matchedExistingIds: rec.matchedExistingIds, photo: null };
   }
   /** 拾った Cesium の picked.id から補完建物のレコードを返す（既存のピック処理とは混ぜない）。 */

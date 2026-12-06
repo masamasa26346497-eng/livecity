@@ -18,6 +18,22 @@ export function toPolys(f) {
   const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
   return polys.map((p) => p.map((r) => r.map(([lon, lat]) => { const w = latLonToLiveCityWorld(lat, lon); return [w.x, w.z]; })));
 }
+/**
+ * Overture 形式の sources[]（{dataset, record_id, update_time,...} または文字列）→
+ * sourceDatasets: 重複除去・出現順の dataset 名配列（不明/空は含めない=空配列が「不明」）
+ * sourceRefs: dataset を持つ要素の {dataset, recordId, updateTime}（無い値は null。補わない）
+ */
+export function parseSources(sources) {
+  const arr = Array.isArray(sources) ? sources : [];
+  const refs = [];
+  for (const s of arr) {
+    const dataset = typeof s === 'string' ? s : s && typeof s === 'object' ? s.dataset : null;
+    if (typeof dataset !== 'string' || !dataset.trim()) continue;
+    const o = s && typeof s === 'object' ? s : {};
+    refs.push({ dataset: dataset.trim(), recordId: o.record_id ?? o.recordId ?? null, updateTime: o.update_time ?? o.updateTime ?? null });
+  }
+  return { sourceDatasets: [...new Set(refs.map((r) => r.dataset))], sourceRefs: refs };
+}
 export function loadFeatures(file, prefix) {
   const fc = JSON.parse(fs.readFileSync(file, 'utf-8'));
   return fc.features.map((f, i) => {
@@ -28,7 +44,7 @@ export function loadFeatures(file, prefix) {
       levels: num(p.levels ?? p.num_floors ?? p.numFloors ?? p['building:levels']), // Overture num_floors 対応
       heightSource: p.heightSource, heightEstimated: p.heightEstimated, heightAccuracy: p.heightAccuracy,
       surveyDate: p.surveyDate, buildingPartOf: p.buildingPartOf,
-      sourceDatasets: (p.sources || []).map((s) => (typeof s === 'string' ? s : s?.dataset)).filter(Boolean),
+      ...parseSources(p.sources),
     };
   });
 }

@@ -123,3 +123,9 @@
 - `integration-preview.html`: 合成建物セレクタ（`?synthetic=` でも指定可）、`ScreenSpaceEventHandler` LEFT_CLICK→`scene.pick`→パネルに高さ・出典表示。補完以外のピックは何もしない。ページから `allowUnpublishable` は渡さない（公開フラグ緩和なし）。実候補は同梱しない。
 - テスト `tests/supplement-preview-panel.test.js`（Cesiumスタブ。**NOT_TESTED**: このjobでは未実行）。proposed CI の `node --test` 行に追加。
 - 未実施: 実Cesiumでのブラウザ描画・実クリック（線の見え方・押出しの上下・地形上の位置）。
+
+## 第14段階（候補ごとの出典の引継ぎ）
+- 生成: `parseSources`（building-supplement-audit.js）が Overture `sources[]` から `sourceDatasets`（重複除去・順序保持）と `sourceRefs`（dataset/recordId/updateTime、無い値は null）を作成 → diff の `toSupplementRecord` → `baseOut` → タイルJSONへ出力。出典なしは空配列＝不明（補わない）。
+- 表示: `prepareTile` は新形式 `sourceDatasets[]` と旧形式 `sourceDataset`（文字列/無し）の両方を読む。`describe`/`formatDescription` が複数出典と record/更新日（不明は「未確認」）を表示。
+- テスト `tests/supplement-source-provenance.test.js`（合成入力。**NOT_TESTED**: このjobでは `node --test` が権限拒否）。proposed CI 2本の対象に追加。
+- 変更なし: 公開フラグ、実候補12件（保留のまま）、manifest の `publishable` 判定。

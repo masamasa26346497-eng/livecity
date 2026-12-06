@@ -29,9 +29,12 @@ export function prepareTile(tile) {
     const polys = b && Array.isArray(b.polys) ? b.polys : b && validRing(b.fp) ? [[b.fp]] : null;
     if (!b || b.diagnostic || b.geometry === null || !polys || !polys.length || !polys.every((p) => Array.isArray(p) && p.length && p.every(validRing))) { skipped++; continue; }
     const cls = heightClass(b);
+    // 出典: 新形式 sourceDatasets[]、旧形式 sourceDataset(文字列) の両方を受理。空/不正は空配列=不明（補わない）。
+    const rawSds = Array.isArray(b.sourceDatasets) ? b.sourceDatasets : typeof b.sourceDataset === 'string' ? [b.sourceDataset] : [];
+    const sds = [...new Set(rawSds.filter((s) => typeof s === 'string' && s.trim()).map((s) => s.trim()))];
     buildings.push({ id: String(b.id), sourceId: b.sourceId ?? null, polys, z0: fin(b.z0) ? b.z0 : 0,
       // 高さ不明は押出さず（height=0, outlineOnly）地面の輪郭線で描く。仮高さは描画に使わない。
-      height: cls === 'unknown' ? 0 : b.h, outlineOnly: cls === 'unknown', sourceDataset: b.sourceDataset ?? null, heightClass: cls, heightSource: b.heightSource ?? null,
+      height: cls === 'unknown' ? 0 : b.h, outlineOnly: cls === 'unknown', sourceDataset: sds.length ? sds.join(', ') : null, sourceDatasets: sds, sourceRefs: Array.isArray(b.sourceRefs) ? b.sourceRefs : [], heightClass: cls, heightSource: b.heightSource ?? null,
       heightEstimated: b.heightEstimated ?? null, heightAccuracy: b.heightAccuracy ?? null, status: b.status ?? null, matchedExistingIds: b.matchedExistingIds ?? [] });
   }
   return { ok: true, buildings, skipped };

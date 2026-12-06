@@ -89,6 +89,7 @@ export function loadWorldCandidates(file) {
       height: num(b.height), levels: num(b.levels ?? b.num_floors),
       heightSource: b.heightSource, heightEstimated: b.heightEstimated, heightAccuracy: b.heightAccuracy,
       surveyDate: b.surveyDate, buildingPartOf: b.buildingPartOf,
+      sourceRefs: Array.isArray(b.sourceRefs) ? b.sourceRefs : undefined,
       sourceDatasets: b.sourceDatasets ?? (isIndex ? [`osm-recovered-index:${json.missionId}`] : []),
       legacy: isIndex ? { canonicalId: b.canonicalId ?? null, wardId: b.wardId ?? null, cls: b.cls ?? null, areaM2: b.areaM2 ?? null, name: b.name ?? null, missionId: json.missionId, generationVersion: json.generationVersion ?? null } : undefined,
     };
@@ -141,7 +142,7 @@ function baseOut(rec) {
   return {
     id: rec.canonicalId, sourceId: rec.sourceId, inputIndex: rec._inputIndex, source: rec.source, sourceVersion: rec.sourceVersion,
     heightSource: rec.heightSource, heightEstimated: rec.estimated, heightAccuracy: rec.heightAccuracy,
-    surveyDate: rec.surveyDate, license: rec.license, status: rec.status, representation: rec.representation,
+    surveyDate: rec.surveyDate, license: rec.license, sourceDatasets: rec.sourceDatasets ?? [], sourceRefs: rec.sourceRefs ?? [], status: rec.status, representation: rec.representation,
     decisionReason: rec.decisionReason, matchedExistingIds: rec.matchedExistingIds,
     ...(rec._cand && rec._cand.legacy ? { legacy: rec._cand.legacy } : {}),
   };
