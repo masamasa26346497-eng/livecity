@@ -1,7 +1,7 @@
 // tests/building-supplement-diff.test.js [Issue #65] 一般化した合成入力（実測ではない）で判定ロジックを検証。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditCandidates, classifyCandidate, buildIndex, resolveHeight, DECISION, boundaryDistance, polyIntersection } from '../tools/lib/building-supplement-diff.js';
+import { auditCandidates, classifyCandidate, buildIndex, resolveHeight, DECISION, boundaryDistance, polyIntersection, intersectionArea } from '../tools/lib/building-supplement-diff.js';
 
 const sq = (x, z, w, h = w) => [[x, z], [x + w, z], [x + w, z + h], [x, z + h]];
 const ctx = { source: 'synthetic', sourceVersion: 't1', license: 'unknown' };
@@ -80,7 +80,7 @@ test('厳密交差面積: 解析解と一致（格子近似ではない）', () 
   near0(polyIntersection(Lshape, [sq(5, 5, 20)]).area, 175);                 // 凹形状
   near0(polyIntersection(Lshape, [sq(12, 12, 15)]).area, 0);                 // L の凹み内（交差なし）
   near0(polyIntersection(U, [sq(8, 12, 24, 10)]).area, 120);                // U 字: 腕 2+10 幅 × 高さ10
-  near0(intersectionArea([sq(0, 0, 10), sq(100, 0, 10)], [sq(5, 0, 100, 10)]).area, 100); // MultiPolygon 50+50
+  near0(intersectionArea([[sq(0, 0, 10)], [sq(100, 0, 10)]], [[sq(5, 0, 100, 10)]]).area, 100); // MultiPolygon 50+50
 });
 test('中庭: 内周内の別建物は既存に誤除外されず新規候補、中庭に跨がれば保留/一致', () => {
   const e = [ep('K', [courtyard])];
