@@ -36,6 +36,25 @@ test('preflight: real Sumiyoshi 4-mesh inflated 244864939B fits default cap, not
   assert.throws(() => preflight({ lock: l, meshes: ms, maxMb: 100 }), (e) => e.code === 'size-exceeds-cap');
   assert.ok(244864939 / MB < 256);
 });
+test('main: 実コマンド経路(run-local-compare→build-supplement-layer)を --eval-bbox のみで summary.json まで完走（合成fixture。実データではない）', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'rlc-'));
+  const meshes = ['51357329', '51357339', '51357420', '51357430'];
+  // 既存: 評価域の外れに1棟（world座標 znorth-neg-v1）。候補の近傍は空き地。
+  const jsonl = path.join(d, 'e.jsonl');
+  fs.writeFileSync(jsonl, JSON.stringify({ id: 'bldg_far', fp: [[-2700, -400], [-2690, -400], [-2690, -390], [-2700, -390]], z0: 0, dz: 9, h: 9, heightSource: 'measuredHeight', sourceMesh: meshes[0], coordinateConvention: 'znorth-neg-v1' }) + '\n');
+  fs.writeFileSync(path.join(d, 'e.report.json'), JSON.stringify({ stats: { files: 4, converted: 1, duplicateIds: 0, skipped: {} } }));
+  const c = [135.4950, 34.6065], s = 0.0001;
+  fs.writeFileSync(path.join(d, 'c.geojson'), JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { id: 'ov1' }, geometry: { type: 'Polygon', coordinates: [[[c[0], c[1]], [c[0] + s, c[1]], [c[0] + s, c[1] + s], [c[0], c[1] + s], [c[0], c[1]]]] } }] }));
+  const out = path.join(d, 'out');
+  const sum = await main(['--eval-bbox', BB, '--offline', '--jsonl', jsonl, '--candidates', path.join(d, 'c.geojson'), '--candidates-source-version', '2026-10-21.0', '--out-dir', out, '--work-dir', path.join(d, 'w')]);
+  assert.equal(sum.measured, true);
+  assert.deepEqual(sum.requiredMeshes, meshes);
+  assert.equal(sum.publishable, false);                       // 権利未確認は解除されない
+  assert.ok(fs.existsSync(path.join(out, 'summary.json')));
+  assert.equal(sum.counts.hold + sum.counts.newBuildings + sum.counts.matchedExisting, 1);
+  assert.ok(!sum.byStatus.candidate);                         // license保留のまま 'candidate' にならない
+});
 test('main: offline without local jsonl fails closed; mesh mismatch rejected; missing bbox', async () => {
   await assert.rejects(main(['--eval-bbox', BB, '--offline']), (e) => e.code === 'offline-needs-local');
   await assert.rejects(main(['--eval-bbox', BB, '--meshes', '51357329', '--offline']), (e) => e.code === 'mesh-mismatch');

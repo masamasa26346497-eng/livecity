@@ -13,7 +13,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { isMainModule } from '../lib/paths.js';
 import { loadFeatures } from '../audit/building-supplement-audit.js';
-import { extractPlateau2025Existing } from '../lib/plateau2025-jsonl-extract.js';
+import { extractPlateau2025Existing, planScanFromEval } from '../lib/plateau2025-jsonl-extract.js';
 import { loadExistingTiles, loadWorldCandidates, buildSupplement, writeSupplement, SupplementInputError } from '../lib/supplement-pipeline.js';
 
 //   既存側の代替入力(正規 PLATEAU 2025 変換前 JSONL。bbox 限定。--existing-dir と排他):
@@ -26,7 +26,7 @@ export async function run(argv) {
   if (a['plan-eval-bbox']) { const p = planScanFromEval(a['plan-eval-bbox'].split(',').map(Number), a['tile-size'] ? Number(a['tile-size']) : 200); return { counts: { plan: { scanBbox: p.scanBbox, requiredMeshes: p.requiredMeshes, tileSize: p.tileSize } } }; }
   if (useJsonl && !a['eval-bbox'] && !a['scan-bbox']) throw new SupplementInputError('missing-arg', '--eval-bbox（推奨）または --scan-bbox が必要');
   if (useJsonl && a['existing-dir']) throw new SupplementInputError('conflicting-args', '--existing-dir と --existing-jsonl は同時指定不可');
-  for (const k of ['candidates', 'source', 'source-version', 'out-dir', ...(useJsonl ? ['converter-report', 'scan-bbox', 'scan-meshes'] : ['existing-dir'])]) if (!a[k]) throw new SupplementInputError('missing-arg', `--${k} required`);
+  for (const k of ['candidates', 'source', 'source-version', 'out-dir', ...(useJsonl ? ['converter-report', 'scan-meshes'] : ['existing-dir'])]) if (!a[k]) throw new SupplementInputError('missing-arg', `--${k} required`);
   const fmt = a['candidates-format'] || 'geojson';
   const existing = useJsonl
     ? await extractPlateau2025Existing({ jsonlPath: a['existing-jsonl'], reportPath: a['converter-report'], evalBbox: a['eval-bbox'] ? a['eval-bbox'].split(',').map(Number) : undefined, scanBbox: a['scan-bbox'] ? a['scan-bbox'].split(',').map(Number) : undefined, scanMeshes: a['scan-meshes'].split(',').filter(Boolean), tileSize: a['tile-size'] ? Number(a['tile-size']) : 200, acceptConverterSkips: a['accept-converter-skips'] === 'true' })
