@@ -117,3 +117,38 @@ test('pick-diag: 診断ハーネスが同一格子・カメラ・境界球・pic
   const s = fs.readFileSync(path.join(ROOT, 'tools/shared-city/pick-diag.mjs'), 'utf8');
   for (const k of ['pickDetail', 'bounds', 'camera', 'visibleContents', 'bySrc']) assert.ok(s.includes(k), k);
 });
+
+// --- 公平な比較条件(Issue #75 job 1510): 実描画リーフ・LOD親・35点格子 ---
+const B2 = () => import('../tools/shared-city/bench-lib.mjs');
+const mkRow = (mode, trial, sel, grid) => ({ mode, cold: true, trial, marks: { detailStable: 1 }, errors: [], selected: sel, pickGrid: grid });
+const grid = (cids) => cids.map((c) => ({ hit: !!c, cid: c }));
+const L6 = ['tiles/t_-4_-2.glb', 'tiles/t_-4_-3.glb'];
+test('fairness: leafSet/lodSet は実描画対象からリーフと LOD 親を分ける', async () => {
+  const b = await B2(); const sel = ['lod/g_-1_-1.glb', 'tiles/t_-4_-2.glb', 'tiles/t_-5_-1.glb'];
+  assert.deepEqual(b.leafSet(sel), ['t_-4_-2.glb', 't_-5_-1.glb']); assert.deepEqual(b.lodSet(sel), ['g_-1_-1.glb']);
+});
+test('fairness: 同一リーフ・同一格子なら fair', async () => {
+  const b = await B2(); const g = grid(['a', 'b', null]);
+  const r = b.fairnessReport([mkRow('legacy', 1, L6, g), mkRow('shared', 1, L6, g)], ['legacy', 'shared']);
+  assert.equal(r.verdict, 'fair'); assert.equal(r.perMode.shared.gridCidMatch, 2);
+});
+test('fairness: リーフ集合が違えば NOT-FAIR(累積履歴の8枚 vs 実描画6枚の取り違え防止)', async () => {
+  const b = await B2(); const g = grid(['a']);
+  const r = b.fairnessReport([mkRow('legacy', 1, L6, g), mkRow('shared', 1, [...L6, 'tiles/t_-5_-1.glb'], g)], ['legacy', 'shared']);
+  assert.equal(r.verdict, 'NOT-FAIR'); assert.ok(r.reasons.some((x) => /リーフ集合/.test(x)));
+});
+test('fairness: LOD親条件の違い・cid不一致・hit食い違いを検出、legacy 有効試行が無ければ NOT-FAIR', async () => {
+  const b = await B2();
+  let r = b.fairnessReport([mkRow('legacy', 1, [...L6, 'lod/g_-1_-1.glb'], grid(['a'])), mkRow('shared', 1, L6, grid(['a']))], ['legacy', 'shared']);
+  assert.ok(r.reasons.some((x) => /LOD/.test(x)));
+  r = b.fairnessReport([mkRow('legacy', 1, L6, grid(['a', 'b'])), mkRow('shared', 1, L6, grid(['a', 'X']))], ['legacy', 'shared']);
+  assert.ok(r.reasons.some((x) => /cid 不一致 1/.test(x)));
+  r = b.fairnessReport([mkRow('legacy', 1, L6, grid(['a', 'b'])), mkRow('shared', 1, L6, grid(['a', null]))], ['legacy', 'shared']);
+  assert.ok(r.reasons.some((x) => /hit 食い違い 1/.test(x)));
+  assert.equal(b.fairnessReport([mkRow('shared', 1, L6, grid(['a']))], ['shared']).verdict, 'NOT-FAIR');
+});
+test('ab-bench: 基準リーフは累積履歴でなく詳細安定後の実描画(selected)から作り、sel-mode と比較ラベルを記録する', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'tools/shared-city/ab-bench.mjs'), 'utf8');
+  for (const k of ['leafSet(probe.selected)', 'sel-mode', 'forced-same-leaves', 'realistic-auto', 'pickGrid', 'tileRequests', 'fairnessReport']) assert.ok(s.includes(k), k);
+  assert.ok(!/SEL = probe\.leaves\.join/.test(s));
+});

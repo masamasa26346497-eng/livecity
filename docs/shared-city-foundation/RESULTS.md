@@ -138,3 +138,55 @@ shared は Model で GLB を置くため、**従来方式に対し水平方向�
 cd /tmp/cesium-x && npm pack cesium@1.121.1 && tar xzf cesium-1.121.1.tgz   # 未用意なら
 node tools/shared-city/pick-diag.mjs --cesium /tmp/cesium-x/package/Build/Cesium --out docs/shared-city-foundation/results/pickdiag/diagN.json
 ```
+
+## 軸修正後の公平な cold A/B 各5回(job 1510、基点 8eca099、headless SwiftShader / **実GPU未検証**)
+
+### 比較条件の設計(2 種を混同しない)
+| 比較 | 定義 | 今回 |
+|---|---|---|
+| **forced-same-leaves(描画経路比較)** | shared に legacy の「詳細安定後に実際に描画されているリーフ」を強制(`--sel-mode forced`、既定) | **n=5 実施** |
+| realistic-auto(実運用相当) | shared が自身の選択方針(`tileInCircle`)でリーフを選ぶ(`--sel-mode auto`)。リーフ集合は legacy と異なり得る | 実装のみ(ラベル `realistic-auto`)。**未計測** |
+
+**発見した不公平(修正済み)**: 前回までの基準リーフ8枚は legacy の `tileVisible` **累積履歴**(読込中に一瞬可視になった葉を含む)で、詳細安定後に実際に描画されるのは **6 枚**(`t_-4_-2,-4_-3,-5_-2,-5_-3,-6_-2,-6_-3`)。`t_-4_-1`/`t_-5_-1` は描画されていない。
+→ 基準を `selected()`(安定後の `_selectedTiles`)に変更。旧 8 枚基準で shared を動かすと 8 枚描画で NOT-FAIR になることを smoke で確認。LOD 親(`g_*`)は legacy 最終状態で描画されていない(lodParents=[])。
+
+### 公平性ゲート(各試行に `selected`/`pickGrid`/`tileRequests` を記録し `fairnessReport` で判定)
+- 実描画リーフ集合: legacy 5/5・shared 5/5 が基準と一致、LOD 親条件も一致
+- 35 点格子(7x5, 固定視点, orbit 前): 両方 hit 125 点 (25x5) 中 **canonicalId 一致 125/125**、hit 食い違い 0
+- 判定: **fair**(`results/trials-fair-n5/agg.json` の `fairness`)
+
+### 結果(cold, n=5, 中央値 [範囲]、失敗 0/10、交互順序: 奇数回 legacy 先/偶数回 shared 先)
+| 指標 | legacy | shared |
+|---|---|---|
+| 最初の建物 ms | 1928 [1845–2132] | 660 [634–694] |
+| 詳細安定 ms | 2620 [2476–2650] | 1900 [1813–2073] |
+| app 転送 | 10.45MB | 5.77MB(約 -45%) |
+| app requests | 15 | 17 |
+| frame p50 ms | 245 [242–250] | 218 [214–230] |
+| frame p95 ms | 569 [492–625] | 479 [449–553] |
+| FPS(中央値) | 4.1 | 4.6 |
+| long tasks 回数 | 6 [5–6] | 5 [5–6] |
+| pick hits(15点格子) | 11 | 11 |
+| pick 応答(hit 1回, ms) | 7.3 [7.0–7.4] | 20.2 [20.0–20.7] |
+| heap 操作後 MB | 14.2 | 16.1 [12.9–16.3] |
+
+- **転送量差の内訳**: legacy は描画しない `t_-4_-1`/`t_-5_-1`/`t_-6_-1` と LOD 2 枚(`g_-1_-1`,`g_-2_-1`)も取得(計 11 リクエスト対象)。shared は描画する 6 枚のみ。同一描画結果に対し legacy が余分に取る分が転送差の大半(従来方式の実コストだが「同一バイト比較」ではない)。
+- 最初の建物は段階表示により shared が早い。最終画質の比較は「詳細安定」。
+- 詳細安定は範囲が重ならず shared が約 27% 短縮。frame p50 は shared が約 11% 短く、p95 も短い。ただし SwiftShader(3〜5 FPS)の値で**実GPUの操作品質は判定不能**。30FPS 目標は未判定(本環境では未達)。
+- 軸修正前の frame/pick/FPS が悪化に見えた件は、旧回転不整合(shared が別画角を描画)の影響。**旧 n=5(03a60fc)の frame/FPS/pick は判断に使わない**。
+- **未解決**: pick 応答は shared が約 2.8 倍遅い(20ms vs 7ms)。Model 個別 6 個 vs tileset 統合の pick 経路差が候補だが未検証。35点格子全点(miss 含む)の平均では 32ms vs 36ms と差が小さい。
+- 遠景 SVG は別指標(実3Dと混同しない)。n=5・単一環境・localhost(帯域/RTT 無制限)。統計的結論ではなく傾向。
+
+### 成果物・再現
+- `results/trials-fair-smoke/`(n=1 smoke 2 件)、`results/trials-fair-n5/`(試行 JSON 10、`agg.json`、`leaves.json`、`run.stderr.log`)
+```
+S=8eca099...(実行時の対象SHA); D=docs/shared-city-foundation/results/trials-fair-n5
+for k in 1 2 3 4 5; do if [ $((k%2)) = 1 ]; then O="legacy shared"; else O="shared legacy"; fi; for m in $O; do
+  node tools/shared-city/ab-bench.mjs --cesium /tmp/cesium-x/package/Build/Cesium --runs $k --frames 40 --trial-timeout-ms 120000 --timeout-ms 300000 --modes $m --only $m/cold --trials-dir $D --resume --sha $S
+done; done
+node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
+```
+(`--sha` は試行 JSON の targetSha(8eca099)と一致させる。実運用相当比較は `--sel-mode auto` を別 `--trials-dir` で。)
+
+### テスト
+`node --test tests/shared-city-foundation.test.cjs` → 22/22 pass(既存17+公平性5)。`html-regression.test.js` は標準候補パスに `public/osaka_3d_buildings.html` が無く自動 skip(0 pass/0 fail)。

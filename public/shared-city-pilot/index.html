@@ -119,6 +119,10 @@
     bounds() { const o = {}; const bs = (b) => ({ c: [b.center.x, b.center.y, b.center.z].map((v) => +v.toFixed(2)), r: +b.radius.toFixed(2) });
       if (window.__ts) { for (const t of window.__ts._selectedTiles) { const u = t.content && t.content._resource ? t.content._resource.url.split('/').slice(-2).join('/').split('?')[0] : '?'; o[u] = bs(t.content.boundingSphere || t.boundingSphere); o[u].tileBS = bs(t.boundingSphere); const mm = (t.content && t.content._model && t.content._model.modelMatrix) || t.computedTransform; o[u].mm = Array.from(mm).map((v) => +v.toFixed(4)); } }
       for (const [k, v] of live) if (v.model.show) { o[k] = bs(v.model.boundingSphere); o[k].mm = Array.from(v.model.modelMatrix).map((x) => +x.toFixed(4)); } return o; },
+    // 比較条件の記録: 「いま実際に描画対象」のコンテンツ(legacy=tileset の選択タイル、shared=show 中の Model)。LOD親/リーフの区別に使う
+    selected() { const o = []; if (window.__ts) { for (const t of window.__ts._selectedTiles) { const u = t.content && t.content._resource ? t.content._resource.url.split('/').slice(-2).join('/').split('?')[0] : null; if (u) o.push(u); } } for (const [k, v] of live) if (v.model.show) o.push(k); return o.sort(); },
+    // 35点格子 pick(固定視点・詳細安定後・orbit 前)。方式間で canonicalId を画素単位に比較する
+    pickGrid() { const o = []; for (const fy of [.3, .4, .5, .6, .7]) for (const fx of [.2, .3, .4, .5, .6, .7, .8]) { const t0 = performance.now(); const p = scene.pick(new Cesium.Cartesian2(innerWidth * fx, innerHeight * fy)); o.push({ fx, fy, hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null, ms: +(performance.now() - t0).toFixed(2) }); } return o; },
     visibleContents: () => (window.__vis ? [...window.__vis] : []),
     resetView: setView, state: () => ({ marks: M.marks, loaded: M.loaded, aborted: M.aborted, evicted: M.evicted || 0, errors: M.errors, fallbacks: M.fallbacks, leaves: M.visibleLeaves, longtasks: M.longtasks }),
     selectNamed: (src) => selectRange((a) => a.src === src, src), live: () => [...live.keys()],

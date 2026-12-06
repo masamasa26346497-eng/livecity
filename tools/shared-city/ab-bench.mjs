@@ -4,7 +4,7 @@
 // 既定は headless + SwiftShader(ソフトウェアGPU)。--gpu で実GPU向け引数(ユーザーPC・headed推奨)。結果 JSON の env.gpuClass で区別する。
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
 import { createServer } from './serve.mjs';
-import { pct, med, saveTrial, loadTrials, hasTrial, aggregate } from './bench-lib.mjs';
+import { pct, med, saveTrial, loadTrials, hasTrial, aggregate, fairnessReport, leafSet } from './bench-lib.mjs';
 import { execSync } from 'node:child_process';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; }, has = (k) => a.includes('--' + k);
 const RUNS = +opt('runs', 5), CHROME = opt('chrome', '/usr/bin/chromium'), OUT = opt('out', null), CES = path.resolve(opt('cesium', '/tmp/cesium-x/package/Build/Cesium'));
@@ -26,14 +26,14 @@ const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id
 const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300)); return r.result.value; };
 await send('Network.enable'); await send('Page.enable'); await send('Performance.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 700, deviceScaleFactor: 1, mobile: false });
 
-let SEL = '';
+let SEL = ''; const SELMODE = opt('sel-mode', 'forced'); // forced=shared に legacy の可視リーフを強制(描画経路比較) / auto=shared 自身の選択方針(実運用相当。リーフ集合は異なり得る)
 const GPU_CLASS = has('gpu') ? 'real-gpu-or-chrome-default (user PC)' : 'headless-swiftshader';
 async function oneRun(mode, cold) {
   let to; const guard = new Promise((_, rej) => { to = setTimeout(() => rej(new Error('TRIAL TIMEOUT ' + TRIAL_MS + 'ms')), TRIAL_MS); });
   try { return await Promise.race([oneRunInner(mode, cold), guard]); } finally { clearTimeout(to); }
 }
 async function oneRunInner(mode, cold) {
-  const reqs = new Map(); const url = `${BASE}/shared-city-pilot/index.html?mode=${mode}${mode !== 'legacy' && SEL ? '&sel=' + SEL : ''}`;
+  const reqs = new Map(); const url = `${BASE}/shared-city-pilot/index.html?mode=${mode}${mode !== 'legacy' && SEL && SELMODE === 'forced' ? '&sel=' + SEL : ''}`;
   onEvent = (d) => {
     const p = d.params; if (!p) return;
     if (d.method === 'Network.requestWillBeSent') reqs.set(p.requestId, { url: p.request.url, bytes: 0, status: 0, cache: false });
@@ -49,6 +49,8 @@ async function oneRunInner(mode, cold) {
   const netApp = [...reqs.values()].filter((r) => !r.url.includes('/__cesium/')), netLib = [...reqs.values()].filter((r) => r.url.includes('/__cesium/'));
   const sum = (arr) => arr.reduce((s, r) => s + (r.bytes || 0), 0);
   const heapAfterLoad = (await send('Performance.getMetrics')).metrics.find((m) => m.name === 'JSHeapUsedSize').value;
+  // 比較条件の記録(固定視点・orbit 前): 実描画対象と 35 点格子 pick
+  const selected = await ev('window.__scApi.selected()'); const pickGrid = await ev('window.__scApi.pickGrid()');
   // 操作: 180 フレーム orbit。その間のフレーム時間
   const frames = await ev('window.__scApi.orbit(' + FRAMES + ')');
   // クリック: 画面内格子で pick。ヒットした点の応答時間中央値
@@ -61,13 +63,13 @@ async function oneRunInner(mode, cold) {
   return { mode, cold, wallMs: wall, marks: m, appRequests: netApp.length, appNetworkRequests: netApp.filter((r) => !r.cache && r.status !== 304 && r.bytes > 0).length, appCacheOr304: netApp.filter((r) => r.cache || r.status === 304).length, appBytes: sum(netApp), libBytes: sum(netLib), libRequests: netLib.length,
     longTasks: fin.longtasks.length, longTaskMs: fin.longtasks.reduce((s, t) => s + t.d, 0), frameMsP50: pct(frames, 0.5), frameMsP95: pct(frames, 0.95), fpsMedian: frames.length ? +(1000 / pct(frames, 0.5)).toFixed(1) : null, frameCount: frames.length,
     pickHits: hits.length, pickMsMedian: med(hits.map((h) => h.ms)), pickCid: hits.filter((h) => h.cid).length, heapMBLoad: +(heapAfterLoad / 1048576).toFixed(1), heapMBAfterOp: +(heapAfterOp / 1048576).toFixed(1),
-    leaves: fin.leaves, loaded: fin.loaded.map((l) => l.src), errors: fin.errors, fallbacks: fin.fallbacks, _shot: shot };
+    selected, pickGrid, tileRequests: netApp.filter((r) => /\/(tiles|lod)\//.test(r.url)).map((r) => r.url.split('/').slice(-2).join('/').split('?')[0]).sort(), leaves: fin.leaves, loaded: fin.loaded.map((l) => l.src), errors: fin.errors, fallbacks: fin.fallbacks, _shot: shot };
 }
 const rows = []; const shots = {}; const prior = TRIALS_DIR && RESUME ? loadTrials(TRIALS_DIR, { sha: TARGET_SHA }) : []; rows.push(...prior);
 // 従来方式の可視リーフ集合を先に取得 → 新方式の選択範囲を同一集合に固定(同一データ範囲の A/B)。再開時は leaves.json を再利用
 const leavesFile = TRIALS_DIR ? path.join(TRIALS_DIR, 'leaves.json') : null;
 if (RESUME && leavesFile && fs.existsSync(leavesFile)) SEL = JSON.parse(fs.readFileSync(leavesFile, 'utf8')).sel;
-else { const probe = await oneRun('legacy', true); delete probe._shot; if (!probe.leaves.length) throw new Error('legacy の可視リーフが取得できない: ' + JSON.stringify(probe.errors)); SEL = probe.leaves.join(','); if (leavesFile) { fs.mkdirSync(TRIALS_DIR, { recursive: true }); fs.writeFileSync(leavesFile, JSON.stringify({ sel: SEL, targetSha: TARGET_SHA })); } }
+else { const probe = await oneRun('legacy', true); delete probe._shot; const finalLeaves = leafSet(probe.selected); if (!finalLeaves.length) throw new Error('legacy の最終描画リーフが取得できない: ' + JSON.stringify(probe.errors)); SEL = finalLeaves.join(','); /* 累積の tileVisible 履歴(読み込み中に一瞬可視になった葉を含む)ではなく、詳細安定後に実際に選択・描画されているリーフを基準にする */ if (leavesFile) { fs.mkdirSync(TRIALS_DIR, { recursive: true }); fs.writeFileSync(leavesFile, JSON.stringify({ sel: SEL, targetSha: TARGET_SHA })); } }
 process.stderr.write('legacy leaves=' + SEL + ' sha=' + TARGET_SHA + ' resumed=' + prior.length + '\n');
 for (const mode of MODES) {
   for (const cold of [true, false]) {
@@ -79,14 +81,15 @@ for (const mode of MODES) {
       let r; const t0 = Date.now();
       try { r = await oneRun(mode, cold); shots[mode] = shots[mode] || r._shot; delete r._shot; r.timedOut = false; }
       catch (e) { r = { mode, cold, wallMs: Date.now() - t0, marks: {}, errors: [String(e.message)], timedOut: /TIMEOUT/.test(e.message), loaded: [], leaves: [] }; }
-      Object.assign(r, { trial: i, targetSha: TARGET_SHA, gpuClass: GPU_CLASS, savedAt: new Date().toISOString() });
+      Object.assign(r, { comparison: SELMODE === 'forced' ? 'forced-same-leaves' : 'realistic-auto', trial: i, targetSha: TARGET_SHA, gpuClass: GPU_CLASS, savedAt: new Date().toISOString() });
       if (TRIALS_DIR) saveTrial(TRIALS_DIR, r); rows.push(r);
       process.stderr.write(`${mode} ${cold ? 'cold' : 'warm'} #${i}: first=${r.marks.firstBuilding} stable=${r.marks.detailStable} bytes=${r.appBytes} p95=${r.frameMsP95}${r.timedOut ? ' TIMEOUT' : ''}\n`);
     }
   }
 }
 const agg = aggregate(rows, MODES);
-const result = { targetSha: TARGET_SHA, env: { when: new Date().toISOString(), gpuClass: has('gpu') ? 'real-gpu-or-chrome-default (user PC)' : 'headless-swiftshader (software GL: FPS/frame time は実GPUの値ではない)', chrome: opt('chrome', '/usr/bin/chromium'), cpus: os.cpus().length, cpuModel: os.cpus()[0].model, node: process.version, viewport: '1000x700', runsPerCell: RUNS, glbGzip: has('glb-gzip'), legacyCache: opt('legacy-cache', 'vercel'), cesium: '1.121.1 (localhost 配信。両方式共通。appBytes から除外)', server: 'localhost loopback(帯域/RTT 無制限 → 転送時間差は過小評価)' }, agg, legacyLeaves: SEL.split(','), leafSetEqual: Object.fromEntries(MODES.filter((m) => m !== 'legacy').map((m) => [m, rows.filter((r) => r.mode === m && !r.timedOut && r.loaded.length).every((r) => JSON.stringify(r.loaded.filter((x) => /^tiles\//.test(x)).map((x) => x.split('/').pop()).sort()) === JSON.stringify([...SEL.split(',')].sort()))])), rows };
+const fairness = fairnessReport(rows, MODES);
+const result = { comparison: SELMODE, fairness, targetSha: TARGET_SHA, env: { when: new Date().toISOString(), gpuClass: has('gpu') ? 'real-gpu-or-chrome-default (user PC)' : 'headless-swiftshader (software GL: FPS/frame time は実GPUの値ではない)', chrome: opt('chrome', '/usr/bin/chromium'), cpus: os.cpus().length, cpuModel: os.cpus()[0].model, node: process.version, viewport: '1000x700', runsPerCell: RUNS, glbGzip: has('glb-gzip'), legacyCache: opt('legacy-cache', 'vercel'), cesium: '1.121.1 (localhost 配信。両方式共通。appBytes から除外)', server: 'localhost loopback(帯域/RTT 無制限 → 転送時間差は過小評価)' }, agg, legacyLeaves: SEL.split(','), leafSetEqual: Object.fromEntries(MODES.filter((m) => m !== 'legacy').map((m) => [m, rows.filter((r) => r.mode === m && !r.timedOut && r.loaded.length).every((r) => JSON.stringify(r.loaded.filter((x) => /^tiles\//.test(x)).map((x) => x.split('/').pop()).sort()) === JSON.stringify([...SEL.split(',')].sort()))])), rows };
 if (OUT) { fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(result, null, 1)); for (const [m, s] of Object.entries(shots)) fs.writeFileSync(OUT.replace(/\.json$/, `-${m}.png`), Buffer.from(s, 'base64')); }
-console.log(JSON.stringify(agg, null, 1));
+console.log(JSON.stringify({ agg, fairness }, null, 1));
 ch.kill('SIGKILL'); srv.close(); process.exit(0);

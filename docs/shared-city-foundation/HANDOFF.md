@@ -36,3 +36,9 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - (job 1222) ab-bench に試行単位の逐次JSON保存/timeout/resume/集計(bench-lib.mjs, ab-aggregate.mjs)を追加、テスト14件pass。5回計測・serve.mjs安全化・クリック同等性・Windows実GPUは未着手。ロードマップ: 各5回比較→クリック同等性・配信安全化→Windows実GPU→住吉区合格判定→R2/CDN設計・承認→24区→更新基盤。
 - (job 1328) legacy cold / shared cold 各5回の本計測を完了(SwiftShaderのみ、実GPU未検証)。結果は RESULTS.md 末尾と `results/trials-n5-cold/`。ブランチ `claude/issue-75-20261206-1328`、親SHA `d8426f257b202a4f2141e844b54abd6608c6bffb`(計測対象コードSHA。成果コミットSHAは報告コメント参照)。PR #76(`claude/issue-75-20261206-0239`, head 041dab2)へは push 権限制約のため未反映。次: warm・shared-coarse、pick hits 差(11 vs 8)調査、serve.mjs安全化、Windows実GPU。
 - (job 1445) クリック同等性の原因を特定・修正: shared の `Model.fromGltfAsync` が `forwardAxis` 未指定(Z)で、tileset(X)に対し水平90°ずれていた。`forwardAxis: Cesium.Axis.X` で pick 25/25 canonicalId 一致。テスト17件pass(既存14+新規3)。親SHA `03a60fc3f31a928c40de0fe318cc36e9fee21a4b`、ブランチ `claude/issue-75-20261206-1445`(PR #76 へは push していない)。前回 n=5 の frame/FPS/pick は shared 画角が誤りだったため無効 → 次回 cold n=5 取り直し、warm各5回、操作性能改善、serve.mjs安全化、Windows実GPU。
+
+## job 1510(公平な cold A/B n=5)
+- 基点(親)SHA: `8eca099`(claude/issue-75-20261206-1445)。成果ブランチ: `claude/issue-75-20261206-1510`。PR #76 ブランチには push していない(権限制約は回避しない)。
+- 変更: 基準リーフを累積履歴→安定後の実描画に修正、`selected`/`pickGrid`/`tileRequests` 記録、`fairnessReport`、`--sel-mode forced|auto`、テスト +5(22件)。
+- 結果: 公平性ゲート fair、cold n=5(RESULTS.md 参照)。実GPU未検証。
+- 次: realistic-auto の smoke/n=5、warm 各5回、pick 応答差(20 vs 7ms)の調査、serve.mjs 安全化、Windows 実GPU。
