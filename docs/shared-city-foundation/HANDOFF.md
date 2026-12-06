@@ -30,3 +30,6 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 | 4 | GLB 事前圧縮(meshopt/gzip)の Vercel 実挙動 | 未検証 |
 | 5 | 24区化 / R2 | 別Issue・別承認 |
 | 6 | `supplement-sumiyoshi-compare` workflow が main で連続 failure | 本Issue範囲外・未調査 |
+
+## 追記(smoke)
+- smoke 完了(n=1、headless のみ)。`RESULTS.md` 参照。ab-bench に `--frames` / `--timeout-ms` を追加。次回: 本計測5回、serve.mjs 安全化、実GPU計測。

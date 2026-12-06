@@ -5,6 +5,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import { createServer } from './serve.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; }, has = (k) => a.includes('--' + k);
 const RUNS = +opt('runs', 5), CHROME = opt('chrome', '/usr/bin/chromium'), OUT = opt('out', null), CES = path.resolve(opt('cesium', '/tmp/cesium-x/package/Build/Cesium'));
+const FRAMES = +opt('frames', 180), HARD_MS = +opt('timeout-ms', 600000); setTimeout(() => { process.stderr.write('HARD TIMEOUT\n'); try { ch.kill('SIGKILL'); } catch {} process.exit(2); }, HARD_MS).unref();
 const MODES = opt('modes', 'legacy,shared,shared-coarse').split(',');
 const pct = (arr, p) => { if (!arr.length) return null; const s = [...arr].sort((x, y) => x - y); return +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(2); };
 const med = (arr) => pct(arr, 0.5);
@@ -41,7 +42,7 @@ async function oneRun(mode, cold) {
   const sum = (arr) => arr.reduce((s, r) => s + (r.bytes || 0), 0);
   const heapAfterLoad = (await send('Performance.getMetrics')).metrics.find((m) => m.name === 'JSHeapUsedSize').value;
   // 操作: 180 フレーム orbit。その間のフレーム時間
-  const frames = await ev('window.__scApi.orbit(180)');
+  const frames = await ev('window.__scApi.orbit(' + FRAMES + ')');
   // クリック: 画面内格子で pick。ヒットした点の応答時間中央値
   const picks = await ev(`(async()=>{const o=[];for(const fx of [.3,.4,.5,.6,.7])for(const fy of [.4,.5,.6]){o.push(window.__scApi.pick(innerWidth*fx,innerHeight*fy));}return o;})()`);
   const hits = picks.filter((p) => p.hit);
@@ -72,4 +73,4 @@ for (const mode of MODES) for (const c of ['cold', 'warm']) {
 const result = { env: { when: new Date().toISOString(), gpuClass: has('gpu') ? 'real-gpu-or-chrome-default (user PC)' : 'headless-swiftshader (software GL: FPS/frame time は実GPUの値ではない)', chrome: opt('chrome', '/usr/bin/chromium'), cpus: os.cpus().length, cpuModel: os.cpus()[0].model, node: process.version, viewport: '1000x700', runsPerCell: RUNS, glbGzip: has('glb-gzip'), legacyCache: opt('legacy-cache', 'vercel'), cesium: '1.121.1 (localhost 配信。両方式共通。appBytes から除外)', server: 'localhost loopback(帯域/RTT 無制限 → 転送時間差は過小評価)' }, agg, legacyLeaves: SEL.split(','), leafSetEqual: Object.fromEntries(MODES.filter((m) => m !== 'legacy').map((m) => [m, rows.filter((r) => r.mode === m).every((r) => JSON.stringify(r.loaded.filter((x) => /^tiles\//.test(x)).map((x) => x.split('/').pop()).sort()) === JSON.stringify([...SEL.split(',')].sort()))])), rows };
 if (OUT) { fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(result, null, 1)); for (const [m, s] of Object.entries(shots)) fs.writeFileSync(OUT.replace(/\.json$/, `-${m}.png`), Buffer.from(s, 'base64')); }
 console.log(JSON.stringify(agg, null, 1));
-ch.kill(); srv.close(); process.exit(0);
+ch.kill('SIGKILL'); srv.close(); process.exit(0);
