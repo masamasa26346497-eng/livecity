@@ -102,3 +102,8 @@
 - `run-local-compare.mjs` の `--max-mb` 既定を 100 → 256 に変更。PR74 実 source-lock の住吉4メッシュ展開合計 244864939B（233.52MiB）が収まる。対象メッシュ限定の上限で、lock外メッシュは従来どおり中断（全市DLへ移行しない）。
 - Overture 取得は `buildOvertureArgs` が `--release <版>` を実引数に渡す。版未指定・不正文字・導入CLIの `download --help` に `--release` が無い場合は中断（最新版を指定版と誤記録しない）。`--release` の存在は実行時に help で確認する方式で、CLI実体での確認は未実施。
 - 実lockでの `--dry-run` 実行は job で権限拒否（1回、再試行なし）。NOT_TESTED。owner 側で `--dry-run` を実行し、4メッシュ・files・inflatedMB≈233.52 を確認すること。
+
+## 第11段階（Mission 241H）住吉専用 手動workflow案
+- `docs/supplement/proposed-ci/supplement-sumiyoshi-compare.yml.proposed` を追加（未登録）。GitHub App は `.github/workflows` へ書けないため、owner が `.github/workflows/supplement-sumiyoshi-compare.yml` として配置する。
+- workflow_dispatch のみ / contents:read / secrets無し / persist-credentials:false / timeout 30分 / upload・deploy無し。入力: supplement_sha, pr74_sha, overture_release（実在版をownerが確認、未指定不可）。
+- 登録・実行・measured は別状態。現時点: 登録=未、実行=未、measured=未（件数は0ではなく未計測）。テストも NOT_TESTED。

@@ -1,0 +1,72 @@
+# 提案ファイル（未登録）。owner がレビュー後 .github/workflows/supplement-sumiyoshi-compare.yml として配置する。
+# 住吉区 評価bbox(400m)専用・手動起動のみ・secrets不要・contents:read・トークン永続化なし・deploy/upload/artifactなし。
+# 出力は集計(summary.json)のみログへ。生データ(JSONL/GeoJSON/形状)は出力しない。runner破棄で消える。
+# 登録・実行・measured結果は別物: 登録しただけでは測定されていない。実行ログの summary.json で初めて measured:true。
+name: supplement-sumiyoshi-compare
+on:
+  workflow_dispatch:
+    inputs:
+      supplement_sha:
+        description: "補完コードの commit SHA（40桁, 既定の想定: 931a77bb5a1f24d4bf4b6a10dc5c8bf742212cb6 以降のレビュー済みSHA）"
+        required: true
+      pr74_sha:
+        description: "PR74 取得ツールの commit SHA（40桁, 想定: 1a535a643bbd02687846b155e94a87b971b8ebf7）"
+        required: true
+        default: "1a535a643bbd02687846b155e94a87b971b8ebf7"
+      overture_release:
+        description: "Overture release 固定値（実在する版を owner が確認して入力。例の捏造禁止）"
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: supplement-sumiyoshi-compare
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate inputs
+        env:
+          S1: ${{ inputs.supplement_sha }}
+          S2: ${{ inputs.pr74_sha }}
+          REL: ${{ inputs.overture_release }}
+        run: |
+          printf '%s' "$S1" | grep -Eq '^[0-9a-f]{40}$' || { echo "supplement_sha must be 40 lowercase hex"; exit 1; }
+          printf '%s' "$S2" | grep -Eq '^[0-9a-f]{40}$' || { echo "pr74_sha must be 40 lowercase hex"; exit 1; }
+          printf '%s' "$REL" | grep -Eq '^[0-9A-Za-z._-]+$' || { echo "overture_release invalid"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.supplement_sha }}
+          path: supplement
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.pr74_sha }}
+          path: pr74
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install uv (for overturemaps CLI)
+        run: python3 -m pip install --user uv
+      - name: Unit tests (gate before network work)
+        working-directory: supplement
+        run: node --test tests/building-supplement-diff.test.js tests/supplement-pipeline.test.js tests/supplement-layer.test.js tests/supplement-cesium-adapter.test.js tests/plateau2025-source-adapter.test.js tests/plateau2025-jsonl-extract.test.js tests/run-local-compare.test.js
+      - name: Dry-run preflight (expect 4 meshes, ~233.52 MiB, cap 256)
+        working-directory: supplement
+        run: |
+          node tools/supplement/run-local-compare.mjs --eval-bbox 135.4928,34.6047,135.4972,34.6083 --pr74-root "$GITHUB_WORKSPACE/pr74" --max-mb 256 --dry-run
+      - name: Compare (bbox-limited, 4 meshes only; no retry)
+        working-directory: supplement
+        env:
+          REL: ${{ inputs.overture_release }}
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          node tools/supplement/run-local-compare.mjs --eval-bbox 135.4928,34.6047,135.4972,34.6083 \
+            --pr74-root "$GITHUB_WORKSPACE/pr74" --max-mb 256 \
+            --fetch-candidates --candidates-source-version "$REL" \
+            --out-dir "$RUNNER_TEMP/out" --work-dir "$RUNNER_TEMP/work"
+          # 集計のみ表示（形状・生データは出さない。license未確認のため候補は candidate-hold-license で公開不可）
+          echo "== summary.json (aggregates only) =="
+          cat "$RUNNER_TEMP/out/summary.json"
