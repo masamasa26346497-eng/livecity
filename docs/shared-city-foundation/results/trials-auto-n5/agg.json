@@ -1,0 +1,138 @@
+{
+ "fairness": {
+  "reference": {
+   "leaves": [
+    "t_-4_-2.glb",
+    "t_-4_-3.glb",
+    "t_-5_-2.glb",
+    "t_-5_-3.glb",
+    "t_-6_-2.glb",
+    "t_-6_-3.glb"
+   ],
+   "lodParents": [],
+   "legacyTrialsWithRef": 5,
+   "legacyTrials": 5
+  },
+  "perMode": {
+   "legacy": {
+    "n": 5,
+    "leafEqual": 5,
+    "lodEqual": 5,
+    "gridHitMismatch": 0,
+    "gridCidMismatch": 0,
+    "gridBothHit": 125,
+    "gridCidMatch": 125
+   },
+   "shared": {
+    "n": 5,
+    "leafEqual": 0,
+    "lodEqual": 5,
+    "gridHitMismatch": 0,
+    "gridCidMismatch": 0,
+    "gridBothHit": 125,
+    "gridCidMatch": 125
+   }
+  },
+  "verdict": "NOT-FAIR",
+  "reasons": [
+   "shared: 実描画リーフ集合が legacy 基準と不一致(0/5 試行のみ一致)"
+  ]
+ },
+ "trials": 10,
+ "modes": [
+  "legacy",
+  "shared"
+ ],
+ "agg": {
+  "legacy/cold": {
+   "n": 5,
+   "overviewShownMs": null,
+   "coarseShownMs": null,
+   "firstFrameMs": 489.4,
+   "firstBuildingMs": 1799.3,
+   "detailStableMs": 2358,
+   "appBytes": 10453667,
+   "appRequests": 15,
+   "appNetworkRequests": 14,
+   "longTasks": 6,
+   "longTaskMs": 929,
+   "frameMsP50": 238,
+   "frameMsP95": 577.2,
+   "fpsMedian": 4.2,
+   "pickMsMedian": 6.7,
+   "pickHits": 11,
+   "heapMBLoad": 13.8,
+   "heapMBAfterOp": 14.3,
+   "failures": 0
+  },
+  "legacy/warm": {
+   "n": 0,
+   "overviewShownMs": null,
+   "coarseShownMs": null,
+   "firstFrameMs": null,
+   "firstBuildingMs": null,
+   "detailStableMs": null,
+   "appBytes": null,
+   "appRequests": null,
+   "appNetworkRequests": null,
+   "longTasks": null,
+   "longTaskMs": null,
+   "frameMsP50": null,
+   "frameMsP95": null,
+   "fpsMedian": null,
+   "pickMsMedian": null,
+   "pickHits": null,
+   "heapMBLoad": null,
+   "heapMBAfterOp": null,
+   "failures": 0
+  },
+  "shared/cold": {
+   "n": 5,
+   "overviewShownMs": 42.7,
+   "coarseShownMs": null,
+   "firstFrameMs": 473.3,
+   "firstBuildingMs": 578.5,
+   "detailStableMs": 1716.7,
+   "appBytes": 854832,
+   "appRequests": 7,
+   "appNetworkRequests": 5,
+   "longTasks": 5,
+   "longTaskMs": 1293,
+   "frameMsP50": 141,
+   "frameMsP95": 304.4,
+   "fpsMedian": 7.1,
+   "pickMsMedian": 6.7,
+   "pickHits": 11,
+   "heapMBLoad": 11.6,
+   "heapMBAfterOp": 12.2,
+   "failures": 0
+  },
+  "shared/warm": {
+   "n": 0,
+   "overviewShownMs": null,
+   "coarseShownMs": null,
+   "firstFrameMs": null,
+   "firstBuildingMs": null,
+   "detailStableMs": null,
+   "appBytes": null,
+   "appRequests": null,
+   "appNetworkRequests": null,
+   "longTasks": null,
+   "longTaskMs": null,
+   "frameMsP50": null,
+   "frameMsP95": null,
+   "fpsMedian": null,
+   "pickMsMedian": null,
+   "pickHits": null,
+   "heapMBLoad": null,
+   "heapMBAfterOp": null,
+   "failures": 0
+  }
+ },
+ "gpuClass": [
+  "headless-swiftshader"
+ ],
+ "targetSha": [
+  "3bba1b9993259937ca1078203569339ea2bfba2c"
+ ]
+}

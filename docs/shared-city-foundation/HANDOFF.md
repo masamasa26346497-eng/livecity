@@ -42,3 +42,7 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 変更: 基準リーフを累積履歴→安定後の実描画に修正、`selected`/`pickGrid`/`tileRequests` 記録、`fairnessReport`、`--sel-mode forced|auto`、テスト +5(22件)。
 - 結果: 公平性ゲート fair、cold n=5(RESULTS.md 参照)。実GPU未検証。
 - 次: realistic-auto の smoke/n=5、warm 各5回、pick 応答差(20 vs 7ms)の調査、serve.mjs 安全化、Windows 実GPU。
+
+## 2026-12-06 realistic-auto 計測(ブランチ claude/issue-75-20261206-2303)
+- 親 SHA: 3bba1b9(計測対象コードも 3bba1b9)。結果は RESULTS.md 末尾。判定 NOT-FAIR: shared auto は 1 リーフ、legacy は 6 リーフ。
+- 次: auto 選択半径の整合修正→再計測、移動後のタイル更新/取消し/破棄の検証、warm、pick最適化、serve安全化、Windows実GPU。PR #76 へは push していない。

@@ -190,3 +190,27 @@ node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
 
 ### テスト
 `node --test tests/shared-city-foundation.test.cjs` → 22/22 pass(既存17+公平性5)。`html-regression.test.js` は標準候補パスに `public/osaka_3d_buildings.html` が無く自動 skip(0 pass/0 fail)。
+
+## realistic-auto cold A/B n=5(対象コード SHA 3bba1b9、親 3bba1b9、SwiftShader、実GPU未検証)
+**判定: NOT-FAIR(同等品質の高速化とは言えない)。** forced-same-leaves(固定6リーフ)とは別集計。
+- 条件: `--sel-mode auto`、frames=40、viewport 1000x700、交互順(奇数回 legacy 先)、失敗 0/10。保存先 `results/trials-auto-n5/`(試行JSON10件・agg.json・stderr.log)、smoke は `results/trials-auto-smoke/`。
+- **原因**: shared の自動選択(視点中心から半径 R_SEL=200m)は実描画 1 リーフ(`t_-5_-2`)のみ。legacy は 6 リーフ(`t_-4_-2,-4_-3,-5_-2,-5_-3,-6_-2,-6_-3`)。LOD親はどちらも描画なし(一致)。全5回で再現。つまり描画範囲(建物数)が約 1/6 で、品質同等ではない。
+- 35点格子 pick: 両方 hit 125点中 canonicalId 125/125 一致、hit 食い違い 0(格子が中央付近に集中し、1リーフ内で足りるため。範囲差は検出できない点に注意)。pick hits は両方 11。
+
+| 指標(cold, n=5 中央値) | legacy | shared(auto) |
+|---|---|---|
+| 最初の建物 ms | 1799 | 579 |
+| 詳細安定 ms | 2358 | 1717 |
+| app 転送 | 10.45MB | 0.85MB |
+| requests | 15 | 7 |
+| frame p50 / p95 ms | 238 / 577 | 141 / 304 |
+| FPS | 4.2 | 7.1 |
+| pick 応答 ms | 6.7 | 6.7 |
+| heap load / 操作後 MB | 13.8 / 14.3 | 11.6 / 12.2 |
+
+- 上表の差は主に「描く範囲が 1/6」に由来する。性能改善の根拠にしない。同等範囲の比較は forced-same-leaves(3bba1b9 の結果)を参照。
+- 画質(スクリーンショット比較)は今回未実施。範囲不一致のため。
+- **未検証**: 移動後のタイル更新・取消し・破棄(orbit は heading のみで選択集合が変わらず、移動中の可視リーフ記録もハーネス未対応。視点移動を伴う検証用の計測追加が必要)。実GPU未検証。HTML回帰(tests/html-regression.test.js)は 0 test(本体HTMLが標準パスになく skip)→ 未検証扱い。
+- テスト: tests/shared-city-foundation.test.cjs 22/22 pass。
+- 次回案: shared の auto 選択半径を legacy の可視範囲に合わせる(または legacy 同等の選択方針にする)修正→再計測。`ab-bench --sel-mode auto --rsel` 相当を追加して範囲同等を確認。
+- 再開コマンド: `S=3bba1b9993259937ca1078203569339ea2bfba2c; D=docs/shared-city-foundation/results/trials-auto-n5; for k in 1 2 3 4 5; do for m in legacy shared; do node tools/shared-city/ab-bench.mjs --cesium /tmp/cesium-x/package/Build/Cesium --runs $k --frames 40 --trial-timeout-ms 120000 --timeout-ms 190000 --modes $m --only $m/cold --sel-mode auto --trials-dir $D --resume --sha $S; done; done`
