@@ -1,27 +1,52 @@
 <!doctype html>
-<meta charset="utf-8"><title>補完レイヤー 隔離統合ページ（データなし）</title>
-<!-- PR#66 内の隔離ページ。本体/PR#68 は未変更。実データは同梱しない（manifest 不在なら state=error と表示するだけ）。
-     ?base=<相対パス> で manifest ディレクトリを指定（同一オリジンの相対パスのみ）。publishable の許可は URL からは変更できない。 -->
+<meta charset="utf-8"><title>補完レイヤー 隔離統合ページ（データなし／合成建物のみ選択可）</title>
+<!-- PR#66 内の隔離ページ。本体/PR#74 は未変更。実データは同梱しない（manifest 不在なら state=error と表示するだけ）。
+     ?base=<相対パス> で manifest ディレクトリを指定（同一オリジンの相対パスのみ）。publishable の許可は URL からは変更できない。
+     ?synthetic=both|unknown|known で架空の合成建物（高さ不明/既知高さ各1件）を fetch スタブ経由で表示（確認用。実在建物ではない）。 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Widgets/widgets.css">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Cesium.js"></script>
-<style>html,body,#c{margin:0;height:100%}#s{position:fixed;top:8px;left:8px;background:#050a18cc;color:#eef1f3;font:12px sans-serif;padding:8px;border-radius:6px}</style>
-<div id="c"></div><div id="s"><button id="t">補完レイヤー ON/OFF（既定OFF）</button><pre id="o">state: off</pre></div>
+<style>html,body,#c{margin:0;height:100%}#s,#p{position:fixed;left:8px;background:#050a18cc;color:#eef1f3;font:12px sans-serif;padding:8px;border-radius:6px}#s{top:8px}#p{bottom:8px;max-width:420px;white-space:pre-wrap}</style>
+<div id="c"></div>
+<div id="s"><button id="t">補完レイヤー ON/OFF（既定OFF）</button>
+  <label>合成建物: <select id="m"><option value="">使わない</option><option value="both">高さ不明+既知高さ</option><option value="unknown">高さ不明のみ</option><option value="known">既知高さのみ</option></select></label>
+  <pre id="o">state: off</pre></div>
+<div id="p">建物をクリックすると高さ・出典を表示します（補完レイヤーON時）</div>
 <script type="module">
 import { connectSupplement } from './supplement-cesium-adapter.js';
 import { PROJ, makeProjection } from './projection.js';
-const raw = new URLSearchParams(location.search).get('base') || '../map-data/osaka-city/buildings-supplement/osaka-sumiyoshi/';
+import { makeSyntheticFetch, handlePick, SYNTHETIC_MODES } from './preview-panel.js';
+const qs = new URLSearchParams(location.search);
+const raw = qs.get('base') || '../map-data/osaka-city/buildings-supplement/osaka-sumiyoshi/';
 const baseUrl = /^(\.\.\/)*[\w\-]+(\/[\w\-]+)*\/$/.test(raw) ? raw : null;
+const sel = document.getElementById('m');
+const initial = SYNTHETIC_MODES.includes(qs.get('synthetic')) ? qs.get('synthetic') : '';
+sel.value = initial;
 const viewer = new Cesium.Viewer('c', { baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
   navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
   requestRenderMode: true, maximumRenderTimeChange: Infinity, scene3DOnly: true, shouldAnimate: false });
 const P = makeProjection(PROJ);
-viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(P.toLon(0), P.toLat(0), 800) });
-const out = document.getElementById('o');
+// 合成建物は world (10..90, 10..40) 付近。真上から見下ろす（地面の輪郭線と立体を見比べるため）
+viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(P.toLon(50), P.toLat(25), initial ? 220 : 800) });
+const out = document.getElementById('o'), panel = document.getElementById('p');
+let sup = null;
+function connect() {
+  if (sup) sup.dispose();
+  const mode = sel.value;
+  sup = connectSupplement({ Cesium, viewer, PROJ, baseUrl, fetchImpl: mode ? makeSyntheticFetch(mode) : undefined });
+  window.__supplement = sup; show();
+}
+const show = () => { out.textContent = `state: ${sup.layer.state}${sup.layer.error ? ' (' + sup.layer.error + ')' : ''}${sel.value ? '\n※合成データ（架空）' : ''}\n` + JSON.stringify(sup.layer.stats); };
 if (!baseUrl) { out.textContent = 'base が不正（同一オリジン相対パスのみ）。接続しません。'; }
 else {
-  const sup = connectSupplement({ Cesium, viewer, PROJ, baseUrl });
-  const show = () => { out.textContent = `state: ${sup.layer.state}${sup.layer.error ? ' (' + sup.layer.error + ')' : ''}\n` + JSON.stringify(sup.layer.stats); };
+  connect();
+  sel.onchange = connect;
   document.getElementById('t').onclick = async () => { if (sup.layer.state === 'off' || sup.layer.state === 'error') await sup.enable(); else sup.disable(); show(); };
-  window.__supplement = sup;
+  // クリック → pick → describe → 高さ・出典を表示（補完以外は何もしない）
+  const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+  handler.setInputAction((e) => {
+    const r = handlePick(sup, viewer.scene.pick(e.position));
+    if (r.handled) panel.textContent = r.lines.join('\n');
+  }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  window.__lastPanel = () => panel.textContent;
 }
 </script>

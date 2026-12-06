@@ -117,3 +117,9 @@
 - テスト `tests/citygml-footprint-recheck.test.js`（合成GML。実データではない）: 内周/分棟の保持、中庭内の別建物、分棟への重なり、GMLのみの建物追加、ストリーム走査・重複id・入れ子Part、診断の集計。**NOT_TESTED**（実行権限なし、期待値は手計算）。
 - 未実測: 12候補の再照合結果、478保留の原因内訳は**未計測**。次回の住吉実行の `summary.json` の `recheck` / `holdDiagnosis` で確定する。
 - 注意: lod0FootPrint を持たない建物は GroundSurface / lod1最低面にフォールバックし、後者は内周を持たない。`recheck.gmlScan.bySource` で内訳を確認すること。
+
+## 第13段階（隔離ページのクリック経路接続）
+- `public/supplement-layer/preview-panel.js`（新規, DOM/Cesium非依存）: `makeSyntheticFetch(mode)`（`both|unknown|known` の**架空**建物。高さ不明=内周付き輪郭、既知高さ=12m推定）、`handlePick`（pick→`pickRecord`→`describe`→表示行）、`formatDescription`（未確認値は「未確認」、帰属は捏造しない）。
+- `integration-preview.html`: 合成建物セレクタ（`?synthetic=` でも指定可）、`ScreenSpaceEventHandler` LEFT_CLICK→`scene.pick`→パネルに高さ・出典表示。補完以外のピックは何もしない。ページから `allowUnpublishable` は渡さない（公開フラグ緩和なし）。実候補は同梱しない。
+- テスト `tests/supplement-preview-panel.test.js`（Cesiumスタブ。**NOT_TESTED**: このjobでは未実行）。proposed CI の `node --test` 行に追加。
+- 未実施: 実Cesiumでのブラウザ描画・実クリック（線の見え方・押出しの上下・地形上の位置）。
