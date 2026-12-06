@@ -1,7 +1,7 @@
 // tests/building-supplement-diff.test.js [Issue #65] 一般化した合成入力（実測ではない）で判定ロジックを検証。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditCandidates, classifyCandidate, buildIndex, resolveHeight, DECISION, boundaryDistance } from '../tools/lib/building-supplement-diff.js';
+import { auditCandidates, classifyCandidate, buildIndex, resolveHeight, DECISION, boundaryDistance, polyIntersection } from '../tools/lib/building-supplement-diff.js';
 
 const sq = (x, z, w, h = w) => [[x, z], [x + w, z], [x + w, z + h], [x, z + h]];
 const ctx = { source: 'synthetic', sourceVersion: 't1', license: 'unknown' };

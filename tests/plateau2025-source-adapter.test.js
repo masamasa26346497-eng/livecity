@@ -29,15 +29,25 @@ test('件数不一致・重複ID・不正形状は受理しない', () => {
 });
 
 test('整合入力は world 座標へ変換され、既存と重なる候補は新規にならず、離れた候補は新規候補になる', () => {
-  const s = setup([feat('bldg_a', sq(0, 0, 10)), feat('bldg_b', sq(30, 0, 10))], { inWard: 2 });
+  // buildSupplement は 候補タイル＋8近傍 がすべて covered のときだけ判定する（fail closed）。
+  // coveredTiles は「footprint を 1 棟以上含むタイル」なので、tile(0,0) の周辺 8 タイルにも既存棟を置いて走査済みを表す。
+  // 周辺棟は候補（x,z=1..70 付近）から十分遠く、重なり・位置ずれ疑いにならない。coverage 規則自体は緩めていない。
+  const ring8 = [];
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (dx || dz) ring8.push(feat(`bldg_n${dx}_${dz}`, sq(dx * 200 + 95, dz * 200 + 95, 10)));
+  const s = setup([feat('bldg_a', sq(0, 0, 10)), feat('bldg_b', sq(30, 0, 10)), ...ring8], { inWard: 10 });
   const L = loadPlateau2025Footprints(s);
   const [x0, z0] = L.existing[0].polys[0][0][0];
   assert.ok(Math.abs(x0) < 1e-4 && Math.abs(z0) < 1e-4);
   const r = buildSupplement({ existing: toExistingInput(L, 200), ctx: {}, candidates: [
     { id: 'dup', polys: [[[[1, 1], [9, 1], [9, 9], [1, 9]]]] },
     { id: 'far', polys: [[[[60, 60], [70, 60], [70, 70], [60, 70]]]] },
+    { id: 'unscanned', polys: [[[[5000, 5000], [5010, 5000], [5010, 5010], [5000, 5010]]]] },
   ] });
   const by = Object.fromEntries(r.records.map((x) => [x._cand.id, x]));
   assert.notEqual(by.dup.status, 'candidate', '既存と重なる候補は新規にしない');
   assert.ok(by.far.status === 'candidate' || by.far.status === 'candidate-hold-license', `far: ${by.far.status}`);
+  // 権利未確認(ctx={})なので採用確定にはならない。未走査域は新規にせず保留のまま。
+  assert.equal(by.far.status, 'candidate-hold-license');
+  assert.equal(by.unscanned.status, 'hold');
+  assert.equal(by.unscanned.decisionReason, 'no-existing-coverage');
 });
