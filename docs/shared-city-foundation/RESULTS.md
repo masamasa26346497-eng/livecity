@@ -214,3 +214,66 @@ node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
 - テスト: tests/shared-city-foundation.test.cjs 22/22 pass。
 - 次回案: shared の auto 選択半径を legacy の可視範囲に合わせる(または legacy 同等の選択方針にする)修正→再計測。`ab-bench --sel-mode auto --rsel` 相当を追加して範囲同等を確認。
 - 再開コマンド: `S=3bba1b9993259937ca1078203569339ea2bfba2c; D=docs/shared-city-foundation/results/trials-auto-n5; for k in 1 2 3 4 5; do for m in legacy shared; do node tools/shared-city/ab-bench.mjs --cesium /tmp/cesium-x/package/Build/Cesium --runs $k --frames 40 --trial-timeout-ms 120000 --timeout-ms 190000 --modes $m --only $m/cold --sel-mode auto --trials-dir $D --resume --sha $S; done; done`
+
+---
+## 2026-12-07 動的選択(視錐台+親LOD SSE)と realistic-auto 再計測(ブランチ claude/issue-75-20261207-0035)
+親 SHA / 計測対象コード: `ed6743b`(変更コード `613ccc5`)。環境: headless Chromium + **SwiftShader**(実 GPU 未検証)、localhost 配信。HTML 回帰テスト(`tests/html-regression.test.js`)は本体 HTML が標準パスに無く **15 件すべて skip = 未検証**。
+
+### 原因と修正
+shared の自動選択は固定半径 `R_SEL=200m`(視点中心基準・方位無視)で、5 回とも 1 リーフ(legacy は 6)だった。固定半径の拡大ではなく、legacy(3D Tiles REPLACE)と同じ判断軸で選ぶ `public/shared-city-pilot/select.js` に置換:
+1. 視錐台 4 平面 × タイル AABB(manifest の tile 格子 + regionRad 高さ)で可視判定(余白 margin 付き=保守側)。
+2. 可視タイルのうち、親 LOD の SSE = `40 * viewH / (2*dist*tan(fovy/2))` が 16 超なら leaf、以下なら親 LOD(`lod/g_*.glb`)で代替。親が無ければ leaf(欠落させない)。dist は AABB 最短距離(近く見積もり=詳細側へ倒す)。
+3. 過剰取得は `maxTiles`(9) と、先読みを視点移動時のみに限定して抑える。
+4. 視点追従: `camera.changed/moveEnd`(120ms debounce)で再計画。タイル単位 AbortController(不要になった要求だけ取消し)、到着時に不要なら結果破棄(destroy)、LRU(MAX_LIVE=12、可視/先読み集合は解放しない)、leaf 未到着の間は読込済み親 LOD を残して空白を防ぐ。固定半径は `rsel=` 指定時のみ(比較用に残置)。
+5. `sel=`(forced)は従来どおり(固定6リーフ比較 `3bba1b9` の再現用)。
+
+### 複数視点 smoke(`tools/shared-city/select-smoke.mjs`、legacy と shared を同一視点で比較。生データ `results/select-smoke/smoke3.json`/`smoke4.json`)
+| 視点 | legacy leaf | shared leaf | 150 点格子 pick(画面端含む)hit 差 / canonicalId 不一致 |
+|---|---|---|---|
+| center(既定) | 6 | 6(集合一致) | 0 / 0(111 点 hit) |
+| rot90(heading 90°) | 6 | 6(一致) | 0 / 0 |
+| pan-east | 3 | 3(一致) | 0 / 0 |
+| pan-nw | 1 | 1(一致) | 0 / 0 |
+| zoom-out(range 1600) | 9 | 9(一致) | 0 / 0 |
+| zoom-in(range 200) | 2 | 1(**legacy が `t_-4_-2` を 1 枚多く選択**) | 0 / 0(98 点) |
+| outside | 0 | 0 | 0 / 0 |
+| back-center | 6 | 6(一致) | 0 / 0 |
+- 親 LOD(`g_*`)は全視点で legacy・shared とも描画されず一致。過剰取得(shared が legacy より多い leaf)は 0。
+- **未解決**: zoom-in で legacy が選ぶ `t_-4_-2` を shared が選ばない。この AABB の 2 頂点がカメラ背面で、画面内かの判定は不確定。ただし 98 点の pick は完全一致で、既知の欠落は検出されていない。leaf 集合の厳密一致は 7/8 視点(smoke の verdict は `FAIL(leaf-set)`、`coverageVerdict` は `PASS(pick coverage 150pt)`)。
+- 移動中の空白: shared の show 中モデル数は、再計画の debounce(約 120〜300ms)と未ロード分の間、遷移先より少ない(例: rot90 で 4→6)。legacy は選択数のみで描画数ではないため直接比較できない。ちらつき(show のトグル)は未計測。
+
+### churn(取消し/破棄/LRU。maxlive=4・先読み無し・キャッシュ無効・3Mbps/120ms に絞り、遠い視点を 220ms 間隔で 12 回移動。`results/select-smoke/churn-throttled.json`)
+- aborted 9 / evicted 2 / errors 0。最終 show 集合 = 最終計画(6 枚)、live ≤ maxlive+計画数。**取消しと LRU 解放は実際に通った**。
+- discarded(読込完了後に不要と判明して破棄)は 0 回で、**この経路は未通過**(localhost では到着前に abort されるため)。非絞り込みの run(`smoke4.json`)では evicted 14 / aborted 0。
+
+### realistic-auto cold n=5(`results/trials-dyn-n5/`、品質ゲート通過後の計測)
+- ゲート: 公平性 `fair`。実描画リーフ legacy 5/5・shared 5/5 が基準 6 枚と一致、LOD 親条件一致、35 点格子 125/125 canonicalId 一致、hit 食い違い 0。
+- 条件: `--sel-mode auto`、frames=40、交互順(奇数回 legacy 先)、失敗 0/10、対象 SHA `613ccc5`。**固定6リーフ比較(`3bba1b9`)とは別集計**。
+- 注意: legacy は試行1の前に基準取得用の probe を 1 回走らせている(試行外)。runner の負荷は前回計測より高く、FPS が全体に低い(前回 4〜7 → 今回 3)。前回計測との絶対値比較は不可。
+
+| 指標(cold, n=5, 中央値 [範囲]) | legacy | shared(動的選択) |
+|---|---|---|
+| 最初の建物 ms | 2267 [2125–2446] | 970 [908–1083] |
+| 詳細安定 ms | 2956 [2437–3194] | 2343 [2204–2567] |
+| app 転送 | 10.45MB | 5.78MB(約 -45%) |
+| requests | 16 | 18 |
+| frame p50 ms | 318 [316–320] | 298 [291–302] |
+| frame p95 ms | 618 [599–649] | 599 [567–864] |
+| FPS | 3.1 | 3.4 |
+| pick 応答 ms(hit 1回) | 9.2 | 17.4 |
+| pick hits | 11 | 11 |
+| heap MB(load / 操作後) | 13.4 / 17.4 | 12.3 / 19.6 |
+| long tasks | 5(1264ms) | 5(1430ms) |
+- 転送量差の理由は `3bba1b9` と同じ(legacy は描画しない `t_-4_-1`,`t_-5_-1`,`t_-6_-1` と LOD も取得)。同一バイト比較ではない。
+- 詳細安定は約 21% 短縮だが範囲が一部重なる(shared 最悪 2567 < legacy 最悪 3194 だが legacy 最良 2437 < shared 最悪)。frame p95 は範囲が重なり、**差は有意と言えない**。heap(操作後)と pick 応答は shared が劣る。
+- 計測後の orbit(heading を 90° 回転)中に shared は動的追従で残り 3 タイルを読み込む(loaded 9 件)。この追加分は転送量(安定+800ms 時点で取得)に含まれない。先読み/追従による追加取得は上記の動的選択の意図した挙動。
+- **30FPS 目標は SwiftShader では判定不能で未達扱い**。実 GPU は未計測。n=5・単一環境の傾向であり統計的結論ではない。
+
+### 再現
+```
+cd /tmp/cesium-x && npm pack cesium@1.121.1 && tar xzf cesium-1.121.1.tgz
+node tools/shared-city/select-smoke.mjs --cesium /tmp/cesium-x/package/Build/Cesium --out docs/shared-city-foundation/results/select-smoke/smokeN.json   # 約 6〜8 分(--churn-only で churn のみ)
+S=613ccc5e2203f64e6c49f8b671f0ee75ced0a5ce; D=docs/shared-city-foundation/results/trials-dyn-n5
+for k in 1 2 3 4 5; do for m in legacy shared; do node tools/shared-city/ab-bench.mjs --cesium /tmp/cesium-x/package/Build/Cesium --runs $k --frames 40 --trial-timeout-ms 120000 --timeout-ms 190000 --modes $m --only $m/cold --sel-mode auto --trials-dir $D --resume --sha $S; done; done
+node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
+```

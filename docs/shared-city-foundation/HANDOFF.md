@@ -46,3 +46,9 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 ## 2026-12-06 realistic-auto 計測(ブランチ claude/issue-75-20261206-2303)
 - 親 SHA: 3bba1b9(計測対象コードも 3bba1b9)。結果は RESULTS.md 末尾。判定 NOT-FAIR: shared auto は 1 リーフ、legacy は 6 リーフ。
 - 次: auto 選択半径の整合修正→再計測、移動後のタイル更新/取消し/破棄の検証、warm、pick最適化、serve安全化、Windows実GPU。PR #76 へは push していない。
+
+## 2026-12-07 動的選択(ブランチ claude/issue-75-20261207-0035)
+- 親 SHA: `ed6743b`(claude/issue-75-20261206-2303)。コード変更コミット `613ccc5`。成果(docs 追記)コミット SHA は報告コメント参照。PR #76 / 他ブランチへは push していない。
+- 変更: `select.js`(視錐台+親LOD SSE の純関数)、index.html の動的選択・視点追従・タイル単位取消し/破棄/LRU/先読み、`select-smoke.mjs`(複数視点・画面端 pick・churn)。テスト 27 件 pass(既存 22+新規 5)。HTML 回帰は 15 件 skip(本体 HTML 無し=未検証)。
+- 結果: realistic-auto cold n=5 は fair(6 リーフ・pick 125/125 一致)。詳細安定 -21%、転送 -45%、frame p95 は有意差なし。SwiftShader のみ・実GPU未検証。
+- 未解決: zoom-in で legacy が leaf を 1 枚多く選ぶ(pick 差は 0)、discarded 経路未通過、移動中のちらつき未計測、pick 応答差(17 vs 9ms)、warm、serve.mjs 安全化、Windows 実GPU、R2/CDN。
