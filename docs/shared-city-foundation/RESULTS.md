@@ -277,3 +277,24 @@ S=613ccc5e2203f64e6c49f8b671f0ee75ced0a5ce; D=docs/shared-city-foundation/result
 for k in 1 2 3 4 5; do for m in legacy shared; do node tools/shared-city/ab-bench.mjs --cesium /tmp/cesium-x/package/Build/Cesium --runs $k --frames 40 --trial-timeout-ms 120000 --timeout-ms 190000 --modes $m --only $m/cold --sel-mode auto --trials-dir $D --resume --sha $S; done; done
 node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
 ```
+
+## 2026-12-07 zoom-in `t_-4_-2` 差の原因究明と修正(ブランチ claude/issue-75-20261207-0448、親 d86e36e、コード修正コミット 3030216、headless SwiftShader / **実GPU未検証**)
+
+**原因(確定)**: shared の動的選択が使うタイル AABB が「名目 500m 格子」(tx*500..+500)だった。建物は重心でタイルへ割り当てられるため、実範囲(tileset の region = `regionRad`)は格子を数十 m はみ出す。`t_-4_-2` は x=-2038.45..-1486.28(名目 -2000..-1500。西へ 38m)。`zoomin-diag`(`results/zoomin-diag/d2.json`)で Cesium の TileOrientedBoundingBox 角を局所座標へ変換すると x=-2038 で、regionRad 変換値と一致。
+- zoom-in(range200, pitch-45, fovy 44.0°, 1000x700)での右平面に対する最内頂点の符号付距離: 名目 AABB **-28.1m(外側=棄却)**、実範囲 AABB **+7.1m(内側=選択)**。Cesium 自身の `visibilityPlaneMask` も交差(30)で選択。
+- 結論: legacy の「保守的過剰選択」ではなく、shared が画面右端の実建物(西へはみ出す分)を落とし得る欠陥だった。判定の緩和ではなくデータ側(AABB の実範囲化)の修正。名目格子との和を取り、regionRad が無ければ名目格子に戻す(欠落側へ倒れない)。range250 でも名目 -3.1m→実範囲 +32m。
+- 前回「画面内か不確定」だった `onScreen` の rectOverlap=false は、名目格子の角で判定していたための誤差(実範囲では内側)。
+
+**修正後 8 視点 smoke(`results/select-smoke/smoke5.json`)**: verdict **PASS**(8/8 視点で leaf 集合が legacy と一致)、coverageVerdict PASS。過剰取得・LOD 不一致 0。pick は同一格子 15x10=150 点/視点で hit 食い違い 0・canonicalId 不一致 0(両方 hit の合計 604 点: 111/117/58/31/78/98/0/111。outside は両方 0 hit)。
+- 移動直後 3 秒間の最小表示数(空白の目安): center6 / rot90 6 / pan-east 3 / pan-nw 1 / zoom-out 9 / zoom-in 2 / outside 0(範囲外なので正)。pan-nw は最終 1 枚、zoom-in は最終 2 枚(いずれも最終枚数以上で空白なし)。**ちらつき(描画フレーム単位)は未計測**。
+- churn(3Mbps、maxlive=4): aborted 10 / evicted 2 / errors 0、最終表示=最終計画で一致。**到着後 discard 経路(discarded)は 0 で未通過のまま**。決定論的な遅延/競合テストと、pan/zoom の連続移動経路のちらつき計測、pick 応答差(9.2/17.4ms)の切り分けは **今回未着手**(時間・スコープ上、品質修正を優先)。
+
+**テスト**: `tests/shared-city-foundation.test.cjs` 28/28 pass(既存 27 + 新規 1: AABB が regionRad 由来で名目格子を包含、西端 -2038.45、zoom-in で t_-4_-2 を選ぶ)。`npm test` 全体は 104 fail あるが **変更前 d86e36e でも同一(2383 tests/1852 pass/104 fail/427 skip)**で、本変更と無関係。html-regression は本体 HTML が標準パスに無く skip=未検証。
+
+**再現**:
+```
+cd /tmp/cesium-x && npm pack cesium@1.121.1 && tar xzf cesium-1.121.1.tgz
+node tools/shared-city/zoomin-diag.mjs --cesium /tmp/cesium-x/package/Build/Cesium --out docs/shared-city-foundation/results/zoomin-diag/dN.json
+node tools/shared-city/select-smoke.mjs --cesium /tmp/cesium-x/package/Build/Cesium --out docs/shared-city-foundation/results/select-smoke/smokeN.json   # 約 7 分
+```
+**注意**: 動的選択の修正により、前回 realistic-auto n=5(d86e36e)の shared は zoom-in 以外の既定視点では選択集合が変わらない(6 枚一致)ため数値は有効だが、再計測はしていない。

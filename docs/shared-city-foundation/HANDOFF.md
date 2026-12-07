@@ -52,3 +52,8 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 変更: `select.js`(視錐台+親LOD SSE の純関数)、index.html の動的選択・視点追従・タイル単位取消し/破棄/LRU/先読み、`select-smoke.mjs`(複数視点・画面端 pick・churn)。テスト 27 件 pass(既存 22+新規 5)。HTML 回帰は 15 件 skip(本体 HTML 無し=未検証)。
 - 結果: realistic-auto cold n=5 は fair(6 リーフ・pick 125/125 一致)。詳細安定 -21%、転送 -45%、frame p95 は有意差なし。SwiftShader のみ・実GPU未検証。
 - 未解決: zoom-in で legacy が leaf を 1 枚多く選ぶ(pick 差は 0)、discarded 経路未通過、移動中のちらつき未計測、pick 応答差(17 vs 9ms)、warm、serve.mjs 安全化、Windows 実GPU、R2/CDN。
+
+## 2026-12-07 zoom-in 差の原因修正(ブランチ claude/issue-75-20261207-0448)
+- 親 SHA: `d86e36e`(claude/issue-75-20261207-0035)。コード修正コミット `3030216`。PR #76 / 他ブランチへは push していない。
+- 原因: タイル AABB が名目格子で、実範囲(regionRad)は西へ最大 38m はみ出す。select.js の tilesFromManifest を regionRad 由来(名目格子との和)に修正。smoke5: 8/8 視点 leaf 一致・pick 食い違い 0。テスト 28 pass。実GPU未検証。
+- 未着手: 到着後 discard の決定論テスト、移動中のちらつき計測、pick 応答差(9.2/17.4ms)の切り分け、realistic-auto 再計測、warm 各5回、serve.mjs 安全化、Windows 実GPU、R2/CDN、24区。
