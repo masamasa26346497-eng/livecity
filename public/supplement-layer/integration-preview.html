@@ -27,6 +27,7 @@ const viewer = new Cesium.Viewer('c', { baseLayer: false, baseLayerPicker: false
 const P = makeProjection(PROJ);
 // 合成建物は world (10..90, 10..40) 付近。真上から見下ろす（地面の輪郭線と立体を見比べるため）
 viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(P.toLon(50), P.toLat(25), initial ? 220 : 800) });
+window.__viewer = viewer; window.__P = P; // ブラウザ検証ハーネス用（読み取りのみ。公開フラグには無関係）
 const out = document.getElementById('o'), panel = document.getElementById('p');
 let sup = null;
 function connect() {

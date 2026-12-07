@@ -129,3 +129,12 @@
 - 表示: `prepareTile` は新形式 `sourceDatasets[]` と旧形式 `sourceDataset`（文字列/無し）の両方を読む。`describe`/`formatDescription` が複数出典と record/更新日（不明は「未確認」）を表示。
 - テスト `tests/supplement-source-provenance.test.js`（合成入力。**NOT_TESTED**: このjobでは `node --test` が権限拒否）。proposed CI 2本の対象に追加。
 - 変更なし: 公開フラグ、実候補12件（保留のまま）、manifest の `publishable` 判定。
+
+## 第15段階: 合成2棟のブラウザ検証経路（run 47825850425）
+- 既存ブラウザCIの確認（コード読取のみ）:
+  - main の mission36j-ui / ui-perf / stabilize-ui は HTML パッチを commit する workflow（contents:write）で、ブラウザ検証ではない。
+  - mission129-fetch-21 / mission130（`claude/issue-23-20261007-1424` 上の `tools/mission130/accept21.mjs`）が実 Chrome(CDP)+Cesium(jsDelivr CDN)+実マウスクリック検証の先例。ただし owner 限定・default branch 限定・private asset repo の READ token 必須で、本件には使えない（流用しない）。
+  - 再利用できる部品: `tools/lib/cdp-browser.js`（main にあり、追加依存なし、Node 22+）、ubuntu-latest の Chrome。
+- 追加: `tools/supplement/verify-preview-browser.mjs`（loopback で public/ を配信し ?synthetic=both を検証。ON前後の画素差、輪郭/立体の描画、CDP実クリック→パネル文言）。`integration-preview.html` に `window.__viewer/__P` を公開（読取のみ）。
+- 提案 workflow: `docs/supplement/proposed-ci/supplement-preview-browser.yml.proposed`（未配置・未実行）。
+- 状態: ブラウザ検証 NOT_RUN。この job は Cesium CDN への外向き通信と node 実行が許可されていない。結果は未計測（合格でも不合格でもない）。
