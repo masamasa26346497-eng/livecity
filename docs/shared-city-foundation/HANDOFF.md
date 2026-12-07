@@ -62,3 +62,7 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 追加: pan-path.mjs、SharedSelect.coverageState、取得ゲート(GATE_N=2, 移動時のみ)、LOD期待時の子leaf保持、lateDropped 計数、setDelay(試験用)。
 - 結果は RESULTS.md 末尾。3Mbps の blank 約3.8秒は帯域律速で未解決。8視点 smoke 8/8 PASS・604/604 ID一致を維持。npm test は 104 fail で基点と同一。
 - PR #76 ブランチへは push していない(権限制約は回避せず)。
+
+## 動的LOD先読み n=3 比較(ブランチ claude/issue-75-20261207-1335)
+- 親 SHA: `0526457`(claude/issue-75-20261207-1244、コード変更なし)。成果 SHA は報告コメント参照。PR #76 / 他ブランチへは push していない。
+- 結果: pf-n3 12/12 完走。3Mbps blank 中央 4020→2785ms(-31%)で目標(半減)未達 → 採用保留(既定は dyn のままなので、保留中は既定を off にするか要判断)。通常条件の先読みは 2/3 未使用で +1.51MB。詳細は RESULTS.md 末尾。実GPU未検証。

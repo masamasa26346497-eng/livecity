@@ -341,3 +341,32 @@ node tools/shared-city/pan-path.mjs --cesium ... --only discard --out <json>
 ```
 ### 未達・次回
 pick応答差(9.2/17.4ms)の診断は未着手(別タスク)。3Mbps の blank 低減(LOD先行取得の費用対効果判断)、legacy 同一経路比較、最新修正後の cold/warm 各5回、serve.mjs 安全化、Windows 実GPU、R2/CDN。
+
+## 動的 LOD 先読み pf=off vs pf=dyn(n=3、コード 0526457、2026-12-07)
+条件: pan-path 同一経路、headless SwiftShader(実GPU未検証)、localhost、交互順(奇数回 off 先/偶数回 dyn 先)、通常(thr0)と 3Mbps(thr3)。全 12 試行完走・失敗 0。生 JSON は `results/pf-n3/`(`agg.json` に集計)。n=3 は傾向のみ。
+
+| 条件 | blank 総時間 ms (3回) | 最長連続 ms | blank 面積時間 ms | frame p50 / p95 ms | path 転送 | 先読み issued / used |
+|---|---|---|---|---|---|---|
+| 3Mbps off | 4020, 3808, 4052 (中央 4020) | 4004, 3808, 4018 | 368, 478, 378 | 174 / 416 | 2.49MB | 0 / 0 |
+| 3Mbps dyn | 2812, 2281, 2785 (中央 2785) | 2679, 2260, 2659 | 70, 249, 72 | 163 / 322 | 2.49MB(同一) | 1.38MB, 1.11MB, 1.38MB / 全て使用 |
+| 通常 off | 153, 124, 14 | 118, 107, 14 | 3, 21, 0 | 173 / 351 | 2.49MB | 0 / 0 |
+| 通常 dyn | 13, 44, 150 | 13, 29, 111 | 0, 1, 2 | 181 / 365 | **4.00MB(+1.51MB)** | 1.51MB / 使用 0, 1.51MB, 0 |
+
+- 全試行で最終表示 = 最終計画(matches true)、errors 0、lateDropped 0、degraded 0。初期表示(firstBuilding/detailStable)は off と dyn で差なし(通常: 約 0.6s/約 2.0s vs 0.6s/1.8s。3Mbps は boot 自体が帯域律速で約 15s/22s、両者同等)。
+- **n=1 の「追加通信 0」は部分的にしか再現しない**: 3Mbps では先読み分が後で必要になるため総転送は同一(追加 0)。通常条件では先読みが 3 回中 2 回未使用(投機取得)で +1.51MB。どちらも全親一律の約 2.2MB 未満。
+- 部分取消し(cancelled)は 0。
+
+### 暫定目標の判定: **未達 → 正式採用保留**
+- 3Mbps blank 半減以上: 中央値 4020→2785 ms = **約 -31%**(最良 -43%)。**未達**。面積時間は約 -80% と大きく改善。
+- 初期表示・品質維持: 達成(差なし、最終一致)。
+- 追加通信 2.2MB 未満: 達成(最大 +1.51MB、3Mbps は 0)。
+- 原因(推定): 最終ズームアウトで初見の北側 3 タイルは親 LOD 先読みが間に合う分(1〜2 枚、予算 1.6MB/同時 1 本)に限られ、残りは帯域律速。
+- 最小追加改善案(今回は未実装): 予算/同時数を実測帯域比例で増やす、予測 horizon の延長、通常条件で未使用となる投機取得の抑制(低速時のみ先読み)。
+- 8 視点 smoke(604/604 ID 一致)の再確認結果は下記/HANDOFF を参照。npm test の 104 fail 差分、HTML 回帰 skip(本体 HTML 無し=未検証)は後述。
+
+再開/再現: `tools/shared-city/pf-compare.sh /tmp/cesium-x/package/Build/Cesium docs/shared-city-foundation/results/pf-n3 <sha> 3`(既存 JSON はスキップ)。
+
+### 回帰確認(コード 0526457、既定 pf=dyn)
+- 8 視点 smoke `results/select-smoke/smoke7.json`: verdict PASS / coverage PASS / churn PASS。pick 150点格子の hit 食い違い 0・canonicalId 不一致 0、両方 hit 合計 604/604(111/117/58/31/78/98/0/111)。
+- `tests/shared-city-foundation.test.cjs`: 37/37 pass(競合 fixture 含む)。
+- `npm test` 全体: 2383 tests / 1852 pass / 104 fail / 427 skip で基点 7858502 と同数(失敗 ID 差分は未取得だが件数は同一)。html-regression は本体 HTML 無しで skip=未検証。
