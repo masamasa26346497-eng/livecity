@@ -1,0 +1,47 @@
+// 動的タイル選択(視錐台 + 親LODの画面空間誤差)。純関数・DOM/Cesium 非依存(Node テスト可)。
+// 座標: ローカル m。x=東, y=高さ, z=南(manifest.coordinate: lat = clat - z/mpd)。
+// 方針(legacy の 3D Tiles REPLACE 選択と同じ判断軸を保守側に倒す):
+//   1) 視錐台(左右上下 4 平面)と各タイル AABB が交差する → 候補。margin(m)で平面を外側へ押し出し先読み(画面端・移動直後の空白防止)。
+//   2) 候補のうち、親 LOD の SSE = parentError*viewH/(2*dist*tan(fovy/2)) > sseMax なら leaf(詳細)を選択。以下なら親 LOD で代替。
+//      dist はカメラ→AABB の最短距離(保守的=近く見積もる→詳細側に倒れる)。
+//   3) 過剰取得は margin と maxTiles で上限。
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.SharedSelect = factory(); })(globalThis, function () {
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  // camera: {pos:[x,y,z], dir, up, fovy(rad), aspect}。4 側面平面(内向き法線)。光軸が全平面の内側になる向きに揃える
+  function planes(cam) {
+    const d = norm(cam.dir), r = norm(cross(d, cam.up)), u = norm(cross(r, d)), th = Math.tan(cam.fovy / 2), tw = th * cam.aspect;
+    const mk = (a, b) => { const n = norm(cross(a, b)); return dot(n, d) >= 0 ? n : n.map((v) => -v); }; // a,b: 平面内の 2 方向
+    const c = (s, t) => [d[0] + r[0] * tw * s + u[0] * th * t, d[1] + r[1] * tw * s + u[1] * th * t, d[2] + r[2] * tw * s + u[2] * th * t]; // 画面角方向
+    // 左右平面: 画面左端の縦線(c(-1,±1))を含む。上下平面: 上端の横線(c(±1,1))を含む
+    return [mk(c(-1, 1), c(-1, -1)), mk(c(1, 1), c(1, -1)), mk(c(-1, 1), c(1, 1)), mk(c(-1, -1), c(1, -1))];
+  }
+  function aabbVisible(pl, pos, box, margin) { // box {min:[x,y,z],max:[..]}。全平面で「正側の頂点」が外側(< -margin)なら不可視
+    for (const n of pl) { const p = [n[0] >= 0 ? box.max[0] : box.min[0], n[1] >= 0 ? box.max[1] : box.min[1], n[2] >= 0 ? box.max[2] : box.min[2]]; if (dot(n, sub(p, pos)) < -margin) return false; }
+    return true;
+  }
+  function distToAabb(pos, box) { const dx = Math.max(box.min[0] - pos[0], 0, pos[0] - box.max[0]), dy = Math.max(box.min[1] - pos[1], 0, pos[1] - box.max[1]), dz = Math.max(box.min[2] - pos[2], 0, pos[2] - box.max[2]); return Math.hypot(dx, dy, dz); }
+  // tiles: [{src, box, parent}]。opts: {margin, sseMax, parentError, viewH, maxTiles, farM}
+  function select(cam, tiles, opts) {
+    const o = Object.assign({ margin: 60, sseMax: 16, parentError: 40, viewH: 700, maxTiles: 9, farM: 4000 }, opts || {}), pl = planes(cam);
+    const leaves = [], lods = [], culled = [];
+    const cand = [];
+    for (const t of tiles) { const dist = distToAabb(cam.pos, t.box); if (dist > o.farM || !aabbVisible(pl, cam.pos, t.box, o.margin)) { culled.push(t.src); continue; } cand.push({ t, dist }); }
+    cand.sort((a, b) => a.dist - b.dist);
+    for (const { t, dist } of cand.slice(0, o.maxTiles)) {
+      const sse = o.parentError * o.viewH / (2 * Math.max(dist, 1) * Math.tan(cam.fovy / 2));
+      if (sse > o.sseMax) leaves.push(t.src); else if (t.parent) lods.push(t.parent); else leaves.push(t.src); // 親が無ければ詳細で代替(欠落させない)
+    }
+    return { leaves, lods: [...new Set(lods)], culled };
+  }
+  // manifest の glb-detail から AABB を作る(タイル格子 tileSizeM・高さは regionRad[5] を使用)
+  function tilesFromManifest(m) { const s = m.coordinate.tileSizeM; return m.assets.filter((a) => a.kind === 'glb-detail').map((a) => ({ src: a.src, parent: a.parent || null, box: { min: [a.tile.tx * s, 0, a.tile.tz * s], max: [a.tile.tx * s + s, a.regionRad[5] + 20, a.tile.tz * s + s] } })); }
+  // 画面中心の視点(lookAt: 中心 x,z / range / heading(rad, 0=北向き, 時計回り) / pitch(rad, 負=見下ろし))から camera を作る
+  function cameraFromLookAt(v, fovy, aspect) {
+    const cp = Math.cos(v.pitch), dir = [Math.sin(v.heading) * cp, Math.sin(v.pitch), -Math.cos(v.heading) * cp]; // 北=-z
+    const pos = [v.x - dir[0] * v.range, -dir[1] * v.range, v.z - dir[2] * v.range];
+    return { pos, dir, up: [0, 1, 0], fovy, aspect };
+  }
+  return { select, planes, tilesFromManifest, cameraFromLookAt, aabbVisible, distToAabb };
+});

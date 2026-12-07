@@ -54,7 +54,7 @@ test('既存レイヤー接続契約: 道路/河川/駅名/町名ソースの件
   const labels = JSON.parse(fs.readFileSync(path.join(LAYERS, 'labels.json'), 'utf8')).items; assert.ok(labels.some((i) => i.kind === 'station') && labels.some((i) => i.kind === 'place' || i.kind === 'town' || i.kind === 'ward' || i.kind));
 });
 test('既存成果物は無変更(元GLB/tileset を共通版が複製・改変していない): shared-city-pilot 配下に GLB なし', () => {
-  const files = fs.readdirSync(path.join(PUB, 'shared-city-pilot')); assert.deepEqual(files.sort(), ['index.html', 'manifest.json', 'overview.svg']);
+  const files = fs.readdirSync(path.join(PUB, 'shared-city-pilot')); assert.deepEqual(files.sort(), ['index.html', 'manifest.json', 'overview.svg', 'select.js']);
 });
 test('配信アダプタ: immutable/ETag/304/圧縮/CORS/404、manifest は短命キャッシュ、legacy URL は別扱い', async () => {
   const { createServer } = await import('../tools/shared-city/serve.mjs'); const { srv } = createServer({});
@@ -151,4 +151,43 @@ test('ab-bench: 基準リーフは累積履歴でなく詳細安定後の実描�
   const s = fs.readFileSync(path.join(ROOT, 'tools/shared-city/ab-bench.mjs'), 'utf8');
   for (const k of ['leafSet(probe.selected)', 'sel-mode', 'forced-same-leaves', 'realistic-auto', 'pickGrid', 'tileRequests', 'fairnessReport']) assert.ok(s.includes(k), k);
   assert.ok(!/SEL = probe\.leaves\.join/.test(s));
+});
+
+// ---------- 動的選択(視錐台+親LOD SSE)。select.js は ESM パッケージ配下の UMD のため vm で読み込む ----------
+const vmSel = (() => { const vm = require('node:vm'), ctx = {}; ctx.globalThis = ctx; vm.runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public/shared-city-pilot/select.js'), 'utf8'), ctx); return ctx.SharedSelect; })();
+const selManifest = require('../public/shared-city-pilot/manifest.json');
+const FOVY = 2 * Math.atan(Math.tan(Math.PI / 6) / (1000 / 700)); // Cesium 既定 fov=60°(水平) / 1000x700 の縦 fov
+const J = (o) => JSON.parse(JSON.stringify(o)); // vm 由来オブジェクト(別 realm)を通常の Array/Object へ
+const selAt = (x, z, range, headingDeg, margin) => J(vmSel.select(vmSel.cameraFromLookAt({ x, z, range, heading: headingDeg * Math.PI / 180, pitch: -Math.PI / 4 }, FOVY, 1000 / 700), vmSel.tilesFromManifest(selManifest), { margin }));
+test('select: 既定視点の可視リーフは legacy の実描画 6 枚(t_-4..-6 × -2,-3)と一致し、固定半径の 1 枚ではない', () => {
+  const r = selAt(-2250, -750, 500, 0, 0);
+  assert.deepEqual([...r.leaves].sort(), ['tiles/t_-4_-2.glb', 'tiles/t_-4_-3.glb', 'tiles/t_-5_-2.glb', 'tiles/t_-5_-3.glb', 'tiles/t_-6_-2.glb', 'tiles/t_-6_-3.glb']);
+  assert.deepEqual(r.lods, []);
+});
+test('select: 視点移動(pan/回転/ズーム)で選択集合が変わる。範囲外は空、俯瞰は全 9 枚', () => {
+  assert.equal(selAt(-3000, -1500, 500, 0, 0).leaves.length, 1);
+  assert.equal(selAt(-1500, -750, 500, 0, 0).leaves.length, 3);
+  assert.equal(selAt(2000, 2000, 500, 0, 0).leaves.length, 0);
+  assert.equal(selAt(-2250, -750, 1600, 0, 0).leaves.length, 9);
+  assert.notDeepEqual(selAt(-2250, -750, 500, 90, 0).culled, selAt(-2250, -750, 500, 0, 0).culled);
+});
+test('select: 先読み余白は単調(余白を増やすと可視集合は減らない)で、可視集合を必ず包含する', () => {
+  const a = selAt(-2250, -750, 500, 0, 0).leaves, b = selAt(-2250, -750, 500, 0, 60).leaves, c = selAt(-2250, -750, 500, 0, 200).leaves;
+  assert.ok(a.every((x) => b.includes(x)) && b.every((x) => c.includes(x)) && a.length <= b.length && b.length <= c.length);
+});
+test('select: 遠距離(親 LOD の SSE <= 閾値)では親 LOD で代替し、親が無ければ詳細で代替(欠落させない)', () => {
+  const tiles = vmSel.tilesFromManifest(selManifest), cam = vmSel.cameraFromLookAt({ x: -2250, z: -750, range: 500, heading: 0, pitch: -Math.PI / 4 }, FOVY, 1000 / 700);
+  const far = J(vmSel.select(cam, tiles, { margin: 0, parentError: 1 })); // 親誤差を極小にして SSE を閾値以下へ
+  assert.ok(far.lods.length > 0 && far.leaves.length === 0);
+  const noParent = J(vmSel.select(cam, tiles.map((t) => ({ ...t, parent: null })), { margin: 0, parentError: 1 }));
+  assert.equal(noParent.leaves.length, 6);
+  assert.ok(vmSel.select(cam, tiles, { margin: 0, maxTiles: 2 }).leaves.length <= 2); // 過剰取得の上限
+});
+test('pilot: 既定は動的選択(固定半径は rsel 指定時のみ)・タイル単位の取消し/結果破棄/LRU/先読みの配線がある', () => {
+  const h = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public/shared-city-pilot/index.html'), 'utf8');
+  assert.ok(/const R_SEL = q\.get\('rsel'\) \? \+q\.get\('rsel'\) : 0/.test(h), 'rsel 未指定なら固定半径を使わない');
+  assert.ok(/SharedSelect\.select\(cam, T, \{ margin: 0/.test(h) && /margin: PRE_M/.test(h), '可視=余白0 / 先読み=余白 PRE_M');
+  assert.ok(/e\.ctl\.abort\(\)/.test(h) && /M\.discarded/.test(h) && /function evict\(\)/.test(h) && /filter\(\(\[k\]\) => !curKeep\.has\(k\)\)/.test(h));
+  assert.ok(/camera\.changed|cam\.changed\.addEventListener/.test(h) && /cam\.moveEnd\.addEventListener/.test(h));
+  assert.ok(/moved \? \[\.\.\.pre\.leaves/.test(h), '先読みは視点移動時のみ(初期表示では取得を増やさない)');
 });
