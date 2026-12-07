@@ -74,7 +74,9 @@ export function createCesiumGroup({ scene, requestRender }) {
  * 実ビューア（PR#68 の IIFE 内）から呼ぶ。戻り値の layer.enable() を明示操作で呼ぶまで通信しない。
  * @param {object} o  { Cesium, viewer, PROJ?, baseUrl, fetchImpl?, debounceMs?, radiusOf? }
  */
-export function connectSupplement({ Cesium, viewer, PROJ, baseUrl, fetchImpl, debounceMs = 200, radiusOf, setTimeoutImpl = setTimeout, clearTimeoutImpl = clearTimeout }) {
+/** 非公開ローカル確認用: 呼び出し側コードが明示した場合のみ、かつページが loopback(127.0.0.1/localhost/::1) のときだけ有効。URLやmanifestからは変更不可。 */
+export function isLoopbackHost(h) { return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1'; }
+export function connectSupplement({ Cesium, viewer, PROJ, baseUrl, fetchImpl, debounceMs = 200, radiusOf, setTimeoutImpl = setTimeout, clearTimeoutImpl = clearTimeout, localPrivateAllowUnpublishable = false, hostname = (typeof location !== 'undefined' ? location.hostname : '') }) {
   const P = makeProjection(PROJ);
   const toCart = (x, z, h) => Cesium.Cartesian3.fromDegrees(P.toLon(x), P.toLat(z), h || 0);
   const scene = viewer.scene;
@@ -82,7 +84,7 @@ export function connectSupplement({ Cesium, viewer, PROJ, baseUrl, fetchImpl, de
   const group = createCesiumGroup({ scene, requestRender });
   const layer = createSupplementLayer({
     baseUrl, fetchImpl, group, buildMesh: createCesiumMeshBuilder({ Cesium, toCart }),
-    allowUnpublishable: false,                       // 固定。外部入力で緩めない
+    allowUnpublishable: localPrivateAllowUnpublishable === true && isLoopbackHost(hostname), // 既定false。公開ページは渡さない。loopback以外では常にfalse
     onStatus: requestRender,
   });
   const radius = radiusOf || ((h) => Math.min(1500, Math.max(300, h * 1.5)));

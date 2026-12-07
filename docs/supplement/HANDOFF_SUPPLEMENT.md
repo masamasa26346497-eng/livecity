@@ -138,3 +138,9 @@
 - 追加: `tools/supplement/verify-preview-browser.mjs`（loopback で public/ を配信し ?synthetic=both を検証。ON前後の画素差、輪郭/立体の描画、CDP実クリック→パネル文言）。`integration-preview.html` に `window.__viewer/__P` を公開（読取のみ）。
 - 提案 workflow: `docs/supplement/proposed-ci/supplement-preview-browser.yml.proposed`（未配置・未実行）。
 - 状態: ブラウザ検証 NOT_RUN。この job は Cesium CDN への外向き通信と node 実行が許可されていない。結果は未計測（合格でも不合格でもない）。
+
+## 第16段階: 非公開ローカル重ね表示（住吉 run #6 の実候補を手元の PR74 住吉区ビューアに重ねる）
+- 入口: `tools/supplement/run-sumiyoshi-local-map.mjs`（Windows: `run-sumiyoshi-local-map.cmd <PR74 checkout> [release]`）。run #6 と同一の評価bbox・4メッシュ・既定 release `2026-11-18.0` で、取得→照合→元GML再照合（run-local-compare 再利用）→再照合後に残った候補だけを `temp/local-map/<ts>/overlay/` へ書出し→127.0.0.1 限定サーバ。`--reuse-run <dir>` で再生成なし。
+- 構成: `tools/lib/local-overlay.js`（recheck done でなければ作らない／hold・matched・summary は書かない／追跡dir配下拒否／publishable=false維持）、`tools/supplement/local-overlay-server.mjs`（PR74 の public/ を無変更で配信し HTML に実行時注入、Host検証、GET/HEADのみ、/__lc_data は manifest・tileのみ）、`local-overlay/{capture,client}.js`（Cesium.Viewer を包んで IIFE 内 viewer を取得、既定OFFのON/OFFと「候補へ移動」、クリック→高さ・出典）。
+- 公開側の抜け道対策: adapter の `localPrivateAllowUnpublishable` は呼出し側の明示 かつ loopback ホストの時のみ有効。公開ページ/URL/manifest からは不可。注入クライアントは public/ ではなくサーバが返すレスポンスにのみ存在。
+- 状態: テスト `tests/local-overlay.test.js` は **NOT_TESTED**（node 実行が権限拒否。1回のみ試行、迂回なし）。実データ未取得・実行未実施のため **描画棟数は未計測**。PR74 の既存クリック処理との競合、底面標高、線の見え方は実機未確認。

@@ -1,0 +1,30 @@
+// 非公開ローカル重ね表示クライアント（ローカルサーバが注入。localhost 限定、既定OFF、公開ファイルではない）。
+// 元GML再照合後の補完候補だけを、PR74 住吉区ビューアの viewer 上に輪郭(高さ不明)/立体(高さあり)で重ねる。
+const cfg = await (await fetch('/__lc_overlay/config.json')).json();
+const { connectSupplement } = await import(cfg.layerBase + 'supplement-cesium-adapter.js');
+const { PROJ } = await import(cfg.layerBase + 'projection.js');
+const { handlePick } = await import(cfg.layerBase + 'preview-panel.js');
+
+const box = document.createElement('div');
+box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;background:#050a18e6;color:#eef1f3;font:12px/1.5 sans-serif;padding:8px 10px;border-radius:6px;max-width:440px;white-space:pre-wrap';
+box.innerHTML = '<b>補完候補（非公開ローカル確認）</b> <button id="lc-sup-t">ON/OFF（既定OFF）</button> <button id="lc-sup-go">候補へ移動</button><pre id="lc-sup-s" style="margin:4px 0 0">state: off</pre><div id="lc-sup-p">候補をクリックすると高さ・出典を表示します</div>';
+document.body.appendChild(box);
+const $ = (id) => box.querySelector(id), st = $('#lc-sup-s'), pn = $('#lc-sup-p');
+
+let viewer = null;
+for (let i = 0; i < 200 && !viewer; i++) { viewer = window.__lcViewer; if (!viewer) await new Promise((r) => setTimeout(r, 100)); }
+if (!viewer) { st.textContent = 'viewer を取得できない: ' + (window.__lcCaptureError || 'Cesium.Viewer が生成されなかった') + '\n（既存地図は影響なし）'; }
+else {
+  const sup = connectSupplement({ Cesium: window.Cesium, viewer, PROJ, baseUrl: cfg.dataBase, localPrivateAllowUnpublishable: true });
+  window.__lcSupplement = sup;
+  const show = () => { const s = sup.layer.stats || {}; st.textContent = `state: ${sup.layer.state}${sup.layer.error ? ' (' + sup.layer.error + ')' : ''}\n` + JSON.stringify(s) + '\n※ 非公開・権利未確認の候補。公開不可'; };
+  $('#lc-sup-t').onclick = async () => { try { if (sup.layer.state === 'off' || sup.layer.state === 'error') await sup.enable(); else sup.disable(); } catch (e) { st.textContent = 'error: ' + e.message; return; } show(); };
+  $('#lc-sup-go').onclick = () => {
+    const [w, s, e, n] = cfg.evalBbox, C = window.Cesium;
+    viewer.camera.setView({ destination: C.Cartesian3.fromDegrees((w + e) / 2, (s + n) / 2, 600), orientation: { heading: 0, pitch: C.Math.toRadians(-90), roll: 0 } });
+    setTimeout(show, 1500);
+  };
+  const h = new window.Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+  h.setInputAction((e) => { const r = handlePick(sup, viewer.scene.pick(e.position)); if (r.handled) pn.textContent = r.lines.join('\n'); }, window.Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  setInterval(() => { if (sup.layer.state !== 'off') show(); }, 2000);
+}
