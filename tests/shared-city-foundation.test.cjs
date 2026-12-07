@@ -201,3 +201,39 @@ test('select: タイル AABB は regionRad(実範囲)由来で名目格子を包
   const noRegion = J(vmSel.tilesFromManifest({ coordinate: selManifest.coordinate, assets: [{ kind: 'glb-detail', src: 'x', tile: { tx: -4, tz: -2 }, regionRad: [0, 0, 0, 0, 0, 30] }] }));
   assert.equal(noRegion.length, 1);
 });
+
+// ---------- 連続 pan/zoom: 描画カバレッジ判定・取得ゲート・到着後 discard(決定論 fixture は pan-path.mjs --only discard) ----------
+const cvTiles = [
+  { src: 'tiles/a', parent: 'lod/g', box: { min: [0, 0, 0], max: [100, 50, 100] } },
+  { src: 'tiles/b', parent: 'lod/g', box: { min: [100, 0, 0], max: [200, 50, 100] } },
+  { src: 'tiles/c', parent: null, box: { min: [300, 0, 0], max: [400, 50, 100] } },
+];
+const cov = (pts, vis, shown) => J(vmSel.coverageState(pts, cvTiles, vis, new Set(shown)));
+test('coverageState: leaf 期待で leaf 表示=ok、親LODのみ=degraded、どちらも無い=blank。可視計画外の点は数えない', () => {
+  const vis = { leaves: ['tiles/a', 'tiles/b'], lods: [] }, pts = [[50, 50], [150, 50], [999, 999]];
+  assert.deepEqual([cov(pts, vis, ['tiles/a', 'tiles/b']).ok, cov(pts, vis, ['tiles/a', 'tiles/b']).n], [2, 2]);
+  const d = cov(pts, vis, ['tiles/a', 'lod/g']); assert.equal(d.ok, 1); assert.equal(d.degraded, 1); assert.equal(d.blank, 0);
+  const b = cov(pts, vis, []); assert.equal(b.blank, 2); assert.equal(b.n, 2); assert.equal(b.tiles['tiles/a'], 'blank');
+});
+test('coverageState: 親LOD 期待(遠景)では LOD か子 leaf のどちらかが出ていれば ok、無ければ blank。親が無い tile は leaf 必須', () => {
+  const vis = { leaves: [], lods: ['lod/g'] }, pts = [[50, 50], [150, 50]];
+  assert.equal(cov(pts, vis, ['lod/g']).ok, 2); assert.equal(cov(pts, vis, ['tiles/a']).ok, 1); assert.equal(cov(pts, vis, ['tiles/a']).blank, 1); assert.equal(cov(pts, vis, []).blank, 2);
+  assert.equal(cov([[350, 50]], { leaves: ['tiles/c'], lods: [] }, []).blank, 1);
+});
+test('index.html: 到着後 discard は取得完了後/モデル生成後の 2 箇所で計数され、不要結果は destroy される。試験用遅延は通常未設定', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'public/shared-city-pilot/index.html'), 'utf8');
+  assert.ok(/await hook\('fetch'\); if \(stale\(\)\) \{ M\.lateDropped/.test(h), '取得完了後に不要→破棄を計数');
+  assert.ok(/await hook\('model'\); if \(stale\(\)\) \{ m\.destroy\(\); M\.lateDropped/.test(h), 'モデル生成後に不要→destroy');
+  assert.ok(/window\.__scDelay && window\.__scDelay\[/.test(h) && !/__scDelay\s*=/.test(h.replace(/setDelay\(o\) \{ window\.__scDelay = o; \}/, '')), '遅延は setDelay 経由のみ(通常経路で設定しない)');
+  assert.ok(/if \(inflight\.get\(a\.src\) === e\) inflight\.delete/.test(h), '旧要求の finally が新要求の inflight を消さない');
+});
+test('index.html: 移動時のみ取得ゲート(同時 GATE_N 本・画面中心から近い順)、LOD 期待で未ロードの間は子 leaf を保持する', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'public/shared-city-pilot/index.html'), 'utf8');
+  assert.ok(/GATE_N = \+\(q\.get\('gate'\) \|\| 2\)/.test(h) && /if \(gated\) \{ await acquire\(signal\)/.test(h) && /ensure\(a, gated\)/.test(h));
+  assert.ok(/reconcile\(want, preA\.filter\(\(a\) => !want\.includes\(a\)\), moved,/.test(h), '初期表示(moved=false)はゲート無し=従来の取得');
+  assert.ok(/holdKids/.test(h));
+});
+test('pan-path ハーネス: 経路・指標・discard 3 経路・条件(throttle)を持つ', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'tools/shared-city/pan-path.mjs'), 'utf8');
+  for (const k of ['runPath', 'blankMs', 'maxBlankRunMs', 'degradedMs', 'leafBackslideEvents', 'frameDtMs', 'throttle', "'fetch:", "'model:", 'discardVerdict', 'maxlive=0']) assert.ok(s.includes(k), k);
+});

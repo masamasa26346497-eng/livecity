@@ -62,13 +62,18 @@
     const vis = SharedSelect.select(cam, T, { margin: 0, viewH: vh }), pre = SharedSelect.select(cam, T, { margin: PRE_M, viewH: vh }); return { cam, vis, pre }; }
   const byLeaf = (src) => manifest.assets.find((a) => a.kind === 'glb-detail' && a.src === src), byLod = (src) => manifest.assets.find((a) => a.kind === 'glb-coarse' && a.src === src);
 
-  async function loadModel(a, myGen, signal) { // myGen=null は世代チェック無し(タイル単位の個別 abort のみで管理)
+  // 移動中の取得ゲート: 同時取得を GATE_N 本に制限し、画面中心に近い順(reconcile が距離順に ensure する)に完了させる(全タイルが帯域を等分して全部遅れる=長い空白、を避ける)。初期表示は無制限
+  const GATE_N = +(q.get('gate') || 2), gq = []; let gactive = 0;
+  function pump() { while (gactive < GATE_N && gq.length) { gactive++; gq.shift().res(); } }
+  function acquire(signal) { return new Promise((res, rej) => { const w = { res }; gq.push(w); signal.addEventListener('abort', () => { const i = gq.indexOf(w); if (i >= 0) { gq.splice(i, 1); rej(new DOMException('aborted', 'AbortError')); } }, { once: true }); pump(); }); }
+  async function loadModel(a, myGen, signal, gated) { // myGen=null は世代チェック無し(タイル単位の個別 abort のみで管理)
     const stale = () => signal.aborted || (myGen !== null && myGen !== gen);
-    const buf = await fetchAsset(a, signal); if (stale()) return null;
+    const hook = async (phase) => { const q2 = window.__scDelay && window.__scDelay[phase + ':' + a.src]; if (q2 && q2.length) { const ms = q2.shift(); await new Promise((r) => setTimeout(r, ms)); } }; // 試験専用: 到着後の処理遅延を決定論的に注入(通常は未設定)
+    let buf; if (gated) { await acquire(signal); try { buf = await fetchAsset(a, signal); } finally { gactive--; pump(); } } else buf = await fetchAsset(a, signal); await hook('fetch'); if (stale()) { M.lateDropped = (M.lateDropped || 0) + 1; return null; } // 取得完了後に不要と判明 → 結果破棄
     const url = URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
     try {
       const m = await Cesium.Model.fromGltfAsync({ url, modelMatrix: Cesium.Matrix4.fromArray(a.modelMatrix), incrementallyLoadTextures: false, allowPicking: true, forwardAxis: Cesium.Axis.X /* Cesium3DTileset の GLB 既定 modelForwardAxis=X に一致させる(Model 既定は Z。未指定だと水平 90° ずれる) */ });
-      if (stale()) { m.destroy(); return null; }
+      await hook('model'); if (stale()) { m.destroy(); M.lateDropped = (M.lateDropped || 0) + 1; return null; } // モデル生成後に不要と判明 → destroy(GPU 解放)
       return m;
     } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
   }
@@ -79,26 +84,28 @@
   // 表示制御: 可視集合のみ show。詳細(leaf)が未ロードの間は、既にロード済みの親 LOD を一時的に残し空白を防ぐ(取得は増やさない)
   function applyVisibility() {
     const holdParents = new Set(); for (const src of curWant) { const a = byLeaf(src); if (a && !live.has(src) && a.parent && live.has(a.parent)) holdParents.add(a.parent); }
-    for (const [k, v] of live) { const on = curWant.has(k) || holdParents.has(k); if (v.model.show !== on) v.model.show = on; if (curWant.has(k)) v.last = performance.now(); }
+    const holdKids = new Set(); for (const src of curWant) { const a = byLod(src); if (a && !live.has(src)) for (const [k] of live) { const l = byLeaf(k); if (l && l.parent === src) holdKids.add(k); } } // LOD 期待で未ロードの間は、ロード済みの子 leaf を残す(空白防止・取得は増やさない)
+    for (const [k, v] of live) { const on = curWant.has(k) || holdParents.has(k) || holdKids.has(k); if (v.model.show !== on) v.model.show = on; if (curWant.has(k)) v.last = performance.now(); }
   }
   // ensure: ロード済み/ロード中/新規。タイル単位の AbortController(視点移動で不要になった要求だけ取消し、まだ必要な要求は継続)
-  function ensure(a) {
+  function ensure(a, gated) {
     if (live.has(a.src)) { live.get(a.src).last = performance.now(); return Promise.resolve(); }
     if (inflight.has(a.src)) return inflight.get(a.src).p;
     const c = new AbortController(), e = { ctl: c };
-    e.p = (async () => { try { const m = await loadModel(a, null, c.signal); if (!m) return; if (!curKeep.has(a.src)) { m.destroy(); M.discarded = (M.discarded || 0) + 1; return; } /* 到着時点で不要 → 結果破棄 */
+    e.p = (async () => { try { const m = await loadModel(a, null, c.signal, gated); if (!m) return; if (!curKeep.has(a.src)) { m.destroy(); M.discarded = (M.discarded || 0) + 1; return; } /* 到着時点で不要 → 結果破棄 */
       m.show = false; scene.primitives.add(m); live.set(a.src, { model: m, last: performance.now() }); M.loaded.push({ src: a.src, t: +(performance.now() - T0).toFixed(1), bytes: a.bytes }); if (curWant.has(a.src)) mark('firstBuilding'); applyVisibility(); }
       catch (err) { if (err.name !== 'AbortError') throw err; } finally { if (inflight.get(a.src) === e) inflight.delete(a.src); } })();
     inflight.set(a.src, e); return e.p;
   }
   // reconcile: 可視集合 want と先読み pre を反映。戻り値は「可視集合が揃った」時点で解決
-  async function reconcile(want, pre) {
+  async function reconcile(want, pre, gated, center) {
     curWant = new Set(want.map((a) => a.src)); curKeep = new Set([...curWant, ...pre.map((a) => a.src)]);
     for (const [k, e] of [...inflight]) if (!curKeep.has(k)) { e.ctl.abort(); inflight.delete(k); M.aborted++; } // 古い要求の取消し
     applyVisibility();
     const token = (reconcile.tok = (reconcile.tok || 0) + 1);
-    await Promise.all(want.map(ensure)); applyVisibility(); evict();
-    if (token === reconcile.tok) for (const a of pre) if (!curWant.has(a.src)) ensure(a).catch((e) => M.errors.push('prefetch: ' + e.message)); // 先読みは可視集合が揃った後
+    const tc = (a) => { const s2 = manifest.coordinate.tileSizeM, t = a.tile || (manifest.assets.find((l) => l.kind === 'glb-detail' && l.parent === a.src) || {}).tile || { tx: 0, tz: 0 }; return Math.hypot(t.tx * s2 + s2 / 2 - center[0], t.tz * s2 + s2 / 2 - center[1]); };
+    const ord = center ? [...want].sort((x, y) => tc(x) - tc(y)) : want; await Promise.all(ord.map((a) => ensure(a, gated))); applyVisibility(); evict();
+    if (token === reconcile.tok) for (const a of pre) if (!curWant.has(a.src)) ensure(a, gated).catch((e) => M.errors.push('prefetch: ' + e.message)); // 先読みは可視集合が揃った後
   }
   async function selectRange(pred, label) { // 強制範囲(クリック/sel/rsel)
     const myGen = ++gen; autoOn = false; $('retry').hidden = true; st('詳細3D読み込み中… ' + label);
@@ -109,10 +116,10 @@
   // 動的選択: カメラから可視集合(視錐台∩SSE→leaf/親LOD)+先読みを決めて reconcile。moved=true(視点移動時)のみ先読みを有効化
   let autoOn = false, autoTimer = 0, autoBusy = 0, lastPlanKey = '';
   async function autoSelect(moved, view) {
-    const { vis, pre } = planNow(view), want = [...vis.leaves.map(byLeaf), ...vis.lods.map(byLod)].filter(Boolean), preA = moved ? [...pre.leaves.map(byLeaf), ...pre.lods.map(byLod)].filter(Boolean) : [];
+    const { cam, vis, pre } = planNow(view), want = [...vis.leaves.map(byLeaf), ...vis.lods.map(byLod)].filter(Boolean), preA = moved ? [...pre.leaves.map(byLeaf), ...pre.lods.map(byLod)].filter(Boolean) : [];
     const key = want.map((a) => a.src).sort().join(','); if (moved && key === lastPlanKey && !preA.length) return; lastPlanKey = key; M.plans = (M.plans || 0) + 1; M.lastPlan = { leaves: vis.leaves.slice().sort(), lods: vis.lods.slice().sort(), culled: vis.culled.length };
     const myGen = ++gen; st('詳細3D読み込み中… (視点に追従)'); autoBusy++;
-    try { await reconcile(want, preA.filter((a) => !want.includes(a))); if (myGen !== gen) return; await settle(); mark('detailStable'); $('sel').textContent = '表示中: ' + [...curWant].join(', '); st('完了 (' + want.length + '区画, 動的選択)'); }
+    try { await reconcile(want, preA.filter((a) => !want.includes(a)), moved, moved ? (cam.dir[1] < -1e-6 ? [cam.pos[0] - cam.dir[0] * cam.pos[1] / cam.dir[1], cam.pos[2] - cam.dir[2] * cam.pos[1] / cam.dir[1]] : [cam.pos[0], cam.pos[2]]) : null); if (myGen !== gen) return; await settle(); mark('detailStable'); $('sel').textContent = '表示中: ' + [...curWant].join(', '); st('完了 (' + want.length + '区画, 動的選択)'); }
     catch (e) { if (e.name === 'AbortError') return; M.errors.push(String(e.message)); st('読み込み失敗: ' + e.message); $('retry').hidden = false; $('retry').onclick = () => autoSelect(moved, view); }
     finally { autoBusy--; }
   }
@@ -169,12 +176,26 @@
     diagGeom(name) { const cam = localCamera(); let obb = null; if (window.__ts) { const st = [window.__ts.root]; while (st.length) { const t = st.pop(); if (t.content && t.content._resource && t.content._resource.url.includes(name)) { const b = t.boundingVolume.boundingVolume || t.boundingVolume, C = Cesium.Cartesian3, h = b.halfAxes, ctr = b.center, cs = []; for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const o = new C(sx * h[0] + sy * h[3] + sz * h[6], sx * h[1] + sy * h[4] + sz * h[7], sx * h[2] + sy * h[5] + sz * h[8]); cs.push(toLocal(C.add(ctr, o, new C()))); } obb = cs; break; } (t.children || []).forEach((c) => st.push(c)); } } return { cam, canvas: [viewer.canvas.clientWidth, viewer.canvas.clientHeight], frustum: { fov: viewer.camera.frustum.fov, fovy: viewer.camera.frustum.fovy, aspect: viewer.camera.frustum.aspectRatio, near: viewer.camera.frustum.near, far: viewer.camera.frustum.far }, obbCornersLocal: obb }; },
     plan() { const { vis, pre } = planNow(); return { vis, pre: { leaves: pre.leaves, lods: pre.lods } }; },
     planAt(view) { return planNow(view); },
-    counters() { return { live: live.size, inflight: inflight.size, aborted: M.aborted, discarded: M.discarded || 0, evicted: M.evicted || 0, plans: M.plans || 0, errors: M.errors.length }; },
+    counters() { return { live: live.size, inflight: inflight.size, aborted: M.aborted, discarded: (M.discarded || 0) + (M.lateDropped || 0), lateDropped: M.lateDropped || 0, prims: scene.primitives.length, evicted: M.evicted || 0, plans: M.plans || 0, errors: M.errors.length }; },
     pickEdge(nx, ny) { nx = nx || 15; ny = ny || 10; const o = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const fx = 0.02 + 0.96 * i / (nx - 1), fy = 0.02 + 0.96 * j / (ny - 1), p = scene.pick(new Cesium.Cartesian2(innerWidth * fx, innerHeight * fy)); o.push({ fx: +fx.toFixed(3), fy: +fy.toFixed(3), hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null }); } return o; }, // 画面端を含む密な格子 pick(既定 15x10=150 点)
     // 診断: タイル AABB(8 頂点)を画面へ投影し、キャンバス内に入る頂点数と、キャンバス矩形との交差(AABB の投影外接矩形)を返す。legacy が選択したが shared が選ばなかったタイルが実際に画面内か確認する
     onScreen(srcs) { const W = innerWidth, H = innerHeight, s = manifest.coordinate.tileSizeM, o = {}; for (const src of srcs) { const a = byLeaf('tiles/' + src); if (!a) { o[src] = null; continue; } const xs = [a.tile.tx * s, a.tile.tx * s + s], zs = [a.tile.tz * s, a.tile.tz * s + s], hs = [0, a.regionRad[5]]; let inside = 0, behind = 0, minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
       for (const x of xs) for (const z of zs) for (const h of hs) { const c = toCart(x, z, h), w = Cesium.SceneTransforms.worldToWindowCoordinates(scene, c); if (!w) { behind++; continue; } if (w.x >= 0 && w.x <= W && w.y >= 0 && w.y <= H) inside++; minx = Math.min(minx, w.x); maxx = Math.max(maxx, w.x); miny = Math.min(miny, w.y); maxy = Math.max(maxy, w.y); }
       o[src] = { cornersInside: inside, behind, rectOverlap: behind === 0 && maxx >= 0 && minx <= W && maxy >= 0 && miny <= H }; } return o; },
+    // 連続移動の描画カバレッジ: 画面 15x10 格子の地面交点ごとに「期待内容(可視計画)が実際に show 中か」を判定(純関数 SharedSelect.coverageState)
+    coverage() { const { vis } = planNow(), T = SharedSelect.tilesFromManifest(manifest), shown = new Set(this.shown()), pts = [], c = viewer.camera;
+      for (let j = 0; j < 10; j++) for (let i = 0; i < 15; i++) { const ray = c.getPickRay(new Cesium.Cartesian2(innerWidth * (0.02 + 0.96 * i / 14), innerHeight * (0.02 + 0.96 * j / 9))); if (!ray) continue;
+        const o = toLocal(ray.origin), e = toLocal(Cesium.Cartesian3.add(ray.origin, Cesium.Cartesian3.multiplyByScalar(ray.direction, 100, new Cesium.Cartesian3()), new Cesium.Cartesian3())), d = [e[0] - o[0], e[1] - o[1], e[2] - o[2]];
+        if (d[1] >= -1e-6) continue; const tt = -o[1] / d[1]; if (tt > 0) pts.push([o[0] + d[0] * tt, o[2] + d[2] * tt]); }
+      return SharedSelect.coverageState(pts, T, vis, shown); },
+    // 時間基準の連続移動(keys=[{t,x,z,range,heading}])。毎フレーム実カメラで coverage を採取する
+    async runPath(keys, tailMs) { const out = [], t0 = performance.now(), end = keys[keys.length - 1].t + (tailMs || 0), lerp = (a, b, u) => a + (b - a) * u;
+      for (;;) { const t = performance.now() - t0; if (t > end) break; let k = 0; while (k < keys.length - 2 && t > keys[k + 1].t) k++; const A = keys[k], B = keys[Math.min(k + 1, keys.length - 1)], u = Math.max(0, Math.min(1, (t - A.t) / Math.max(1, B.t - A.t)));
+        const v = { x: lerp(A.x, B.x, u), z: lerp(A.z, B.z, u), range: lerp(A.range, B.range, u), heading: lerp(A.heading || 0, B.heading || 0, u) }; await this.moveTo(v);
+        await new Promise((r) => requestAnimationFrame(r)); const cv = this.coverage(); out.push({ t: +t.toFixed(0), n: cv.n, ok: cv.ok, degraded: cv.degraded, blank: cv.blank, tiles: cv.tiles, shown: this.shown().length, inflight: inflight.size }); }
+      return out; },
+    primCount: () => scene.primitives.length,
+    setDelay(o) { window.__scDelay = o; },
     visibleContents: () => (window.__vis ? [...window.__vis] : []),
     resetView: setView, state: () => ({ marks: M.marks, loaded: M.loaded, aborted: M.aborted, evicted: M.evicted || 0, errors: M.errors, fallbacks: M.fallbacks, leaves: M.visibleLeaves, longtasks: M.longtasks }),
     selectNamed: (src) => selectRange((a) => a.src === src, src), live: () => [...live.keys()],

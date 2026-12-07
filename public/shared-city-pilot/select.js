@@ -53,5 +53,23 @@
     const pos = [v.x - dir[0] * v.range, -dir[1] * v.range, v.z - dir[2] * v.range];
     return { pos, dir, up: [0, 1, 0], fovy, aspect };
   }
-  return { select, planes, tilesFromManifest, cameraFromLookAt, aabbVisible, distToAabb };
+  // 画面内の描画カバレッジ判定(純関数)。points=地面交点[[x,z]...]、tiles=tilesFromManifest、vis=select結果、shown=いま show 中の src 集合。
+  // 点ごとに「その点を含む(かつ可視計画に含まれる)タイル」を探し、期待どおり(leaf 期待→leaf / 親LOD 期待→親LODまたは leaf)なら ok、
+  // leaf 期待で親LODのみなら degraded(低詳細で代替)、どちらも無ければ blank(空白)。可視計画外の点は対象外(n に数えない)。
+  function coverageState(points, tiles, vis, shown) {
+    const L = new Set(vis.leaves), D = new Set(vis.lods), out = { n: 0, ok: 0, degraded: 0, blank: 0, tiles: {} }, rank = { blank: 0, degraded: 1, ok: 2 };
+    for (const [x, z] of points) {
+      let best = null;
+      for (const t of tiles) {
+        if (x < t.box.min[0] || x > t.box.max[0] || z < t.box.min[2] || z > t.box.max[2]) continue;
+        const wantLeaf = L.has(t.src), wantLod = !wantLeaf && t.parent && D.has(t.parent); if (!wantLeaf && !wantLod) continue;
+        const leafOn = shown.has(t.src), lodOn = !!t.parent && shown.has(t.parent);
+        const st = wantLeaf ? (leafOn ? 'ok' : lodOn ? 'degraded' : 'blank') : (lodOn || leafOn ? 'ok' : 'blank');
+        if (best === null || rank[st] > rank[best.st]) best = { st, src: t.src };
+      }
+      if (!best) continue; out.n++; out[best.st]++; const prev = out.tiles[best.src]; if (!prev || rank[best.st] < rank[prev]) out.tiles[best.src] = best.st;
+    }
+    return out;
+  }
+  return { select, planes, tilesFromManifest, cameraFromLookAt, aabbVisible, distToAabb, coverageState };
 });

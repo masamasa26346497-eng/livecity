@@ -1,0 +1,82 @@
+{
+ "when": "2026-12-07T10:40:40.712Z",
+ "gpuClass": "headless-swiftshader",
+ "throttleMbps": 0,
+ "sha": "abbf1e0",
+ "discard": {
+  "base": {
+   "live": [],
+   "inflight": 0,
+   "aborted": 0,
+   "discarded": 0,
+   "lateDropped": 0,
+   "prims": 0,
+   "evicted": 6,
+   "plans": 2,
+   "errors": 0,
+   "shown": []
+  },
+  "A": {
+   "live": [],
+   "inflight": 0,
+   "aborted": 1,
+   "discarded": 1,
+   "lateDropped": 1,
+   "prims": 0,
+   "evicted": 11,
+   "plans": 5,
+   "errors": 0,
+   "shown": [],
+   "pass": true
+  },
+  "B": {
+   "live": [
+    "tiles/t_-5_-2.glb",
+    "tiles/t_-4_-2.glb",
+    "tiles/t_-4_-3.glb",
+    "tiles/t_-6_-2.glb",
+    "tiles/t_-5_-3.glb",
+    "tiles/t_-6_-3.glb"
+   ],
+   "inflight": 0,
+   "aborted": 2,
+   "discarded": 2,
+   "lateDropped": 2,
+   "prims": 6,
+   "evicted": 16,
+   "plans": 10,
+   "errors": 0,
+   "shown": [
+    "tiles/t_-4_-2.glb",
+    "tiles/t_-4_-3.glb",
+    "tiles/t_-5_-2.glb",
+    "tiles/t_-5_-3.glb",
+    "tiles/t_-6_-2.glb",
+    "tiles/t_-6_-3.glb"
+   ],
+   "pass": true,
+   "want": [
+    "tiles/t_-4_-2.glb",
+    "tiles/t_-4_-3.glb",
+    "tiles/t_-5_-2.glb",
+    "tiles/t_-5_-3.glb",
+    "tiles/t_-6_-2.glb",
+    "tiles/t_-6_-3.glb"
+   ]
+  },
+  "C": {
+   "live": [],
+   "inflight": 0,
+   "aborted": 3,
+   "discarded": 3,
+   "lateDropped": 3,
+   "prims": 0,
+   "evicted": 24,
+   "plans": 13,
+   "errors": 0,
+   "shown": [],
+   "pass": true
+  }
+ },
+ "discardVerdict": "PASS"
+}
