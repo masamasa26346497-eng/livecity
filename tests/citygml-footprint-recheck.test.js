@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PLATEAU_PROJECTION as P } from '../tools/lib/plateau2025-jsonl-extract.js';
-import { parseBuildingGeometry, scanGmlGeometries, recheckWithSourceGeometry, diagnoseHolds, listGmlFiles } from '../tools/lib/citygml-footprint-recheck.js';
+import { parseBuildingGeometry, scanGmlGeometries, recheckWithSourceGeometry, diagnoseHolds, listGmlFiles, summarizeCandidateProvenance } from '../tools/lib/citygml-footprint-recheck.js';
 import { auditCandidates } from '../tools/lib/building-supplement-diff.js';
 
 // world(x,z) → "lat lon 0"（PLATEAU は lat lon 順）
@@ -70,7 +70,22 @@ test('diagnoseHolds: 0.5mm ずれの二重ソース相当は numerically-ambiguo
   assert.equal(d.ambiguous.nearIdenticalRoundingLike, 1);
   assert.ok(!JSON.stringify(d).includes('polys'));                        // 形状を含めない
 });
-test('listGmlFiles: ディレクトリ無し/GML0件は構造化エラー', () => {
+test('summarizeCandidateProvenance: 再照合後の実レコードから出典参照あり/なし・複数出典・更新日あり(件数のみ・ID/座標なし)。0件と区別', () => {
+  const ex = [{ id: 'B1', polys: [[sq(0, 0, 100)]] }];
+  const cands = [
+    { id: 'c1', polys: [[sq(500, 0, 10)]], sourceDatasets: ['OpenStreetMap', 'Microsoft'], sourceRefs: [{ dataset: 'OpenStreetMap', recordId: 'r1', updateTime: '2024-01-01' }, { dataset: 'Microsoft', recordId: 'r2', updateTime: null }] },
+    { id: 'c2', polys: [[sq(600, 0, 10)]], sourceDatasets: ['Zenodo'], sourceRefs: [{ dataset: 'Zenodo', recordId: null, updateTime: null }] },
+    { id: 'c3', polys: [[sq(700, 0, 10)]] },                                    // 出典なし = 不明
+    { id: 'c4', polys: [[sq(10, 10, 20)]], sourceRefs: [{ dataset: 'X', updateTime: '2024-01-01' }] }, // 既存と重なる → 新規候補に数えない
+  ];
+  const r = recheckWithSourceGeometry({ candidates: cands, existingItems: ex, gml: new Map(), ctx: CTX });
+  const p = r.provenance;
+  assert.deepEqual(p, { measured: true, newCandidates: 3, withSourceRef: 2, withoutSourceRef: 1, multiSource: 1, withUpdateTime: 1, allRefsHaveUpdateTime: 0 });
+  assert.ok(!/c1|r1|r2/.test(JSON.stringify(p)));
+  const z = summarizeCandidateProvenance([]);   // 候補0件: 計測済みの0
+  assert.equal(z.measured, true); assert.equal(z.newCandidates, 0);
+});
+test('listGmlFiles:ディレクトリ無し/GML0件は構造化エラー', () => {
   assert.throws(() => listGmlFiles(path.join(os.tmpdir(), 'no-such-dir-xyz')), (e) => e.code === 'gml-dir-read');
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gml0-'));
   assert.throws(() => listGmlFiles(d), (e) => e.code === 'gml-none');

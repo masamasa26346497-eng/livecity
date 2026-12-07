@@ -141,6 +141,29 @@ export async function scanGmlGeometries({ files, focusBoxes, marginM = 5, projec
  * existingItems: JSONL 由来(外周のみ)。gml に同 id があればその完全形状で置換、JSONL に無い GML 建物は追加する。
  * 返り値の transitions は {before→after} の件数。閾値・判定規則は変更しない。
  */
+/**
+ * 新規候補（candidate / candidate-hold-license）の出典情報の件数集計。実レコードの sourceRefs / sourceDatasets のみ参照。
+ * ID・座標・record_id は含めない（件数のみ）。0件の場合は measured:true, newCandidates:0（未計測と区別）。
+ *  withSourceRef: sourceRefs が1件以上 / withoutSourceRef: 0件（出典不明）
+ *  multiSource: 異なる dataset が2つ以上 / withUpdateTime: updateTime を持つ ref が1件以上
+ *  allRefsHaveUpdateTime: 全 ref が updateTime を持つ（ref が1件以上の候補のみ）
+ */
+export function summarizeCandidateProvenance(records) {
+  const out = { measured: true, newCandidates: 0, withSourceRef: 0, withoutSourceRef: 0, multiSource: 0, withUpdateTime: 0, allRefsHaveUpdateTime: 0 };
+  for (const r of records || []) {
+    if (r.status !== 'candidate' && r.status !== 'candidate-hold-license') continue;
+    out.newCandidates++;
+    const refs = Array.isArray(r.sourceRefs) ? r.sourceRefs : [];
+    const ds = new Set([...(Array.isArray(r.sourceDatasets) ? r.sourceDatasets : []), ...refs.map((x) => x && x.dataset)].filter((d) => typeof d === 'string' && d));
+    if (refs.length) out.withSourceRef++; else out.withoutSourceRef++;
+    if (ds.size >= 2) out.multiSource++;
+    const has = (x) => x && x.updateTime != null && x.updateTime !== '';
+    if (refs.some(has)) out.withUpdateTime++;
+    if (refs.length && refs.every(has)) out.allRefsHaveUpdateTime++;
+  }
+  return out;
+}
+
 export function recheckWithSourceGeometry({ candidates, existingItems, gml, ctx, before = new Map() }) {
   const ids = new Set(existingItems.map((e) => e.id));
   let replaced = 0, replacedWithHoles = 0, replacedMultiPart = 0, added = 0, jsonlOnly = 0;
@@ -159,7 +182,7 @@ export function recheckWithSourceGeometry({ candidates, existingItems, gml, ctx,
     const k = `${b} -> ${a}`; transitions[k] = (transitions[k] || 0) + 1;
     results.push({ sourceId: r.sourceId, status: r.status, decisionReason: r.decisionReason, matchedExistingIds: r.matchedExistingIds, metrics: r.metrics, heightSource: r.heightSource, heightEstimated: r.estimated });
   }
-  return { summary: audit.summary, transitions, results, refinedStats: { existingFromJsonl: existingItems.length, replacedWithSourceGeometry: replaced, replacedWithHoles, replacedMultiPart, addedFromGmlOnly: added, jsonlOnlyNotFoundInGml: jsonlOnly } };
+  return { summary: audit.summary, transitions, results, provenance: summarizeCandidateProvenance(audit.records), refinedStats: { existingFromJsonl: existingItems.length, replacedWithSourceGeometry: replaced, replacedWithHoles, replacedMultiPart, addedFromGmlOnly: added, jsonlOnlyNotFoundInGml: jsonlOnly } };
 }
 
 // ---------------- 保留の原因診断（集計のみ。形状は出さない） ----------------
