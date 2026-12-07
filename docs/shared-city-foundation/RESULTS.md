@@ -298,3 +298,46 @@ node tools/shared-city/zoomin-diag.mjs --cesium /tmp/cesium-x/package/Build/Cesi
 node tools/shared-city/select-smoke.mjs --cesium /tmp/cesium-x/package/Build/Cesium --out docs/shared-city-foundation/results/select-smoke/smokeN.json   # 約 7 分
 ```
 **注意**: 動的選択の修正により、前回 realistic-auto n=5(d86e36e)の shared は zoom-in 以外の既定視点では選択集合が変わらない(6 枚一致)ため数値は有効だが、再計測はしていない。
+
+---
+## 連続 pan/zoom の描画品質・競合安全性(基点 abbf1e0 → 親 abbf1e0、コード d879308)
+環境: headless Chromium + SwiftShader(**実GPU未検証**)、localhost。n=1 の参考値(統計的結論ではない)。
+
+### ハーネス
+`tools/shared-city/pan-path.mjs`。時間基準の経路(東パン→ズームイン→北西パン+回転30°→ズームアウト、各3秒+末尾4秒)を連続移動し、毎フレーム
+画面 15x10 格子の地面交点ごとに「可視計画が要求する内容が show 中か」を判定(`SharedSelect.coverageState`): ok / degraded(親LODで代替) / blank(空白)。枚数ではなく可視範囲(格子点)で評価。
+
+### 修正前(abbf1e0 相当、path-thr*-1.json)
+| 条件 | blank時間 | 最長blank連続 | degraded | leaf後退 | frame p50/p95 ms |
+|---|---|---|---|---|---|
+| 制限なし | 198ms(2f) | 198ms | 0 | 1 | 174 / 415 |
+| 3Mbps | 4003ms(19f) | 3785ms | 0 | 3 | 161 / 420 |
+### 修正後(path-thr*-2.json)
+| 条件 | blank時間 | 最長blank連続 | degraded | leaf後退 | frame p50/p95 ms |
+|---|---|---|---|---|---|
+| 制限なし | 185ms(4f) | 119ms | 0 | 3 | 173 / 417 |
+| 3Mbps | 3794ms(14f) | 3794ms | 0 | 0 | 166 / 306 |
+- 修正: (1)移動時のみ取得ゲート(同時2本、画面中心に近い順。初期表示は従来どおり無制限) (2)LOD期待で未ロードの間はロード済み子leafを保持。
+- 結果: **3Mbps の blank は改善していない**(約3.8秒)。原因は帯域律速: 最後のズームアウトで初めて可視になる北側3タイル(各0.7〜1.1MB)は、親LOD(0.7〜1.5MB)も未ロードのため
+  代替表示が無く、最初のleaf到着まで空白。LOD先読みは転送量を増やす(約2.2MB)ため採用していない(トレードオフ、要判断)。blank は到着後に解消する(末尾で 24→4 点)。
+- 制限なしは blank 約0.2秒で実質影響小。frame p50/p95 の差は SwiftShader+n=1 のばらつきの範囲で、改善/悪化の根拠にしない。leaf後退の増減(1→3, 3→0)も n=1 のため有意でない。
+- legacy(3D Tiles) の同一経路比較は**未実施**(本ハーネスは shared 専用)。
+
+### 到着後 discard の決定論的 fixture(`--only discard`、discard2.json、判定 PASS)
+`window.__scApi.setDelay` で取得完了後/モデル生成後に遅延を注入(通常は未設定)。maxlive=0・pre=0 で:
+- A 取得完了後に不要→破棄: lateDropped=1、live/primitives に残らない
+- B 遅延要求→取消し→同一タイルを再要求: 旧要求は破棄(lateDropped=2)、live に A が1個のみ、primitives 増分=live 増分、最終表示=最終計画
+- C モデル生成後に不要→destroy: lateDropped=3、primitives 増加なし
+- 発見: 従来の `discarded` カウンタ(ensure 内)は**到達不能**だった(取消しと curKeep 更新が同時のため loadModel 内の stale 判定が先に働く)。到着後の破棄は `lateDropped` として計数し、counters().discarded に合算。
+### 回帰(修正後コードで8視点 smoke、select-smoke/smoke6.json)
+- 8/8 視点 PASS、pick 150点格子の hit 食い違い 0・canonicalId 不一致 0、両方hit 計 604/604 一致。churn(3Mbps)は aborted 11・evicted 2・errors 0、最終表示=最終計画。
+### テスト
+- `node --test tests/shared-city-foundation.test.cjs`: 33/33 pass(既存28+新規5)。
+- `npm test` 全体: 2383 tests / 1852 pass / **104 fail / 427 skip で abbf1e0 と完全に同数、失敗IDの差分なし**(diff 空)。shared-city テストは npm test 対象外。html-regression は本体HTML不在で skip(未検証)。
+### 再現
+```
+node tools/shared-city/pan-path.mjs --cesium /tmp/cesium-x/package/Build/Cesium --only path --throttle 3 --out <json>   # throttle 0=制限なし
+node tools/shared-city/pan-path.mjs --cesium ... --only discard --out <json>
+```
+### 未達・次回
+pick応答差(9.2/17.4ms)の診断は未着手(別タスク)。3Mbps の blank 低減(LOD先行取得の費用対効果判断)、legacy 同一経路比較、最新修正後の cold/warm 各5回、serve.mjs 安全化、Windows 実GPU、R2/CDN。

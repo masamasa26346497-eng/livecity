@@ -57,3 +57,8 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 親 SHA: `d86e36e`(claude/issue-75-20261207-0035)。コード修正コミット `3030216`。PR #76 / 他ブランチへは push していない。
 - 原因: タイル AABB が名目格子で、実範囲(regionRad)は西へ最大 38m はみ出す。select.js の tilesFromManifest を regionRad 由来(名目格子との和)に修正。smoke5: 8/8 視点 leaf 一致・pick 食い違い 0。テスト 28 pass。実GPU未検証。
 - 未着手: 到着後 discard の決定論テスト、移動中のちらつき計測、pick 応答差(9.2/17.4ms)の切り分け、realistic-auto 再計測、warm 各5回、serve.mjs 安全化、Windows 実GPU、R2/CDN、24区。
+
+## 連続pan/zoom 品質(コード d879308、親 abbf1e0、ブランチ claude/issue-75-20261207-1037)
+- 追加: pan-path.mjs、SharedSelect.coverageState、取得ゲート(GATE_N=2, 移動時のみ)、LOD期待時の子leaf保持、lateDropped 計数、setDelay(試験用)。
+- 結果は RESULTS.md 末尾。3Mbps の blank 約3.8秒は帯域律速で未解決。8視点 smoke 8/8 PASS・604/604 ID一致を維持。npm test は 104 fail で基点と同一。
+- PR #76 ブランチへは push していない(権限制約は回避せず)。
