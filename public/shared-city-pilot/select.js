@@ -71,5 +71,27 @@
     }
     return out;
   }
-  return { select, planes, tilesFromManifest, cameraFromLookAt, aabbVisible, distToAabb, coverageState };
+  // ---- 動的な親LOD先読み(純関数) ----
+  // hist=[{t(ms), p:[x,y,z]}](直近のカメラ位置)。直近の速度で horizonMs 先の位置へ線形外挿し(向きは固定、高さは下限 minY)、予測視錐台(margin 付き)に入るタイルの「親LODだけ」を候補にする。
+  // 候補から除外: すでに保持/要求中(have)・現在の必要集合(skip)。優先順位=予測位置からの最短距離。予算: 残りバイト budgetLeft、推定転送時間(累積)が 2*horizon 以内(thrBpms=実測 B/ms、0=未計測→バイト予算のみ)。maxN 件まで。
+  function predictCam(hist, cam, horizonMs, minY, maxDisp) {
+    if (!hist || hist.length < 2) return null; const a = hist[0], b = hist[hist.length - 1], dt = b.t - a.t; if (dt < 100) return null;
+    const v = [(b.p[0] - a.p[0]) / dt, (b.p[1] - a.p[1]) / dt, (b.p[2] - a.p[2]) / dt], sp = Math.hypot(v[0], v[1], v[2]); if (sp < 0.002) return null; // 2m/s 未満は静止扱い(初期表示・停止中は先読みしない)
+    const disp = sp * horizonMs, k = disp > (maxDisp || 1500) ? (maxDisp || 1500) / disp : 1; // 外挿距離の上限(高速移動での過大な外挿を抑える)
+    const H = horizonMs * k, pos = [cam.pos[0] + v[0] * H, Math.max(minY || 30, cam.pos[1] + v[1] * H), cam.pos[2] + v[2] * H];
+    return { cam: Object.assign({}, cam, { pos }), speed: sp };
+  }
+  function planPrefetch(o) { // o: {hist, cam, tiles, bytesOf(src), have:Set, skip:Set, horizonMs, margin, budgetLeft, thrBpms, maxN, viewH}
+    const pc = predictCam(o.hist, o.cam, o.horizonMs, o.minY, o.maxDisp); if (!pc) return { picks: [], reason: 'static' };
+    const pl = planes(pc.cam), seen = new Map(), leafC = []; // 親LOD単位: 予測視錐台に入り、まだ leaf が保持/要求中でない子タイル数 n と最短距離 d
+    for (const t of o.tiles) { if (!t.parent || o.have.has(t.parent) || o.skip.has(t.parent) || o.have.has(t.src) || o.skip.has(t.src)) continue; if (!aabbVisible(pl, pc.cam.pos, t.box, o.margin)) continue; const d = distToAabb(pc.cam.pos, t.box), e = seen.get(t.parent) || { n: 0, d: Infinity }; leafC.push({ src: t.src, d, b: o.bytesOf(t.src) || 1e9 }); e.n++; e.d = Math.min(e.d, d); seen.set(t.parent, e); }
+    // 価値 = 空白を防げる子タイル数 / バイト。子が minTiles 未満の親は対象外(単独タイルは leaf 自身の要求で足りる=親の追加取得は無駄になりやすい)
+    const picks = []; let bytes = 0, ms = 0;
+    for (const [src, e] of [...seen].filter(([, e]) => e.n >= (o.minTiles || 2)).map(([k, e]) => [k, Object.assign(e, { b: o.bytesOf(k) || 1e9 })]).sort((x, y) => (y[1].n / y[1].b - x[1].n / x[1].b) || (x[1].d - y[1].d))) {
+      if (picks.length >= (o.maxN || 1)) break; const b = e.b; if (bytes + b > o.budgetLeft) continue; const est = o.thrBpms > 0 ? b / o.thrBpms : 0; if (o.thrBpms > 0 && ms + est > 2 * o.horizonMs) continue; picks.push(src); bytes += b; ms += est; }
+    if (!picks.length && o.allowLeaf) { // 親LODが割に合わない(子が少ない/大きい/転送が間に合わない)場合は、予測視錐台内で最も近い leaf を 1 件(どのみち必要になる内容を早く取るだけで、無駄が出にくい)
+      for (const c of leafC.sort((x, y) => x.d - y.d)) { if (c.b > o.budgetLeft) continue; const est = o.thrBpms > 0 ? c.b / o.thrBpms : 0; if (o.thrBpms > 0 && est > 2 * o.horizonMs) continue; picks.push(c.src); bytes += c.b; ms += est; break; } }
+    return { picks, bytes, estMs: ms, speed: pc.speed, predicted: pc.cam.pos };
+  }
+  return { select, predictCam, planPrefetch, planes, tilesFromManifest, cameraFromLookAt, aabbVisible, distToAabb, coverageState };
 });

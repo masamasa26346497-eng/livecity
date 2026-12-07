@@ -26,6 +26,8 @@
   const VIEW = { x: +(q.get('vx') || -2250), z: +(q.get('vz') || -750), range: +(q.get('range') || 500), pitch: -45, heading: +(q.get('vh') || 0) }; // A/B 共通の固定視点
   const PRE_M = +(q.get('pre') || 60); // 先読み余白(m)。視点移動時のみ、可視集合の外側 PRE_M 以内のタイルを先読み(初期表示では取得しない)
   // 選択方針: 既定は動的選択(視錐台+親LODのSSE, select.js)。sel=<t_x_z.glb,...> 指定時は強制(A/B 描画経路比較用)。rsel=<m> 指定時のみ旧・固定半径(比較用に残置)
+  // 動的な親LOD先読み: pf=off|dyn(既定 dyn)。視点移動中のみ、速度から予測した視錐台に入る親LODを少数(pfn)・バイト予算(pfbytes)内・低優先(必要要求が無い時だけ・同時1本)で取得
+  const PF = { mode: q.get('pf') || 'dyn', budget: +(q.get('pfbytes') || 1600000), horizon: +(q.get('pfh') || 2500), hmax: +(q.get('pfhmax') || 6000), maxN: +(q.get('pfn') || 1), margin: +(q.get('pfm') || 60), thr: 0, spent: 0, issued: [], used: new Set(), cancelled: 0, keep: new Set(), hist: [], skippedBusy: 0, ticks: 0, lastTick: 0 };
   const R_SEL = q.get('rsel') ? +q.get('rsel') : 0;
   const SEL = (q.get('sel') || '').split(',').filter(Boolean);
   let viewer, scene, manifest, gen = 0, ctl = null; const live = new Map(); // tile src -> {model, last}
@@ -48,7 +50,7 @@
     const urls = ['a/' + a.url.replace(/^a\//, '')]; // 共有 URL(immutable)
     const legacy = a.kind.startsWith('glb') || a.kind === 'ids' ? LEGACY_TILES + a.src : 'mission37c-layers/osaka-sumiyoshi-9tile/' + a.src;
     for (const [i, u] of [[0, '/shared-city-pilot/' + urls[0]], [1, '/' + legacy]]) {
-      try { const r = await fetch(u, { signal }); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + u); const b = await r.arrayBuffer(); if (i === 0 && a.bytes && b.byteLength !== a.bytes && !r.headers.get('content-encoding')) throw new Error('size mismatch ' + u); return b; }
+      try { const tf = performance.now(); const r = await fetch(u, { signal }); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + u); const b = await r.arrayBuffer(); { const dtf = performance.now() - tf; if (b.byteLength > 100000 && dtf > 20) { const x = b.byteLength / dtf; PF.thr = PF.thr ? PF.thr * 0.6 + x * 0.4 : x; } } if (i === 0 && a.bytes && b.byteLength !== a.bytes && !r.headers.get('content-encoding')) throw new Error('size mismatch ' + u); return b; }
       catch (e) { if (e.name === 'AbortError') throw e; M.fallbacks.push({ id: a.id, from: u, err: String(e.message || e) }); }
     }
     throw new Error('fetch failed: ' + a.id);
@@ -85,7 +87,7 @@
   function applyVisibility() {
     const holdParents = new Set(); for (const src of curWant) { const a = byLeaf(src); if (a && !live.has(src) && a.parent && live.has(a.parent)) holdParents.add(a.parent); }
     const holdKids = new Set(); for (const src of curWant) { const a = byLod(src); if (a && !live.has(src)) for (const [k] of live) { const l = byLeaf(k); if (l && l.parent === src) holdKids.add(k); } } // LOD 期待で未ロードの間は、ロード済みの子 leaf を残す(空白防止・取得は増やさない)
-    for (const [k, v] of live) { const on = curWant.has(k) || holdParents.has(k) || holdKids.has(k); if (v.model.show !== on) v.model.show = on; if (curWant.has(k)) v.last = performance.now(); }
+    for (const [k, v] of live) { const on = curWant.has(k) || holdParents.has(k) || holdKids.has(k); if (v.model.show !== on) v.model.show = on; if (on && PF.issued.some((i) => i.src === k)) PF.used.add(k); if (curWant.has(k)) v.last = performance.now(); }
   }
   // ensure: ロード済み/ロード中/新規。タイル単位の AbortController(視点移動で不要になった要求だけ取消し、まだ必要な要求は継続)
   function ensure(a, gated) {
@@ -99,7 +101,8 @@
   }
   // reconcile: 可視集合 want と先読み pre を反映。戻り値は「可視集合が揃った」時点で解決
   async function reconcile(want, pre, gated, center) {
-    curWant = new Set(want.map((a) => a.src)); curKeep = new Set([...curWant, ...pre.map((a) => a.src)]);
+    curWant = new Set(want.map((a) => a.src)); curKeep = new Set([...curWant, ...pre.map((a) => a.src), ...PF.keep]);
+    if (want.some((a) => !live.has(a.src))) for (const k of [...PF.keep]) if (!curWant.has(k) && inflight.has(k)) { inflight.get(k).ctl.abort(); inflight.delete(k); PF.keep.delete(k); PF.cancelled++; M.aborted++; } // 必要要求が出たら低優先の先読みを取消す
     for (const [k, e] of [...inflight]) if (!curKeep.has(k)) { e.ctl.abort(); inflight.delete(k); M.aborted++; } // 古い要求の取消し
     applyVisibility();
     const token = (reconcile.tok = (reconcile.tok || 0) + 1);
@@ -123,7 +126,18 @@
     catch (e) { if (e.name === 'AbortError') return; M.errors.push(String(e.message)); st('読み込み失敗: ' + e.message); $('retry').hidden = false; $('retry').onclick = () => autoSelect(moved, view); }
     finally { autoBusy--; }
   }
-  function enableAutoFollow() { autoOn = true; const cam = viewer.camera; cam.percentageChanged = 0.03; const kick = () => { if (!autoOn) return; clearTimeout(autoTimer); autoTimer = setTimeout(() => { autoTimer = 0; autoSelect(true); }, 120); }; cam.changed.addEventListener(kick); cam.moveEnd.addEventListener(kick); }
+  // 先読み tick: postRender から 150ms 間隔(debounce ではなく throttle。連続移動中も発火)。位置履歴を取り、予測した親LODを 1 本だけ低優先で取得
+  function pfTick() {
+    const now = performance.now(); if (!autoOn || PF.mode === 'off' || now - PF.lastTick < 150) return; PF.lastTick = now; PF.ticks++;
+    const cam = localCamera(); PF.hist.push({ t: now, p: cam.pos }); while (PF.hist.length > 1 && now - PF.hist[0].t > 600) PF.hist.shift();
+    if ([...inflight.keys()].some((k) => !PF.keep.has(k)) || gq.length) { PF.skippedBusy++; return; } // 必要要求(画面内必須)を優先。先読みは他に要求が無い時だけ
+    if (PF.keep.size >= PF.maxN) return;
+    const have = new Set([...live.keys(), ...inflight.keys()]), T = SharedSelect.tilesFromManifest(manifest);
+    const r = SharedSelect.planPrefetch({ hist: PF.hist, cam, tiles: T, bytesOf: (s) => (byLod(s) || byLeaf(s) || {}).bytes, have, skip: curKeep, horizonMs: PF.thr > 0 ? Math.max(PF.horizon, Math.min(PF.hmax, 1.0e6 / PF.thr)) : PF.horizon, margin: PF.margin, budgetLeft: PF.budget - PF.spent, thrBpms: PF.thr, maxN: PF.maxN - PF.keep.size, minTiles: +(q.get('pfmin') || 2), allowLeaf: q.get('pfleaf') !== '0' });
+    for (const src of r.picks) { const a = byLod(src) || byLeaf(src); if (!a) continue; PF.spent += a.bytes; PF.issued.push({ src, bytes: a.bytes, t: +(now - T0).toFixed(0) }); PF.keep.add(src); curKeep.add(src);
+      ensure(a, false).catch((e) => M.errors.push('pf: ' + e.message)).finally(() => PF.keep.delete(src)); }
+  }
+  function enableAutoFollow() { autoOn = true; if (PF.mode !== 'off') scene.postRender.addEventListener(pfTick); const cam = viewer.camera; cam.percentageChanged = 0.03; const kick = () => { if (!autoOn) return; clearTimeout(autoTimer); autoTimer = setTimeout(() => { autoTimer = 0; autoSelect(true); }, 120); }; cam.changed.addEventListener(kick); cam.moveEnd.addEventListener(kick); }
   function settle() { return new Promise((res) => { let n = 0; const f = () => { if (++n >= 3) { scene.postRender.removeEventListener(f); res(); } }; scene.postRender.addEventListener(f); scene.requestRender(); }); }
 
   // ---------- shared モード ----------
@@ -176,7 +190,7 @@
     diagGeom(name) { const cam = localCamera(); let obb = null; if (window.__ts) { const st = [window.__ts.root]; while (st.length) { const t = st.pop(); if (t.content && t.content._resource && t.content._resource.url.includes(name)) { const b = t.boundingVolume.boundingVolume || t.boundingVolume, C = Cesium.Cartesian3, h = b.halfAxes, ctr = b.center, cs = []; for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const o = new C(sx * h[0] + sy * h[3] + sz * h[6], sx * h[1] + sy * h[4] + sz * h[7], sx * h[2] + sy * h[5] + sz * h[8]); cs.push(toLocal(C.add(ctr, o, new C()))); } obb = cs; break; } (t.children || []).forEach((c) => st.push(c)); } } return { cam, canvas: [viewer.canvas.clientWidth, viewer.canvas.clientHeight], frustum: { fov: viewer.camera.frustum.fov, fovy: viewer.camera.frustum.fovy, aspect: viewer.camera.frustum.aspectRatio, near: viewer.camera.frustum.near, far: viewer.camera.frustum.far }, obbCornersLocal: obb }; },
     plan() { const { vis, pre } = planNow(); return { vis, pre: { leaves: pre.leaves, lods: pre.lods } }; },
     planAt(view) { return planNow(view); },
-    counters() { return { live: live.size, inflight: inflight.size, aborted: M.aborted, discarded: (M.discarded || 0) + (M.lateDropped || 0), lateDropped: M.lateDropped || 0, prims: scene.primitives.length, evicted: M.evicted || 0, plans: M.plans || 0, errors: M.errors.length }; },
+    counters() { return { live: live.size, inflight: inflight.size, aborted: M.aborted, discarded: (M.discarded || 0) + (M.lateDropped || 0), lateDropped: M.lateDropped || 0, prims: scene.primitives.length, evicted: M.evicted || 0, plans: M.plans || 0, errors: M.errors.length, pf: { mode: PF.mode, issued: PF.issued.length, issuedBytes: PF.spent, usedBytes: PF.issued.filter((i) => PF.used.has(i.src)).reduce((x, i) => x + i.bytes, 0), cancelled: PF.cancelled, srcs: PF.issued.map((i) => i.src + '@' + i.t), thrBpms: +(PF.thr || 0).toFixed(1), skippedBusy: PF.skippedBusy, ticks: PF.ticks } }; },
     pickEdge(nx, ny) { nx = nx || 15; ny = ny || 10; const o = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const fx = 0.02 + 0.96 * i / (nx - 1), fy = 0.02 + 0.96 * j / (ny - 1), p = scene.pick(new Cesium.Cartesian2(innerWidth * fx, innerHeight * fy)); o.push({ fx: +fx.toFixed(3), fy: +fy.toFixed(3), hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null }); } return o; }, // 画面端を含む密な格子 pick(既定 15x10=150 点)
     // 診断: タイル AABB(8 頂点)を画面へ投影し、キャンバス内に入る頂点数と、キャンバス矩形との交差(AABB の投影外接矩形)を返す。legacy が選択したが shared が選ばなかったタイルが実際に画面内か確認する
     onScreen(srcs) { const W = innerWidth, H = innerHeight, s = manifest.coordinate.tileSizeM, o = {}; for (const src of srcs) { const a = byLeaf('tiles/' + src); if (!a) { o[src] = null; continue; } const xs = [a.tile.tx * s, a.tile.tx * s + s], zs = [a.tile.tz * s, a.tile.tz * s + s], hs = [0, a.regionRad[5]]; let inside = 0, behind = 0, minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;

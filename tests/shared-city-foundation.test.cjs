@@ -237,3 +237,29 @@ test('pan-path ハーネス: 経路・指標・discard 3 経路・条件(throttl
   const s = fs.readFileSync(path.join(ROOT, 'tools/shared-city/pan-path.mjs'), 'utf8');
   for (const k of ['runPath', 'blankMs', 'maxBlankRunMs', 'degradedMs', 'leafBackslideEvents', 'frameDtMs', 'throttle', "'fetch:", "'model:", 'discardVerdict', 'maxlive=0']) assert.ok(s.includes(k), k);
 });
+// ---------- 動的な親LOD/leaf 先読み(planPrefetch: 純関数)。決定論入力で判定 ----------
+const pfTiles = vmSel.tilesFromManifest(selManifest), pfBytes = (s) => (selManifest.assets.find((a) => a.src === s) || {}).bytes;
+const pfCam = (v) => vmSel.cameraFromLookAt(Object.assign({ pitch: -Math.PI / 4, heading: 0 }, v), FOVY, 1000 / 700);
+const pfHist = (c0, c1, ms) => [{ t: 0, p: c0.pos }, { t: ms, p: c1.pos }];
+const pfBase = (extra) => Object.assign({ tiles: pfTiles, bytesOf: pfBytes, have: new Set(), skip: new Set(), horizonMs: 5000, margin: 60, budgetLeft: 1.6e6, thrBpms: 210, maxN: 1, minTiles: 2 }, extra);
+test('planPrefetch: 静止/低速(初期表示を含む)では何も先読みしない', () => {
+  const c = pfCam({ x: -2250, z: -750, range: 500 }); const r = vmSel.planPrefetch(pfBase({ hist: pfHist(c, c, 500), cam: c })); assert.equal(r.picks.length, 0); assert.equal(r.reason, 'static');
+  assert.equal(vmSel.planPrefetch(pfBase({ hist: [{ t: 0, p: c.pos }], cam: c })).picks.length, 0);
+});
+test('planPrefetch: 移動方向(ズームアウト)の予測視錐台に入る少数の候補のみ。予算を超える/保持済みは選ばない', () => {
+  const c0 = pfCam({ x: -2250, z: -750, range: 400 }), c1 = pfCam({ x: -2250, z: -750, range: 500 }); // 後退(ズームアウト)中
+  const base = pfBase({ hist: pfHist(c0, c1, 400), cam: c1, allowLeaf: true }), r = vmSel.planPrefetch(base);
+  assert.ok(r.picks.length <= 1, '同時 maxN=1'); assert.ok(r.speed > 0.002);
+  const rb = vmSel.planPrefetch(Object.assign({}, base, { budgetLeft: 100 })); assert.equal(rb.picks.length, 0, '予算ゼロ付近では取得しない');
+  const all = new Set(selManifest.assets.filter((a) => a.kind.startsWith('glb')).map((a) => a.src)); assert.equal(vmSel.planPrefetch(Object.assign({}, base, { have: all })).picks.length, 0, '重複排除: 保持/要求中は選ばない');
+  const sk = vmSel.planPrefetch(Object.assign({}, base, { skip: all })); assert.equal(sk.picks.length, 0, '現在の必要集合は先読み対象外');
+});
+test('planPrefetch: 推定転送時間が長すぎる親LODは選ばない(実測通信速度を考慮)・外挿距離に上限', () => {
+  const c0 = pfCam({ x: -2250, z: -750, range: 400 }), c1 = pfCam({ x: -2250, z: -750, range: 500 }), base = pfBase({ hist: pfHist(c0, c1, 400), cam: c1, allowLeaf: false });
+  const slow = vmSel.planPrefetch(Object.assign({}, base, { thrBpms: 1, horizonMs: 1000 })); assert.equal(slow.picks.length, 0);
+  const pc = vmSel.predictCam(pfHist(c0, pfCam({ x: -2250, z: -750, range: 1500 }), 100), c1, 6000, 30, 1500); const d = Math.hypot(pc.cam.pos[0] - c1.pos[0], pc.cam.pos[1] - c1.pos[1], pc.cam.pos[2] - c1.pos[2]); assert.ok(d <= 1500 + 1e-6 || pc.cam.pos[1] === 30, '外挿距離上限');
+});
+test('index.html: 先読みは pf=off で無効化でき、postRender throttle・必要要求優先・予算/取消し/計数を持つ。初期表示では動かない(autoOn 後のみ)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'public/shared-city-pilot/index.html'), 'utf8');
+  for (const k of ["PF.mode === 'off'", 'function pfTick', 'PF.budget - PF.spent', 'planPrefetch', 'PF.cancelled', 'usedBytes', 'issuedBytes', 'skippedBusy', '!autoOn']) assert.ok(h.includes(k), k);
+});
