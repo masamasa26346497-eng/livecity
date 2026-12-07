@@ -1,0 +1,75 @@
+# 提案ファイル（未登録）。owner が .github/workflows/supplement-local-overlay-verify.yml として配置する（GitHub App は workflows に書けない）。
+# 既存の supplement-sumiyoshi-compare は変更しない。これは別 workflow（比較jobの中身のすり替えなし）。
+# 手動起動のみ・contents:read・secrets不要・persist-credentials:false・artifact/upload/deploy なし・公開なし。
+# job1(synthetic): 合成overlayで実Chrome+実Cesium の描画/クリック経路のみ検証（実データ非使用）。
+# job2(real): 住吉 run と同一の固定入力を再生成 → 元GML再照合後の候補のみ localhost に重ねて実ブラウザ検証。
+#   出力はログの集計JSONのみ（ID/座標/形状/パネル全文なし）。runner破棄で生データは消える。権利状態(publishable=false)は不変。
+name: supplement-local-overlay-verify
+on:
+  workflow_dispatch:
+    inputs:
+      supplement_sha: { description: "補完コード commit SHA（40桁）", required: true }
+      pr74_sha: { description: "PR74 commit SHA（40桁）", required: true, default: "1a535a643bbd02687846b155e94a87b971b8ebf7" }
+      overture_release: { description: "Overture release（run #6 は 2026-11-18.0）", required: true, default: "2026-11-18.0" }
+      run_real: { description: "true で実データ job も実行（false は合成のみ）", required: true, default: "false" }
+permissions:
+  contents: read
+concurrency:
+  group: supplement-local-overlay-verify
+  cancel-in-progress: false
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Validate inputs
+        env: { S1: "${{ inputs.supplement_sha }}", S2: "${{ inputs.pr74_sha }}" }
+        run: |
+          printf '%s' "$S1" | grep -Eq '^[0-9a-f]{40}$' || { echo bad supplement_sha; exit 1; }
+          printf '%s' "$S2" | grep -Eq '^[0-9a-f]{40}$' || { echo bad pr74_sha; exit 1; }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.supplement_sha }}", path: supplement, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.pr74_sha }}", path: pr74, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Unit tests
+        working-directory: supplement
+        run: node --test tests/local-overlay.test.js tests/supplement-cesium-adapter.test.js tests/supplement-layer.test.js tests/supplement-preview-panel.test.js tests/supplement-source-provenance.test.js
+      - name: Browser verify (synthetic overlay, fictional buildings)
+        working-directory: supplement
+        run: |
+          # 合成overlay（架空2棟: 高さ不明/既知高さ）をテンポラリに作る。実データではない。
+          node -e '
+            const fs=require("fs"),p=require("path"),d=process.env.RUNNER_TEMP+"/synth-overlay";fs.mkdirSync(d,{recursive:true});
+            const tx=Math.floor(-2750/200),tz=Math.floor(-250/200);
+            const R=(x,z,s)=>[[ [x,z],[x+s,z],[x+s,z+s],[x,z+s],[x,z] ]];
+            const b=[{id:"SYNTH-UNKNOWN-1",sourceId:"SYNTH-UNKNOWN-1",polys:[R(-2750,-250,20)],heightClass:"unknown",sourceDatasets:["synthetic-fixture"]},
+                     {id:"SYNTH-KNOWN-1",sourceId:"SYNTH-KNOWN-1",polys:[R(-2700,-250,20)],height:12,heightEstimated:true,heightSource:"synthetic",sourceDatasets:["synthetic-fixture"]}];
+            fs.writeFileSync(d+"/tile_"+tx+"_"+tz+".json",JSON.stringify({layer:"supplement",tx,tz,buildings:b}));
+            fs.writeFileSync(d+"/manifest.json",JSON.stringify({schema:"livecity-supplement-layer-v1",publishable:false,tileSize:200,source:{},counts:{},tiles:[{tx,tz,file:"tile_"+tx+"_"+tz+".json",count:2}]}));'
+          node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/synth-overlay" --out "$RUNNER_TEMP/syn.json" --synthetic
+
+  real:
+    if: ${{ inputs.run_real == 'true' }}
+    needs: synthetic
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.supplement_sha }}", path: supplement, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.pr74_sha }}", path: pr74, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install uv
+        run: python3 -m pip install --user uv
+      - name: Regenerate (same fixed inputs as run #6; no retry) + export overlay (no serve)
+        working-directory: supplement
+        env: { REL: "${{ inputs.overture_release }}" }
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          node tools/supplement/run-sumiyoshi-local-map.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --release "$REL" --max-mb 256 --out-root "$RUNNER_TEMP/lm" --no-serve
+      - name: Browser verify (real, after CityGML recheck; aggregates only)
+        working-directory: supplement
+        run: node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/lm/overlay" --out "$RUNNER_TEMP/real.json"

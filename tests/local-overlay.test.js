@@ -79,7 +79,7 @@ test('adapter: 非公開許可は loopback かつ呼出し側の明示のみ。�
   const mk = (extra) => {
     const viewer = { scene: { primitives: { add() {}, remove() {} }, requestRender() {}, canvas: {} }, camera: { positionCartographic: { longitude: 0, latitude: 0, height: 1 }, moveEnd: { addEventListener() {}, removeEventListener() {} } } };
     const fetchImpl = async () => ({ ok: true, json: async () => ({ schema: 'livecity-supplement-layer-v1', publishable: false, tiles: [], tileSize: 200, source: {}, counts: {} }) });
-    return connectSupplement({ Cesium: {}, viewer, PROJ: { clat: 34.6, clon: 135.5, mpd: 111320 }, baseUrl: 'a/', fetchImpl, ...extra });
+    return connectSupplement({ Cesium: { Math: { toDegrees: (r) => r * 180 / Math.PI } }, viewer, PROJ: { clat: 34.6, clon: 135.5, mpd: 111320 }, baseUrl: 'a/', fetchImpl, ...extra });
   };
   assert.equal(await mk({ hostname: '127.0.0.1' }).enable(), 'blocked-unpublishable');                                  // 明示なし
   assert.equal(await mk({ hostname: 'livecity.example', localPrivateAllowUnpublishable: true }).enable(), 'blocked-unpublishable'); // 公開ホスト
