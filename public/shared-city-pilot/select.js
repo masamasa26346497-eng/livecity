@@ -35,8 +35,18 @@
     }
     return { leaves, lods: [...new Set(lods)], culled };
   }
-  // manifest の glb-detail から AABB を作る(タイル格子 tileSizeM・高さは regionRad[5] を使用)
-  function tilesFromManifest(m) { const s = m.coordinate.tileSizeM; return m.assets.filter((a) => a.kind === 'glb-detail').map((a) => ({ src: a.src, parent: a.parent || null, box: { min: [a.tile.tx * s, 0, a.tile.tz * s], max: [a.tile.tx * s + s, a.regionRad[5] + 20, a.tile.tz * s + s] } })); }
+  // manifest の glb-detail から AABB を作る。範囲は名目格子(tx*s..+s)ではなく regionRad(実建物の範囲)から求める:
+  // 建物は重心でタイルへ割り当てられるため実範囲は名目格子を数十 m はみ出す(t_-4_-2 は西へ 38m)。名目格子だと画面端の実建物を切り落とす。
+  // 変換は manifest.coordinate.projection(lon = clon + x/(cos(clat)*mpd), lat = clat - z/mpd)。regionRad が無ければ名目格子にフォールバック。
+  function tilesFromManifest(m) {
+    const s = m.coordinate.tileSizeM, P = m.coordinate.projection, D = 180 / Math.PI, kx = Math.cos(P.clat * Math.PI / 180) * P.metersPerDegree;
+    return m.assets.filter((a) => a.kind === 'glb-detail').map((a) => {
+      const nom = { min: [a.tile.tx * s, 0, a.tile.tz * s], max: [a.tile.tx * s + s, 0, a.tile.tz * s + s] }, r = a.regionRad; let box;
+      if (Array.isArray(r) && r.length >= 6 && P) { const x0 = (r[0] * D - P.clon) * kx, x1 = (r[2] * D - P.clon) * kx, zN = (P.clat - r[3] * D) * P.metersPerDegree, zS = (P.clat - r[1] * D) * P.metersPerDegree; box = { min: [Math.min(x0, x1, nom.min[0]), 0, Math.min(zN, zS, nom.min[2])], max: [Math.max(x0, x1, nom.max[0]), r[5] + 20, Math.max(zN, zS, nom.max[2])] }; } // 名目格子との和(欠落側に倒れない)
+      else box = { min: nom.min, max: [nom.max[0], (r && r[5] || 100) + 20, nom.max[2]] };
+      return { src: a.src, parent: a.parent || null, box };
+    });
+  }
   // 画面中心の視点(lookAt: 中心 x,z / range / heading(rad, 0=北向き, 時計回り) / pitch(rad, 負=見下ろし))から camera を作る
   function cameraFromLookAt(v, fovy, aspect) {
     const cp = Math.cos(v.pitch), dir = [Math.sin(v.heading) * cp, Math.sin(v.pitch), -Math.cos(v.heading) * cp]; // 北=-z

@@ -191,3 +191,13 @@ test('pilot: 既定は動的選択(固定半径は rsel 指定時のみ)・タ�
   assert.ok(/camera\.changed|cam\.changed\.addEventListener/.test(h) && /cam\.moveEnd\.addEventListener/.test(h));
   assert.ok(/moved \? \[\.\.\.pre\.leaves/.test(h), '先読みは視点移動時のみ(初期表示では取得を増やさない)');
 });
+test('select: タイル AABB は regionRad(実範囲)由来で名目格子を包含し、zoom-in(range200)で t_-4_-2 を選ぶ(Cesium 実測 OBB と一致する根拠)', () => {
+  const T = J(vmSel.tilesFromManifest(selManifest)), t = T.find((x) => x.src === 'tiles/t_-4_-2.glb');
+  assert.ok(t.box.min[0] < -2000 && Math.abs(t.box.min[0] - -2038.45) < 1, '西端は名目 -2000 でなく実範囲 -2038.45(Cesium OBB 実測 -2038)');
+  assert.ok(Math.abs(t.box.max[0] - -1486.28) < 1 && Math.abs(t.box.min[2] - -1005.42) < 1 && Math.abs(t.box.max[2] - -498.33) < 1);
+  for (const x of T) { const a = selManifest.assets.find((q) => q.src === x.src), s = selManifest.coordinate.tileSizeM; assert.ok(x.box.min[0] <= a.tile.tx * s && x.box.max[0] >= a.tile.tx * s + s && x.box.min[2] <= a.tile.tz * s && x.box.max[2] >= a.tile.tz * s + s, x.src + ' は名目格子を包含'); }
+  const r = selAt(-2250, -750, 200, 0, 0);
+  assert.ok(r.leaves.includes('tiles/t_-4_-2.glb') && r.leaves.includes('tiles/t_-5_-2.glb'), 'zoom-in で legacy と同じ 2 枚');
+  const noRegion = J(vmSel.tilesFromManifest({ coordinate: selManifest.coordinate, assets: [{ kind: 'glb-detail', src: 'x', tile: { tx: -4, tz: -2 }, regionRad: [0, 0, 0, 0, 0, 30] }] }));
+  assert.equal(noRegion.length, 1);
+});
