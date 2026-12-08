@@ -15,7 +15,7 @@ export const VIEWS = [
 const { srv } = createServer({ cesiumDir: CES, glbGzip: false, legacyCache: 'vercel' });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const BASE = 'http://127.0.0.1:' + srv.address().port;
 const port = 9300 + Math.floor(Math.random() * 300), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'scs-'));
-ch = spawn(opt('chrome', '/usr/bin/chromium'), ['--headless=new', '--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-gpu-sandbox', '--window-size=1000,700', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, 'about:blank'], { stdio: 'ignore' });
+ch = spawn(opt('chrome', '/usr/bin/chromium'), [...(a.includes('--gpu') ? ['--ignore-gpu-blocklist'] : ['--headless=new', '--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']), '--no-sandbox', '--disable-gpu-sandbox', '--window-size=1000,700', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, 'about:blank'], { stdio: 'ignore' });
 let t; for (let i = 0; i < 60; i++) { try { t = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (t.some((x) => x.type === 'page')) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
 const ws = new WebSocket(t.find((x) => x.type === 'page').webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
 let id = 0; const pend = new Map(); ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { const { res, rej } = pend.get(d.id); pend.delete(d.id); d.error ? rej(new Error(d.error.message)) : res(d.result); } };
@@ -23,7 +23,7 @@ const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id
 const ev = async (e) => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300)); return r.result.value; };
 await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 700, deviceScaleFactor: 1, mobile: false });
 const split = (arr) => ({ leaves: arr.filter((u) => /^tiles\/t_/.test(u)).map((u) => u.replace('tiles/', '')).sort(), lods: arr.filter((u) => /^lod\//.test(u)).map((u) => u.replace('lod/', '')).sort() });
-const result = { when: new Date().toISOString(), gpuClass: 'headless-swiftshader', modes: { legacy: {}, shared: {} } };
+const result = { when: new Date().toISOString(), gpuClass: a.includes('--gpu') ? 'real-gpu-or-chrome-default (user PC)' : 'headless-swiftshader', modes: { legacy: {}, shared: {} } };
 for (const mode of (a.includes('--churn-only') ? [] : ['legacy', 'shared'])) {
   await send('Page.navigate', { url: 'about:blank' }); await new Promise((r) => setTimeout(r, 300));
   await send('Page.navigate', { url: `${BASE}/shared-city-pilot/index.html?mode=${mode}` });

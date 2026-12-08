@@ -86,3 +86,12 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 結果: realistic-auto cold/warm 各5回 20/20 完走、fair。pick 応答 legacy 同等(8.7ms)、転送 -45%(cold)/0B(warm)、詳細安定 約 -15〜16%。SwiftShader のみ・実GPU未検証、30FPS 判定不能。RESULTS.md 末尾参照。
 - 追加: `WINDOWS_GPU.md`(実GPU手順+合格チェックリスト)。コード変更なし。テスト 42/42 pass。npm test 全体の104 fail 差分と html-regression(15 skip=未検証)は今回未再取得。
 - 未着手: pilot の pointer/click イベント検証(click handler 無し)、range250/220 pick 格子、worker 資産配信、Windows 実GPU 計測、先読み改善(既定 off 保留)、R2/CDN ローカル設計。
+
+## 2026-12-08 第3段階残検証 + R2/CDN ローカル準備 + Windows GPU 手順(ブランチ claude/issue-75-20261208-0642)
+- 親(基点)SHA: `fcbc979`(claude/issue-75-20261208-0549)。成果コミット SHA は報告コメント参照。PR #76 / 他ブランチには push していない(権限制約は回避せず)。
+- ① pilot 限定の実 pointer/click(`index.html`、本番HTML未変更)。`click-test.mjs` で実イベント/ドラッグ無視/miss/連打/復元/range250・220(150点, legacy と canonicalId 一致)を PASS(SwiftShader)。worker 配信は未発生=**未検証**。
+- ② `r2-layout.mjs`: plan(dry-run)/stage/verify/switch/rollback。公開ゲート未承認なら stage 拒否(fail closed)、allowlist、原子的ポインタ切替。実R2・認証情報・アップロードなし。24区概算は推定(仮定明記)。
+- ③ `WINDOWS_GPU.md` 更新、`gpu-check.mjs`(renderer 確認。SwiftShader は無効)、select-smoke/click-test に `--gpu`(Windows 実動作は未検証)。**実GPU未計測=住吉区最終合格は保留**。
+- 回帰: 8視点 smoke10 PASS(604/604)、テスト 45/45、npm test 104 fail は基点と**失敗ID一致**、html-regression 15 skip=未検証。決定論 discard fixture は今回未再実行。
+- 先読みは pf=off のまま。前回の cold/warm n=5(trials-final-n5)は変更せず保存。
+- 次: Windows 実GPU 計測(WINDOWS_GPU.md)→ 住吉区合格判定 → R2/CDN 設計の承認(別承認)→ 24区(別Issue)。

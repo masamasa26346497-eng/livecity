@@ -439,3 +439,47 @@ S=8c46a33f4b7dcf123c06196d41acde5f9f3e3929; D=docs/shared-city-foundation/result
 for k in 1 2 3 4 5; do for m in legacy shared; do for c in cold warm; do node tools/shared-city/ab-bench.mjs --cesium $C --runs $k --frames 40 --trial-timeout-ms 120000 --timeout-ms 380000 --modes $m --only $m/$c --sel-mode auto --trials-dir $D --resume --sha $S; done; done; done
 node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
 ```
+
+
+---
+## Issue #75 第3段階の残検証 + 第4段階(R2/CDN)ローカル準備 + Windows GPU 手順(基点 fcbc979)
+環境: headless Chromium + **SwiftShader(実GPU未検証)**、localhost。**以下は新実装(pilot クリック接続/ r2-layout/ gpu-check)の検証であり、前回の cold/warm n=5(`trials-final-n5`, 20/20 fair)の速度結果とは別物。保存済みのその結果は変更していない。**
+
+### ① pilot の実 pointer/click(`click-test.mjs`、結果 `results/click-test/click3.json`)
+- pilot に最小の建物クリックを追加(`public/shared-city-pilot/index.html` のみ。本番HTMLは未変更)。pointerdown/up → 移動>5px または 600ms 超は誤クリックとして無視(時間は `e.timeStamp`=入力時刻。SwiftShader では main thread が詰まるため `performance.now()` だと誤判定した=click1/click2 の失敗ログとして保存) → `pickScene` → canonicalId → attrs(高さ/用途)を HUD 表示。
+- 実イベントは CDP `Input.dispatchMouseEvent`(API の `pick()` 直叩きとは別。API は期待画素の取得にのみ使用)。
+| 検証 | 結果 |
+|---|---|
+| 実クリックで canonicalId/高さ/用途表示、API pick と一致 | PASS |
+| ドラッグ(回転)後は誤クリックにならない | PASS |
+| miss(建物の無い視点)で表示クリア | PASS |
+| 異なる建物を 5 連打 → 最後の建物だけが表示(古い attrs 結果は破棄、stale 計数) | PASS |
+| 視点を外へ移動→戻す(タイル破棄/再取得)後、同じ画素で同じ建物 | PASS(errors 0) |
+| 境界 range250 / range220 の 150 点格子 pick(legacy と比較) | PASS: 108/108、103/103 で canonicalId 一致、hit 食い違い 0 |
+| Cesium worker 配信 | **未検証**(この経路では worker 取得が 0 件。実際に必要になる処理が無かった) |
+- 失敗ログ: click1(first click がドラッグ扱い=timeStamp 問題)、click2(miss テストが建物に当たる設計ミス)。いずれもハーネス/ pilot 側の修正で解消し click3 で allPass。
+
+### 回帰(同一環境)
+- 8 視点 smoke(`results/select-smoke/smoke10.json`): **PASS**。150 点格子で hit 食い違い 0・canonicalId 不一致 0、両方 hit **604/604 一致**。churn PASS(aborted 8, evicted 2, errors 0)。pf=off 既定のまま。
+- 決定論 discard fixture: 今回はコード変更なしのため再実行していない(前回 PASS を引用。未再取得)。
+- `tests/shared-city-foundation.test.cjs`: 基点 42 → **45 件**(新規 3 件: pilot クリック配線、r2-layout ライフサイクル、gpu-check/WINDOWS_GPU)全 pass。
+- `npm test` 全体: 2383 tests / 1852 pass / **104 fail** / 427 skip。基点 fcbc979 を worktree で同条件実行し**失敗 ID 一覧も完全一致**(差分 0。`results/r2-local/npm-test-fail-ids.txt`)。shared-city テストは `npm test` に含まれないため件数は不変。
+- `html-regression`: 本体 HTML が標準パスに無く 15 件 skip=**未検証**。
+
+### ② R2/CDN ローカル準備(`tools/shared-city/r2-layout.mjs`、`R2_CDN_PLAN.md` §6)
+- dry-run `plan`(`results/r2-local/plan.json`): 37 オブジェクト/12.2MB、公開ゲート **blocked**(`rights.publish` 未承認)、rejected 0。`stage` は既定で拒否(exit 1)。`--allow-unapproved-local` でのみローカル staging(localOnly 印)。
+- `results/r2-local/lifecycle-local.log`: stage→verify(37/37 一致)→switch が通ることをローカルで確認。テストで 改ざん/未登録ファイル混入/欠落 の版へは switch 不可(ポインタ不変)、rollback、unsafe 版名拒否、allowlist 外 kind の除外を検証。
+- 24区推定は**推定**(scale 58 等の仮定を明記)。実R2/CDN の cache hit・課金は未計測。外部接続・認証情報・アップロードは一切なし。
+
+### ③ Windows 実GPU 手順(`WINDOWS_GPU.md` 更新、`gpu-check.mjs` 新規)
+- GPU renderer 確認ツール: SwiftShader 等は `valid:false`/exit 1(CI で自己検証済み `results/gpu-check-swiftshader-selftest.json`)。`select-smoke`/`click-test` に `--gpu` を追加(Windows 上での実動作は未検証)。
+- **実GPU計測は未実施。住吉区の最終合格は保留。**
+
+### 再現コマンド
+```
+cd /tmp/cesium-x && npm pack cesium@1.121.1 && tar xzf cesium-1.121.1.tgz
+node tools/shared-city/click-test.mjs --cesium /tmp/cesium-x/package/Build/Cesium --out <json>      # 約 5-8 分
+node tools/shared-city/select-smoke.mjs --cesium /tmp/cesium-x/package/Build/Cesium --out <json>    # 約 7 分
+node tools/shared-city/r2-layout.mjs plan
+node --test tests/shared-city-foundation.test.cjs
+```

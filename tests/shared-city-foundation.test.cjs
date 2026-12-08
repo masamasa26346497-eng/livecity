@@ -354,3 +354,10 @@ test('r2-layout(ローカル dry-run/staging・実R2未接続): 公開ゲート 
   const ex = L.extrapolate(L.capacity(inv.items)); assert.match(ex.kind, /ESTIMATE/); assert.equal(ex.measured.sumiyoshiObjects, 37);
   assert.equal(L.CORS_PROPOSAL(['https://x'])[0].AllowedMethods.join(), 'GET,HEAD'); fs.rmSync(dir, { recursive: true });
 });
+test('gpu-check: SwiftShader/llvmpipe 等のソフトウェア描画は無効、実GPU名は有効。WINDOWS_GPU.md に手順/期待出力/ライセンスゲートがある。--gpu 対応ハーネス', async () => {
+  const G = await import('../tools/shared-city/gpu-check.mjs');
+  for (const r of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', 'llvmpipe (LLVM 15)', 'Microsoft Basic Render Driver', '']) assert.equal(G.verdict({ renderer: r }).valid, false, r);
+  assert.equal(G.verdict({ renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)' }).valid, true);
+  const d = fs.readFileSync(path.join(ROOT, 'docs/shared-city-foundation/WINDOWS_GPU.md'), 'utf8'); for (const k of ['gpu-check.mjs', 'click-test.mjs', 'select-smoke.mjs', '30FPS', '権利ゲート', 'valid', '実GPUなしで']) assert.ok(d.includes(k), k);
+  for (const f of ['select-smoke', 'click-test']) assert.match(fs.readFileSync(path.join(ROOT, 'tools/shared-city', f + '.mjs'), 'utf8'), /includes\('--gpu'\)/);
+});

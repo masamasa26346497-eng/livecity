@@ -9,7 +9,7 @@ setTimeout(() => { process.stderr.write('HARD TIMEOUT\n'); try { ch.kill('SIGKIL
 const reqs = []; const { srv } = createServer({ cesiumDir: CES, glbGzip: false, legacyCache: 'vercel', onRequest: (u) => reqs.push(u) });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const BASE = 'http://127.0.0.1:' + srv.address().port;
 const port = 9600 + Math.floor(Math.random() * 300), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-'));
-ch = spawn(opt('chrome', '/usr/bin/chromium'), ['--headless=new', '--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-gpu-sandbox', '--window-size=1000,700', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, 'about:blank'], { stdio: 'ignore' });
+ch = spawn(opt('chrome', '/usr/bin/chromium'), [...(a.includes('--gpu') ? ['--ignore-gpu-blocklist'] : ['--headless=new', '--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']), '--no-sandbox', '--disable-gpu-sandbox', '--window-size=1000,700', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, 'about:blank'], { stdio: 'ignore' });
 let t; for (let i = 0; i < 60; i++) { try { t = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (t.some((x) => x.type === 'page')) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
 const ws = new WebSocket(t.find((x) => x.type === 'page').webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
 let id = 0; const pend = new Map(); ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { const { res, rej } = pend.get(d.id); pend.delete(d.id); d.error ? rej(new Error(d.error.message)) : res(d.result); } };
@@ -22,7 +22,7 @@ const click = async (x, y) => { await mouse('mouseMoved', x, y, { button: 'none'
 const drag = async (x, y, dx, dy) => { await mouse('mouseMoved', x, y, { button: 'none', buttons: 0 }); await mouse('mousePressed', x, y); for (let i = 1; i <= 5; i++) await mouse('mouseMoved', x + dx * i / 5, y + dy * i / 5); await mouse('mouseReleased', x + dx, y + dy); };
 async function boot(mode, qs = '') { await send('Page.navigate', { url: 'about:blank' }); await sleep(300); await send('Page.navigate', { url: `${BASE}/shared-city-pilot/index.html?mode=${mode}${qs}` });
   let st; for (let i = 0; i < 240; i++) { await sleep(250); try { st = await ev('window.__scApi && window.__scApi.state()'); } catch { st = null; } if (st && (st.marks.detailStable || st.errors.length)) break; } await ev('window.__scApi.waitIdle(20000)'); await sleep(800); }
-const res = { when: new Date().toISOString(), gpuClass: 'headless-swiftshader', note: 'realGPU 未検証。pointer は CDP Input.dispatchMouseEvent の実イベント', checks: {} };
+const res = { when: new Date().toISOString(), gpuClass: a.includes('--gpu') ? 'real-gpu-or-chrome-default (user PC)' : 'headless-swiftshader', note: 'realGPU 未検証。pointer は CDP Input.dispatchMouseEvent の実イベント', checks: {} };
 const save = () => { if (OUT) { fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(res, null, 1)); } };
 // ---- shared: 実クリック ----
 await boot('shared'); const grid = await ev('window.__scApi.pickGrid()'); const hits = grid.filter((g) => g.hit && g.cid), miss = grid.filter((g) => !g.hit);

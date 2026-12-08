@@ -240,6 +240,7 @@
         const v = { x: lerp(A.x, B.x, u), z: lerp(A.z, B.z, u), range: lerp(A.range, B.range, u), heading: lerp(A.heading || 0, B.heading || 0, u) }; await this.moveTo(v);
         await new Promise((r) => requestAnimationFrame(r)); const cv = this.coverage(); out.push({ t: +t.toFixed(0), n: cv.n, ok: cv.ok, degraded: cv.degraded, blank: cv.blank, tiles: cv.tiles, shown: this.shown().length, inflight: inflight.size }); }
       return out; },
+    glInfo() { const gl = scene.context._gl, e = gl.getExtension('WEBGL_debug_renderer_info'); return { renderer: e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), vendor: e ? gl.getParameter(e.UNMASKED_VENDOR_WEBGL) : null, version: gl.getParameter(gl.VERSION), ua: navigator.userAgent }; },
     click: () => ({ ...CLICK, info: $('info').textContent }), // pilot の実クリック処理の状態(API 直叩きの pick とは別)
     primCount: () => scene.primitives.length,
     setDelay(o) { window.__scDelay = o; },
