@@ -1,0 +1,130 @@
+{
+ "when": "2026-12-08T04:28:28.616Z",
+ "gpuClass": "headless-swiftshader",
+ "browser": {
+  "legacy": {
+   "detailStable": true,
+   "appErrors": [],
+   "responses": 27,
+   "non2xx": [
+    {
+     "url": "/favicon.ico",
+     "status": 404,
+     "mime": "text/plain",
+     "enc": null,
+     "type": "Other"
+    }
+   ],
+   "failed": [],
+   "canceled": 0,
+   "console": [
+    {
+     "kind": "log-error",
+     "text": "Failed to load resource: the server responded with a status of 404 (Not Found) /favicon.ico"
+    }
+   ],
+   "byExtStatusMime": {
+    ".html 200 text/html br": 1,
+    ".js 200 application/javascript br": 2,
+    ".css 200 text/css br": 1,
+    ".png 200 application/octet-stream": 1,
+    ".json 200 application/json br": 3,
+    ".glb 200 model/gltf-binary": 11,
+    "(none) 200 image/webp": 1,
+    ".jpg 200 application/octet-stream": 6,
+    ".ico 404 text/plain": 1
+   },
+   "workerRequests": 0,
+   "glb": [
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary"
+   ]
+  },
+  "shared": {
+   "detailStable": true,
+   "appErrors": [],
+   "responses": 28,
+   "non2xx": [
+    {
+     "url": "/shared-city-pilot/a/overview/262c60a8ec85394b.svg",
+     "status": 404,
+     "mime": "",
+     "enc": null,
+     "type": "Fetch"
+    }
+   ],
+   "failed": [],
+   "canceled": 0,
+   "console": [
+    {
+     "kind": "log-error",
+     "text": "Failed to load resource: the server responded with a status of 404 (Not Found) /shared-city-pilot/a/overview/262c60a8ec85394b.svg"
+    }
+   ],
+   "byExtStatusMime": {
+    ".html 200 text/html br": 1,
+    ".js 200 application/javascript br": 2,
+    ".json 200 application/json br": 3,
+    ".svg 404 ": 1,
+    ".css 200 text/css br": 1,
+    ".png 200 application/octet-stream": 1,
+    ".glb 200 model/gltf-binary": 6,
+    "(none) 200 model/gltf-binary": 6,
+    "(none) 200 image/webp": 1,
+    ".jpg 200 application/octet-stream": 6
+   },
+   "workerRequests": 0,
+   "glb": [
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary",
+    "200 model/gltf-binary"
+   ]
+  }
+ },
+ "http": {
+  "cesiumJs": {
+   "status": 200,
+   "ct": "application/javascript"
+  },
+  "cesiumWorker": {
+   "status": 200,
+   "ct": "application/javascript"
+  },
+  "cesiumCss": {
+   "status": 200,
+   "ct": "text/css"
+  },
+  "cesiumGz": {
+   "enc": "gzip",
+   "len": 1436958,
+   "vary": "Accept-Encoding"
+  },
+  "cesiumRangeGzip": {
+   "status": 200,
+   "enc": "gzip"
+  },
+  "deny": {
+   "/shared-city-pilot/../../package.json": 403,
+   "/%2e%2e/%2e%2e/etc/passwd": 403,
+   "/.env": 403,
+   "/shared-city-pilot/.git/config": 403,
+   "/__cesium/../../package.json": 403,
+   "/shared-city-pilot/select.js.map": 403
+  },
+  "badPercent": 400,
+  "post": 405,
+  "statsRequests": 50
+ }
+}

@@ -4,7 +4,8 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildUrlMap, cacheHeaders, pickEncoding, compress, COMPRESSIBLE, sha256 } from './lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), PUB = path.join(ROOT, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.css': 'text/css' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.woff': 'font/woff', '.woff2': 'font/woff2' };
+const ZCAP = 64 * 1024 * 1024; // 圧縮キャッシュの総バイト上限(超過分は最古から破棄)
 // root 配下への解決。lexical(path.relative)と realpath(symlink)の両方で逸脱を拒否。秘密/dotfile 等の非配信対象も拒否。
 const DENY = /(^|[\\/])(\.[^\\/]*|node_modules|package(-lock)?\.json)([\\/]|$)|\.(env|pem|key|map|mjs|sh)$/i;
 export function resolveInside(root, rel) {
@@ -17,8 +18,8 @@ export function parseRange(h, size) { const m = /^bytes=(\d*)-(\d*)$/.exec(h || 
 export function createServer({ cesiumDir = null, glbGzip = false, legacyCache = 'vercel', onRequest = null } = {}) {
   const manifest = JSON.parse(fs.readFileSync(path.join(PUB, 'shared-city-pilot/manifest.json'), 'utf8'));
   const urlMap = buildUrlMap(manifest, { tilesDir: path.join(PUB, 'mission37b-3dtiles/osaka-sumiyoshi-9tile'), layersDir: path.join(PUB, 'mission37c-layers/osaka-sumiyoshi-9tile') });
-  urlMap.set('/shared-city-pilot/a/overview/' + manifest.overview.url.split('/').pop(), { file: path.join(PUB, 'shared-city-pilot/overview.svg'), sha256: manifest.overview.sha256 });
-  const zcache = new Map(); // 事前圧縮キャッシュ(同期圧縮は同一 etag+enc につき1回のみ)
+  urlMap.set('/a/overview/' + manifest.overview.url.split('/').pop(), { file: path.join(PUB, 'shared-city-pilot/overview.svg'), sha256: manifest.overview.sha256 });
+  const zcache = new Map(); let zbytes = 0; // 事前圧縮キャッシュ(同期圧縮は同一 etag+enc につき1回のみ。総量は ZCAP で上限)
   const stats = { requests: 0, bytes: 0, notModified: 0 };
   const srv = http.createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
@@ -35,13 +36,14 @@ export function createServer({ cesiumDir = null, glbGzip = false, legacyCache = 
       const h = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', ETag: etag, Vary: 'Accept-Encoding', 'Access-Control-Allow-Origin': '*', ...hdr };
       if (req.headers['if-none-match'] === etag) { stats.notModified++; res.writeHead(304, h); return res.end(); }
       const enc = pickEncoding(req.headers['accept-encoding']);
-      if (enc && (COMPRESSIBLE.test(file) || (glbGzip && file.endsWith('.glb')))) { const ck = etag + enc; let z = zcache.get(ck); if (!z) { z = compress(buf, enc); zcache.set(ck, z); } buf = z; h['Content-Encoding'] = enc; }
+      if (enc && (COMPRESSIBLE.test(file) || (glbGzip && file.endsWith('.glb')))) { const ck = etag + enc; let z = zcache.get(ck); if (z) { zcache.delete(ck); zcache.set(ck, z); } else { z = compress(buf, enc); if (z.length <= ZCAP) { zcache.set(ck, z); zbytes += z.length; while (zbytes > ZCAP) { const [k0, v0] = zcache.entries().next().value; zcache.delete(k0); zbytes -= v0.length; } } } buf = z; h['Content-Encoding'] = enc; }
       else { h['Accept-Ranges'] = 'bytes'; const rg = req.headers.range && parseRange(req.headers.range, buf.length);
         if (rg === 'bad') { res.writeHead(416, { 'Content-Range': 'bytes */' + buf.length }); return res.end(); }
         if (rg) { const part = buf.subarray(rg.a, rg.b + 1); h['Content-Range'] = `bytes ${rg.a}-${rg.b}/${buf.length}`; h['Content-Length'] = part.length; stats.bytes += part.length; res.writeHead(206, h); return res.end(req.method === 'HEAD' ? undefined : part); } }
       h['Content-Length'] = buf.length; stats.bytes += buf.length; res.writeHead(200, h); res.end(req.method === 'HEAD' ? undefined : buf);
     });
   });
+  stats.zcache = () => ({ entries: zcache.size, bytes: zbytes });
   return { srv, stats, manifest };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

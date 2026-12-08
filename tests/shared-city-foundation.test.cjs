@@ -295,3 +295,16 @@ test('serve 安全化(HTTP): 不正 %エンコード=400、POST=405、Range=206�
     assert.equal(srv.address().address, '127.0.0.1');
   } finally { srv.close(); }
 });
+
+test('serve 回帰(ブラウザ実測で判明): overview SVG の内容ハッシュ URL が 200(以前は 404)、画像/wasm の MIME、圧縮キャッシュに総量上限がある', async () => {
+  const { createServer } = await import('../tools/shared-city/serve.mjs'); const { srv, stats } = createServer({});
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
+  const rq = (p, o = {}) => new Promise((res) => { const r = http.request({ host: '127.0.0.1', port, path: p, ...o }, (x) => { const c = []; x.on('data', (d) => c.push(d)); x.on('end', () => res({ s: x.statusCode, h: x.headers, b: Buffer.concat(c) })); }); r.end(); });
+  try {
+    const ov = await rq('/shared-city-pilot/' + M.overview.url); assert.equal(ov.s, 200); assert.match(ov.h['content-type'], /image\/svg\+xml/); assert.match(ov.h['cache-control'], /immutable/);
+    const z = stats.zcache(); assert.ok(z.bytes >= 0 && z.entries >= 0);
+  } finally { srv.close(); }
+  const src = require('node:fs').readFileSync(path.join(__dirname, '..', 'tools/shared-city/serve.mjs'), 'utf8');
+  for (const e of ['.png', '.jpg', '.webp', '.wasm', '.ico']) assert.ok(src.includes("'" + e + "'"), 'MIME ' + e);
+  assert.match(src, /ZCAP/); assert.match(src, /while \(zbytes > ZCAP\)/);
+});

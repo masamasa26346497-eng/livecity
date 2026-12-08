@@ -167,6 +167,7 @@
 
   // ---------- 計測・クリック ----------
   window.__scApi = {
+    scene: () => scene, /* 診断用(pick-latency.mjs) */
     pick(cx, cy) { const t0 = performance.now(); const p = scene.pick(new Cesium.Cartesian2(cx, cy)); const dt = performance.now() - t0; return { ms: +dt.toFixed(2), hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null, featureId: p && p.featureId !== undefined ? p.featureId : null }; },
     async orbit(frames) { // 同一操作(heading を一定量回しながら描画)。フレーム時間を取る
       const start = M.frames.length; for (let i = 0; i < frames; i++) { viewer.camera.lookAt(toCart(VIEW.x, VIEW.z, 0), new Cesium.HeadingPitchRange(Cesium.Math.toRadians(i * 360 / frames * 0.25), Cesium.Math.toRadians(VIEW.pitch), VIEW.range)); scene.requestRender(); await new Promise((r) => requestAnimationFrame(r)); }
