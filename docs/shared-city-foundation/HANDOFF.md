@@ -101,3 +101,10 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 追加: `tools/shared-city/ward24.mjs`(棚卸し・区 manifest・都市 index・区選択/キャッシュ/更新状態機械の純関数・dry-run)、`WARD24.md`、`results/ward24/`。`lib.mjs`/`r2-layout.mjs` は layersDir/overview を任意化しただけ(既存出力不変)。
 - 結論: 3D Tiles 化済みは 5 区の限定取得のみ(約5.1%)、17 区は未取得。住吉+西の dry-run と境界/ID/座標回帰は PASS。実GPU未検証・正式24区展開は保留。
 - 次: Windows 実GPU → 住吉合格 → 東住吉/平野の 3D Tiles 化(隣接区回帰)→ 残区取得(別 Issue)→ 24区 overview → R2/CDN 承認(別)。
+
+## 2026-12-08 既存本体との合流(ブランチ claude/issue-75-20261208-1136)
+- 親(基点)SHA: `314917d`(claude/issue-75-20261208-1027)。成果コミット SHA は報告コメント参照。PR #76 / 他ブランチには push していない。本番 HTML 未変更。
+- 追加: `tools/shared-city/ext45-adapter.mjs`(既存 45E/45I/37C 成果物→共通 manifest、alias、index.json 互換、位置ずれゲート)、`inventory-local.mjs`(PC 上の既存24区成果物の読み取り専用棚卸し)、`tests/shared-city-ext45-adapter.test.cjs`(9件)、`INTEGRATION_PLAN.md`、`results/integration/adapter-dryrun.json`。`r2-layout.mjs` の ALLOW_KINDS に tileset/meta/lod0 を追加(他 kind は遮断のまま)。
+- 検証: 既存50+新規9=59/59 pass。住吉+西の dry-run(38/38, 56/56 一致)。基点+#66補完41ファイルの合成 worktree で補完テスト59/59(パス重複0)。
+- 未検証: PC 上の生成済み24区(CI から到達不可)、本体 HTML への接続(§4 の 2・3)、西区の道路ゲート、8視点604/604・discard fixture・npm test 104 fail 差分・html-regression(skip)は今回未再実行。実GPU/正式24区/実CDN 未検証。
+- 次: ユーザーが PC で `inventory-local.mjs` を実行し totals/comparison/gaps を共有 → 24区を adaptExt45Ward で dry-run → 本体への接続(別承認)。

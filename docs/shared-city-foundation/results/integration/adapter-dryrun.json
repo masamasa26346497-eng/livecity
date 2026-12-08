@@ -1,0 +1,102 @@
+{
+ "noNetwork": true,
+ "realR2": false,
+ "wards": [
+  {
+   "id": "sumiyoshi",
+   "area": "osaka-sumiyoshi",
+   "buildings": 10546,
+   "assets": 38,
+   "aliases": 38,
+   "bytes": 12142785,
+   "kinds": {
+    "attrs": 9,
+    "glb-coarse": 2,
+    "glb-detail": 9,
+    "ids": 11,
+    "layer": 5,
+    "meta": 1,
+    "tileset": 1
+   },
+   "alignmentGate": {
+    "pass": true,
+    "reasons": [],
+    "roadsCoverage": 1,
+    "insideFrac": {
+     "parks": 1,
+     "railways": 1,
+     "roads": 1,
+     "waterways": 1
+    }
+   },
+   "staged": 38,
+   "verify": {
+    "ok": true,
+    "expected": 38,
+    "present": 38
+   },
+   "switched": true,
+   "publishGate": {
+    "ok": false,
+    "reason": "rights.publish が承認されていない(NOT approved: localhost / 認可済みpreview専用。CDN/R2への実アップロード禁止(Is)"
+   }
+  },
+  {
+   "id": "nishi",
+   "area": "osaka-nishi",
+   "buildings": 3893,
+   "assets": 56,
+   "aliases": 56,
+   "bytes": 5341826,
+   "kinds": {
+    "attrs": 15,
+    "glb-coarse": 4,
+    "glb-detail": 15,
+    "ids": 19,
+    "meta": 2,
+    "tileset": 1
+   },
+   "alignmentGate": {
+    "pass": null,
+    "reasons": [
+     "layers-not-supplied(未検証)"
+    ],
+    "insideFrac": {}
+   },
+   "staged": 56,
+   "verify": {
+    "ok": true,
+    "expected": 56,
+    "present": 56
+   },
+   "switched": true,
+   "publishGate": {
+    "ok": false,
+    "reason": "rights.publish が承認されていない(NOT approved: localhost / 認可済みpreview専用。CDN/R2への実アップロード禁止(Is)"
+   }
+  }
+ ],
+ "ext45Index": {
+  "schema": "livecity.mission45e.preview/1",
+  "kind": "local-only",
+  "verified": false,
+  "lod0Wards": [],
+  "layersWards": [
+   {
+    "ward": "sumiyoshi"
+   }
+  ],
+  "wards": [
+   {
+    "ward": "sumiyoshi",
+    "wardCode": "27120",
+    "buildings": 10546
+   },
+   {
+    "ward": "nishi",
+    "wardCode": "27106",
+    "buildings": 3893
+   }
+  ]
+ }
+}

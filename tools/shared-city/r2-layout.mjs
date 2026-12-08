@@ -10,7 +10,7 @@ import { buildUrlMap, sha256 } from './lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), PUB = path.join(ROOT, 'public');
 
 // 公開許可済み kind の allowlist(それ以外は inventory にも載せない=fail closed)。新しい kind は明示的に追加するまで遮断される。
-export const ALLOW_KINDS = ['glb-detail', 'glb-coarse', 'ids', 'attrs', 'layer'];
+export const ALLOW_KINDS = ['glb-detail', 'glb-coarse', 'ids', 'attrs', 'layer', 'tileset', 'meta', 'lod0']; // tileset/meta/lod0: 既存本体(ext45)が読む tileset.json・source/build-report・遠景 LOD0(第6段階で明示追加。他 kind は従来どおり遮断)
 export const CONTENT_TYPE = { '.glb': 'model/gltf-binary', '.json': 'application/json', '.svg': 'image/svg+xml' };
 export const IMMUTABLE_CC = 'public, max-age=31536000, immutable', MUTABLE_CC = 'public, max-age=60, must-revalidate';
 // 推奨 CORS(設定案。実バケットには適用しない)。ローカル検証の * とは別に、本番は許可オリジンを限定する。

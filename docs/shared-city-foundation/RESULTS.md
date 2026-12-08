@@ -490,3 +490,10 @@ node --test tests/shared-city-foundation.test.cjs
 - dry-run(住吉+西、実データ): stage→verify(37/37, 53/53)→switch、西区 版更新→rollback 成功、区間 canonicalId 衝突 0、タイル 24 枚の格子整合 0 ずれ、区 bbox 重複 0。公開ゲートは blocked(localOnly)。実R2/外部送信なし。
 - テスト: `tests/shared-city-foundation.test.cjs` 45 → **50 件**全 pass(新規 5)。既存 `build-manifest --check` 最新。実GPU未検証、ブラウザ計測は今回なし。
 - 再現: `node tools/shared-city/ward24.mjs inventory --json <f>` / `node tools/shared-city/ward24.mjs dryrun --out /tmp/w24 --json <f>` / `node --test tests/shared-city-foundation.test.cjs`
+
+## 2026-12-08 既存本体との合流: アダプタ dry-run(基点 `314917d`、ネットワーク・ブラウザなし)
+- 実データ(住吉 37B+37C、西 37H sample)を `adaptExt45Ward` → `r2-layout` stage/verify/switch(ローカルのみ): 住吉 38/38、西 56/56 一致。公開ゲートは両区 blocked。生 JSON: `results/integration/adapter-dryrun.json`。
+- 位置ずれゲート: 住吉 pass。北=+z 反転、lon/lat 混入、800m 原点ずれ、別規約は fail(`tests/shared-city-ext45-adapter.test.cjs`)。西は道路無しで未検証(null)。
+- テスト: 50 + 9 = 59/59 pass。基点+PR#66 補完41ファイル合成(scratch worktree)で補完テスト59/59 pass。
+- 再現: `node --test tests/shared-city-foundation.test.cjs tests/shared-city-ext45-adapter.test.cjs`
+- 速度・FPS は今回未計測(実GPU未検証)。
