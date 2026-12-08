@@ -1,0 +1,95 @@
+{
+ "dryRun": true,
+ "noNetwork": true,
+ "area": "osaka-sumiyoshi",
+ "version": "pilot-1",
+ "publishGate": {
+  "ok": false,
+  "reason": "rights.publish が承認されていない(NOT approved: localhost / 認可済みpreview専用。CDN/R2への実アップロード禁止(Is)"
+ },
+ "objects": 37,
+ "rejected": [],
+ "capacity": {
+  "objects": 37,
+  "bytes": 12200946,
+  "byKind": {
+   "attrs": {
+    "n": 9,
+    "bytes": 767252
+   },
+   "glb-coarse": {
+    "n": 2,
+    "bytes": 2192056
+   },
+   "glb-detail": {
+    "n": 9,
+    "bytes": 8249432
+   },
+   "ids": {
+    "n": 11,
+    "bytes": 634447
+   },
+   "layer": {
+    "n": 5,
+    "bytes": 291194
+   },
+   "overview": {
+    "n": 1,
+    "bytes": 66565
+   }
+  }
+ },
+ "extrapolation24": {
+  "kind": "ESTIMATE(推定。住吉実測×scale。scale は #68 の棟数比で未検証)",
+  "measured": {
+   "sumiyoshiObjects": 37,
+   "sumiyoshiBytes": 12200946
+  },
+  "assumptions": {
+   "wards": 24,
+   "scale": 58,
+   "versionsKept": 3,
+   "sessionsPerMonth": 10000,
+   "getsPerSession": 23,
+   "cacheHit": 0.9
+  },
+  "objectsPerVersion": 2146,
+  "bytesPerVersion": 707654868,
+  "storedGBAllVersions": 2.12,
+  "classA_putPerFullUpload": 2146,
+  "classB_perMonth_afterCdn": 23000,
+  "note": "単価・無料枠は要再確認(R2_CDN_PLAN.md)。実R2未接続のため実測 cache hit は無い"
+ },
+ "cacheContract": {
+  "immutableAssets": "public, max-age=31536000, immutable",
+  "mutablePointer": "public, max-age=60, must-revalidate"
+ },
+ "corsProposal": [
+  {
+   "AllowedOrigins": [
+    "https://<production-domain>",
+    "https://<preview-domain>"
+   ],
+   "AllowedMethods": [
+    "GET",
+    "HEAD"
+   ],
+   "AllowedHeaders": [
+    "Range",
+    "If-None-Match"
+   ],
+   "ExposeHeaders": [
+    "ETag",
+    "Content-Length",
+    "Content-Range",
+    "Accept-Ranges"
+   ],
+   "MaxAgeSeconds": 86400
+  }
+ ],
+ "sampleKeys": [
+  "osaka-sumiyoshi/pilot-1/a/attrs/389330e0aa169b58.json",
+  "osaka-sumiyoshi/pilot-1/a/attrs/045aad646bbf998b.json",
+  "osaka-sumiyoshi/pilot-1/a/attrs/78cdf40f0ab1eeec.json"
+ ]
+}

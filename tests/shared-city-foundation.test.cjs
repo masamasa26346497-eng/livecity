@@ -325,3 +325,32 @@ test('pilot クリック: 実 pointer 経由で pickScene→canonicalId→attrs�
   const t = fs.readFileSync(path.join(ROOT, 'tools/shared-city/click-test.mjs'), 'utf8'); assert.match(t, /Input\.dispatchMouseEvent/);
   assert.equal(require('node:child_process').execSync('git diff --name-only HEAD -- public/osaka_3d_buildings.html', { cwd: ROOT }).toString().trim(), '');
 });
+test('r2-layout(ローカル dry-run/staging・実R2未接続): 公開ゲート fail-closed、stage→verify→switch→rollback、改ざん/混入/不正パスを遮断', async () => {
+  const L = await import('../tools/shared-city/r2-layout.mjs'), os = require('node:os'); const master = L.loadMaster(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'r2t-'));
+  assert.equal(L.publishGate(master.manifest).ok, false); assert.equal(L.publishGate({ rights: { publish: 'approved by owner' } }).ok, true); assert.equal(L.publishGate({}).ok, false);
+  assert.throws(() => L.stage({ dir, master }), /公開ゲート未承認/); assert.equal(fs.readdirSync(dir).length, 0, '拒否時は何も書かない');
+  const inv = L.buildInventory(master); assert.equal(inv.rejected.length, 0); assert.equal(inv.items.length, master.manifest.assets.length + 1);
+  assert.ok(inv.items.every((i) => i.headers['Cache-Control'] === L.IMMUTABLE_CC && /^a\/[a-z-]+\/[0-9a-f]{16}\./.test(i.url)));
+  // allowlist 外 kind は inventory から除外(rejected へ)
+  const evil = { manifest: { ...master.manifest, assets: [...master.manifest.assets, { kind: 'private-photo', url: 'a/private-photo/' + 'f'.repeat(16) + '.jpg', sha256: 'f'.repeat(64), bytes: 1 }] }, map: master.map };
+  assert.equal(L.buildInventory(evil).rejected[0].kind, 'private-photo');
+  const r1 = L.stage({ dir, master, allowUnapprovedLocal: true }); assert.equal(r1.localOnly, true); assert.equal(r1.put, inv.items.length); assert.equal(L.stage({ dir, master, allowUnapprovedLocal: true }).put, 0, '同一 hash は再送しない(差分のみ)');
+  assert.equal(L.verify({ dir, area: 'osaka-sumiyoshi', version: 'pilot-1' }).ok, true);
+  assert.deepEqual(L.switchTo({ dir, area: 'osaka-sumiyoshi', version: 'pilot-1' }).switched, true);
+  L.stage({ dir, master, version: 'pilot-2', allowUnapprovedLocal: true }); assert.equal(L.switchTo({ dir, area: 'osaka-sumiyoshi', version: 'pilot-2' }).from, 'pilot-1');
+  const cur = () => JSON.parse(fs.readFileSync(path.join(dir, 'osaka-sumiyoshi/current.json'), 'utf8')); assert.equal(cur().version, 'pilot-2'); assert.equal(cur().headers['Cache-Control'], L.MUTABLE_CC);
+  assert.equal(fs.readdirSync(path.join(dir, 'osaka-sumiyoshi')).filter((f) => f.includes('.tmp-')).length, 0, '一時ファイルが残らない');
+  // 検証失敗の版へは切替できず、ポインタは変わらない
+  const b = path.join(dir, 'osaka-sumiyoshi/pilot-2', inv.items[0].url); fs.appendFileSync(b, 'x'); assert.match(L.verify({ dir, area: 'osaka-sumiyoshi', version: 'pilot-2' }).errors[0], /hash 不一致/);
+  fs.writeFileSync(path.join(dir, 'osaka-sumiyoshi/pilot-2/a/leak.glb'), 'x'); assert.ok(L.verify({ dir, area: 'osaka-sumiyoshi', version: 'pilot-2' }).errors.some((e) => /未登録/.test(e)));
+  fs.copyFileSync(inv.items[0].file, b); fs.rmSync(path.join(dir, 'osaka-sumiyoshi/pilot-2/a/leak.glb')); fs.rmSync(path.join(dir, 'osaka-sumiyoshi/pilot-2', inv.items[1].url));
+  assert.throws(() => L.switchTo({ dir, area: 'osaka-sumiyoshi', version: 'pilot-2' }), /検証失敗/);
+  assert.equal(cur().version, 'pilot-2');
+  // rollback: 旧版 pilot-1 が完全なら戻る
+  assert.deepEqual(L.rollback({ dir, area: 'osaka-sumiyoshi' }).to, 'pilot-1'); assert.equal(cur().version, 'pilot-1'); assert.equal(cur().rolledBackFrom, 'pilot-2');
+  assert.throws(() => L.rollback({ dir, area: 'osaka-sumiyoshi' }), /rollback 先なし/);
+  for (const bad of ['..', '../x', 'a/b', '', '.hidden', 'a..b']) assert.equal(L.safeSeg(bad), false, bad); assert.equal(L.safeSeg('pilot-1'), true);
+  assert.throws(() => L.stage({ dir, master, version: '../evil', allowUnapprovedLocal: true }), /unsafe/);
+  const ex = L.extrapolate(L.capacity(inv.items)); assert.match(ex.kind, /ESTIMATE/); assert.equal(ex.measured.sumiyoshiObjects, 37);
+  assert.equal(L.CORS_PROPOSAL(['https://x'])[0].AllowedMethods.join(), 'GET,HEAD'); fs.rmSync(dir, { recursive: true });
+});
