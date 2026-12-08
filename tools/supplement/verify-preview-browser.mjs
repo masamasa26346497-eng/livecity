@@ -67,8 +67,8 @@ try {
   ];
   R.checks.clicks = [];
   for (const t of targets) {
-    const pt = await ev(`(() => { const C = Cesium, P = window.__P, v = window.__viewer; const p = C.SceneTransforms.worldToWindowCoordinates ? null : null;
-      const w = C.Cartesian3.fromDegrees(P.toLon(${t.x}), P.toLat(${t.z}), 0); const s = C.SceneTransforms.wgs84ToWindowCoordinates(v.scene, w); return s ? { x: s.x, y: s.y } : null; })()`);
+    const pt = await ev(`(() => { const C = Cesium, P = window.__P, v = window.__viewer;
+      const w = C.Cartesian3.fromDegrees(P.toLon(${t.x}), P.toLat(${t.z}), 0); const s = (C.SceneTransforms.worldToWindowCoordinates || C.SceneTransforms.wgs84ToWindowCoordinates).call(C.SceneTransforms, v.scene, w); return s ? { x: s.x, y: s.y } : null; })()`);
     const row = { target: t.name, projected: !!pt, picked: false, panel: null, ok: false };
     if (pt) {
       // 輪郭線は細いので周辺を走査して pick が補完を返す点を探す（scene.pick は実クリック経路と同じ）

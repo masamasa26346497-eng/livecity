@@ -4140,6 +4140,26 @@
   }
 
   // 138: 実フットプリント建物の選択。属性（高さ・用途・代表点）はタイル自身から読む（sidecar は無い）。住所・築年・階数は元データに無く「データなし」。
+  // Issue #77: 補完建物の選択表示。既存の建物パネルを textContent のみで再利用し、PLATEAU建物ではないこと・高さ根拠・出典を明示（写真/住所は紐付けない）
+  function selectSupplementBuilding(info) {
+    clearSelection();
+    const nd = (v) => (v == null || v === '' ? '未確認' : String(v));
+    $('lc-bldg-empty').style.display = 'none';
+    $('lc-bldg-body').classList.add('on');
+    $('lc-cid').textContent = nd(info.id);
+    $('lc-usage').textContent = '補完建物（PLATEAU未収録の候補）';
+    $('lb-ward').textContent = '補完レイヤー（既存PLATEAU建物ではない）';
+    $('lb-side').textContent = '補完（sidecar照合対象外）';
+    $('lb-h').textContent = info.heightLabel + (info.outlineOnly || info.height == null ? '' : ' ' + Number(info.height).toFixed(1) + ' m');
+    $('lb-usage').textContent = '補完建物';
+    $('lb-tile').textContent = '—'; $('lb-ll').textContent = '—'; $('lb-xz').textContent = '—';
+    const srcs = [info.sourceDataset].concat(info.sourceDatasets || []).filter(Boolean);
+    $('lb-note').textContent = '出典: ' + nd(info.attribution || info.source) + (info.license ? '（' + info.license + '）' : '')
+      + ' / データセット: ' + (srcs.length ? Array.from(new Set(srcs)).join(', ') : '未確認') + ' / 高さ根拠: ' + nd(info.heightSource);
+    $('bs-name').textContent = $('bs-addr').textContent = $('bs-misc').textContent = '—';
+    $('lc-photo-slot').textContent = '補完建物には写真・住所を紐付けません。';
+    stats.selectedCanonicalId = null; stats.selectedKey = null; selSeq++;
+  }
   function selectFootprintBuilding(id) {
     clearSelection();
     const rec = fpCur, sp = rec.layer.byId.get(id);
@@ -4190,7 +4210,7 @@
     if (picked && picked.id && picked.id.poi) { selectPoi(picked.id.poi); return; }
     if (SUP && picked && picked.id && picked.id.layer === 'supplement') {   // Issue #77: 補完建物は既存 bldg_ パネル/写真と混ぜない
       const info = SUP.describe(SUP.pickRecord(picked));
-      if (info) { stats.supplementClick = info; return; }
+      if (info) { stats.supplementClick = info; selectSupplementBuilding(info); return; }
     }
     const fpId = fpCur ? fpCur.layer.idOfPick(picked) : null;   // 138: 実フットプリント押出し建物（GeometryInstance.id = canonicalId）
     if (fpId) { selectFootprintBuilding(fpId); return; }

@@ -94,7 +94,7 @@ try {
   R.checks.targets = targets.length;
   const clicks = { projected: 0, picked: 0, panelUnknownHeight: 0, panelHasSource: 0 };
   for (const t of targets) {
-    const pt = await ev(`(() => { const C = Cesium, s = window.__lcSupplement.projection, v = window.__lcViewer; const w = window.__lcSupplement.toCart(${t.x}, ${t.z}, 0); const p = C.SceneTransforms.wgs84ToWindowCoordinates(v.scene, w); return p ? { x: p.x, y: p.y } : null; })()`);
+    const pt = await ev(`(() => { const C = Cesium, s = window.__lcSupplement.projection, v = window.__lcViewer; const w = window.__lcSupplement.toCart(${t.x}, ${t.z}, 0); const p = (C.SceneTransforms.worldToWindowCoordinates || C.SceneTransforms.wgs84ToWindowCoordinates).call(C.SceneTransforms, v.scene, w); return p ? { x: p.x, y: p.y } : null; })()`);
     if (!pt) continue; clicks.projected++;
     let hit = null;
     for (let dy = -14; dy <= 14 && !hit; dy += 2) for (let dx = -14; dx <= 14 && !hit; dx += 2) {

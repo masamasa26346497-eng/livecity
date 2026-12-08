@@ -45,3 +45,17 @@ main と #66/#74/#75 は**履歴が無関係**（unrelated histories）。本ブ
 3. verify-preview-browser のクリック検証を、本体の固定Cesium版に合わせて直す。
 4. 24区資産は `docs/shared-city-foundation/INTEGRATION_PLAN.md` §3 の `inventory-local.mjs`（読み取り専用）をPCで実行。
 5. `?shared=1` 接続（既定OFF・localhost限定）は未着手。
+
+---
+# 追記（第2弾・2026-12-08、基点 157828b）
+## 実施
+- **クリックハーネス修正**: 本体は Cesium 1.121.1。`SceneTransforms.wgs84ToWindowCoordinates` は無く `worldToWindowCoordinates` を使う（本体も後者）。`verify-preview-browser.mjs` / `verify-local-overlay-browser.mjs` を `worldToWindowCoordinates || wgs84ToWindowCoordinates` に修正。**修正後のブラウザ再実行は未実施**（この実行環境ではChrome検証を走らせていない）。
+- **補完建物の画面表示**: `selectSupplementBuilding(info)` を本体HTMLに追加。既存の建物パネルを `textContent` のみで再利用し、「補完建物（PLATEAU未収録の候補）」、高さ根拠（実測/推定/未確認/不明）、出典・ライセンス・データセット、写真/住所を紐付けない旨を表示。補完クリック時のみ動作し、OFF時は `SUP` が null のため従来クリック経路は不変。
+
+## テスト（fixture。実データ・実ブラウザではない）
+- 補完 / 共通基盤+ext45 / mission219b / mission37g をまとめて実行: **149 tests, 149 pass, 0 fail, 0 skip**。
+- 新規UI関数はブラウザ未実行。実マウス入力・miss/drag/連打/区切替/解除の回帰は**未検証**。
+
+## 未実施（合格扱いにしない）
+- ②`?shared=1` 本体接続、③4フラグ組合せの実タイル回帰（住吉・西）、html-regression 15 skip の解消、④PC向け手順の最新版検証、実GPU・24区実データ。
+- 住吉400m: 候補/承認/描画/クリック/失敗は引き続き**未測定**。12候補は「表示済み」ではない。
