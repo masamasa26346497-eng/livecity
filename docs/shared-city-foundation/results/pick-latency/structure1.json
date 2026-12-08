@@ -1,0 +1,292 @@
+{
+ "when": "2026-12-08T04:36:38.001Z",
+ "gpuClass": "headless-swiftshader",
+ "rounds": 1,
+ "reps": 3,
+ "order": [
+  "legacy>shared"
+ ],
+ "runs": [
+  {
+   "round": 0,
+   "mode": "legacy",
+   "raw": {
+    "tilesetSelected": 6,
+    "nModels": 6,
+    "models": [
+     {
+      "tag": "tile:tiles/t_-5_-2.glb",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 30095,
+      "idx": 47847,
+      "allowPicking": true,
+      "cull": false,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "tile:tiles/t_-6_-2.glb",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 37445,
+      "idx": 59427,
+      "allowPicking": true,
+      "cull": false,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "tile:tiles/t_-5_-3.glb",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 39630,
+      "idx": 62742,
+      "allowPicking": true,
+      "cull": false,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "tile:tiles/t_-6_-3.glb",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 42385,
+      "idx": 67317,
+      "allowPicking": true,
+      "cull": false,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "tile:tiles/t_-4_-2.glb",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 31035,
+      "idx": 48969,
+      "allowPicking": true,
+      "cull": false,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "tile:tiles/t_-4_-3.glb",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 24995,
+      "idx": 39543,
+      "allowPicking": true,
+      "cull": false,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     }
+    ],
+    "totalDrawCmds": 0,
+    "totalRuntimePrims": 6,
+    "totalVerts": 205585,
+    "sceneFlags": {
+     "msaa": 4,
+     "fxaa": false,
+     "hdr": false,
+     "shadows": false,
+     "globe": true,
+     "skyAtmosphere": true,
+     "sun": true,
+     "moon": true,
+     "skyBox": true,
+     "fog": true,
+     "pixelRatio": 1,
+     "canvas": [
+      1000,
+      700
+     ],
+     "primsTotal": 1
+    },
+    "allShown": 22.2,
+    "onlyOneModelMs": [
+     24.8,
+     1.3,
+     1.2,
+     0.9,
+     0.8,
+     0.9
+    ],
+    "noneShown": 0.9,
+    "cumulativeMs": [
+     26.5,
+     19.1,
+     16.8,
+     21.5,
+     17.1,
+     16.9
+    ],
+    "tilesetHiddenMs": 0.8,
+    "allShownAfter": 17.1
+   }
+  },
+  {
+   "round": 0,
+   "mode": "shared",
+   "raw": {
+    "nModels": 6,
+    "models": [
+     {
+      "tag": "prim",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 30095,
+      "idx": 47847,
+      "allowPicking": true,
+      "cull": true,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "prim",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 31035,
+      "idx": 48969,
+      "allowPicking": true,
+      "cull": true,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "prim",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 37445,
+      "idx": 59427,
+      "allowPicking": true,
+      "cull": true,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "prim",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 24995,
+      "idx": 39543,
+      "allowPicking": true,
+      "cull": true,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "prim",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 39630,
+      "idx": 62742,
+      "allowPicking": true,
+      "cull": true,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     },
+     {
+      "tag": "prim",
+      "drawCmds": 0,
+      "nodes": 1,
+      "runtimePrims": 1,
+      "verts": 42385,
+      "idx": 67317,
+      "allowPicking": true,
+      "cull": true,
+      "backFaceCulling": true,
+      "shadows": 1,
+      "silhouetteSize": 0,
+      "colorBlendMode": 0,
+      "hasFeatureTable": true
+     }
+    ],
+    "totalDrawCmds": 0,
+    "totalRuntimePrims": 6,
+    "totalVerts": 205585,
+    "sceneFlags": {
+     "msaa": 4,
+     "fxaa": false,
+     "hdr": false,
+     "shadows": false,
+     "globe": true,
+     "skyAtmosphere": true,
+     "sun": true,
+     "moon": true,
+     "skyBox": true,
+     "fog": true,
+     "pixelRatio": 1,
+     "canvas": [
+      1000,
+      700
+     ],
+     "primsTotal": 6
+    },
+    "allShown": 40.4,
+    "onlyOneModelMs": [
+     20.7,
+     2.2,
+     0.8,
+     0.8,
+     26.5,
+     1.1
+    ],
+    "noneShown": 2.2,
+    "cumulativeMs": [
+     17.1,
+     23.6,
+     17.2,
+     25,
+     42.8,
+     43.9
+    ],
+    "allShownAfter": 48.6
+   }
+  }
+ ],
+ "agg": {}
+}

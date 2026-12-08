@@ -308,3 +308,13 @@ test('serve 回帰(ブラウザ実測で判明): overview SVG の内容ハッシ
   for (const e of ['.png', '.jpg', '.webp', '.wasm', '.ico']) assert.ok(src.includes("'" + e + "'"), 'MIME ' + e);
   assert.match(src, /ZCAP/); assert.match(src, /while \(zbytes > ZCAP\)/);
 });
+
+test('pick 高速化(pickScene): 光線×region-OBB で非交差 Model のみ pick 中に非表示→必ず復元。?pickcull=0 で無効。API の pick は全て pickScene 経由', () => {
+  const h = fs.readFileSync(path.join(PUB, 'shared-city-pilot/index.html'), 'utf8');
+  assert.match(h, /pickcull'\) \?\? '1'\) !== '0'/); assert.match(h, /function pickScene\(pt\)/); assert.match(h, /finally \{ for \(const m of hid\) m\.show = true; \}/);
+  assert.match(h, /OrientedBoundingBox\.fromRectangle/); assert.match(h, /PAD_M = 15/);
+  const api = h.slice(h.indexOf('window.__scApi = {')); assert.equal((api.match(/scene\.pick\(/g) || []).length, 0, 'API の pick は pickScene を使う');
+  assert.ok((api.match(/pickScene\(/g) || []).length >= 4);
+  // region がある leaf 全てで OBB が作れる前提(regionRad 6 要素)
+  for (const a of M.assets.filter((x) => x.kind === 'glb-detail')) assert.equal(a.regionRad.length, 6);
+});

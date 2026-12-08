@@ -1,0 +1,132 @@
+{
+ "when": "2026-12-08T04:40:37.915Z",
+ "gpuClass": "headless-swiftshader",
+ "rounds": 3,
+ "reps": 2,
+ "order": [
+  "legacy>shared",
+  "shared>legacy"
+ ],
+ "runs": [
+  {
+   "round": 0,
+   "mode": "legacy",
+   "gridHits": 25,
+   "pickOnlyHit": {
+    "n": 50,
+    "median": 23.1,
+    "p95": 39.5
+   },
+   "pickOnlyMiss": {
+    "n": 20,
+    "median": 16.5,
+    "p95": 52.9
+   },
+   "renderThenPickHit": {
+    "n": 25,
+    "median": 1340.2,
+    "p95": 1472.8
+   },
+   "renderThenPickMiss": {
+    "n": 10,
+    "median": 1298.9,
+    "p95": 1436.6
+   },
+   "baselineNoPrim": {
+    "n": 70,
+    "median": 2.2,
+    "p95": 5.6
+   },
+   "renderMs": {
+    "n": 35,
+    "median": 0.8,
+    "p95": 4.3
+   },
+   "primitiveKinds": {
+    "qo": 1
+   },
+   "commandListLen": 6,
+   "drawCommandsFromModels": 0
+  },
+  {
+   "round": 0,
+   "mode": "shared",
+   "gridHits": 25,
+   "pickOnlyHit": {
+    "n": 50,
+    "median": 46.9,
+    "p95": 89.1
+   },
+   "pickOnlyMiss": {
+    "n": 20,
+    "median": 36.8,
+    "p95": 72.1
+   },
+   "renderThenPickHit": {
+    "n": 25,
+    "median": 1272.5,
+    "p95": 1379.8
+   },
+   "renderThenPickMiss": {
+    "n": 10,
+    "median": 1277.2,
+    "p95": 1469.7
+   },
+   "baselineNoPrim": {
+    "n": 70,
+    "median": 1.8,
+    "p95": 5.5
+   },
+   "renderMs": {
+    "n": 35,
+    "median": 0.6,
+    "p95": 5.9
+   },
+   "primitiveKinds": {
+    "uo": 6
+   },
+   "commandListLen": 6,
+   "drawCommandsFromModels": 6
+  },
+  {
+   "round": 1,
+   "mode": "shared",
+   "gridHits": 25,
+   "pickOnlyHit": {
+    "n": 50,
+    "median": 41.2,
+    "p95": 94.3
+   },
+   "pickOnlyMiss": {
+    "n": 20,
+    "median": 29.4,
+    "p95": 85.4
+   },
+   "renderThenPickHit": {
+    "n": 25,
+    "median": 1296.3,
+    "p95": 1432.3
+   },
+   "renderThenPickMiss": {
+    "n": 10,
+    "median": 1319.9,
+    "p95": 1409
+   },
+   "baselineNoPrim": {
+    "n": 70,
+    "median": 0.8,
+    "p95": 1.9
+   },
+   "renderMs": {
+    "n": 35,
+    "median": 0.6,
+    "p95": 5.3
+   },
+   "primitiveKinds": {
+    "uo": 6
+   },
+   "commandListLen": 6,
+   "drawCommandsFromModels": 6
+  }
+ ]
+}

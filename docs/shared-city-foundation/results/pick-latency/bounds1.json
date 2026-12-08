@@ -1,0 +1,230 @@
+{
+ "when": "2026-12-08T04:39:36.450Z",
+ "gpuClass": "headless-swiftshader",
+ "rounds": 1,
+ "reps": 3,
+ "order": [
+  "legacy>shared"
+ ],
+ "runs": [
+  {
+   "round": 0,
+   "mode": "legacy",
+   "raw": {
+    "out": [
+     {
+      "kind": "tile",
+      "bsRadius": 368.3,
+      "bsCenter": [
+       135.50046,
+       34.61097,
+       23.8
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": false,
+      "tileBVRadius": 368.3
+     },
+     {
+      "kind": "tile",
+      "bsRadius": 368.3,
+      "bsCenter": [
+       135.49501,
+       34.61099,
+       21.1
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": false,
+      "tileBVRadius": 368.3
+     },
+     {
+      "kind": "tile",
+      "bsRadius": 368.6,
+      "bsCenter": [
+       135.50043,
+       34.61545,
+       23.2
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": false,
+      "tileBVRadius": 368.6
+     },
+     {
+      "kind": "tile",
+      "bsRadius": 369.3,
+      "bsCenter": [
+       135.49496,
+       34.61538,
+       17.6
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": false,
+      "tileBVRadius": 369.3
+     },
+     {
+      "kind": "tile",
+      "bsRadius": 375.1,
+      "bsCenter": [
+       135.50579,
+       34.61096,
+       22.8
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": false,
+      "tileBVRadius": 375.2
+     },
+     {
+      "kind": "tile",
+      "bsRadius": 370.5,
+      "bsCenter": [
+       135.50587,
+       34.61543,
+       31.7
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": false,
+      "tileBVRadius": 370.6
+     }
+    ],
+    "sorted": [
+     368.3,
+     368.3,
+     368.6,
+     369.3,
+     370.5,
+     375.1
+    ]
+   }
+  },
+  {
+   "round": 0,
+   "mode": "shared",
+   "raw": {
+    "out": [
+     {
+      "kind": "prim",
+      "bsRadius": 375.1,
+      "bsCenter": [
+       135.50579,
+       34.61096,
+       22.8
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": true
+     },
+     {
+      "kind": "prim",
+      "bsRadius": 368.3,
+      "bsCenter": [
+       135.50046,
+       34.61097,
+       23.8
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": true
+     },
+     {
+      "kind": "prim",
+      "bsRadius": 368.3,
+      "bsCenter": [
+       135.49501,
+       34.61099,
+       21.1
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": true
+     },
+     {
+      "kind": "prim",
+      "bsRadius": 370.5,
+      "bsCenter": [
+       135.50587,
+       34.61543,
+       31.7
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": true
+     },
+     {
+      "kind": "prim",
+      "bsRadius": 368.6,
+      "bsCenter": [
+       135.50043,
+       34.61545,
+       23.2
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": true
+     },
+     {
+      "kind": "prim",
+      "bsRadius": 369.3,
+      "bsCenter": [
+       135.49496,
+       34.61538,
+       17.6
+      ],
+      "nCmds": 0,
+      "cmdBV": [],
+      "cmdBVcenter": null,
+      "scale": 1,
+      "minPix": 0,
+      "cull": true
+     }
+    ],
+    "sorted": [
+     368.3,
+     368.3,
+     368.6,
+     369.3,
+     370.5,
+     375.1
+    ]
+   }
+  }
+ ],
+ "agg": {}
+}

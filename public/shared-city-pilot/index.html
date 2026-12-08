@@ -63,6 +63,20 @@
   function planNow(view) { const cam = view ? SharedSelect.cameraFromLookAt(view, viewer.camera.frustum.fovy, viewer.camera.frustum.aspectRatio) : localCamera(), T = SharedSelect.tilesFromManifest(manifest), vh = innerHeight;
     const vis = SharedSelect.select(cam, T, { margin: 0, viewH: vh }), pre = SharedSelect.select(cam, T, { margin: PRE_M, viewH: vh }); return { cam, vis, pre }; }
   const byLeaf = (src) => manifest.assets.find((a) => a.kind === 'glb-detail' && a.src === src), byLod = (src) => manifest.assets.find((a) => a.kind === 'glb-coarse' && a.src === src);
+  // pick の高速化(品質不変): Cesium の pick パスは「pick 光線と境界球が交差する Model」を全て描画する(SwiftShader 実測で 1 Model あたり約 17ms)。
+  // 境界球(半径≈370m)は 500m 格子のタイルより大きく隣接タイルとも交差するため、legacy(3D Tiles は region 由来の OBB で絞る)より描画数が増えていた。
+  // pick 光線とタイルの region-OBB(+PAD_M の余裕)が交差しない Model だけを pick の間だけ非表示にして、結果は変えずに描画数を減らす。?pickcull=0 で無効。
+  const PICKCULL = (new URLSearchParams(location.search).get('pickcull') ?? '1') !== '0', PAD_M = 15, OBB_CACHE = new Map();
+  function leafObb(src) { let o = OBB_CACHE.get(src); if (o) return o; const a = byLeaf(src) || byLod(src); if (!a || !a.regionRad) return null; const r = a.regionRad;
+    const base = Cesium.OrientedBoundingBox.fromRectangle(new Cesium.Rectangle(r[0], r[1], r[2], r[3]), r[4], r[5]); const h = base.halfAxes; const inv = new Cesium.Matrix3(); Cesium.Matrix3.inverse(h, inv);
+    const col = (k) => Math.hypot(h[k * 3], h[k * 3 + 1], h[k * 3 + 2]); const sc = new Cesium.Cartesian3(1 + PAD_M / col(0), 1 + PAD_M / col(1), 1 + PAD_M / col(2));
+    o = { c: base.center, inv, sc }; OBB_CACHE.set(src, o); return o; }
+  function rayHitsObb(ray, o) { const d = Cesium.Cartesian3.subtract(ray.origin, o.c, new Cesium.Cartesian3()), lo = Cesium.Matrix3.multiplyByVector(o.inv, d, new Cesium.Cartesian3()), ld = Cesium.Matrix3.multiplyByVector(o.inv, ray.direction, new Cesium.Cartesian3());
+    let t0 = 0, t1 = Infinity; for (const [p, v, k] of [[lo.x, ld.x, o.sc.x], [lo.y, ld.y, o.sc.y], [lo.z, ld.z, o.sc.z]]) { if (Math.abs(v) < 1e-12) { if (Math.abs(p) > k) return false; continue; } let a = (-k - p) / v, b = (k - p) / v; if (a > b) { const t = a; a = b; b = t; } t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return false; } return true; }
+  function pickScene(pt) { // 戻り値 = scene.pick の結果。shared の Model のみ対象(legacy の tileset は触らない)
+    if (!PICKCULL || !live.size) return scene.pick(pt); const ray = viewer.camera.getPickRay(pt); if (!ray) return scene.pick(pt); const hid = [];
+    for (const [k, v] of live) { if (!v.model.show) continue; const o = leafObb(k); if (o && !rayHitsObb(ray, o)) { v.model.show = false; hid.push(v.model); } }
+    try { return scene.pick(pt); } finally { for (const m of hid) m.show = true; } }
 
   // 移動中の取得ゲート: 同時取得を GATE_N 本に制限し、画面中心に近い順(reconcile が距離順に ensure する)に完了させる(全タイルが帯域を等分して全部遅れる=長い空白、を避ける)。初期表示は無制限
   const GATE_N = +(q.get('gate') || 2), gq = []; let gactive = 0;
@@ -168,12 +182,12 @@
   // ---------- 計測・クリック ----------
   window.__scApi = {
     scene: () => scene, /* 診断用(pick-latency.mjs) */
-    pick(cx, cy) { const t0 = performance.now(); const p = scene.pick(new Cesium.Cartesian2(cx, cy)); const dt = performance.now() - t0; return { ms: +dt.toFixed(2), hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null, featureId: p && p.featureId !== undefined ? p.featureId : null }; },
+    pick(cx, cy) { const t0 = performance.now(); const p = pickScene(new Cesium.Cartesian2(cx, cy)); const dt = performance.now() - t0; return { ms: +dt.toFixed(2), hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null, featureId: p && p.featureId !== undefined ? p.featureId : null }; },
     async orbit(frames) { // 同一操作(heading を一定量回しながら描画)。フレーム時間を取る
       const start = M.frames.length; for (let i = 0; i < frames; i++) { viewer.camera.lookAt(toCart(VIEW.x, VIEW.z, 0), new Cesium.HeadingPitchRange(Cesium.Math.toRadians(i * 360 / frames * 0.25), Cesium.Math.toRadians(VIEW.pitch), VIEW.range)); scene.requestRender(); await new Promise((r) => requestAnimationFrame(r)); }
       viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); return M.frames.slice(start); },
     // 診断: pick 対象の primitive/タイル/feature を記録(クリック同等性調査用)
-    pickDetail(cx, cy) { const pt = new Cesium.Cartesian2(cx, cy); const p = scene.pick(pt); let src = null, kind = null;
+    pickDetail(cx, cy) { const pt = new Cesium.Cartesian2(cx, cy); const p = pickScene(pt); let src = null, kind = null;
       if (p) { if (p.content && p.content._resource) { kind = 'tileset-feature'; src = p.content._resource.url.split('/').slice(-2).join('/').split('?')[0]; } else if (p.primitive) { kind = 'model-feature'; for (const [k, v] of live) if (v.model === p.primitive) src = k; if (!src && p.primitive._sc) src = p.primitive._sc; } }
       const drill = scene.drillPick(pt, 8).length; let pos = null; try { const c = scene.pickPosition(pt); if (c) { const g = Cesium.Cartographic.fromCartesian(c); pos = [+Cesium.Math.toDegrees(g.longitude).toFixed(6), +Cesium.Math.toDegrees(g.latitude).toFixed(6), +g.height.toFixed(1)]; } } catch (e) {} return { hit: !!p, kind, src, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null, featureId: p && p.featureId !== undefined ? p.featureId : null, drill, pos }; },
     // 診断: 描画中の各タイル/モデルの境界球(ECEF 中心・半径)。方式間で同一タイルの配置が一致するか比較する
@@ -183,7 +197,7 @@
     // 比較条件の記録: 「いま実際に描画対象」のコンテンツ(legacy=tileset の選択タイル、shared=show 中の Model)。LOD親/リーフの区別に使う
     selected() { const o = []; if (window.__ts) { for (const t of window.__ts._selectedTiles) { const u = t.content && t.content._resource ? t.content._resource.url.split('/').slice(-2).join('/').split('?')[0] : null; if (u) o.push(u); } } for (const [k, v] of live) if (v.model.show) o.push(k); return o.sort(); },
     // 35点格子 pick(固定視点・詳細安定後・orbit 前)。方式間で canonicalId を画素単位に比較する
-    pickGrid() { const o = []; for (const fy of [.3, .4, .5, .6, .7]) for (const fx of [.2, .3, .4, .5, .6, .7, .8]) { const t0 = performance.now(); const p = scene.pick(new Cesium.Cartesian2(innerWidth * fx, innerHeight * fy)); o.push({ fx, fy, hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null, ms: +(performance.now() - t0).toFixed(2) }); } return o; },
+    pickGrid() { const o = []; for (const fy of [.3, .4, .5, .6, .7]) for (const fx of [.2, .3, .4, .5, .6, .7, .8]) { const t0 = performance.now(); const p = pickScene(new Cesium.Cartesian2(innerWidth * fx, innerHeight * fy)); o.push({ fx, fy, hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null, ms: +(performance.now() - t0).toFixed(2) }); } return o; },
     // 動的選択の検証用: 任意視点(lookAt)へ移動し、選択が追従して安定するまで待つ。実際に show 中のモデルを返す
     async moveTo(v) { const vv = Object.assign({}, VIEW, v); viewer.camera.lookAt(toCart(vv.x, vv.z, 0), new Cesium.HeadingPitchRange(Cesium.Math.toRadians(vv.heading || 0), Cesium.Math.toRadians(vv.pitch), vv.range)); viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); scene.requestRender(); },
     async waitIdle(ms) { const t0 = performance.now(); while (performance.now() - t0 < (ms || 20000)) { await new Promise((r) => setTimeout(r, 200)); if (!inflight.size && autoBusy === 0 && !autoTimer && (!window.__ts || window.__ts.tilesLoaded)) break; } await settle(); return this.shown(); },
@@ -192,7 +206,7 @@
     plan() { const { vis, pre } = planNow(); return { vis, pre: { leaves: pre.leaves, lods: pre.lods } }; },
     planAt(view) { return planNow(view); },
     counters() { return { live: live.size, inflight: inflight.size, aborted: M.aborted, discarded: (M.discarded || 0) + (M.lateDropped || 0), lateDropped: M.lateDropped || 0, prims: scene.primitives.length, evicted: M.evicted || 0, plans: M.plans || 0, errors: M.errors.length, pf: { mode: PF.mode, issued: PF.issued.length, issuedBytes: PF.spent, usedBytes: PF.issued.filter((i) => PF.used.has(i.src)).reduce((x, i) => x + i.bytes, 0), cancelled: PF.cancelled, srcs: PF.issued.map((i) => i.src + '@' + i.t), thrBpms: +(PF.thr || 0).toFixed(1), skippedBusy: PF.skippedBusy, ticks: PF.ticks } }; },
-    pickEdge(nx, ny) { nx = nx || 15; ny = ny || 10; const o = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const fx = 0.02 + 0.96 * i / (nx - 1), fy = 0.02 + 0.96 * j / (ny - 1), p = scene.pick(new Cesium.Cartesian2(innerWidth * fx, innerHeight * fy)); o.push({ fx: +fx.toFixed(3), fy: +fy.toFixed(3), hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null }); } return o; }, // 画面端を含む密な格子 pick(既定 15x10=150 点)
+    pickEdge(nx, ny) { nx = nx || 15; ny = ny || 10; const o = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const fx = 0.02 + 0.96 * i / (nx - 1), fy = 0.02 + 0.96 * j / (ny - 1), p = pickScene(new Cesium.Cartesian2(innerWidth * fx, innerHeight * fy)); o.push({ fx: +fx.toFixed(3), fy: +fy.toFixed(3), hit: !!p, cid: p && p.getProperty ? (p.getProperty('canonicalId') || null) : null }); } return o; }, // 画面端を含む密な格子 pick(既定 15x10=150 点)
     // 診断: タイル AABB(8 頂点)を画面へ投影し、キャンバス内に入る頂点数と、キャンバス矩形との交差(AABB の投影外接矩形)を返す。legacy が選択したが shared が選ばなかったタイルが実際に画面内か確認する
     onScreen(srcs) { const W = innerWidth, H = innerHeight, s = manifest.coordinate.tileSizeM, o = {}; for (const src of srcs) { const a = byLeaf('tiles/' + src); if (!a) { o[src] = null; continue; } const xs = [a.tile.tx * s, a.tile.tx * s + s], zs = [a.tile.tz * s, a.tile.tz * s + s], hs = [0, a.regionRad[5]]; let inside = 0, behind = 0, minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
       for (const x of xs) for (const z of zs) for (const h of hs) { const c = toCart(x, z, h), w = Cesium.SceneTransforms.worldToWindowCoordinates(scene, c); if (!w) { behind++; continue; } if (w.x >= 0 && w.x <= W && w.y >= 0 && w.y <= H) inside++; minx = Math.min(minx, w.x); maxx = Math.max(maxx, w.x); miny = Math.min(miny, w.y); maxy = Math.max(maxy, w.y); }

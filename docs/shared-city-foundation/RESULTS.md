@@ -370,3 +370,35 @@ pick応答差(9.2/17.4ms)の診断は未着手(別タスク)。3Mbps の blank �
 - 8 視点 smoke `results/select-smoke/smoke7.json`: verdict PASS / coverage PASS / churn PASS。pick 150点格子の hit 食い違い 0・canonicalId 不一致 0、両方 hit 合計 604/604(111/117/58/31/78/98/0/111)。
 - `tests/shared-city-foundation.test.cjs`: 37/37 pass(競合 fixture 含む)。
 - `npm test` 全体: 2383 tests / 1852 pass / 104 fail / 427 skip で基点 7858502 と同数(失敗 ID 差分は未取得だが件数は同一)。html-regression は本体 HTML 無しで skip=未検証。
+
+## 配信安全化後のブラウザ回帰 + pick 応答差の診断(親 c557d55、2026-12-08)
+環境: headless Chromium + SwiftShader、localhost。**実GPU未検証**。n は少数で傾向のみ。
+
+### ① serve.mjs ブラウザ回帰(`tools/shared-city/serve-regress.mjs`、`results/serve-regress/regress{1,2}.json`)
+- 安全化済み serve.mjs で legacy/shared 両モードを起動し、全 HTTP 応答・loadingFailed・console・pageerror を記録。
+- **発見1(実バグ、修正)**: shared の遠景 SVG(`/shared-city-pilot/a/overview/<hash>.svg`)が **404**(regress1)。原因は urlMap のキーが `/shared-city-pilot/a/overview/…` で、他アセットの `/a/…` 形式と不一致のため lookup が外れていたこと。キーを `/a/overview/…` に統一 → 200 `image/svg+xml`(regress2)。
+- **発見2(修正)**: `.png/.jpg/.webp/.ico/.wasm/.xml/.woff` 等が `application/octet-stream` で配信されていた → MIME 表を拡充。
+- **圧縮キャッシュ**: 総量上限 64MB の LRU(最古から破棄)を追加(以前は無制限)。
+- 修正後: shared は non2xx 0・failed 0・console 0・pageerror 0(detailStable まで到達)。legacy は `/favicon.ico` 404 のみ(public/ に favicon が無いため。配信側の問題ではない)。
+- HTTP 直叩き: GLB 200(immutable, ETag, Accept-Ranges)、HEAD は Content-Length/ETag 一致・本文0、Range 206 `bytes 0-99/…`、不正 Range 416、If-None-Match 304、gzip(Vary: Accept-Encoding)、Range+圧縮は 200 全体(Accept-Ranges を出さない=整合)、`..`/%2e%2e/.env/.git/.map/package.json は 403、不正 `%` は 400、POST は 405。Cesium.js/Workers/css は 200・正しい MIME。
+- 未確認: Cesium の web worker 経由の fetch は今回の経路では発生せず(workerRequests=0)、worker 内取得の検証は未実施。配信対象の明示許可・root 境界は弱めていない。
+
+### ② 再検証(pick 高速化前の c557d55 挙動 = smoke8、pickcull 追加後 = smoke9)
+- `results/select-smoke/smoke8.json`(既定 pf=off): 8/8 視点 PASS、pick 150点格子で hit 食い違い 0・canonicalId 不一致 0、両方 hit 604/604、churn PASS(aborted 2・evicted 2・errors 0、最終=最終計画)。
+- 到着後 discard の決定論 fixture(`results/pan-path/discard-8cdc.json`): A/B/C すべて PASS(lateDropped 3)。
+- pf 既定は off のまま(先読み改善は保留)。
+
+### ③ pick 応答差(9.2 対 17.4ms)の切り分け(`pick-latency.mjs`、`pick-{structure,perpoint,bounds}.js`、`results/pick-latency/`)
+同一カメラ・viewport・詳細安定後・固定 35 点・方式を交互起動。
+- **hit と miss でコストは同じ**(legacy 9.8/9.3、shared 19.9/19.4ms)。画素の hit/miss や canonicalId 解決ではない。
+- **primitive を全て非表示にすると約 0.5ms** → コストはほぼ全て pick パスで「描画される Model 数」に由来。
+- 構成は同一: 6 Model・総頂点 205,585・runtime primitive 各 1・allowPicking true・scene 設定も同一。境界球(半径 368〜375m・中心)も legacy/shared で完全一致。
+- **画素ごとの単独表示測定(perpoint1.json)**: pick コストは「その画素の pick 光線が通る Model の数 × 約 17ms」で加算的(1 個≈17〜21ms、2 個≈35、4 個≈75)。legacy は 35 点中 24〜25 点で 1 個、shared は 29 点で 2〜4 個。
+- **原因(推定、実測と整合)**: Cesium の pick パスは境界球が光線と交差する描画物を全て描画する。球(半径≈370m)は 500m 格子より大きく隣接タイルとも交差する。legacy の 3D Tiles はタイル単位の region 由来 OBB で絞るため 1 個で済み、shared の個別 Model は球で判定されるため 2〜4 個描画していた。GPU 同期の方式差・個別 Model の hit 解決の差ではない。
+- **改善(品質不変)**: `pickScene()`: pick 光線と leaf の region-OBB(+15m 余裕)が交差しない Model だけを pick 中のみ非表示にし、finally で必ず復元。`?pickcull=0` で無効化(A/B 用)。描画・選択・LOD・転送には触れない。
+- **効果(同一条件、n=2 ラウンド、reps=1、SwiftShader)**: shared hit 中央値 pickcull=off 36.6/35.4ms → on 17.6/18.3ms(約 -50%)。同一セッションの legacy は 20〜28ms(ランナー負荷で今回は全体に遅い。前回の絶対値 9.2/17.4 とは比較できない)。**pickcull=on の shared は legacy と同等以下**。
+- 正しさ: smoke9(pickcull 既定 on)の結果は下記。
+- **smoke9(pickcull 既定 on、`results/select-smoke/smoke9-pickcull.json`)**: verdict PASS / coverage PASS / churn PASS。両方 hit **604/604 で canonicalId 一致、hit 食い違い 0**。pickcull が結果を変えないことを確認。
+- テスト: `tests/shared-city-foundation.test.cjs` 42/42 pass(既存 40 + 新規 2: serve 回帰、pickScene)。`npm test` 全体 2383 tests / 1852 pass / 104 fail / 427 skip で基点と**件数は同一**(失敗 ID の個別 diff は未取得)。html-regression は本体 HTML 不在で skip=**未検証**。
+- 未達/限界: pick 応答は SwiftShader の値で実GPU 未検証。n=2 ラウンドの参考値で、cold/warm 各5回での再測定は後続。追加境界視点(range 250/220)の pick 格子は未実施。ブラウザ側の実クリック(Live City 本体)は pilot に click handler が無いため API 経由のみ。
+- 再現: `node tools/shared-city/serve-regress.mjs --cesium <dir> --out <json>` / `node tools/shared-city/pick-latency.mjs --cesium <dir> --out <json> --rounds 3 --reps 1 --qs "&pickcull=0|1"` / `--measure-file tools/shared-city/pick-{structure,perpoint,bounds}.js`。

@@ -73,3 +73,10 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - ② 先読み改善の最小試作は未着手(時間配分を①③に充てたため)。既定 off のまま保留。再開: pf-compare.sh(RESULTS 参照)。
 - ③ serve.mjs: resolveInside(path.relative+realpath、dotfile/秘密拡張子/package.json 拒否)、不正%エンコード/NUL=400、GET/HEAD 以外 405、Range(206/416)、fileURLToPath/pathToFileURL(Windows)、圧縮結果キャッシュ(同期圧縮は ETag+enc 毎に1回)、--host(既定 127.0.0.1)。
 - テスト: tests/shared-city-foundation.test.cjs 40/40 pass(既存37+新規3)。ブラウザ実測(8視点 smoke 等)は今回未再実行 = 未検証。npm test 全体の104 fail 差分・HTML回帰skipは未確認。実GPU未検証。
+
+## 2026-12-08 配信安全化後のブラウザ回帰 + pick 診断(ブランチ claude/issue-75-20261208-0426)
+- 親 SHA: `c557d55`(claude/issue-75-20261208-0033)。PR #76 / 他ブランチには push していない。成果コミット SHA は報告コメント参照。
+- 修正: shared の overview SVG が 404(urlMap キー不一致)→修正、MIME 拡充、圧縮キャッシュ 64MB 上限、`pickScene`(光線×region-OBB で非交差 Model を pick 中だけ非表示。`?pickcull=0` で無効)。
+- 検証: smoke8/smoke9 PASS(604/604)、discard fixture PASS、テスト 42/42、npm test は基点と同数(104 fail 既存)。実GPU未検証。
+- pick 差の原因: pick コスト=pick 光線が境界球で交差する Model 数×約17ms。shared は球(半径≈370m)が隣接タイルと交差し 2〜4 個描画、legacy は region-OBB で 1 個。pickcull で約 -50%。
+- 後続: cold/warm 各5回(pick 含む再測定)、Windows 実GPU 手順と合格基準、R2/CDN ローカル設計、先読み改善は既定 off のまま保留。

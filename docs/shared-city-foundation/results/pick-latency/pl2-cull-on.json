@@ -1,0 +1,172 @@
+{
+ "when": "2026-12-08T04:48:09.126Z",
+ "gpuClass": "headless-swiftshader",
+ "rounds": 3,
+ "reps": 1,
+ "order": [
+  "legacy>shared",
+  "shared>legacy"
+ ],
+ "runs": [
+  {
+   "round": 0,
+   "mode": "legacy",
+   "gridHits": 25,
+   "pickOnlyHit": {
+    "n": 25,
+    "median": 26.6,
+    "p95": 53.8
+   },
+   "pickOnlyMiss": {
+    "n": 10,
+    "median": 24.1,
+    "p95": 63.1
+   },
+   "renderThenPickHit": {
+    "n": 25,
+    "median": 1352.2,
+    "p95": 1439.1
+   },
+   "renderThenPickMiss": {
+    "n": 10,
+    "median": 1405.4,
+    "p95": 1557.2
+   },
+   "baselineNoPrim": {
+    "n": 35,
+    "median": 2.5,
+    "p95": 4.8
+   },
+   "renderMs": {
+    "n": 35,
+    "median": 0.9,
+    "p95": 4.3
+   },
+   "primitiveKinds": {
+    "qo": 1
+   },
+   "commandListLen": 6,
+   "drawCommandsFromModels": 0
+  },
+  {
+   "round": 0,
+   "mode": "shared",
+   "gridHits": 25,
+   "pickOnlyHit": {
+    "n": 25,
+    "median": 17.6,
+    "p95": 31.1
+   },
+   "pickOnlyMiss": {
+    "n": 10,
+    "median": 15.6,
+    "p95": 29.8
+   },
+   "renderThenPickHit": {
+    "n": 25,
+    "median": 1247.5,
+    "p95": 1390.4
+   },
+   "renderThenPickMiss": {
+    "n": 10,
+    "median": 1259.9,
+    "p95": 1406.8
+   },
+   "baselineNoPrim": {
+    "n": 35,
+    "median": 3,
+    "p95": 6.8
+   },
+   "renderMs": {
+    "n": 35,
+    "median": 1.2,
+    "p95": 6.5
+   },
+   "primitiveKinds": {
+    "uo": 6
+   },
+   "commandListLen": 6,
+   "drawCommandsFromModels": 6
+  },
+  {
+   "round": 1,
+   "mode": "shared",
+   "gridHits": 25,
+   "pickOnlyHit": {
+    "n": 25,
+    "median": 18.3,
+    "p95": 30.2
+   },
+   "pickOnlyMiss": {
+    "n": 10,
+    "median": 20,
+    "p95": 32.3
+   },
+   "renderThenPickHit": {
+    "n": 25,
+    "median": 1250.2,
+    "p95": 1382.1
+   },
+   "renderThenPickMiss": {
+    "n": 10,
+    "median": 1258.6,
+    "p95": 1394.9
+   },
+   "baselineNoPrim": {
+    "n": 35,
+    "median": 0.7,
+    "p95": 1.8
+   },
+   "renderMs": {
+    "n": 35,
+    "median": 1.1,
+    "p95": 4.1
+   },
+   "primitiveKinds": {
+    "uo": 6
+   },
+   "commandListLen": 6,
+   "drawCommandsFromModels": 6
+  },
+  {
+   "round": 1,
+   "mode": "legacy",
+   "gridHits": 25,
+   "pickOnlyHit": {
+    "n": 25,
+    "median": 21.4,
+    "p95": 47.9
+   },
+   "pickOnlyMiss": {
+    "n": 10,
+    "median": 19.2,
+    "p95": 63.4
+   },
+   "renderThenPickHit": {
+    "n": 25,
+    "median": 1367.4,
+    "p95": 1510.5
+   },
+   "renderThenPickMiss": {
+    "n": 10,
+    "median": 1321.9,
+    "p95": 1490.5
+   },
+   "baselineNoPrim": {
+    "n": 35,
+    "median": 0.7,
+    "p95": 3.1
+   },
+   "renderMs": {
+    "n": 35,
+    "median": 1,
+    "p95": 8.6
+   },
+   "primitiveKinds": {
+    "qo": 1
+   },
+   "commandListLen": 6,
+   "drawCommandsFromModels": 0
+  }
+ ]
+}
