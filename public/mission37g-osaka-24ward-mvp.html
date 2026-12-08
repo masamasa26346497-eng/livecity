@@ -544,6 +544,14 @@
     scene3DOnly: true, shouldAnimate: false,
   });
   const scene = viewer.scene;
+  // Issue #77: 欠損建物補完レイヤー（既定OFF。?supplement=1 のときだけ動的 import。allowUnpublishable は URL から緩められない）
+  let SUP = null;
+  if (q.get('supplement') === '1') {
+    import('./supplement-layer/supplement-cesium-adapter.js').then((m) => {
+      SUP = m.connectSupplement({ Cesium, viewer, PROJ, baseUrl: 'map-data/supplement/' });
+      return SUP.enable();
+    }).catch(() => { SUP = null; });
+  }
   // Mission 216 第6段階C: ラベル初期化の遅延(opt-in。?lblidle=1 のときだけ。既定OFF=従来と完全同一)。
   //   多数ラベル(>40)の LabelCollection だけ、最初の実タイル選択(または ?lblidlemax ms の保険)まで update を止め、その後 1 つずつ idle で解放する。
   //   ラベルは削除・縮小しない(最終的に全 collection が従来どおり描画される)。少数ラベルの collection(区名など)は即時。
@@ -4180,6 +4188,10 @@
     //   LOD0 が手前に出ても実LOD1/2 を従来どおり選べるよう、LOD0 以外を drillPick で拾い直す。LOD0 自体は選択対象にしない。
     if (picked && picked.tileset && picked.tileset._lcCityLod0) { try { picked = scene.drillPick(click.position, 8).find((f) => !(f && f.tileset && f.tileset._lcCityLod0)); } catch (e) { picked = undefined; } }
     if (picked && picked.id && picked.id.poi) { selectPoi(picked.id.poi); return; }
+    if (SUP && picked && picked.id && picked.id.layer === 'supplement') {   // Issue #77: 補完建物は既存 bldg_ パネル/写真と混ぜない
+      const info = SUP.describe(SUP.pickRecord(picked));
+      if (info) { stats.supplementClick = info; return; }
+    }
     const fpId = fpCur ? fpCur.layer.idOfPick(picked) : null;   // 138: 実フットプリント押出し建物（GeometryInstance.id = canonicalId）
     if (fpId) { selectFootprintBuilding(fpId); return; }
     // 建物以外（道路・公園ラベル等）を押したときは選択を解除するだけ。従来の建物クリックは変えない。
@@ -4384,6 +4396,7 @@
     if (opt.force) wgRetryMeta();   // 220A: 失敗したメタだけ再取得
     WGS.select(id);   // 世代トークンを進める
     ++bldgGen;        // 進行中の mount / vec 構築を無効化（旧グループの遅延描画を防ぐ）
+    if (SUP) SUP.onGroupChange();   // Issue #77: 補完（OFFなら無操作）
     tsPurge();        // 233A: 旧世代の未開始 tileset job を即破棄(開始済みは中断不可で完了まで枠を占有)
     clearBuildingPick();
     stats.wg.groupId = id; stats.wg.state = 'loading'; stats.wg.lastError = null; stats.allMode.lastError = null; stats.wg.firstBuildingMs = null; stats.wg.firstMetaMs = null; if (stats.metaDiag) stats.metaDiag.allMountStartMs = null; stats.wg.firstTilesetRequestMs = null; stats.wg.firstTilesetReadyMs = null; stats.wg.firstTileVisibleMs = null; stats.wg.firstBuildingRenderMs = null; stats.wg.firstRoadMs = null; stats.wg.firstWaterMs = null; stats.wg.vecPrioMs = null;
@@ -4412,7 +4425,7 @@
     scene.requestRender();
   }
   function wgClear() {
-    WGS.clear(); clearTimeout(wgGoT); ++bldgGen; stats.wg.groupId = null; stats.wg.state = 'idle'; stats.wg.pendingRetry = false;
+    WGS.clear(); clearTimeout(wgGoT); ++bldgGen; if (SUP) SUP.onGroupChange(); stats.wg.groupId = null; stats.wg.state = 'idle'; stats.wg.pendingRetry = false;
     wgPrune(); wgHideBanner(); clearBuildingPick();
     const v = cityHome; if (v) { viewer.camera.cancelFlight(); viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(v.center, v.range / 2.2), { duration: 1.2, offset: new Cesium.HeadingPitchRange(0, v.pitch, v.range) }); }
     wgEvaluate(); allSync(); scene.requestRender();

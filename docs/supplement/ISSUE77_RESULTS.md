@@ -1,0 +1,47 @@
+# Issue #77 結果 / 引継ぎ（2026-12-08）
+
+## 結論
+- 補完レイヤーを既存地図 `public/mission37g-osaka-24ward-mvp.html` に `?supplement=1`（既定OFF）で**接続した（コード）**。新規の別地図なし。`?shared=1` は未接続のまま。
+- **実際の地図で補完建物が見えるかは未確認。** CIには補完の実データ（`map-data/supplement/manifest.json` 等）も本体の実3D Tilesも存在しない。候補/承認/描画/クリック/失敗の実測は全て**未実施（実データ側 0 件ではなく「測定不能」）**。
+
+## 実在HEAD（2026-12-08 `git ls-remote`）
+| 対象 | ブランチ | HEAD | Issue記載との差 |
+|---|---|---|---|
+| #66 | claude/issue-65-20261114-0017 | `c39f651` | 一致 |
+| #74 | claude/issue-73-20261125-1414 | `1a535a6` | 一致 |
+| #75 最新 | claude/issue-75-20261208-1136 | `61d536a` | 一致（PR #76 のブランチ `…0239`=`041dab2` は古い。他に `…1027`=`314917d`） |
+| #76 | claude/issue-75-20261206-0239 | `041dab2` | 古い |
+`INTEGRATION_PLAN.md` が #66 を `f65039e` と記すが、現在は `c39f651`（`f65039e` の子孫。差はローカルoverlay系3コミット）。
+main と #66/#74/#75 は**履歴が無関係**（unrelated histories）。本ブランチは `61d536a` を基点に、#66 の補完41ファイルを `git checkout <ref> -- <path>`（パス重複0）で追加した。
+
+## 変更
+- 補完41ファイル（#66 `c39f651` から、新規パスのみ。workflow は含めない）
+- 本体HTML 最小差分（`PR74-connection-patch.md` の3挿入）:
+  1. viewer直後: `?supplement=1` のときだけ動的import＋`connectSupplement`＋`enable()`。`allowUnpublishable` は渡さない。
+  2. クリック: `picked.id.layer==='supplement'` を既存 poi 処理の直後で分岐し、`stats.supplementClick` に記録して return（既存 `bldg_` パネル・写真と混ぜない）。※パッチ案のUI表示は未実装。describe結果の画面表示は次工程。
+  3. `wgSelect`/`wgClear` の `++bldgGen` 直後に `SUP.onGroupChange()`（OFFなら無操作）。
+- 座標 `znorth-neg-v1` / `PROJ` は未変更。
+
+## 検証（fixture と real の区別）
+| 項目 | 結果 | 種別 |
+|---|---|---|
+| 補完テスト（supplement-*, building-supplement-diff） | 59/59 pass | fixture |
+| 共通基盤＋ext45アダプタ（shared-city-*.test.cjs） | 59/59 pass（#75報告の50件＋アダプタ9件） | fixture |
+| mission219b / mission37g | 31/31 pass | 静的 |
+| html-regression.test.js | 15件すべて **skip**（標準パスに該当HTMLなし）＝未検証 | — |
+| `verify-preview-browser.mjs`（Chrome158, software GL） | OFF時プリミティブ0=OK、ON後 state=ready、ON/OFF画素差 2.78%＝描画は確認。**ただしクリック検証は失敗**: `SceneTransforms.wgs84ToWindowCoordinates is not a function`（ハーネス側のCesium版API差。アダプタ不具合とは未確定） | **synthetic（架空建物）** |
+| 本体HTMLを実ブラウザで `?supplement=1` 起動 | **未実施**（本体の3D Tilesが無い） | — |
+| 建物・道路・河川整合、6地域切替、駅/町名/写真の回帰 | **未実施**（実データ必要）。HTML変更は上記3挿入のみで、既定OFF時は動的importも通信も発生しない設計 | — |
+| 24区実データ・実GPU・`?shared=1`・ext45 manifest 共存 | **未実施** | — |
+
+## 住吉区400m 実測表（3項目の実測値）
+候補数 / 承認数 / 描画成功 / クリック成功 / 失敗 = **未測定**。参考候補12棟は「表示済み」ではない。
+ブロッカー: ① CIに元GML・PLATEAU実データなし ② `public/map-data/supplement/` に manifest が無い（`publishable!==true` は仕様上描画されない） ③ 権利ゲート不変更。
+最短手順（PC・既存資産を再利用）: `tools/supplement/run-sumiyoshi-local-map.cmd`（#66 c39f651 のlocalhost限定自動ON導線）→ 住吉区ローカル地図を開き、`stats.supplementClick`／supplement adapter の state と件数を記録。結果JSONの `totals` だけ貼付。
+
+## 次の具体的障害
+1. PCで住吉の実manifestを生成し `?supplement=1` で実描画→Chrome確認（最優先）。
+2. クリック時の画面表示（`describe()` を既存パネル外に出す）。
+3. verify-preview-browser のクリック検証を、本体の固定Cesium版に合わせて直す。
+4. 24区資産は `docs/shared-city-foundation/INTEGRATION_PLAN.md` §3 の `inventory-local.mjs`（読み取り専用）をPCで実行。
+5. `?shared=1` 接続（既定OFF・localhost限定）は未着手。

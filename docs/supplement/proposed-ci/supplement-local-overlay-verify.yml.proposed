@@ -1,0 +1,124 @@
+# 提案ファイル（レビュー後に owner が .github/workflows/supplement-local-overlay-verify.yml へ差し替える。GitHub App は workflows に書けない）。
+# 既存の supplement-sumiyoshi-compare は変更しない。これは別 workflow。
+#
+# 起動:
+#  - pull_request（pull_request_target は使わない）。PR #66 かつ同一 repo の head のみ。fork PR は job 条件で除外。
+#    補完関連パスの更新時だけ起動（Overture への無駄な再取得と 429 を避ける）。入力なしで synthetic → real が動く。
+#  - workflow_dispatch（任意入力。空なら PR 用の既定値と同じ固定値を使う）。run_real=false で合成のみ。
+# 権限: contents:read のみ・secrets 不使用・persist-credentials:false・artifact/upload/deploy なし・公開なし。
+# 固定値: PR74 SHA と Overture release は既定値で固定。補完コードは PR の head SHA（= 検証対象のコミット）。
+# job1(synthetic): 架空2棟で実Chrome+実Cesium の描画/クリック経路のみ検証（実データ非使用）。
+# job2(real): 住吉 run #6 と同一の固定入力を再生成 → 元GML再照合後の候補のみ localhost に重ねて実ブラウザ検証。
+#   出力はログの集計JSONのみ（ID/座標/形状/パネル全文なし）。runner 破棄で生データは消える。publishable=false は不変。
+name: supplement-local-overlay-verify
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "tools/supplement/**"
+      - "tools/lib/**"
+      - "public/supplement-layer/**"
+      - "tests/**"
+      - ".github/workflows/supplement-local-overlay-verify.yml"
+  workflow_dispatch:
+    inputs:
+      supplement_sha: { description: "補完コード commit SHA（40桁。空なら dispatch 対象 ref の HEAD）", required: false, default: "" }
+      pr74_sha: { description: "PR74 commit SHA（40桁。空なら固定値）", required: false, default: "" }
+      overture_release: { description: "Overture release（空なら 2026-11-18.0）", required: false, default: "" }
+      run_real: { description: "true で実データ job も実行（false は合成のみ）", required: false, default: "false" }
+permissions:
+  contents: read
+concurrency:
+  group: supplement-local-overlay-verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  PINNED_PR74_SHA: "1a535a643bbd02687846b155e94a87b971b8ebf7"
+  PINNED_OVERTURE_RELEASE: "2026-11-18.0"
+jobs:
+  synthetic:
+    # pull_request は PR #66 かつ同一 repo のみ。dispatch は制限なし（workflow が default branch に存在する場合のみ起動可能）。
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.pull_request.number == 66 && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUP_SHA: ${{ inputs.supplement_sha || github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Resolve and validate inputs
+        env:
+          IN_PR74: ${{ inputs.pr74_sha }}
+          IN_REL: ${{ inputs.overture_release }}
+        run: |
+          S2="${IN_PR74:-$PINNED_PR74_SHA}"
+          printf '%s' "$SUP_SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "bad supplement sha"; exit 1; }
+          printf '%s' "$S2" | grep -Eq '^[0-9a-f]{40}$' || { echo "bad pr74 sha"; exit 1; }
+          R="${IN_REL:-$PINNED_OVERTURE_RELEASE}"
+          printf '%s' "$R" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}(\.[0-9]+)?$' || { echo "bad release"; exit 1; }
+          echo "PR74_SHA=$S2" >> "$GITHUB_ENV"
+          echo "supplement=$SUP_SHA pr74=$S2 release=$R"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.SUP_SHA }}", path: supplement, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.PR74_SHA }}", path: pr74, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Unit tests
+        working-directory: supplement
+        run: node --test tests/local-overlay.test.js tests/supplement-cesium-adapter.test.js tests/supplement-layer.test.js tests/supplement-preview-panel.test.js tests/supplement-source-provenance.test.js
+      - name: Fetch Cesium 1.121.1 (PR74 と同一版。同一オリジン配信し CDN 到達性から切り離す。secrets 不要)
+        run: |
+          mkdir -p "$RUNNER_TEMP/cesium" "$RUNNER_TEMP/pack"
+          (cd "$RUNNER_TEMP/pack" && npm pack cesium@1.121.1 --silent)
+          tar -xzf "$RUNNER_TEMP/pack/cesium-1.121.1.tgz" -C "$RUNNER_TEMP/cesium" package/Build/Cesium
+          test -f "$RUNNER_TEMP/cesium/package/Build/Cesium/Cesium.js"
+      - name: Browser verify (synthetic overlay, fictional buildings)
+        working-directory: supplement
+        run: |
+          # 合成overlay（架空2棟: 高さ不明/既知高さ）をテンポラリに作る。実データではない。
+          node -e '
+            const fs=require("fs"),d=process.env.RUNNER_TEMP+"/synth-overlay";fs.mkdirSync(d,{recursive:true});
+            const tx=Math.floor(-2750/200),tz=Math.floor(-250/200);
+            const R=(x,z,s)=>[[ [x,z],[x+s,z],[x+s,z+s],[x,z+s],[x,z] ]];
+            const b=[{id:"SYNTH-UNKNOWN-1",sourceId:"SYNTH-UNKNOWN-1",polys:[R(-2750,-250,20)],heightClass:"unknown",sourceDatasets:["synthetic-fixture"]},
+                     {id:"SYNTH-KNOWN-1",sourceId:"SYNTH-KNOWN-1",polys:[R(-2700,-250,20)],height:12,heightEstimated:true,heightSource:"synthetic",sourceDatasets:["synthetic-fixture"]}];
+            fs.writeFileSync(d+"/tile_"+tx+"_"+tz+".json",JSON.stringify({layer:"supplement",tx,tz,buildings:b}));
+            fs.writeFileSync(d+"/manifest.json",JSON.stringify({schema:"livecity-supplement-layer-v1",publishable:false,tileSize:200,source:{},counts:{},tiles:[{tx,tz,file:"tile_"+tx+"_"+tz+".json",count:2}]}));'
+          node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/synth-overlay" --out "$RUNNER_TEMP/syn.json" --synthetic --cesium-dir "$RUNNER_TEMP/cesium/package/Build/Cesium"
+
+  real:
+    # PR 起動では常に実行。dispatch は run_real=true のときだけ。synthetic 成功が前提。
+    if: ${{ github.event_name == 'pull_request' || inputs.run_real == 'true' }}
+    needs: synthetic
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SUP_SHA: ${{ inputs.supplement_sha || github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Resolve inputs
+        env:
+          IN_PR74: ${{ inputs.pr74_sha }}
+          IN_REL: ${{ inputs.overture_release }}
+        run: |
+          echo "PR74_SHA=${IN_PR74:-$PINNED_PR74_SHA}" >> "$GITHUB_ENV"
+          echo "REL=${IN_REL:-$PINNED_OVERTURE_RELEASE}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.SUP_SHA }}", path: supplement, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.PR74_SHA }}", path: pr74, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install uv
+        run: python3 -m pip install --user uv
+      - name: Regenerate (same fixed inputs as run #6; no retry) + export overlay (no serve)
+        working-directory: supplement
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          node tools/supplement/run-sumiyoshi-local-map.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --release "$REL" --max-mb 256 --out-root "$RUNNER_TEMP/lm" --no-serve
+      - name: Fetch Cesium 1.121.1 (same pinned version; local same-origin)
+        run: |
+          mkdir -p "$RUNNER_TEMP/cesium" "$RUNNER_TEMP/pack"
+          (cd "$RUNNER_TEMP/pack" && npm pack cesium@1.121.1 --silent)
+          tar -xzf "$RUNNER_TEMP/pack/cesium-1.121.1.tgz" -C "$RUNNER_TEMP/cesium" package/Build/Cesium
+          test -f "$RUNNER_TEMP/cesium/package/Build/Cesium/Cesium.js"
+      - name: Browser verify (real, after CityGML recheck; aggregates only)
+        working-directory: supplement
+        run: node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/lm/overlay" --out "$RUNNER_TEMP/real.json" --cesium-dir "$RUNNER_TEMP/cesium/package/Build/Cesium"
