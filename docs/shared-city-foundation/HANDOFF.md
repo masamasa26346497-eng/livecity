@@ -66,3 +66,10 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 ## 動的LOD先読み n=3 比較(ブランチ claude/issue-75-20261207-1335)
 - 親 SHA: `0526457`(claude/issue-75-20261207-1244、コード変更なし)。成果 SHA は報告コメント参照。PR #76 / 他ブランチへは push していない。
 - 結果: pf-n3 12/12 完走。3Mbps blank 中央 4020→2785ms(-31%)で目標(半減)未達 → 採用保留(既定は dyn のままなので、保留中は既定を off にするか要判断)。通常条件の先読みは 2/3 未使用で +1.51MB。詳細は RESULTS.md 末尾。実GPU未検証。
+
+## 2026-12-08 先読み既定 off 化 + serve.mjs 安全化
+- 親 SHA: 95c79d2 (claude/issue-75-20261207-1335)。ブランチ: claude/issue-75-20261208-0033。PR #76 へは push していない。
+- ① pf 既定を dyn→off(index.html / pan-path.mjs)。dyn は `?pf=dyn` / `--pf dyn` の明示指定で試験可能。既存 pf-n3 の数値は未変更。
+- ② 先読み改善の最小試作は未着手(時間配分を①③に充てたため)。既定 off のまま保留。再開: pf-compare.sh(RESULTS 参照)。
+- ③ serve.mjs: resolveInside(path.relative+realpath、dotfile/秘密拡張子/package.json 拒否)、不正%エンコード/NUL=400、GET/HEAD 以外 405、Range(206/416)、fileURLToPath/pathToFileURL(Windows)、圧縮結果キャッシュ(同期圧縮は ETag+enc 毎に1回)、--host(既定 127.0.0.1)。
+- テスト: tests/shared-city-foundation.test.cjs 40/40 pass(既存37+新規3)。ブラウザ実測(8視点 smoke 等)は今回未再実行 = 未検証。npm test 全体の104 fail 差分・HTML回帰skipは未確認。実GPU未検証。

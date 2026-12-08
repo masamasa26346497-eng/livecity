@@ -21,7 +21,7 @@ const ev = async (e) => { const r = await send('Runtime.evaluate', { expression:
 await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 700, deviceScaleFactor: 1, mobile: false });
 const THR = +opt('throttle', 0), ONLY = opt('only', 'all'), result = { when: new Date().toISOString(), gpuClass: 'headless-swiftshader', throttleMbps: THR, sha: opt('sha', null) };
 const pct = (arr, p) => { if (!arr.length) return null; const s = [...arr].sort((x, y) => x - y); return +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(1); };
-const PFQ = opt('pf', 'dyn') === 'off' ? '&pf=off' : (opt('pf', 'dyn') === 'dyn' ? '&pf=dyn' : '&pf=' + opt('pf')), EXTRA = opt('qs', '');
+const PFQ = '&pf=' + opt('pf', 'off'), EXTRA = opt('qs', '');
 const boot = async (qs) => { await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
   if (THR > 0) await send('Network.emulateNetworkConditions', { offline: false, latency: 120, downloadThroughput: THR * 1024 * 1024 / 8, uploadThroughput: 1024 * 1024, connectionType: 'cellular4g' }); else await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await send('Page.navigate', { url: 'about:blank' }); await new Promise((r) => setTimeout(r, 300)); await send('Page.navigate', { url: `${BASE}/shared-city-pilot/index.html?mode=shared${PFQ}${EXTRA}${qs || ''}` });

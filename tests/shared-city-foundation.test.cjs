@@ -263,3 +263,35 @@ test('index.html: 先読みは pf=off で無効化でき、postRender throttle�
   const h = fs.readFileSync(path.join(ROOT, 'public/shared-city-pilot/index.html'), 'utf8');
   for (const k of ["PF.mode === 'off'", 'function pfTick', 'PF.budget - PF.spent', 'planPrefetch', 'PF.cancelled', 'usedBytes', 'issuedBytes', 'skippedBusy', '!autoOn']) assert.ok(h.includes(k), k);
 });
+
+test('index.html: 動的先読みの既定は pf=off(採用保留)。dyn は明示指定のみ', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'public/shared-city-pilot/index.html'), 'utf8');
+  assert.ok(h.includes("mode: q.get('pf') || 'off'")); assert.ok(h.includes("PF.mode !== 'off'"));
+  const pp = fs.readFileSync(path.join(ROOT, 'tools/shared-city/pan-path.mjs'), 'utf8'); assert.ok(pp.includes("opt('pf', 'off')"));
+});
+test('serve 安全化: resolveInside(../・symlink・dotfile・秘密拡張子拒否)、parseRange', async () => {
+  const { resolveInside, parseRange } = await import('../tools/shared-city/serve.mjs'); const os = require('node:os');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sv-')), root = path.join(d, 'root'); fs.mkdirSync(root); fs.writeFileSync(path.join(root, 'a.json'), '{}'); fs.writeFileSync(path.join(root, '.env'), 'x'); fs.writeFileSync(path.join(d, 'secret.txt'), 's');
+  fs.symlinkSync(path.join(d, 'secret.txt'), path.join(root, 'link.txt')); fs.mkdirSync(path.join(d, 'root2')); fs.writeFileSync(path.join(d, 'root2', 'x.json'), '{}');
+  try {
+    assert.ok(resolveInside(root, '/a.json')); assert.equal(resolveInside(root, '/../secret.txt'), null); assert.equal(resolveInside(root, '/../root2/x.json'), null);
+    assert.equal(resolveInside(root, '/link.txt'), null); assert.equal(resolveInside(root, '/.env'), null); assert.equal(resolveInside(root, '/a.json\0'), null); assert.equal(resolveInside(root, '/'), null);
+    assert.deepEqual(parseRange('bytes=0-9', 100), { a: 0, b: 9 }); assert.deepEqual(parseRange('bytes=-10', 100), { a: 90, b: 99 }); assert.equal(parseRange('bytes=200-', 100), 'bad'); assert.equal(parseRange('x', 100), null);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+test('serve 安全化(HTTP): 不正 %エンコード=400、POST=405、Range=206、HEAD、.env/package.json 拒否、事前圧縮の再利用、localhost 既定', async () => {
+  const { createServer } = await import('../tools/shared-city/serve.mjs'); const { srv } = createServer({});
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
+  const rq = (p, o = {}) => new Promise((res, rej) => { const r = http.request({ host: '127.0.0.1', port, path: p, ...o }, (x) => { const c = []; x.on('data', (d) => c.push(d)); x.on('end', () => res({ s: x.statusCode, h: x.headers, b: Buffer.concat(c) })); }); r.on('error', rej); r.end(); });
+  try {
+    assert.equal((await rq('/%E0%A4%A')).s, 400); assert.equal((await rq('/shared-city-pilot/index.html', { method: 'POST' })).s, 405);
+    assert.equal((await rq('/%2e%2e/package.json')).s === 200, false); assert.equal((await rq('/shared-city-pilot/%00x')).s, 400);
+    const det = M.assets.find((a) => a.kind === 'glb-detail'); const r = await rq('/shared-city-pilot/' + det.url, { headers: { range: 'bytes=0-15' } });
+    assert.equal(r.s, 206); assert.equal(r.b.length, 16); assert.equal(r.h['content-range'], 'bytes 0-15/' + det.bytes);
+    assert.equal((await rq('/shared-city-pilot/' + det.url, { headers: { range: 'bytes=999999999-' } })).s, 416);
+    const hd = await rq('/shared-city-pilot/' + det.url, { method: 'HEAD' }); assert.equal(hd.s, 200); assert.equal(hd.b.length, 0);
+    const lay = M.assets.find((a) => a.kind === 'layer' && a.layer === 'roads'); const g = { 'accept-encoding': 'gzip' };
+    const a1 = await rq('/shared-city-pilot/' + lay.url, { headers: g }), a2 = await rq('/shared-city-pilot/' + lay.url, { headers: g }); assert.ok(a1.b.equals(a2.b)); assert.equal(a1.h['content-encoding'], 'gzip');
+    assert.equal(srv.address().address, '127.0.0.1');
+  } finally { srv.close(); }
+});

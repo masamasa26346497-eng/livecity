@@ -26,8 +26,8 @@
   const VIEW = { x: +(q.get('vx') || -2250), z: +(q.get('vz') || -750), range: +(q.get('range') || 500), pitch: -45, heading: +(q.get('vh') || 0) }; // A/B 共通の固定視点
   const PRE_M = +(q.get('pre') || 60); // 先読み余白(m)。視点移動時のみ、可視集合の外側 PRE_M 以内のタイルを先読み(初期表示では取得しない)
   // 選択方針: 既定は動的選択(視錐台+親LODのSSE, select.js)。sel=<t_x_z.glb,...> 指定時は強制(A/B 描画経路比較用)。rsel=<m> 指定時のみ旧・固定半径(比較用に残置)
-  // 動的な親LOD先読み: pf=off|dyn(既定 dyn)。視点移動中のみ、速度から予測した視錐台に入る親LODを少数(pfn)・バイト予算(pfbytes)内・低優先(必要要求が無い時だけ・同時1本)で取得
-  const PF = { mode: q.get('pf') || 'dyn', budget: +(q.get('pfbytes') || 1600000), horizon: +(q.get('pfh') || 2500), hmax: +(q.get('pfhmax') || 6000), maxN: +(q.get('pfn') || 1), margin: +(q.get('pfm') || 60), thr: 0, spent: 0, issued: [], used: new Set(), cancelled: 0, keep: new Set(), hist: [], skippedBusy: 0, ticks: 0, lastTick: 0 };
+  // 動的な親LOD先読み: pf=off|dyn(既定 off=採用保留。dyn は明示指定の試験経路)。視点移動中のみ、速度から予測した視錐台に入る親LODを少数(pfn)・バイト予算(pfbytes)内・低優先(必要要求が無い時だけ・同時1本)で取得
+  const PF = { mode: q.get('pf') || 'off', budget: +(q.get('pfbytes') || 1600000), horizon: +(q.get('pfh') || 2500), hmax: +(q.get('pfhmax') || 6000), maxN: +(q.get('pfn') || 1), margin: +(q.get('pfm') || 60), thr: 0, spent: 0, issued: [], used: new Set(), cancelled: 0, keep: new Set(), hist: [], skippedBusy: 0, ticks: 0, lastTick: 0 };
   const R_SEL = q.get('rsel') ? +q.get('rsel') : 0;
   const SEL = (q.get('sel') || '').split(',').filter(Boolean);
   let viewer, scene, manifest, gen = 0, ctl = null; const live = new Map(); // tile src -> {model, last}
