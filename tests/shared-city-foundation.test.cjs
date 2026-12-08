@@ -318,3 +318,10 @@ test('pick 高速化(pickScene): 光線×region-OBB で非交差 Model のみ pi
   // region がある leaf 全てで OBB が作れる前提(regionRad 6 要素)
   for (const a of M.assets.filter((x) => x.kind === 'glb-detail')) assert.equal(a.regionRad.length, 6);
 });
+test('pilot クリック: 実 pointer 経由で pickScene→canonicalId→attrs。ドラッグ/時間で誤クリック除外、連打は最新のみ反映、本番HTMLは未変更', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'public/shared-city-pilot/index.html'), 'utf8');
+  assert.match(h, /addEventListener\('pointerdown'/); assert.match(h, /addEventListener\('pointerup'/); assert.match(h, /> 5 \|\| e\.timeStamp - d\.t > 600/);
+  const fn = h.slice(h.indexOf('async function handleClick'), h.indexOf('function wireClick')); assert.match(fn, /pickScene\(/); assert.doesNotMatch(fn, /scene\.pick\(/); assert.match(fn, /my !== CLICK\.seq/);
+  const t = fs.readFileSync(path.join(ROOT, 'tools/shared-city/click-test.mjs'), 'utf8'); assert.match(t, /Input\.dispatchMouseEvent/);
+  assert.equal(require('node:child_process').execSync('git diff --name-only HEAD -- public/osaka_3d_buildings.html', { cwd: ROOT }).toString().trim(), '');
+});

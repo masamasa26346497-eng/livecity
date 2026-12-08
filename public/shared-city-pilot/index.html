@@ -9,7 +9,7 @@
 <div id="cesium"></div><div id="ov"></div>
 <div id="hud"><b>Live City 共通都市基盤 Pilot</b> <span id="mode"></span><div id="st">起動中…</div>
 <div>地図の区画クリック=その範囲の詳細3Dだけ取得 / ドラッグ回転・ホイールズーム可 / 建物クリックで canonicalId</div>
-<div id="sel"></div><button id="back">遠景に戻る</button> <button id="retry" hidden>再試行</button></div>
+<div id="sel"></div><div id="info" data-testid="info" style="margin-top:4px;color:#ffd48a"></div><button id="back">遠景に戻る</button> <button id="retry" hidden>再試行</button></div>
 <script src="/shared-city-pilot/select.js"></script>
 <script>
 // 診断専用・非公開 preview。権利/公開ゲートは変更しない(manifest.rights 参照)。
@@ -41,7 +41,7 @@
     viewer = new Cesium.Viewer('cesium', { baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false, navigationHelpButton: false, animation: false, timeline: false, fullscreenButton: false, infoBox: false, selectionIndicator: false, requestRenderMode: q.get('rrm') === '1', scene3DOnly: true, shouldAnimate: false });
     scene = viewer.scene; scene.skyAtmosphere.show = false; scene.sun.show = false; scene.moon.show = false; scene.globe.show = false; scene.backgroundColor = Cesium.Color.fromCssColorString('#1c2430'); scene.light = new Cesium.DirectionalLight({ direction: new Cesium.Cartesian3(0.3, -0.5, -0.8) });
     let last = 0; scene.postRender.addEventListener(() => { const n = performance.now(); if (last) M.frames.push(+(n - last).toFixed(2)); last = n; mark('firstFrame'); });
-    window.__v = viewer; setView();
+    window.__v = viewer; setView(); wireClick();
   }
   function setView(dur) { viewer.camera.lookAt(toCart(VIEW.x, VIEW.z, 0), new Cesium.HeadingPitchRange(VIEW.heading, Cesium.Math.toRadians(VIEW.pitch), VIEW.range)); viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
 
@@ -179,6 +179,23 @@
     mark('detailStable'); st('従来方式 完了');
   }
 
+
+  // ---------- 建物クリック(pilot 限定・最小表示) ----------
+  // 実 pointer イベント → pickScene → canonicalId → attrs(高さ/用途)。ドラッグ後の誤クリックは移動量(>5px)/時間(>600ms)で除外。連打は最新の要求だけを表示に反映。本番HTMLには触れない。
+  const CLICK = { n: 0, shown: 0, ignoredDrag: 0, miss: 0, stale: 0, last: null, seq: 0 }, attrCache = new Map(); let down = null;
+  async function attrsFor(src) { const m = /^tiles\/(t_-?\d+_-?\d+)\.glb$/.exec(src || ''); if (!m) return null; const a = manifest.assets.find((x) => x.kind === 'attrs' && x.src === 'attrs/' + m[1] + '.json'); if (!a) return null;
+    if (!attrCache.has(a.src)) attrCache.set(a.src, fetch('/shared-city-pilot/' + a.url).then((r) => (r.ok ? r.json() : null)).catch(() => null)); return attrCache.get(a.src); }
+  function srcOf(p) { if (p && p.primitive) for (const [k, v] of live) if (v.model === p.primitive) return k; return null; }
+  async function handleClick(cx, cy) { CLICK.n++; const my = ++CLICK.seq, p = pickScene(new Cesium.Cartesian2(cx, cy)), cid = p && p.getProperty ? (p.getProperty('canonicalId') || null) : null;
+    if (!cid) { CLICK.miss++; $('info').textContent = ''; CLICK.last = { cid: null, at: [cx, cy] }; return CLICK.last; }
+    const src = srcOf(p); $('info').textContent = '建物 ' + cid; const at = await attrsFor(src); if (my !== CLICK.seq) { CLICK.stale++; return null; } // 後続クリックが来ていれば古い結果は捨てる
+    const r = at && at.byId && at.byId[cid]; CLICK.shown++; CLICK.last = { cid, src, at: [cx, cy], h: r ? r[0] : null, usage: r ? r[1] : null };
+    $('info').textContent = '建物 ' + cid + (r ? ' / 高さ ' + r[0] + 'm / 用途 ' + r[1] : '') + (src ? ' / ' + src.replace('tiles/', '') : ''); return CLICK.last; }
+  function wireClick() { const cv = viewer.canvas;
+    cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
+    cv.addEventListener('pointerup', (e) => { const d = down; down = null; if (!d) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || e.timeStamp - d.t > 600) { CLICK.ignoredDrag++; return; } const r = cv.getBoundingClientRect(); handleClick(e.clientX - r.left, e.clientY - r.top); });
+    cv.addEventListener('pointercancel', () => { down = null; }); }
+
   // ---------- 計測・クリック ----------
   window.__scApi = {
     scene: () => scene, /* 診断用(pick-latency.mjs) */
@@ -223,6 +240,7 @@
         const v = { x: lerp(A.x, B.x, u), z: lerp(A.z, B.z, u), range: lerp(A.range, B.range, u), heading: lerp(A.heading || 0, B.heading || 0, u) }; await this.moveTo(v);
         await new Promise((r) => requestAnimationFrame(r)); const cv = this.coverage(); out.push({ t: +t.toFixed(0), n: cv.n, ok: cv.ok, degraded: cv.degraded, blank: cv.blank, tiles: cv.tiles, shown: this.shown().length, inflight: inflight.size }); }
       return out; },
+    click: () => ({ ...CLICK, info: $('info').textContent }), // pilot の実クリック処理の状態(API 直叩きの pick とは別)
     primCount: () => scene.primitives.length,
     setDelay(o) { window.__scDelay = o; },
     visibleContents: () => (window.__vis ? [...window.__vis] : []),

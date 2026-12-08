@@ -1,0 +1,75 @@
+{
+ "when": "2026-12-08T06:43:43.406Z",
+ "gpuClass": "headless-swiftshader",
+ "note": "realGPU 未検証。pointer は CDP Input.dispatchMouseEvent の実イベント",
+ "checks": {
+  "realClickHit": {
+   "pass": null,
+   "apiCid": "bldg_b52c9c43-8f12-457f-90a2-7c450069d914",
+   "clickCid": null,
+   "info": "",
+   "attrs": {
+    "h": null,
+    "usage": null
+   }
+  },
+  "dragIgnored": {
+   "pass": true,
+   "clicksBefore": 0,
+   "clicksAfter": 0,
+   "ignoredDrag": 2
+  },
+  "missClears": {
+   "pass": false,
+   "miss": 0,
+   "info": "建物 bldg_ebdb47fc-7e1a-43eb-80e7-1003e78c06fd / 高さ 9.8m / 用途 411 / t_-5_-3.glb"
+  },
+  "rapidClicks": {
+   "pass": false,
+   "clicks": 3,
+   "distinct": 5,
+   "expectLast": "bldg_11425246-691d-4089-a137-0cbf171ea2c9",
+   "shownLast": "bldg_11425246-691d-4089-a137-0cbf171ea2c9",
+   "stale": 1
+  },
+  "restoreAfterMove": {
+   "pass": false,
+   "expect": "bldg_b52c9c43-8f12-457f-90a2-7c450069d914",
+   "got": "bldg_11425246-691d-4089-a137-0cbf171ea2c9",
+   "counters": {
+    "evicted": 0,
+    "aborted": 0,
+    "errors": 0
+   }
+  },
+  "apiVsClickDistinct": {
+   "note": "realClickHit/rapid/restore は実 pointer 経由。pickGrid は API 直叩きで画素の期待値を得るためだけに使用"
+  },
+  "cesiumWorkerRequests": {
+   "count": 0,
+   "sample": [],
+   "verdict": "この経路では worker 取得が発生せず=未検証"
+  },
+  "boundaryPick": {
+   "range250": {
+    "pass": true,
+    "points": 150,
+    "bothHit": 108,
+    "sameCid": 108,
+    "hitDiff": 0,
+    "legacyHits": 108,
+    "sharedHits": 108
+   },
+   "range220": {
+    "pass": true,
+    "points": 150,
+    "bothHit": 103,
+    "sameCid": 103,
+    "hitDiff": 0,
+    "legacyHits": 103,
+    "sharedHits": 103
+   }
+  }
+ },
+ "allPass": false
+}
