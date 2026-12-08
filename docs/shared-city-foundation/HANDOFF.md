@@ -80,3 +80,9 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 検証: smoke8/smoke9 PASS(604/604)、discard fixture PASS、テスト 42/42、npm test は基点と同数(104 fail 既存)。実GPU未検証。
 - pick 差の原因: pick コスト=pick 光線が境界球で交差する Model 数×約17ms。shared は球(半径≈370m)が隣接タイルと交差し 2〜4 個描画、legacy は region-OBB で 1 個。pickcull で約 -50%。
 - 後続: cold/warm 各5回(pick 含む再測定)、Windows 実GPU 手順と合格基準、R2/CDN ローカル設計、先読み改善は既定 off のまま保留。
+
+## 2026-12-08 最終性能計測 cold/warm 各5回(ブランチ claude/issue-75-20261208-0549)
+- 親(基点・計測対象コード)SHA: `8c46a33`(claude/issue-75-20261208-0426)。成果コミットSHAは報告コメント参照。PR #76 / 他ブランチには push していない(権限制約は回避せず)。
+- 結果: realistic-auto cold/warm 各5回 20/20 完走、fair。pick 応答 legacy 同等(8.7ms)、転送 -45%(cold)/0B(warm)、詳細安定 約 -15〜16%。SwiftShader のみ・実GPU未検証、30FPS 判定不能。RESULTS.md 末尾参照。
+- 追加: `WINDOWS_GPU.md`(実GPU手順+合格チェックリスト)。コード変更なし。テスト 42/42 pass。npm test 全体の104 fail 差分と html-regression(15 skip=未検証)は今回未再取得。
+- 未着手: pilot の pointer/click イベント検証(click handler 無し)、range250/220 pick 格子、worker 資産配信、Windows 実GPU 計測、先読み改善(既定 off 保留)、R2/CDN ローカル設計。

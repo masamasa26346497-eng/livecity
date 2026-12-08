@@ -402,3 +402,40 @@ pick応答差(9.2/17.4ms)の診断は未着手(別タスク)。3Mbps の blank �
 - テスト: `tests/shared-city-foundation.test.cjs` 42/42 pass(既存 40 + 新規 2: serve 回帰、pickScene)。`npm test` 全体 2383 tests / 1852 pass / 104 fail / 427 skip で基点と**件数は同一**(失敗 ID の個別 diff は未取得)。html-regression は本体 HTML 不在で skip=**未検証**。
 - 未達/限界: pick 応答は SwiftShader の値で実GPU 未検証。n=2 ラウンドの参考値で、cold/warm 各5回での再測定は後続。追加境界視点(range 250/220)の pick 格子は未実施。ブラウザ側の実クリック(Live City 本体)は pilot に click handler が無いため API 経由のみ。
 - 再現: `node tools/shared-city/serve-regress.mjs --cesium <dir> --out <json>` / `node tools/shared-city/pick-latency.mjs --cesium <dir> --out <json> --rounds 3 --reps 1 --qs "&pickcull=0|1"` / `--measure-file tools/shared-city/pick-{structure,perpoint,bounds}.js`。
+
+## 2026-12-08 最終性能計測 realistic-auto cold/warm 各5回(計測対象SHA `8c46a33`、ブランチ claude/issue-75-20261208-0549、headless SwiftShader / **実GPU未検証**)
+保存先: `results/trials-final-n5/`(試行JSON 20件、`agg.json`、`agg-cold.json`、`leaves.json`)。条件: `--sel-mode auto`、pf=off(既定)、pickcull 既定on、安全化 serve.mjs、frames=40、viewport 1000x700、交互順(試行ごとに legacy→shared)、失敗 0/20。
+- 公平性ゲート: **fair**。実描画リーフ legacy 5/5・shared 5/5 が基準6枚と一致、LOD親条件一致、35点格子 125/125 canonicalId 一致・hit食い違い0(cold/warm 合計の集計。`agg.json`)。
+- warm の定義: 同一 Chrome プロファイル・HTTP キャッシュ保持で同URLを再アクセス(事前に1回 cold で温める)。キャッシュ状態は下表。
+- 比較条件の区別: 本計測は `8c46a33`(pickcull あり・pf=off)。直近の公平計測 `d86e36e`(cold n=5: 詳細安定 -21%〜、転送 -45%)とは対象コードが異なる(動的選択の AABB 修正・pickcull・pf=off 追加後)。旧 `e7f4278` と向き不整合期(〜`03a60fc`)の frame/pick は採用しない。
+
+| 指標(中央値 [範囲]) | legacy cold | shared cold | legacy warm | shared warm |
+|---|---|---|---|---|
+| 最初の建物 ms | 2393 [2121–2536] | 1352 [1185–1404] | 2177 [2026–2436] | 831 [706–1002] |
+| 詳細安定 ms | 3342 [2924–3448] | 2801 [2625–2882] | 2803 [2333–3015] | 2368 [2271–2561] |
+| app 転送 | 10.47MB | 5.80MB(-45%) | 3.5KB | 0B |
+| app requests(うちネットワーク) | 16(15) | 18(11) | 15(12) | 17(0) |
+| frame p50 ms | 304 [302–304] | 280 [275–285] | 298 | 278 |
+| frame p95 ms | 606 [592–749] | 563 [488–680] | 605 [577–624] | 537 [535–562] |
+| FPS | 3.3 | 3.6 | 3.4 | 3.6 |
+| pick 応答 ms(hit) | 8.7 | 8.7 | 8.5 | 8.8 |
+| pick hits | 11 | 11 | 11 | 11 |
+| heap MB(操作後) | 17.5 [14.5–18.1] | 20.1 [14.8–20.3] | 17.5 | 19.2 |
+| long tasks | 6(1333ms) | 4(1763ms) | 4(1467ms) | 4(1732ms) |
+| 遠景SVG 表示 ms | — | 62 | — | 47 |
+
+- **キャッシュ**: shared warm は全 17 リクエストがキャッシュ(immutable、ネットワーク 0・転送 0B)。legacy warm は 15 リクエスト中 12 がネットワーク往復(304 等で計 3.5KB)で、キャッシュ可否が方式の違い(内容ハッシュ URL+immutable vs 従来の再検証)。localhost のため RTT は無視できる点に注意(実網では差が拡大し得る)。
+- 転送量差は legacy が描画しないリーフ/LODも取得することを含む(同一バイト比較ではない)。
+- **pick 応答は shared が legacy と同等(8.7 対 8.7ms)**: pickcull で、前回 17.4 対 9.2ms の差が解消(SwiftShader)。pick ID は 125/125 一致。
+- 詳細安定: cold で約 16% 短縮(範囲は重ならない: shared 最悪 2882 < legacy 最良 2924 だが差は小)、warm で約 15%。初建物は段階表示により cold -43%/warm -62%(最終画質比較には詳細安定を使う)。
+- frame p95 は shared が低い傾向だが範囲が一部重なる(cold)。FPS は 3〜4 で全方式同等、**30FPS 目標は SwiftShader では判定不能=未達扱い**。heap は shared が操作後で約 +2MB。
+- 前回 `d86e36e` 比で絶対値が違う(runner 負荷変動。今回 legacy cold 詳細安定 3342 vs 2956)。絶対値の横比較は不可。n=5・単一環境の傾向で統計的結論ではない。
+- 未実施(要望②): pointer/click イベント経由の pilot 検証(**pilot に click handler は無い**=API 経由のみ。本番HTMLは変更していない)、range250/220 の pick 格子、worker 資産配信の検証(前回 worker 取得 0 件)。時間配分上 cold/warm 完結を優先し後続へ。
+- Windows 実GPU 手順と住吉区合格チェックリスト: `WINDOWS_GPU.md`(実GPUなしで最終合格としない)。
+
+### 再現
+```
+S=8c46a33f4b7dcf123c06196d41acde5f9f3e3929; D=docs/shared-city-foundation/results/trials-final-n5; C=/tmp/cesium-x/package/Build/Cesium
+for k in 1 2 3 4 5; do for m in legacy shared; do for c in cold warm; do node tools/shared-city/ab-bench.mjs --cesium $C --runs $k --frames 40 --trial-timeout-ms 120000 --timeout-ms 380000 --modes $m --only $m/$c --sel-mode auto --trials-dir $D --resume --sha $S; done; done; done
+node tools/shared-city/ab-aggregate.mjs --dir $D --sha $S --out $D/agg.json
+```
