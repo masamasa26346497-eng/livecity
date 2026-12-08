@@ -64,6 +64,12 @@ jobs:
       - name: Unit tests
         working-directory: supplement
         run: node --test tests/local-overlay.test.js tests/supplement-cesium-adapter.test.js tests/supplement-layer.test.js tests/supplement-preview-panel.test.js tests/supplement-source-provenance.test.js
+      - name: Fetch Cesium 1.121.1 (PR74 と同一版。同一オリジン配信し CDN 到達性から切り離す。secrets 不要)
+        run: |
+          mkdir -p "$RUNNER_TEMP/cesium" "$RUNNER_TEMP/pack"
+          (cd "$RUNNER_TEMP/pack" && npm pack cesium@1.121.1 --silent)
+          tar -xzf "$RUNNER_TEMP/pack/cesium-1.121.1.tgz" -C "$RUNNER_TEMP/cesium" package/Build/Cesium
+          test -f "$RUNNER_TEMP/cesium/package/Build/Cesium/Cesium.js"
       - name: Browser verify (synthetic overlay, fictional buildings)
         working-directory: supplement
         run: |
@@ -76,7 +82,7 @@ jobs:
                      {id:"SYNTH-KNOWN-1",sourceId:"SYNTH-KNOWN-1",polys:[R(-2700,-250,20)],height:12,heightEstimated:true,heightSource:"synthetic",sourceDatasets:["synthetic-fixture"]}];
             fs.writeFileSync(d+"/tile_"+tx+"_"+tz+".json",JSON.stringify({layer:"supplement",tx,tz,buildings:b}));
             fs.writeFileSync(d+"/manifest.json",JSON.stringify({schema:"livecity-supplement-layer-v1",publishable:false,tileSize:200,source:{},counts:{},tiles:[{tx,tz,file:"tile_"+tx+"_"+tz+".json",count:2}]}));'
-          node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/synth-overlay" --out "$RUNNER_TEMP/syn.json" --synthetic
+          node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/synth-overlay" --out "$RUNNER_TEMP/syn.json" --synthetic --cesium-dir "$RUNNER_TEMP/cesium/package/Build/Cesium"
 
   real:
     # PR 起動では常に実行。dispatch は run_real=true のときだけ。synthetic 成功が前提。
@@ -107,6 +113,12 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           node tools/supplement/run-sumiyoshi-local-map.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --release "$REL" --max-mb 256 --out-root "$RUNNER_TEMP/lm" --no-serve
+      - name: Fetch Cesium 1.121.1 (same pinned version; local same-origin)
+        run: |
+          mkdir -p "$RUNNER_TEMP/cesium" "$RUNNER_TEMP/pack"
+          (cd "$RUNNER_TEMP/pack" && npm pack cesium@1.121.1 --silent)
+          tar -xzf "$RUNNER_TEMP/pack/cesium-1.121.1.tgz" -C "$RUNNER_TEMP/cesium" package/Build/Cesium
+          test -f "$RUNNER_TEMP/cesium/package/Build/Cesium/Cesium.js"
       - name: Browser verify (real, after CityGML recheck; aggregates only)
         working-directory: supplement
-        run: node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/lm/overlay" --out "$RUNNER_TEMP/real.json"
+        run: node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/lm/overlay" --out "$RUNNER_TEMP/real.json" --cesium-dir "$RUNNER_TEMP/cesium/package/Build/Cesium"
