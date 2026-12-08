@@ -33,4 +33,10 @@ else {
   const h = new window.Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
   h.setInputAction((e) => { const r = handlePick(sup, viewer.scene.pick(e.position)); if (r.handled) pn.textContent = r.lines.join('\n'); }, window.Cesium.ScreenSpaceEventType.LEFT_CLICK);
   setInterval(() => { if (sup.layer.state !== 'off') show(); }, 2000);
+  // 通常導線: 住吉区の地図を開いたら自動でON（このサーバ経由=ローカル非公開確認専用）。?overlay=off でOFF、?fly=1 で評価域へ移動。
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('overlay') !== 'off') {
+    sup.enable().then(() => { diag.clientStage = 'auto-enabled'; show(); if (qs.get('fly') === '1') $('#lc-sup-go').onclick(); })
+      .catch((e) => { diag.clientFailed = 'auto-enable失敗: ' + String(e && e.message || e).slice(0, 200); st.textContent = 'error: ' + e.message + '\n（既存地図は影響なし）'; });
+  }
 }
