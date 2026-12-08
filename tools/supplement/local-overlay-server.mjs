@@ -18,8 +18,11 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const CESIUM_TAG = /<script[^>]+src=["'][^"']*Cesium\.js["'][^>]*><\/script>/i;
 
 /** Cesium.js の直後に capture を、</body> の直前に client を注入。注入点が見つからなければ null（fail closed）。 */
-export function injectOverlay(html) {
+// 固定版 Cesium の CDN URL（PR74 が固定している 1.121.1）。localCesium 指定時だけ同一オリジン配信へ差し替える（版は変えない）。
+const CESIUM_CDN = /https:\/\/cdn\.jsdelivr\.net\/npm\/cesium@1\.121\.1\/Build\/Cesium\//g;
+export function injectOverlay(html, { localCesium = false } = {}) {
   if (!CESIUM_TAG.test(html) || !/<\/body>/i.test(html)) return null;
+  if (localCesium) html = html.replace(CESIUM_CDN, '/__lc_cesium/');
   return html.replace(CESIUM_TAG, (m) => m + '\n<script src="/__lc_overlay/capture.js"></script>')
     .replace(/<\/body>/i, '<script type="module" src="/__lc_overlay/client.js"></script>\n</body>');
 }
@@ -31,8 +34,8 @@ function safeJoin(root, rel) {
   return p === root || p.startsWith(root + path.sep) ? p : null;
 }
 
-export function createOverlayServer({ pr74Public, overlayDir, evalBbox, htmlName = 'mission37g-osaka-24ward-mvp.html' }) {
-  const pub = path.resolve(pr74Public), ov = path.resolve(overlayDir);
+export function createOverlayServer({ pr74Public, overlayDir, evalBbox, htmlName = 'mission37g-osaka-24ward-mvp.html', cesiumDir = null }) {
+  const pub = path.resolve(pr74Public), ov = path.resolve(overlayDir), cz = cesiumDir ? path.resolve(cesiumDir) : null;
   const state = { port: 0 };
   const server = http.createServer((req, res) => {
     const send = (code, body, type = 'text/plain; charset=utf-8') => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' }); res.end(req.method === 'HEAD' ? undefined : body); };
@@ -52,6 +55,11 @@ export function createOverlayServer({ pr74Public, overlayDir, evalBbox, htmlName
       if (!LAYER_FILES.has(n)) return send(404, 'not found');
       const b = file(path.join(REPO, 'public', 'supplement-layer', n)); return b ? send(200, b, MIME['.js']) : send(404, 'not found');
     }
+    if (rel.startsWith('/__lc_cesium/')) { // 固定版 Cesium(Build/Cesium) のローカル配信。--cesium-dir 指定時のみ。
+      if (!cz) return send(404, 'not found');
+      const p = safeJoin(cz, rel.slice('/__lc_cesium/'.length)); if (!p) return send(403, 'forbidden');
+      const b = file(p); return b ? send(200, b, MIME[path.extname(p).toLowerCase()] || 'application/octet-stream') : send(404, 'not found');
+    }
     if (rel.startsWith('/__lc_data/')) {
       const n = rel.slice('/__lc_data/'.length);
       if (!(n === 'manifest.json' || /^tile_-?\d+_-?\d+\.json$/.test(n))) return send(404, 'not found'); // hold/matched/summary は返さない
@@ -64,7 +72,7 @@ export function createOverlayServer({ pr74Public, overlayDir, evalBbox, htmlName
     if (!b) return send(404, 'not found');
     const ext = path.extname(p).toLowerCase();
     if (path.basename(p) === htmlName) {
-      const html = injectOverlay(b.toString('utf8'));
+      const html = injectOverlay(b.toString('utf8'), { localCesium: !!cz });
       if (html === null) return send(500, 'overlay 注入点（Cesium.js の script タグ / </body>）が見つからない。PR74 の HTML 構造が変わった。overlay なしでは配信しない');
       return send(200, html, MIME['.html']);
     }

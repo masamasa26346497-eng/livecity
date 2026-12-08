@@ -24,15 +24,56 @@ let b, srv;
 try {
   const man = JSON.parse(fs.readFileSync(path.join(ovDir, 'manifest.json'), 'utf8'));
   R.checks.manifestTiles = (man.tiles || []).length;
-  srv = createOverlayServer({ pr74Public: path.join(pr74, 'public'), overlayDir: ovDir, evalBbox: BBOX });
+  const cesiumDir = opt('cesium-dir') || null;
+  if (cesiumDir && !fs.existsSync(path.join(cesiumDir, 'Cesium.js'))) throw new Error('--cesium-dir に Cesium.js がない');
+  R.cesiumSource = cesiumDir ? 'local-same-origin(1.121.1)' : 'cdn';
+  srv = createOverlayServer({ pr74Public: path.join(pr74, 'public'), overlayDir: ovDir, evalBbox: BBOX, cesiumDir });
   const port = await srv.listen(0);
   b = await launchBrowser({ width: 1280, height: 800 }); R.browser = b.version;
   const page = b.page, ev = (js) => page.evaluate(js);
-  page.on('Runtime.exceptionThrown', () => { R.jsErrors++; });
+  // 診断（集計/短い文字列のみ）。ライブラリ読込・リクエスト失敗・JS例外・コンソールエラーを段階別に分離する。
+  const dg = R.diag = { requests: { total: 0, failed: 0, http4xx5xx: 0 }, cesiumJs: null, widgetsCss: null, failedHosts: [], exceptions: [], consoleErrors: [] };
+  const cap = (arr, s) => { if (arr.length < 8) arr.push(String(s).slice(0, 200)); };
+  const urls = new Map();
+  await page.send('Network.enable');
+  page.on('Network.requestWillBeSent', (p) => { dg.requests.total++; urls.set(p.requestId, p.request.url); });
+  page.on('Network.responseReceived', (p) => {
+    const u = p.response.url, s = p.response.status;
+    if (/Cesium\.js$/.test(u)) dg.cesiumJs = { status: s, host: new URL(u).host };
+    if (/widgets\.css$/.test(u)) dg.widgetsCss = { status: s, host: new URL(u).host };
+    if (s >= 400) { dg.requests.http4xx5xx++; cap(dg.failedHosts, `${s} ${new URL(u).host}${new URL(u).pathname}`); }
+  });
+  page.on('Network.loadingFailed', (p) => {
+    dg.requests.failed++; const u = urls.get(p.requestId) || '';
+    let hp = ''; try { const x = new URL(u); hp = x.host + x.pathname; } catch { /* noop */ }
+    if (/Cesium\.js$/.test(u)) dg.cesiumJs = { failed: p.errorText };
+    cap(dg.failedHosts, `${p.errorText} ${hp}`);
+  });
+  page.on('Runtime.exceptionThrown', (p) => { R.jsErrors++; cap(dg.exceptions, p.exceptionDetails?.exception?.description || p.exceptionDetails?.text); });
+  page.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') cap(dg.consoleErrors, (p.args || []).map((x) => x.value ?? x.description ?? '').join(' ')); });
   await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
-  let up = false;
-  for (let i = 0; i < 120; i++) { await sleep(1000); if (await ev('!!window.__lcSupplement').catch(() => false)) { up = true; break; } }
-  if (!up) throw new Error('overlay client did not start (viewer capture failed or Cesium CDN unreachable)');
+  let up = false, failedEarly = null;
+  for (let i = 0; i < 150; i++) {
+    await sleep(1000);
+    if (await ev('!!window.__lcSupplement').catch(() => false)) { up = true; break; }
+    failedEarly = await ev('window.__lcDiag && window.__lcDiag.clientFailed || null').catch(() => null);
+    if (failedEarly) break;
+  }
+  if (!up) {
+    dg.page = await ev('JSON.stringify({ diag: window.__lcDiag || null, captureError: window.__lcCaptureError || null, cesiumType: typeof window.Cesium, hasViewerEl: !!document.querySelector(".cesium-viewer"), hasCanvas: !!document.querySelector("canvas") })').then(JSON.parse).catch((e) => ({ evalFailed: String(e.message).slice(0, 100) }));
+    dg.webglProbe = await ev("(() => { const c = document.createElement('canvas'); return { webgl2: !!c.getContext('webgl2'), webgl1: !!document.createElement('canvas').getContext('webgl') }; })()").catch(() => null);
+    // 原因の段階分類（推定ではなく観測値のみで決める）
+    const pg = dg.page || {}, d = pg.diag || {};
+    R.stage = dg.cesiumJs && (dg.cesiumJs.failed || dg.cesiumJs.status >= 400) ? 'cesium-library-load-failed'
+      : pg.cesiumType !== 'object' && pg.cesiumType !== 'function' ? 'cesium-undefined'
+      : d.captureRan !== true ? 'capture-script-not-run'
+      : !d.wrapped ? 'viewer-wrap-failed'
+      : d.viewerCtorThrew ? 'viewer-ctor-threw(webgl-init?)'
+      : !d.viewerCreated ? 'pr74-did-not-create-viewer'
+      : d.clientStage !== 'connected' ? 'overlay-client-' + (d.clientStage || 'not-started')
+      : 'unknown';
+    throw new Error('overlay client did not start: stage=' + R.stage + (failedEarly ? ' / ' + failedEarly : ''));
+  }
   R.measured = true;
   R.webgl = await ev("(() => { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); })()");
   R.checks.stateBeforeOn = await ev('window.__lcSupplement.layer.state');

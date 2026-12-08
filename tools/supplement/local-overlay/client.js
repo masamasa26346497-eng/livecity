@@ -1,9 +1,14 @@
 // 非公開ローカル重ね表示クライアント（ローカルサーバが注入。localhost 限定、既定OFF、公開ファイルではない）。
 // 元GML再照合後の補完候補だけを、PR74 住吉区ビューアの viewer 上に輪郭(高さ不明)/立体(高さあり)で重ねる。
-const cfg = await (await fetch('/__lc_overlay/config.json')).json();
-const { connectSupplement } = await import(cfg.layerBase + 'supplement-cesium-adapter.js');
-const { PROJ } = await import(cfg.layerBase + 'projection.js');
-const { handlePick } = await import(cfg.layerBase + 'preview-panel.js');
+const diag = (window.__lcDiag = window.__lcDiag || {});
+diag.clientStage = 'start';
+let cfg, connectSupplement, PROJ, handlePick;
+try {
+  cfg = await (await fetch('/__lc_overlay/config.json')).json(); diag.clientStage = 'config';
+  ({ connectSupplement } = await import(cfg.layerBase + 'supplement-cesium-adapter.js'));
+  ({ PROJ } = await import(cfg.layerBase + 'projection.js'));
+  ({ handlePick } = await import(cfg.layerBase + 'preview-panel.js')); diag.clientStage = 'modules';
+} catch (e) { diag.clientFailed = 'モジュール読込失敗: ' + String(e && e.message || e).slice(0, 200); throw e; }
 
 const box = document.createElement('div');
 box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;background:#050a18e6;color:#eef1f3;font:12px/1.5 sans-serif;padding:8px 10px;border-radius:6px;max-width:440px;white-space:pre-wrap';
@@ -12,11 +17,12 @@ document.body.appendChild(box);
 const $ = (id) => box.querySelector(id), st = $('#lc-sup-s'), pn = $('#lc-sup-p');
 
 let viewer = null;
-for (let i = 0; i < 200 && !viewer; i++) { viewer = window.__lcViewer; if (!viewer) await new Promise((r) => setTimeout(r, 100)); }
-if (!viewer) { st.textContent = 'viewer を取得できない: ' + (window.__lcCaptureError || 'Cesium.Viewer が生成されなかった') + '\n（既存地図は影響なし）'; }
+for (let i = 0; i < 600 && !viewer; i++) { viewer = window.__lcViewer; if (!viewer) await new Promise((r) => setTimeout(r, 100)); }
+diag.clientStage = viewer ? 'viewer' : 'no-viewer';
+if (!viewer) { diag.clientFailed = 'viewer を取得できない: ' + (window.__lcCaptureError || 'Cesium.Viewer が生成されなかった（PR74 側の初期化が未到達/例外）'); st.textContent = 'viewer を取得できない: ' + (window.__lcCaptureError || 'Cesium.Viewer が生成されなかった') + '\n（既存地図は影響なし）'; }
 else {
   const sup = connectSupplement({ Cesium: window.Cesium, viewer, PROJ, baseUrl: cfg.dataBase, localPrivateAllowUnpublishable: true });
-  window.__lcSupplement = sup;
+  window.__lcSupplement = sup; diag.clientStage = 'connected';
   const show = () => { const s = sup.layer.stats || {}; st.textContent = `state: ${sup.layer.state}${sup.layer.error ? ' (' + sup.layer.error + ')' : ''}\n` + JSON.stringify(s) + '\n※ 非公開・権利未確認の候補。公開不可'; };
   $('#lc-sup-t').onclick = async () => { try { if (sup.layer.state === 'off' || sup.layer.state === 'error') await sup.enable(); else sup.disable(); } catch (e) { st.textContent = 'error: ' + e.message; return; } show(); };
   $('#lc-sup-go').onclick = () => {

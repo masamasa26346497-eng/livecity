@@ -43,6 +43,15 @@ test('exportOverlay: recheck.json が無い/未完了なら作らない・追跡
   assert.doesNotThrow(() => checkOverlayDir('temp/x', '/r'));
 });
 
+test('injectOverlay: localCesium 指定時だけ固定版1.121.1のCDN URLを同一オリジンへ。他版/他ホストは触らない', () => {
+  const h = '<html><head><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Widgets/widgets.css"></head><body><script src="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Cesium.js"></script><script src="https://cdn.jsdelivr.net/npm/cesium@1.99.0/Build/Cesium/other.js"></script></body></html>';
+  const off = injectOverlay(h); assert.ok(off.includes('cdn.jsdelivr.net/npm/cesium@1.121.1/'));
+  const on = injectOverlay(h, { localCesium: true });
+  assert.ok(on.includes('/__lc_cesium/Cesium.js') && on.includes('/__lc_cesium/Widgets/widgets.css'));
+  assert.ok(on.includes('cesium@1.99.0'), '別版は書き換えない');
+  assert.ok(on.indexOf('capture.js') > on.indexOf('/__lc_cesium/Cesium.js'));
+});
+
 test('injectOverlay: Cesium.js直後にcapture、</body>前にclient。注入点が無ければ null', () => {
   const h = '<html><body><script src="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Cesium.js"></script><script>(function(){})()</script></body></html>';
   const o = injectOverlay(h);
