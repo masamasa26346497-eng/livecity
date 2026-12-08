@@ -95,3 +95,9 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 回帰: 8視点 smoke10 PASS(604/604)、テスト 45/45、npm test 104 fail は基点と**失敗ID一致**、html-regression 15 skip=未検証。決定論 discard fixture は今回未再実行。
 - 先読みは pf=off のまま。前回の cold/warm n=5(trials-final-n5)は変更せず保存。
 - 次: Windows 実GPU 計測(WINDOWS_GPU.md)→ 住吉区合格判定 → R2/CDN 設計の承認(別承認)→ 24区(別Issue)。
+
+## 2026-12-08 第5段階 24区展開準備(ブランチ claude/issue-75-20261208-1027)
+- 親(基点)SHA: `d33f83f`(claude/issue-75-20261208-0642)。成果コミット SHA は報告コメント参照。PR #76 / 他ブランチには push していない。
+- 追加: `tools/shared-city/ward24.mjs`(棚卸し・区 manifest・都市 index・区選択/キャッシュ/更新状態機械の純関数・dry-run)、`WARD24.md`、`results/ward24/`。`lib.mjs`/`r2-layout.mjs` は layersDir/overview を任意化しただけ(既存出力不変)。
+- 結論: 3D Tiles 化済みは 5 区の限定取得のみ(約5.1%)、17 区は未取得。住吉+西の dry-run と境界/ID/座標回帰は PASS。実GPU未検証・正式24区展開は保留。
+- 次: Windows 実GPU → 住吉合格 → 東住吉/平野の 3D Tiles 化(隣接区回帰)→ 残区取得(別 Issue)→ 24区 overview → R2/CDN 承認(別)。

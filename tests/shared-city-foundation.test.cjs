@@ -361,3 +361,49 @@ test('gpu-check: SwiftShader/llvmpipe 等のソフトウェア描画は無効、
   const d = fs.readFileSync(path.join(ROOT, 'docs/shared-city-foundation/WINDOWS_GPU.md'), 'utf8'); for (const k of ['gpu-check.mjs', 'click-test.mjs', 'select-smoke.mjs', '30FPS', '権利ゲート', 'valid', '実GPUなしで']) assert.ok(d.includes(k), k);
   for (const f of ['select-smoke', 'click-test']) assert.match(fs.readFileSync(path.join(ROOT, 'tools/shared-city', f + '.mjs'), 'utf8'), /includes\('--gpu'\)/);
 });
+
+// ---- 第5段階: 24区展開準備(ローカル。実R2/外部送信なし) ----
+const w24 = () => import('../tools/shared-city/ward24.mjs');
+test('24区棚卸し: registry 24区、実測/報告/未取得を区別、権利は未承認のまま、手元に無い区を捏造しない', async () => {
+  const W = await w24(), inv = W.buildInventory();
+  assert.equal(inv.wardCount, 24); assert.equal(new Set(inv.wards.map((w) => w.code)).size, 24);
+  const nishi = inv.wards.find((w) => w.id === 'nishi'), nan = inv.wards.find((w) => w.id === 'minato');
+  assert.equal(nishi.status, 'tiles-partial'); assert.equal(nishi.tiledBuildings.value, 3893); assert.match(nishi.tiledBuildings.provenance, /^measured/);
+  assert.equal(nishi.buildingsAllWard.value, 12098); assert.match(nishi.buildingsAllWard.provenance, /^reported/);
+  assert.equal(nan.status, 'not-acquired'); assert.equal(nan.tiledBuildings.value, 0); assert.equal(nan.tiledBuildings.provenance, 'missing'); assert.equal(nan.tilesets.length, 0);
+  assert.ok(inv.wards.every((w) => !w.published && /NOT approved/.test(w.rights)));
+  assert.ok(inv.wards.filter((w) => w.status === 'tiles-partial').every((w) => w.coverage > 0 && w.coverage < 1)); // 区全体ではない
+});
+test('24区: 都市共通原点で region→局所m が名目 500m 格子と整合、区間で canonicalId 衝突なし、区 bbox 重複なし(住吉+西)', async () => {
+  const W = await w24(), os = require('node:os'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'w24-')); const r = W.dryRun({ out });
+  assert.deepEqual(r.cross.gridInconsistent, []); assert.ok(r.cross.gridChecked >= 20); assert.deepEqual(r.cross.idCollisions, []); assert.deepEqual(r.cross.bboxOverlaps, []);
+  const p = W.radToLocal(135.52502 * Math.PI / 180, 34.604208 * Math.PI / 180); assert.ok(Math.abs(p.x) < 1e-6 && Math.abs(p.z) < 1e-6);
+});
+test('24区 dryrun: 区別名前空間で stage→verify→switch、版更新→rollback、公開ゲートは blocked(localOnly)、既存住吉 manifest と同一 37 asset', async () => {
+  const W = await w24(), os = require('node:os'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'w24-')); const r = W.dryRun({ out });
+  const s = r.wards.find((x) => x.id === 'sumiyoshi'), n = r.wards.find((x) => x.id === 'nishi');
+  assert.equal(s.objects, 37); assert.equal(s.area, 'osaka-sumiyoshi'); assert.ok(s.verify.ok && n.verify.ok); assert.equal(n.area, 'osaka-nishi'); assert.match(n.publishGate, /blocked/);
+  assert.equal(r.versionCycle.pointerAfter, 'ward-pilot-1'); assert.equal(r.versionCycle.rollback.rolledBack, true);
+  assert.ok(fs.existsSync(path.join(out, 'city-index.json')));
+  // fail closed: 未承認 manifest は allowUnapprovedLocal 無しで stage 不可
+  const L = await import('../tools/shared-city/r2-layout.mjs'), ts = (await W.discoverTilesets()).nishi[0], { manifest } = W.buildWardManifest({ id: 'nishi', name: '西区', code: '27106', datasetId: 'osaka-nishi' }, ts);
+  assert.throws(() => L.stage({ dir: out, master: { manifest, map: new Map() } }), /公開ゲート/);
+  // 改ざん: staged asset を壊すと verify NG → switch 拒否
+  const area = 'osaka-nishi', f = fs.readdirSync(path.join(out, area, 'ward-pilot-1/a/glb-detail'))[0]; fs.appendFileSync(path.join(out, area, 'ward-pilot-1/a/glb-detail', f), 'x'); assert.equal(L.verify({ dir: out, area, version: 'ward-pilot-1' }).ok, false);
+});
+test('24区: canonicalId 衝突を fixture で検出(区間の同一 ID)、同一区内の再掲は衝突扱いしない', async () => {
+  const W = await w24(), os = require('node:os'), base = fs.mkdtempSync(path.join(os.tmpdir(), 'w24c-')); const mk = (n, ids) => { const d = path.join(base, n); fs.mkdirSync(path.join(d, 'ids'), { recursive: true }); fs.writeFileSync(path.join(d, 'ids/a.json'), JSON.stringify(ids)); fs.writeFileSync(path.join(d, 'ids/b.json'), JSON.stringify(ids.slice(0, 1))); return d; };
+  const desc = { leafRegions: [], bbox: { minX: 0, maxX: 1, minZ: 0, maxZ: 1 } };
+  const ok = W.crossWardChecks([{ wardId: 'a', dir: mk('a', ['x1', 'x2']), desc }, { wardId: 'b', dir: mk('b', ['y1']), desc: { ...desc, bbox: { minX: 5, maxX: 6, minZ: 5, maxZ: 6 } } }]);
+  assert.deepEqual(ok.idCollisions, []); const bad = W.crossWardChecks([{ wardId: 'a', dir: mk('c', ['x1']), desc }, { wardId: 'b', dir: mk('d', ['x1']), desc }]);
+  assert.equal(bad.idCollisions.length >= 1, true); assert.deepEqual(bad.bboxOverlaps, [['a', 'b']]);
+  assert.equal(W.tileGridConsistent('t_-4_-2', { minX: -2000, maxX: -1500, minZ: -1000, maxZ: -500 }), true); assert.equal(W.tileGridConsistent('t_-4_-2', { minX: 2000, maxX: 2500, minZ: -1000, maxZ: -500 }), false); // 座標ズレを検知
+});
+test('24区: 区選択→必要区、区横断のキャッシュ(LRU 解放・上限)、自動更新の状態機械(承認前に切替不可)と差分', async () => {
+  const W = await w24(), idx = { wards: [{ id: 'a', bboxLocal: { minX: 0, maxX: 1000, minZ: 0, maxZ: 1000 } }, { id: 'b', bboxLocal: { minX: 1100, maxX: 2000, minZ: 0, maxZ: 1000 } }, { id: 'c', bboxLocal: { minX: 9000, maxX: 9500, minZ: 0, maxZ: 1000 } }] };
+  assert.deepEqual(W.wardsForView(idx, { minX: 900, maxX: 1000, minZ: 100, maxZ: 200 }, 250), ['a', 'b']); assert.deepEqual(W.wardsForView(idx, { minX: 100, maxX: 200, minZ: 100, maxZ: 200 }, 250), ['a']);
+  assert.deepEqual(W.planWardCache(['a', 'b'], ['b', 'c'], 2), { toLoad: ['c'], evict: ['a'], resident: ['b', 'c'] }); assert.deepEqual(W.planWardCache(['a'], ['a'], 1).evict, []);
+  let st = 'detected'; for (const e of ['diff', 'build', 'verify', 'approve', 'switch', 'rollback']) st = W.nextUpdateState(st, e); assert.equal(st, 'rolled-back');
+  assert.throws(() => W.nextUpdateState('verified', 'switch'), /不正な遷移/); assert.throws(() => W.nextUpdateState('built', 'switch'), /不正な遷移/);
+  assert.deepEqual(W.diffInputs({ a: { inputSha: '1' }, b: { inputSha: '2' }, z: { inputSha: '9' } }, { a: { inputSha: '1' }, b: { inputSha: '3' }, n: { inputSha: '4' } }), { rebuild: ['b', 'n'], unchanged: ['a'], removed: ['z'] });
+});

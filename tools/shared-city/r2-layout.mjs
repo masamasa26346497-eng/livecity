@@ -31,7 +31,7 @@ export function loadMaster(pub = PUB) {
 /** inventory: allowlist 内の asset のみ。キー・サイズ・ヘッダ契約を持つ。 */
 export function buildInventory({ manifest, map }) {
   const items = [], rejected = [];
-  const all = [...manifest.assets.map((a) => ({ kind: a.kind, url: a.url, sha256: a.sha256, bytes: a.bytes })), { kind: 'overview', url: manifest.overview.url, sha256: manifest.overview.sha256, bytes: manifest.overview.bytes }];
+  const all = [...manifest.assets.map((a) => ({ kind: a.kind, url: a.url, sha256: a.sha256, bytes: a.bytes })), ...(manifest.overview ? [{ kind: 'overview', url: manifest.overview.url, sha256: manifest.overview.sha256, bytes: manifest.overview.bytes }] : [])];
   for (const a of all) {
     if (!(ALLOW_KINDS.includes(a.kind) || a.kind === 'overview')) { rejected.push({ url: a.url, kind: a.kind, why: 'allowlist 外の kind' }); continue; }
     const e = map.get('/' + a.url); if (!e) { rejected.push({ url: a.url, why: 'ファイル解決不能' }); continue; }
@@ -59,7 +59,7 @@ export function stage({ dir, master, version, allowUnapprovedLocal = false }) {
   return { area, version: v, put, skipped: skip, objects: inv.items.length, localOnly: true, publishGate: gate };
 }
 export function verify({ dir, area, version }) {
-  if (!safeSeg(area) || !safeSeg(version)) throw new Error('unsafe area/version'); const vm = JSON.parse(fs.readFileSync(mpath(dir, area, version), 'utf8')); const expected = new Map(); for (const a of vm.assets) expected.set(a.url, a); expected.set(vm.overview.url, { ...vm.overview, kind: 'overview' });
+  if (!safeSeg(area) || !safeSeg(version)) throw new Error('unsafe area/version'); const vm = JSON.parse(fs.readFileSync(mpath(dir, area, version), 'utf8')); const expected = new Map(); for (const a of vm.assets) expected.set(a.url, a); if (vm.overview) expected.set(vm.overview.url, { ...vm.overview, kind: 'overview' });
   const errs = [], base = path.join(dir, area, version);
   for (const [url, a] of expected) { if (!(ALLOW_KINDS.includes(a.kind) || a.kind === 'overview')) { errs.push('allowlist 外: ' + url); continue; } const f = path.join(dir, objectKey(area, version, url)); if (!fs.existsSync(f)) { errs.push('欠落: ' + url); continue; } if (sha256(fs.readFileSync(f)) !== a.sha256) errs.push('hash 不一致: ' + url); }
   const present = []; const walk = (d) => { for (const e of fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : []) { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : present.push(path.relative(base, p).split(path.sep).join('/')); } }; walk(base);

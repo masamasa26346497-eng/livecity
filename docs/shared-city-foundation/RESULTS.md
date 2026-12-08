@@ -483,3 +483,10 @@ node tools/shared-city/select-smoke.mjs --cesium /tmp/cesium-x/package/Build/Ces
 node tools/shared-city/r2-layout.mjs plan
 node --test tests/shared-city-foundation.test.cjs
 ```
+
+## 第5段階: 24区展開準備(ブランチ claude/issue-75-20261208-1027、親 d33f83f。ローカル・読み取り専用の棚卸し+最小 dry-run)
+- 詳細は `WARD24.md`。棚卸し `results/ward24/inventory.json`、dry-run `results/ward24/dryrun.json`。
+- 棚卸し(測定/報告/未取得を区別): 24区 registry、タイル化済みは 5 区のみ(住吉 10,546・西 3,893・北 2,698・中央 5,629・天王寺 6,593 棟=計 29,359、全区報告値 574,112 の約 5.1%、いずれも限定取得)。東住吉/平野は JSON PoC のみ、17 区は**未取得**。
+- dry-run(住吉+西、実データ): stage→verify(37/37, 53/53)→switch、西区 版更新→rollback 成功、区間 canonicalId 衝突 0、タイル 24 枚の格子整合 0 ずれ、区 bbox 重複 0。公開ゲートは blocked(localOnly)。実R2/外部送信なし。
+- テスト: `tests/shared-city-foundation.test.cjs` 45 → **50 件**全 pass(新規 5)。既存 `build-manifest --check` 最新。実GPU未検証、ブラウザ計測は今回なし。
+- 再現: `node tools/shared-city/ward24.mjs inventory --json <f>` / `node tools/shared-city/ward24.mjs dryrun --out /tmp/w24 --json <f>` / `node --test tests/shared-city-foundation.test.cjs`

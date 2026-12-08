@@ -1,0 +1,81 @@
+{
+ "noNetwork": true,
+ "realR2": false,
+ "wards": [
+  {
+   "id": "sumiyoshi",
+   "area": "osaka-sumiyoshi",
+   "objects": 37,
+   "put": 37,
+   "verify": {
+    "ok": true,
+    "expected": 37,
+    "present": 37
+   },
+   "switched": true,
+   "publishGate": "blocked(localOnly 印)",
+   "bytes": 12200946
+  },
+  {
+   "id": "nishi",
+   "area": "osaka-nishi",
+   "objects": 53,
+   "put": 53,
+   "verify": {
+    "ok": true,
+    "expected": 53,
+    "present": 53
+   },
+   "switched": true,
+   "publishGate": "blocked(localOnly 印)",
+   "bytes": 5327056
+  }
+ ],
+ "steps": [],
+ "cityIndexWards": 2,
+ "cross": {
+  "idsChecked": 20802,
+  "uniqueIds": 14439,
+  "idCollisions": [],
+  "gridChecked": 24,
+  "gridInconsistent": [],
+  "bboxOverlaps": []
+ },
+ "versionCycle": {
+  "area": "osaka-nishi",
+  "stage2": {
+   "put": 53,
+   "objects": 53
+  },
+  "switch": {
+   "switched": true,
+   "from": "ward-pilot-1",
+   "to": "ward-pilot-2"
+  },
+  "rollback": {
+   "rolledBack": true,
+   "from": "ward-pilot-2",
+   "to": "ward-pilot-1"
+  },
+  "pointerAfter": "ward-pilot-1"
+ },
+ "crossing": {
+  "viewAtSumiyoshi": [
+   "sumiyoshi"
+  ],
+  "viewAtNishi": [
+   "nishi"
+  ],
+  "cache": {
+   "toLoad": [
+    "nishi"
+   ],
+   "evict": [
+    "sumiyoshi"
+   ],
+   "resident": [
+    "nishi"
+   ]
+  }
+ }
+}

@@ -24,9 +24,9 @@ export function walkTileset(tileset) {
   return out;
 }
 
-export function buildManifest({ tilesDir, layersDir, version, source }) {
+export function buildManifest({ tilesDir, layersDir, version, source, coordinate }) {
   const ts = JSON.parse(fs.readFileSync(path.join(tilesDir, 'tileset.json'), 'utf8'));
-  const lm = JSON.parse(fs.readFileSync(path.join(layersDir, 'manifest.json'), 'utf8'));
+  const lm = layersDir ? JSON.parse(fs.readFileSync(path.join(layersDir, 'manifest.json'), 'utf8')) : null; // layersDir 省略=建物タイルのみの区(24区拡張)
   const assets = [];
   const add = (kind, rel, abs, meta) => {
     const buf = fs.readFileSync(abs);
@@ -43,14 +43,14 @@ export function buildManifest({ tilesDir, layersDir, version, source }) {
     });
   }
   for (const t of tiles) { const ex = t.extras && t.extras.idsUri; if (ex) add('ids', ex, path.join(tilesDir, ex), { forTile: t.uri }); }
-  for (const l of lm.layers) add('layer', l.file, path.join(layersDir, l.file), { layer: l.layer, count: l.count });
-  const attrDir = path.join(layersDir, 'attrs');
-  for (const f of fs.readdirSync(attrDir).sort()) add('attrs', 'attrs/' + f, path.join(attrDir, f), {});
+  for (const l of lm ? lm.layers : []) add('layer', l.file, path.join(layersDir, l.file), { layer: l.layer, count: l.count });
+  const attrDir = path.join(layersDir || tilesDir, 'attrs');
+  if (fs.existsSync(attrDir)) for (const f of fs.readdirSync(attrDir).sort()) add('attrs', 'attrs/' + f, path.join(attrDir, f), {});
   assets.sort((a, b) => a.id.localeCompare(b.id));
   const totals = (k) => assets.filter((a) => a.kind === k).reduce((s, a) => s + a.bytes, 0);
   const manifest = {
     schema: SCHEMA, version, area: ts.extras && ts.extras.dataset || 'osaka-sumiyoshi',
-    coordinate: { convention: lm.coordinateConvention, system: lm.coordinateSystem, projection: lm.projection, bboxLocal: lm.bboxLocal, tileSizeM: lm.buildingTileRange && lm.buildingTileRange.tileSize },
+    coordinate: lm ? { convention: lm.coordinateConvention, system: lm.coordinateSystem, projection: lm.projection, bboxLocal: lm.bboxLocal, tileSizeM: lm.buildingTileRange && lm.buildingTileRange.tileSize } : (coordinate || null),
     canonicalId: { policy: 'building.id unchanged (bldg_<uuid>)', sidecar: 'ids/*.json', note: 'GLB 内 EXT_structural_metadata canonicalId と同値。共通版でも書き換えない' },
     source, rights: { gate: 'unchanged', publish: 'NOT approved: localhost / 認可済みpreview専用。CDN/R2への実アップロード禁止(Issue #75)' },
     lodPolicy: { overview: 'overview.svg (固定俯瞰・GPU不要・クリックで範囲選択)', coarse: 'glb-coarse (LOD0/bbox 集約)', detail: 'glb-detail (実建物 LOD1/2 相当、選択範囲のみ)' },
@@ -64,7 +64,7 @@ export function buildManifest({ tilesDir, layersDir, version, source }) {
 export function buildUrlMap(manifest, roots) {
   const m = new Map();
   for (const a of manifest.assets) {
-    const root = a.kind.startsWith('glb') || a.kind === 'ids' ? roots.tilesDir : roots.layersDir;
+    const root = a.kind.startsWith('glb') || a.kind === 'ids' || !roots.layersDir ? roots.tilesDir : roots.layersDir;
     m.set('/' + a.url, { file: path.join(root, a.src), sha256: a.sha256, bytes: a.bytes });
   }
   return m;

@@ -1,0 +1,1438 @@
+{
+ "schema": "livecity-ward24-inventory/1",
+ "generatedFrom": "repo read-only",
+ "wardCount": 24,
+ "totals": {
+  "buildingsAllWardReported": 574112,
+  "tiledBuildingsMeasured": 29359,
+  "tiledBytesMeasured": 35244394,
+  "wardsWithTiles": 5,
+  "wardsNotAcquired": 17
+ },
+ "wards": [
+  {
+   "id": "kita",
+   "name": "北区",
+   "code": "27127",
+   "namespace": "osaka-kita",
+   "datasetId": "osaka-kita",
+   "buildingsAllWard": {
+    "value": 15779,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [
+    {
+     "path": "public/mission37h-3dtiles/kita-sample",
+     "mission": "37H",
+     "dataset": "osaka-kita",
+     "tilesetBuildings": 2698,
+     "tilesetTiles": 13,
+     "bytesMeasured": 3668418,
+     "filesMeasured": 46,
+     "idSidecarFiles": 15,
+     "idSidecarEntries": 4053,
+     "bbox": {
+      "minX": -3447.760000000061,
+      "maxX": -2253.850000001376,
+      "minZ": -12501.609999999813,
+      "maxZ": -10619.279999999986
+     },
+     "leafRegions": [
+      {
+       "uri": "tiles/t_-7_-24.glb",
+       "bbox": {
+        "minX": -3447.760000000061,
+        "maxX": -2989.2099999992674,
+        "minZ": -12002.210000000303,
+        "maxZ": -11493.220000000003
+       }
+      },
+      {
+       "uri": "tiles/t_-7_-23.glb",
+       "bbox": {
+        "minX": -3435.0100000010084,
+        "maxX": -2995.419999999437,
+        "minZ": -11502.970000000278,
+        "maxZ": -10964.140000000993
+       }
+      },
+      {
+       "uri": "tiles/t_-7_-22.glb",
+       "bbox": {
+        "minX": -3445.3200000012107,
+        "maxX": -2960.2800000009634,
+        "minZ": -11028.770000001163,
+        "maxZ": -10656.249999999627
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-24.glb",
+       "bbox": {
+        "minX": -3067.6300000000642,
+        "maxX": -2487.3900000011618,
+        "minZ": -12040.370000001129,
+        "maxZ": -11491.14999999966
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-23.glb",
+       "bbox": {
+        "minX": -3015.279999999175,
+        "maxX": -2477.620000000748,
+        "minZ": -11525.680000000193,
+        "maxZ": -10944.45999999993
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-22.glb",
+       "bbox": {
+        "minX": -2972.750000000319,
+        "maxX": -2464.640000001014,
+        "minZ": -11067.13000000036,
+        "maxZ": -10619.279999999986
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-24.glb",
+       "bbox": {
+        "minX": -2518.1000000008894,
+        "maxX": -2264.3600000002457,
+        "minZ": -12006.189999999919,
+        "maxZ": -11496.790000000388
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-23.glb",
+       "bbox": {
+        "minX": -2511.790000000084,
+        "maxX": -2253.850000001376,
+        "minZ": -11510.360000000002,
+        "maxZ": -10962.39999999974
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-22.glb",
+       "bbox": {
+        "minX": -2500.6800000000026,
+        "maxX": -2284.840000000801,
+        "minZ": -11058.659999999942,
+        "maxZ": -10690.689999999906
+       }
+      },
+      {
+       "uri": "tiles/t_-7_-25.glb",
+       "bbox": {
+        "minX": -3192.9799999990532,
+        "maxX": -2995.699999999134,
+        "minZ": -12139.87000000025,
+        "maxZ": -11992.980000000536
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-25.glb",
+       "bbox": {
+        "minX": -3006.549999999125,
+        "maxX": -2495.5299999998033,
+        "minZ": -12418.099999999973,
+        "maxZ": -11993.869999999813
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-26.glb",
+       "bbox": {
+        "minX": -2494.3399999997873,
+        "maxX": -2491.6300000010424,
+        "minZ": -12501.609999999813,
+        "maxZ": -12498.880000000496
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-25.glb",
+       "bbox": {
+        "minX": -2505.899999998824,
+        "maxX": -2300.549999998886,
+        "minZ": -12474.329999999749,
+        "maxZ": -11991.839999999935
+       }
+      }
+     ],
+     "sourceText": "PLATEAU 3D都市モデル 大阪市 2024（国土交通省）CityGML bldg LOD1 / 27100_osaka-shi_city_2024_citygml_1_op",
+     "sourceMeshes": [
+      "52350349",
+      "52350359"
+     ],
+     "generatedAt": "2026-10-12T22:53:52.476Z",
+     "partial": true,
+     "note": "メッシュ単位の限定取得(区全体ではない)"
+    }
+   ],
+   "tiledBuildings": {
+    "value": 2698,
+    "provenance": "measured(tileset.json extras)"
+   },
+   "coverage": 0.171,
+   "tiledBytes": {
+    "value": 3668418,
+    "provenance": "measured(実ファイル合計。ids/attrs/lod 込み)"
+   },
+   "jsonPoc": null,
+   "status": "tiles-partial",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": "znorth-neg-v1, 都市共通原点(config/areas/osaka-city.json)",
+   "lod": "LOD1 建物(+ lod/ の集約 LOD0)。LOD2 は mission79/80 系の別成果で本 repo には未同梱",
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内ローカル(読み取り可)"
+  },
+  {
+   "id": "miyakojima",
+   "name": "都島区",
+   "code": "27102",
+   "namespace": "osaka-miyakojima",
+   "datasetId": "osaka-miyakojima",
+   "buildingsAllWard": {
+    "value": 13199,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "fukushima",
+   "name": "福島区",
+   "code": "27103",
+   "namespace": "osaka-fukushima",
+   "datasetId": "osaka-fukushima",
+   "buildingsAllWard": {
+    "value": 11159,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "konohana",
+   "name": "此花区",
+   "code": "27104",
+   "namespace": "osaka-konohana",
+   "datasetId": "osaka-konohana",
+   "buildingsAllWard": {
+    "value": 13437,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "chuo",
+   "name": "中央区",
+   "code": "27128",
+   "namespace": "osaka-chuo",
+   "datasetId": "osaka-chuo",
+   "buildingsAllWard": {
+    "value": 18279,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [
+    {
+     "path": "public/mission37h-3dtiles/chuo-sample",
+     "mission": "37H",
+     "dataset": "osaka-chuo",
+     "tilesetBuildings": 5629,
+     "tilesetTiles": 15,
+     "bytesMeasured": 7056359,
+     "filesMeasured": 56,
+     "idSidecarFiles": 19,
+     "idSidecarEntries": 8671,
+     "bbox": {
+      "minX": -2309.330000000556,
+      "maxX": -1134.7399999992156,
+      "minZ": -8823.900000000453,
+      "maxZ": -6947.019999999936
+     },
+     "leafRegions": [
+      {
+       "uri": "tiles/t_-4_-16.glb",
+       "bbox": {
+        "minX": -2010.0500000004035,
+        "maxX": -1485.9300000011053,
+        "minZ": -8004.659999999821,
+        "maxZ": -7478.710000000033
+       }
+      },
+      {
+       "uri": "tiles/t_-4_-15.glb",
+       "bbox": {
+        "minX": -2003.3200000000518,
+        "maxX": -1496.1499999978705,
+        "minZ": -7505.609999999633,
+        "maxZ": -7007.520000001119
+       }
+      },
+      {
+       "uri": "tiles/t_-4_-14.glb",
+       "bbox": {
+        "minX": -1981.5399999990416,
+        "maxX": -1508.3000000009201,
+        "minZ": -6980.409999999867,
+        "maxZ": -6947.019999999936
+       }
+      },
+      {
+       "uri": "tiles/t_-3_-16.glb",
+       "bbox": {
+        "minX": -1504.379999999949,
+        "maxX": -1137.7199999978545,
+        "minZ": -8004.459999999867,
+        "maxZ": -7496.159999999682
+       }
+      },
+      {
+       "uri": "tiles/t_-3_-15.glb",
+       "bbox": {
+        "minX": -1527.039999999264,
+        "maxX": -1134.7399999992156,
+        "minZ": -7505.419999999796,
+        "maxZ": -6993.220000000135
+       }
+      },
+      {
+       "uri": "tiles/t_-3_-14.glb",
+       "bbox": {
+        "minX": -1327.3799999993137,
+        "maxX": -1168.030000000247,
+        "minZ": -7004.250000000267,
+        "maxZ": -6969.799999999873
+       }
+      },
+      {
+       "uri": "tiles/t_-4_-18.glb",
+       "bbox": {
+        "minX": -2005.520000001022,
+        "maxX": -1489.8000000004565,
+        "minZ": -8822.489999999876,
+        "maxZ": -8485.519999999662
+       }
+      },
+      {
+       "uri": "tiles/t_-4_-17.glb",
+       "bbox": {
+        "minX": -2013.8099999993153,
+        "maxX": -1492.5899999976266,
+        "minZ": -8515.589999999742,
+        "maxZ": -7993.559999999665
+       }
+      },
+      {
+       "uri": "tiles/t_-3_-18.glb",
+       "bbox": {
+        "minX": -1513.0099999967588,
+        "maxX": -1138.1400000000046,
+        "minZ": -8814.719999999688,
+        "maxZ": -8493.520000000151
+       }
+      },
+      {
+       "uri": "tiles/t_-3_-17.glb",
+       "bbox": {
+        "minX": -1520.0399999990184,
+        "maxX": -1135.5700000011086,
+        "minZ": -8510.079999999734,
+        "maxZ": -7993.029999999829
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-16.glb",
+       "bbox": {
+        "minX": -2295.37999999908,
+        "maxX": -1988.5900000009076,
+        "minZ": -8002.34999999985,
+        "maxZ": -7495.940000001079
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-15.glb",
+       "bbox": {
+        "minX": -2297.769999998915,
+        "maxX": -1992.0799999973206,
+        "minZ": -7533.620000001069,
+        "maxZ": -7020.069999999944
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-14.glb",
+       "bbox": {
+        "minX": -2240.2700000004297,
+        "maxX": -2104.8800000011333,
+        "minZ": -6983.620000000812,
+        "maxZ": -6952.830000000269
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-18.glb",
+       "bbox": {
+        "minX": -2291.750000000214,
+        "maxX": -1985.4400000004061,
+        "minZ": -8823.900000000453,
+        "maxZ": -8497.90999999979
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-17.glb",
+       "bbox": {
+        "minX": -2309.330000000556,
+        "maxX": -1979.9199999970722,
+        "minZ": -8611.229999999852,
+        "maxZ": -7915.549999999716
+       }
+      }
+     ],
+     "sourceText": "PLATEAU 3D都市モデル 大阪市 2024（国土交通省）CityGML bldg LOD1 / 27100_osaka-shi_city_2024_citygml_1_op",
+     "sourceMeshes": [
+      "52350400",
+      "52350410"
+     ],
+     "generatedAt": "2026-10-12T22:53:52.880Z",
+     "partial": true,
+     "note": "メッシュ単位の限定取得(区全体ではない)"
+    }
+   ],
+   "tiledBuildings": {
+    "value": 5629,
+    "provenance": "measured(tileset.json extras)"
+   },
+   "coverage": 0.308,
+   "tiledBytes": {
+    "value": 7056359,
+    "provenance": "measured(実ファイル合計。ids/attrs/lod 込み)"
+   },
+   "jsonPoc": null,
+   "status": "tiles-partial",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": "znorth-neg-v1, 都市共通原点(config/areas/osaka-city.json)",
+   "lod": "LOD1 建物(+ lod/ の集約 LOD0)。LOD2 は mission79/80 系の別成果で本 repo には未同梱",
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内ローカル(読み取り可)"
+  },
+  {
+   "id": "nishi",
+   "name": "西区",
+   "code": "27106",
+   "namespace": "osaka-nishi",
+   "datasetId": "osaka-nishi",
+   "buildingsAllWard": {
+    "value": 12098,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [
+    {
+     "path": "public/mission37h-3dtiles/nishi-sample",
+     "mission": "37H",
+     "dataset": "osaka-nishi",
+     "tilesetBuildings": 3893,
+     "tilesetTiles": 15,
+     "bytesMeasured": 5341826,
+     "filesMeasured": 56,
+     "idSidecarFiles": 19,
+     "idSidecarEntries": 6383,
+     "bbox": {
+      "minX": -4593.109999998783,
+      "maxX": -2505.769999998779,
+      "minZ": -8831.510000000362,
+      "maxZ": -7868.590000000171
+     },
+     "leafRegions": [
+      {
+       "uri": "tiles/t_-8_-16.glb",
+       "bbox": {
+        "minX": -4003.440000000586,
+        "maxX": -3491.5500000001593,
+        "minZ": -8008.970000000111,
+        "maxZ": -7868.590000000171
+       }
+      },
+      {
+       "uri": "tiles/t_-7_-16.glb",
+       "bbox": {
+        "minX": -3507.6600000007884,
+        "maxX": -2989.910000001115,
+        "minZ": -8020.050000000034,
+        "maxZ": -7869.719999999866
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-16.glb",
+       "bbox": {
+        "minX": -2998.5899999995445,
+        "maxX": -2530.889999999155,
+        "minZ": -8011.109999999687,
+        "maxZ": -7873.739999999948
+       }
+      },
+      {
+       "uri": "tiles/t_-8_-18.glb",
+       "bbox": {
+        "minX": -4014.5800000000777,
+        "maxX": -3482.089999998853,
+        "minZ": -8821.710000000297,
+        "maxZ": -8490.190000000184
+       }
+      },
+      {
+       "uri": "tiles/t_-8_-17.glb",
+       "bbox": {
+        "minX": -4020.179999999232,
+        "maxX": -3489.7900000009454,
+        "minZ": -8511.249999999894,
+        "maxZ": -7992.959999999806
+       }
+      },
+      {
+       "uri": "tiles/t_-7_-18.glb",
+       "bbox": {
+        "minX": -3505.6099999994694,
+        "maxX": -2980.000000000852,
+        "minZ": -8822.68999999983,
+        "maxZ": -8483.810000000341
+       }
+      },
+      {
+       "uri": "tiles/t_-7_-17.glb",
+       "bbox": {
+        "minX": -3505.4400000002115,
+        "maxX": -2992.7899999991178,
+        "minZ": -8506.809999999674,
+        "maxZ": -7985.180000000293
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-18.glb",
+       "bbox": {
+        "minX": -3002.00999999994,
+        "maxX": -2505.769999998779,
+        "minZ": -8831.510000000362,
+        "maxZ": -8486.940000000355
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-17.glb",
+       "bbox": {
+        "minX": -3007.540000000473,
+        "maxX": -2511.2699999999018,
+        "minZ": -8518.470000000014,
+        "maxZ": -7987.400000000008
+       }
+      },
+      {
+       "uri": "tiles/t_-10_-16.glb",
+       "bbox": {
+        "minX": -4592.2000000010685,
+        "maxX": -4494.529999998945,
+        "minZ": -8004.080000000195,
+        "maxZ": -7869.169999999797
+       }
+      },
+      {
+       "uri": "tiles/t_-9_-16.glb",
+       "bbox": {
+        "minX": -4507.6899999977395,
+        "maxX": -4000.209999999056,
+        "minZ": -8011.080000000919,
+        "maxZ": -7872.59000000002
+       }
+      },
+      {
+       "uri": "tiles/t_-10_-18.glb",
+       "bbox": {
+        "minX": -4584.560000000399,
+        "maxX": -4487.249999999001,
+        "minZ": -8596.500000000195,
+        "maxZ": -8492.549999999945
+       }
+      },
+      {
+       "uri": "tiles/t_-10_-17.glb",
+       "bbox": {
+        "minX": -4593.109999998783,
+        "maxX": -4491.349999999034,
+        "minZ": -8510.47999999964,
+        "maxZ": -7991.900000000134
+       }
+      },
+      {
+       "uri": "tiles/t_-9_-18.glb",
+       "bbox": {
+        "minX": -4504.039999999267,
+        "maxX": -3974.9199999994216,
+        "minZ": -8810.830000000327,
+        "maxZ": -8484.740000000083
+       }
+      },
+      {
+       "uri": "tiles/t_-9_-17.glb",
+       "bbox": {
+        "minX": -4508.480000000421,
+        "maxX": -3987.4799999996094,
+        "minZ": -8516.990000000204,
+        "maxZ": -7991.16000000102
+       }
+      }
+     ],
+     "sourceText": "PLATEAU 3D都市モデル 大阪市 2024（国土交通省）CityGML bldg LOD1 / 27100_osaka-shi_city_2024_citygml_1_op",
+     "sourceMeshes": [
+      "52350318",
+      "52350319"
+     ],
+     "generatedAt": "2026-10-13T10:37:32.877Z",
+     "partial": true,
+     "note": "メッシュ単位の限定取得(区全体ではない)"
+    }
+   ],
+   "tiledBuildings": {
+    "value": 3893,
+    "provenance": "measured(tileset.json extras)"
+   },
+   "coverage": 0.322,
+   "tiledBytes": {
+    "value": 5341826,
+    "provenance": "measured(実ファイル合計。ids/attrs/lod 込み)"
+   },
+   "jsonPoc": null,
+   "status": "tiles-partial",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": "znorth-neg-v1, 都市共通原点(config/areas/osaka-city.json)",
+   "lod": "LOD1 建物(+ lod/ の集約 LOD0)。LOD2 は mission79/80 系の別成果で本 repo には未同梱",
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内ローカル(読み取り可)"
+  },
+  {
+   "id": "minato",
+   "name": "港区",
+   "code": "27107",
+   "namespace": "osaka-minato",
+   "datasetId": "osaka-minato",
+   "buildingsAllWard": {
+    "value": 15489,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "taisho",
+   "name": "大正区",
+   "code": "27108",
+   "namespace": "osaka-taisho",
+   "datasetId": "osaka-taisho",
+   "buildingsAllWard": {
+    "value": 17363,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "tennoji",
+   "name": "天王寺区",
+   "code": "27109",
+   "namespace": "osaka-tennoji",
+   "datasetId": "osaka-tennoji",
+   "buildingsAllWard": {
+    "value": 14244,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [
+    {
+     "path": "public/mission37h-3dtiles/tennoji-sample",
+     "mission": "37H",
+     "dataset": "osaka-tennoji",
+     "tilesetBuildings": 6593,
+     "tilesetTiles": 12,
+     "bytesMeasured": 8093452,
+     "filesMeasured": 43,
+     "idSidecarFiles": 14,
+     "idSidecarEntries": 9325,
+     "bbox": {
+      "minX": -1160.1599999988955,
+      "maxX": 14.100000001127594,
+      "minZ": -6969.329999999944,
+      "maxZ": -5086.210000000421
+     },
+     "leafRegions": [
+      {
+       "uri": "tiles/t_-3_-12.glb",
+       "bbox": {
+        "minX": -1160.1599999988955,
+        "maxX": -991.469999998764,
+        "minZ": -6008.21000000012,
+        "maxZ": -5515.3999999997295
+       }
+      },
+      {
+       "uri": "tiles/t_-3_-11.glb",
+       "bbox": {
+        "minX": -1155.479999999862,
+        "maxX": -990.3200000005653,
+        "minZ": -5499.979999999958,
+        "maxZ": -5086.210000000421
+       }
+      },
+      {
+       "uri": "tiles/t_-2_-12.glb",
+       "bbox": {
+        "minX": -1005.2599999981807,
+        "maxX": -488.129999996721,
+        "minZ": -6016.289999999958,
+        "maxZ": -5470.40000000004
+       }
+      },
+      {
+       "uri": "tiles/t_-2_-11.glb",
+       "bbox": {
+        "minX": -1009.4299999994394,
+        "maxX": -493.87000000353714,
+        "minZ": -5512.590000000272,
+        "maxZ": -5093.21999999968
+       }
+      },
+      {
+       "uri": "tiles/t_-1_-12.glb",
+       "bbox": {
+        "minX": -514.589999999369,
+        "maxX": 8.369999999322935,
+        "minZ": -6008.620000000142,
+        "maxZ": -5492.559999999886
+       }
+      },
+      {
+       "uri": "tiles/t_-1_-11.glb",
+       "bbox": {
+        "minX": -505.7399999990767,
+        "maxX": 10.170000000353419,
+        "minZ": -5510.460000000023,
+        "maxZ": -5091.350000000872
+       }
+      },
+      {
+       "uri": "tiles/t_-3_-14.glb",
+       "bbox": {
+        "minX": -1159.109999996124,
+        "maxX": -981.5600000011059,
+        "minZ": -6938.509999999843,
+        "maxZ": -6497.550000000497
+       }
+      },
+      {
+       "uri": "tiles/t_-3_-13.glb",
+       "bbox": {
+        "minX": -1156.8399999991361,
+        "maxX": -987.5700000000037,
+        "minZ": -6508.480000000257,
+        "maxZ": -5992.6000000005115
+       }
+      },
+      {
+       "uri": "tiles/t_-2_-14.glb",
+       "bbox": {
+        "minX": -1005.7799999983625,
+        "maxX": -495.0199999991318,
+        "minZ": -6953.020000000105,
+        "maxZ": -6497.7200000001
+       }
+      },
+      {
+       "uri": "tiles/t_-2_-13.glb",
+       "bbox": {
+        "minX": -1007.3299999991052,
+        "maxX": -495.5699999987233,
+        "minZ": -6503.889999999874,
+        "maxZ": -5988.529999999848
+       }
+      },
+      {
+       "uri": "tiles/t_-1_-14.glb",
+       "bbox": {
+        "minX": -533.5399999987882,
+        "maxX": 14.100000001127594,
+        "minZ": -6969.329999999944,
+        "maxZ": -6487.120000001014
+       }
+      },
+      {
+       "uri": "tiles/t_-1_-13.glb",
+       "bbox": {
+        "minX": -539.8099999977769,
+        "maxX": 9.539999999732329,
+        "minZ": -6514.580000000007,
+        "maxZ": -5994.0100000002985
+       }
+      }
+     ],
+     "sourceText": "PLATEAU 3D都市モデル 大阪市 2024（国土交通省）CityGML bldg LOD1 / 27100_osaka-shi_city_2024_citygml_1_op",
+     "sourceMeshes": [
+      "51357481",
+      "51357491"
+     ],
+     "generatedAt": "2026-10-13T10:37:32.234Z",
+     "partial": true,
+     "note": "メッシュ単位の限定取得(区全体ではない)"
+    }
+   ],
+   "tiledBuildings": {
+    "value": 6593,
+    "provenance": "measured(tileset.json extras)"
+   },
+   "coverage": 0.463,
+   "tiledBytes": {
+    "value": 8093452,
+    "provenance": "measured(実ファイル合計。ids/attrs/lod 込み)"
+   },
+   "jsonPoc": null,
+   "status": "tiles-partial",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": "znorth-neg-v1, 都市共通原点(config/areas/osaka-city.json)",
+   "lod": "LOD1 建物(+ lod/ の集約 LOD0)。LOD2 は mission79/80 系の別成果で本 repo には未同梱",
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内ローカル(読み取り可)"
+  },
+  {
+   "id": "naniwa",
+   "name": "浪速区",
+   "code": "27111",
+   "namespace": "osaka-naniwa",
+   "datasetId": "osaka-naniwa",
+   "buildingsAllWard": {
+    "value": 10133,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "nishiyodogawa",
+   "name": "西淀川区",
+   "code": "27113",
+   "namespace": "osaka-nishiyodogawa",
+   "datasetId": "osaka-nishiyodogawa",
+   "buildingsAllWard": {
+    "value": 23242,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "yodogawa",
+   "name": "淀川区",
+   "code": "27123",
+   "namespace": "osaka-yodogawa",
+   "datasetId": "osaka-yodogawa",
+   "buildingsAllWard": {
+    "value": 34289,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "higashiyodogawa",
+   "name": "東淀川区",
+   "code": "27114",
+   "namespace": "osaka-higashiyodogawa",
+   "datasetId": "osaka-higashiyodogawa",
+   "buildingsAllWard": {
+    "value": 34685,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "higashinari",
+   "name": "東成区",
+   "code": "27115",
+   "namespace": "osaka-higashinari",
+   "datasetId": "osaka-higashinari",
+   "buildingsAllWard": {
+    "value": 21976,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "ikuno",
+   "name": "生野区",
+   "code": "27116",
+   "namespace": "osaka-ikuno",
+   "datasetId": "osaka-ikuno",
+   "buildingsAllWard": {
+    "value": 46212,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "asahi",
+   "name": "旭区",
+   "code": "27117",
+   "namespace": "osaka-asahi",
+   "datasetId": "osaka-asahi",
+   "buildingsAllWard": {
+    "value": 22424,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "joto",
+   "name": "城東区",
+   "code": "27118",
+   "namespace": "osaka-joto",
+   "datasetId": "osaka-joto",
+   "buildingsAllWard": {
+    "value": 32447,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "tsurumi",
+   "name": "鶴見区",
+   "code": "27124",
+   "namespace": "osaka-tsurumi",
+   "datasetId": "osaka-tsurumi",
+   "buildingsAllWard": {
+    "value": 22068,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "abeno",
+   "name": "阿倍野区",
+   "code": "27119",
+   "namespace": "osaka-abeno",
+   "datasetId": "osaka-abeno",
+   "buildingsAllWard": {
+    "value": 26924,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "suminoe",
+   "name": "住之江区",
+   "code": "27125",
+   "namespace": "osaka-suminoe",
+   "datasetId": "osaka-suminoe",
+   "buildingsAllWard": {
+    "value": 21608,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "sumiyoshi",
+   "name": "住吉区",
+   "code": "27120",
+   "namespace": "osaka-sumiyoshi",
+   "datasetId": "osaka-sumiyoshi",
+   "buildingsAllWard": {
+    "value": 34930,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [
+    {
+     "path": "public/mission37b-3dtiles/osaka-sumiyoshi-9tile",
+     "mission": "37B",
+     "dataset": "osaka-sumiyoshi",
+     "tilesetBuildings": 10546,
+     "tilesetTiles": 9,
+     "bytesMeasured": 11084339,
+     "filesMeasured": 24,
+     "idSidecarFiles": 11,
+     "idSidecarEntries": 14419,
+     "bbox": {
+      "minX": -3013.4500000013386,
+      "maxX": -1486.279999999425,
+      "minZ": -1511.5300000008938,
+      "maxZ": 31.459999999634363
+     },
+     "leafRegions": [
+      {
+       "uri": "tiles/t_-4_-1.glb",
+       "bbox": {
+        "minX": -2028.5300000012608,
+        "maxX": -1490.040000000941,
+        "minZ": -502.3900000002709,
+        "maxZ": 3.5700000003856758
+       }
+      },
+      {
+       "uri": "tiles/t_-4_-2.glb",
+       "bbox": {
+        "minX": -2038.4499999987224,
+        "maxX": -1486.279999999425,
+        "minZ": -1005.4200000008657,
+        "maxZ": -498.3299999997237
+       }
+      },
+      {
+       "uri": "tiles/t_-4_-3.glb",
+       "bbox": {
+        "minX": -2017.9900000003772,
+        "maxX": -1491.3099999993822,
+        "minZ": -1508.729999999971,
+        "maxZ": -990.0000000003033
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-1.glb",
+       "bbox": {
+        "minX": -2503.989999999959,
+        "maxX": -1971.560000000157,
+        "minZ": -502.4000000003872,
+        "maxZ": 31.459999999634363
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-2.glb",
+       "bbox": {
+        "minX": -2506.36999999999,
+        "maxX": -1993.6799999996836,
+        "minZ": -1016.3200000002774,
+        "maxZ": -488.2200000000074
+       }
+      },
+      {
+       "uri": "tiles/t_-5_-3.glb",
+       "bbox": {
+        "minX": -2514.4899999964214,
+        "maxX": -1992.0999999995315,
+        "minZ": -1511.5300000008938,
+        "maxZ": -992.2099999999017
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-1.glb",
+       "bbox": {
+        "minX": -3010.860000000232,
+        "maxX": -2454.1099999999333,
+        "minZ": -505.6200000006575,
+        "maxZ": 4.780000000219502
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-2.glb",
+       "bbox": {
+        "minX": -3009.169999999641,
+        "maxX": -2489.920000000845,
+        "minZ": -1015.4100000007685,
+        "maxZ": -493.4800000002721
+       }
+      },
+      {
+       "uri": "tiles/t_-6_-3.glb",
+       "bbox": {
+        "minX": -3013.4500000013386,
+        "maxX": -2494.9199999961843,
+        "minZ": -1507.2899999998353,
+        "maxZ": -981.1400000000949
+       }
+      }
+     ],
+     "sourceText": null,
+     "sourceMeshes": null,
+     "generatedAt": null,
+     "partial": true,
+     "note": "住吉区 9 タイルのみ(区全体ではない)"
+    }
+   ],
+   "tiledBuildings": {
+    "value": 10546,
+    "provenance": "measured(tileset.json extras)"
+   },
+   "coverage": 0.302,
+   "tiledBytes": {
+    "value": 11084339,
+    "provenance": "measured(実ファイル合計。ids/attrs/lod 込み)"
+   },
+   "jsonPoc": {
+    "path": "public/__test__/ward-poc/buildings/osaka-sumiyoshi",
+    "buildings": 33594,
+    "tiles": 50,
+    "bytesMeasured": 8233084
+   },
+   "status": "tiles-partial",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": "znorth-neg-v1, 都市共通原点(config/areas/osaka-city.json)",
+   "lod": "LOD1 建物(+ lod/ の集約 LOD0)。LOD2 は mission79/80 系の別成果で本 repo には未同梱",
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内ローカル(読み取り可)"
+  },
+  {
+   "id": "higashisumiyoshi",
+   "name": "東住吉区",
+   "code": "27121",
+   "namespace": "osaka-higashisumiyoshi",
+   "datasetId": "osaka-higashisumiyoshi",
+   "buildingsAllWard": {
+    "value": 38489,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": {
+    "path": "public/__test__/ward-poc/buildings/osaka-higashisumiyoshi",
+    "buildings": 38266,
+    "tiles": 56,
+    "bytesMeasured": 9141428
+   },
+   "status": "json-poc-only",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "hirano",
+   "name": "平野区",
+   "code": "27126",
+   "namespace": "osaka-hirano",
+   "datasetId": "osaka-hirano",
+   "buildingsAllWard": {
+    "value": 44434,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": {
+    "path": "public/__test__/ward-poc/buildings/osaka-hirano",
+    "buildings": 43843,
+    "tiles": 82,
+    "bytesMeasured": 10586312
+   },
+   "status": "json-poc-only",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  },
+  {
+   "id": "nishinari",
+   "name": "西成区",
+   "code": "27122",
+   "namespace": "osaka-nishinari",
+   "datasetId": "osaka-nishinari",
+   "buildingsAllWard": {
+    "value": 29204,
+    "provenance": "reported(data/reports/building-ward-classification.json, N03 点内判定, PLATEAU LOD1 584,490棟の分類。原データは repo 外)"
+   },
+   "tilesets": [],
+   "tiledBuildings": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "coverage": null,
+   "tiledBytes": {
+    "value": 0,
+    "provenance": "missing"
+   },
+   "jsonPoc": null,
+   "status": "not-acquired",
+   "published": false,
+   "rights": "NOT approved(published.json に未掲載。公開ゲート維持)",
+   "coordinate": null,
+   "lod": null,
+   "license": "PLATEAU 3D都市モデル(国土交通省, CC BY 4.0 相当)。出典表記要。再配布条件は権利ゲート(Mission43/公開承認)で確認済みの範囲のみ",
+   "accessible": "repo 内に無し。元 PLATEAU 27100 ZIP(約 1.3GB)は repo 外・外部取得が必要(本ジョブでは未取得)"
+  }
+ ]
+}
