@@ -62,7 +62,7 @@ try {
 
   // 実マウスクリック: 建物中心(world)を画面座標へ投影し、CDP入力でクリック → パネル文言を読む
   const targets = [
-    { name: 'unknown', x: 15, z: 15, want: ['高さ: 高さ不明（輪郭のみ）', 'ID: SYNTH-UNKNOWN-1'] }, // 輪郭線の上（内周の外側の縁付近）
+    { name: 'unknown', x: 10, z: 25, want: ['高さ: 高さ不明（輪郭のみ）', 'ID: SYNTH-UNKNOWN-1'] }, // 外周の左辺の中点（x=10 の線上。(15,15) は外周と内周の間の空白で線に当たらない）
     { name: 'known', x: 75, z: 25, want: ['推定高さ', 'ID: SYNTH-KNOWN-1'] },
   ];
   R.checks.clicks = [];

@@ -59,3 +59,33 @@ main と #66/#74/#75 は**履歴が無関係**（unrelated histories）。本ブ
 ## 未実施（合格扱いにしない）
 - ②`?shared=1` 本体接続、③4フラグ組合せの実タイル回帰（住吉・西）、html-regression 15 skip の解消、④PC向け手順の最新版検証、実GPU・24区実データ。
 - 住吉400m: 候補/承認/描画/クリック/失敗は引き続き**未測定**。12候補は「表示済み」ではない。
+
+---
+## 2026-12-09 再確認と実行結果（run 48227869399、ブランチ claude/issue-77-20261209-0421）
+
+### 引継ぎ確認
+- 直近ブランチ `claude/issue-77-20261209-0142` HEAD=`0ddb107`、親=`b4c131e`（成果あり: ?shared=1 既定OFF接続の5ファイル+194行。前回のコメントが定型文だけだったのはコメント更新の失敗で、コミットは存在）。
+- 本ブランチは `0ddb107` に揃えた上で追加コミット。
+
+### 実測（Chrome 158 / 実Cesium 1.121.1 / ソフトウェアGL / 合成建物＝実データではない）
+- `node tools/supplement/verify-preview-browser.mjs`: 修正前は unknown の click が picked=false（ok:false）。
+  原因は Cesium API ではなく**ハーネスの座標**: (15,15) は外周と内周の間の空白で輪郭線に当たらない。外周辺上 (10,25) に修正。
+- 修正後: ok=true、JSエラー0、OFF時プリミティブ0、ON後の画素差2.782%、
+  実マウス(CDP)クリックで 高さ不明(輪郭のみ)・推定高さの両方の選択パネル表示を確認（2/2）。
+  `worldToWindowCoordinates` への修正が有効であることも確認。
+- テスト: supplement/diff/shared/mission219b/mission37g 計 155/155 pass。
+
+### 実補完manifest・元GMLの所在
+- リポジトリ内・CI上に実補完 manifest／元GML／overlay は**存在しない**（`find` で `*.gml`・supplement manifest ともに0件）。
+  `public/map-data/osaka-city/buildings/osaka-sumiyoshi/` は既存PLATEAUタイルで補完候補ではない。
+- 欠けているもの: Overture 実候補取得結果（uvx＋ネットワーク）、住吉の元GML、`run-sumiyoshi-local-map.mjs --no-serve` の出力。
+- よって 候補数/元GML照合後数/実描画数/クリック数は**すべて未測定**（12候補も表示済みとは扱わない）。
+
+### 未実施
+- `verify-local-overlay-browser.mjs`（本体地図＋overlay）は合成overlayの作成が必要で今回未実行（`--overlay-dir` に manifest.json が無く fatal）。
+- ?shared=1 の実タイル検証、23区の可用性計画の更新。
+
+### PCでの最小手順（ユーザー操作）
+1. PR74相当のcheckoutを別worktreeに用意（既存資産は移動・上書きしない）。
+2. `tools\supplement\run-sumiyoshi-local-map.cmd <checkout dir>` を実行 → http://127.0.0.1:8765/ で非公開表示。
+3. 確認する数値: 候補数 / 元GML照合後の残数 / 描画数 / クリック成功数 / 失敗数。
