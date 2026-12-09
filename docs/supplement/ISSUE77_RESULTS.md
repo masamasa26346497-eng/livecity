@@ -89,3 +89,12 @@ main と #66/#74/#75 は**履歴が無関係**（unrelated histories）。本ブ
 1. PR74相当のcheckoutを別worktreeに用意（既存資産は移動・上書きしない）。
 2. `tools\supplement\run-sumiyoshi-local-map.cmd <checkout dir>` を実行 → http://127.0.0.1:8765/ で非公開表示。
 3. 確認する数値: 候補数 / 元GML照合後の残数 / 描画数 / クリック成功数 / 失敗数。
+
+## 2026-12-09 PC既存資産の新証拠への対応（inventory-local 追加）
+- 新証拠: `LiveCity-3DTiles-Out-24` は `sumiyoshi-a1` + `pc23/<区>-a1`。東住吉 source.json は **PLATEAU 大阪市2024 LOD1由来**（38489棟）。
+  変換成功＝「現況欠損0棟」ではない。2024→2025の差は補完候補ではない。
+- 追加: `tools/supplement/inventory-local.mjs` / `inventory-local.cmd`（旧 issue で言及されていた inventory-local はリポジトリに存在しなかったため新規作成）。
+  source/build-report/verify-report の小JSON（2MB超は不読）のスカラー値のみ読み、区ごとの基準年(2024/2025/不明)・棟数を出力。絶対パス・形状は出さない。読み取り専用。
+- 実行（PC・ユーザー側のみ）: `tools\supplement\inventory-local.cmd` → `temp\inventory-summary.json` を貼り付け。
+- 2025版の所在（リポジトリ内記述のみ・実体は未確認）: private Release `livecity-3d-data` / `plateau2025-converted`（`plateau2025-<ward>.tar.gz`、MISSION141_README）、nishi は手元 `temp/mission81`、24区QA workflow は `tools/mission109/qa-private-2025-24ward.workflow.yml`（未インストール）。CIからは未検証。
+- 補完候補数/描画数/クリック数: 実データ未測定のまま。基準が2025の区のみを補完比較の対象とし、2024のみの区は「基準年2024・未検証」と表記する。
