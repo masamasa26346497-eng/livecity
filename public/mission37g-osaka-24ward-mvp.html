@@ -552,6 +552,11 @@
       return SUP.enable();
     }).catch(() => { SUP = null; });
   }
+  // Issue #77 ②: 共通基盤の配信経路（既定OFF。localhost かつ ?shared=1 のときだけ。取得URLを内容ハッシュURLへ差し替えるだけで、描画・座標・補完は不変）
+  let SHARED_READY = null;
+  if (q.get('shared') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    SHARED_READY = import('./shared-city/shared-alias-loader.js').then((m) => m.installSharedAliases({ win: window })).catch((e) => { window.__lcShared = { enabled: true, state: 'error', errors: [String(e && e.message || e)] }; });
+  }
   // Mission 216 第6段階C: ラベル初期化の遅延(opt-in。?lblidle=1 のときだけ。既定OFF=従来と完全同一)。
   //   多数ラベル(>40)の LabelCollection だけ、最初の実タイル選択(または ?lblidlemax ms の保険)まで update を止め、その後 1 つずつ idle で解放する。
   //   ラベルは削除・縮小しない(最終的に全 collection が従来どおり描画される)。少数ラベルの collection(区名など)は即時。
@@ -1057,6 +1062,7 @@
     const n = document.getElementById('ward-cov-note'); if (n) n.textContent = '全24区で地図と区境界を閲覧できます。3D建物は配信 index に登録された ' + stats.ext45.wards + ' 区分を読み込みます。各区の描画状況は区ごとに異なります。';
   }
   async function loadExt45Defs() {
+    if (SHARED_READY) await SHARED_READY;   // Issue #77 ②: alias 表の読込完了後に ext-3dtiles/ の取得を始める(失敗時は従来経路)
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).get('ext45') !== '1') return;
     try {
       const j = await (window.__lcIdx || (window.__lcIdx = () => (window.__lcIdxP ||= fetch('ext-3dtiles/index.json').then((r) => (r.ok ? r.json() : null)))))();
