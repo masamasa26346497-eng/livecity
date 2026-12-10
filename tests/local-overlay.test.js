@@ -44,7 +44,7 @@ test('exportOverlay: recheck.json が無い/未完了なら作らない・追跡
 });
 
 test('injectOverlay: localCesium 指定時だけ固定版1.121.1のCDN URLを同一オリジンへ。他版/他ホストは触らない', () => {
-  const h = '<html><head><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Widgets/widgets.css"></head><body><script src="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Cesium.js"></script><script src="https://cdn.jsdelivr.net/npm/cesium@1.99.0/Build/Cesium/other.js"></script></body></html>';
+  const h = '<html><head><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Widgets/widgets.css"></head><body><script src="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Cesium.js"></script><script src="https://cdn.jsdelivr.net/npm/cesium@1.99.0/Build/Cesium/other.js"></script><script>const v=new Cesium.Viewer(\'c\',{});</script></body></html>';
   const off = injectOverlay(h); assert.ok(off.includes('cdn.jsdelivr.net/npm/cesium@1.121.1/'));
   const on = injectOverlay(h, { localCesium: true });
   assert.ok(on.includes('/__lc_cesium/Cesium.js') && on.includes('/__lc_cesium/Widgets/widgets.css'));
@@ -53,17 +53,29 @@ test('injectOverlay: localCesium 指定時だけ固定版1.121.1のCDN URLを同
 });
 
 test('injectOverlay: Cesium.js直後にcapture、</body>前にclient。注入点が無ければ null', () => {
-  const h = '<html><body><script src="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Cesium.js"></script><script>(function(){})()</script></body></html>';
+  const h = '<html><body><script src="https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/Cesium.js"></script><script>(function(){const viewer = new Cesium.Viewer(\'c\',{a:1});})()</script></body></html>';
   const o = injectOverlay(h);
   assert.ok(o.indexOf('capture.js') > o.indexOf('Cesium.js') && o.indexOf('capture.js') < o.indexOf('(function'));
   assert.ok(o.indexOf('client.js') > o.indexOf('(function') && o.indexOf('client.js') < o.indexOf('</body>'));
   assert.equal(injectOverlay('<html><body></body></html>'), null);
+  assert.equal(injectOverlay('<script src="x/Cesium.js"></script></body>'), null, 'new Cesium.Viewer が無ければ fail closed');
+  assert.ok(o.includes("window.__lcNewViewer(Cesium.Viewer,'c',{a:1})") && !/new\s+Cesium\.Viewer/.test(o), 'PR74 の生成呼出しを記録関数経由にする');
+  // capture は凍結ライブラリを書き換えず、PR74 が生成したインスタンスを記録して返す
+  const cap = fs.readFileSync(new URL('../tools/supplement/local-overlay/capture.js', import.meta.url), 'utf8');
+  assert.ok(!/Cesium\.Viewer\s*=[^=]/.test(cap) && !cap.includes('setPrototypeOf'));
+  const win = { addEventListener() {}, Cesium: { Viewer: function () {}, VERSION: 't' } };
+  new Function('window', cap)(win);
+  class FakeViewer { constructor(a, b) { this.a = a; this.b = b; } }
+  const made = win.__lcNewViewer(FakeViewer, 'c', { x: 1 });
+  assert.ok(made instanceof FakeViewer && win.__lcViewer === made && win.__lcDiag.viewerCreated === 1 && win.__lcDiag.hookInstalled === true);
+  assert.throws(() => win.__lcNewViewer(function () { throw new Error('webgl'); }), /webgl/);
+  assert.equal(win.__lcDiag.viewerCtorThrew, 'webgl');
   assert.equal(hostAllowed('127.0.0.1:8765', 8765), true); assert.equal(hostAllowed('evil.example:8765', 8765), false);
 });
 
 test('server: loopback only、data は manifest/tile のみ、HTMLに注入、不正Host拒否、traversal拒否', async () => {
   const d = fixtureRun(), pub = fs.mkdtempSync(path.join(os.tmpdir(), 'pub-'));
-  fs.writeFileSync(path.join(pub, 'mission37g-osaka-24ward-mvp.html'), '<script src="x/Cesium.js"></script></body>');
+  fs.writeFileSync(path.join(pub, 'mission37g-osaka-24ward-mvp.html'), '<script src="x/Cesium.js"></script><script>new Cesium.Viewer("c")</script></body>');
   fs.writeFileSync(path.join(pub, 'a.js'), 'ok');
   const s = createOverlayServer({ pr74Public: pub, overlayDir: d, evalBbox: [1, 2, 3, 4] });
   const port = await s.listen(0);

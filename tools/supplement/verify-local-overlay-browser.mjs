@@ -67,7 +67,7 @@ try {
     R.stage = dg.cesiumJs && (dg.cesiumJs.failed || dg.cesiumJs.status >= 400) ? 'cesium-library-load-failed'
       : pg.cesiumType !== 'object' && pg.cesiumType !== 'function' ? 'cesium-undefined'
       : d.captureRan !== true ? 'capture-script-not-run'
-      : !d.wrapped ? 'viewer-wrap-failed'
+      : !d.hookInstalled ? 'viewer-hook-not-installed'
       : d.viewerCtorThrew ? 'viewer-ctor-threw(webgl-init?)'
       : !d.viewerCreated ? 'pr74-did-not-create-viewer'
       : d.clientStage !== 'connected' ? 'overlay-client-' + (d.clientStage || 'not-started')
