@@ -110,3 +110,11 @@ main と #66/#74/#75 は**履歴が無関係**（unrelated histories）。本ブ
 ### PCでの1回分の手順
 1. 本ブランチを別worktreeに取得し `tools\supplement\inventory-local.cmd` を再実行。
 2. 出力の `emptyWardProbe` / `sumiyoshiLocationProbe` と、`gh release list -R masamasa26346497-eng/livecity-3d-data`（自分のgh権限）の結果を貼付。
+
+## CI実測（2026-12-10 run 48574871476・住吉区400m・実データ）
+- 取得元: PLATEAU 2025 大阪市 (G空間情報センター CKAN `plateau-27100-osaka-shi-2025`, 4メッシュ, 233.5MB展開) と Overture buildings 2026-11-18.0。いずれも無償・認証なし。CI上で再現（過去 run 47823675723 と同数）。
+- 件数: Overture候補 948 → 既存一致 449 / 保留 487 / 新規候補 12 → 元GML再照合後 12（除外0, 5タイル）。12棟すべて高さ不明（輪郭のみ）、`publishable=false`（license未確認）。
+- 描画・クリック（`tools/supplement/verify-real-overlay-preview.mjs`, 実Chrome158+Cesium1.121.1, ソフトウェアGL, 隔離プレビューページ, loopbackのみ）: OFF時built=0 / ON後 ready / 12棟中 投影12・pick12・実マウスクリックでパネル（補完建物・出典・高さ区分）12/12 成功, 失敗0, JSエラー0。
+- 制約: これは補完レイヤー単体の隔離ページでの実データ描画。本体 `mission37g-osaka-24ward-mvp.html` では未実行（本体は publishable!==true の manifest を読まない＝権利ゲートが機能）。24区のうち実データ検証済みは住吉区の400m評価範囲のみ。12棟は「採用確定」ではなく provisional。
+- 出力はすべて集計のみ。形状・ID・スクリーンショットは保存・公開していない（ランナー破棄で消える）。
+- private release `livecity-3d-data`: CIトークン（この repo 限定のインストールトークン）では `repos/.../livecity-3d-data` が 404。404 は「存在しない」と「トークンに見えない private」を区別できない。過去 run mission108(2026-11-04 success)/mission94 は別途Secret経由で読めていた。権限は変更していない。住吉区の補完比較には公開データで足り、private は不要。
