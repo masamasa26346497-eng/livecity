@@ -98,3 +98,15 @@ main と #66/#74/#75 は**履歴が無関係**（unrelated histories）。本ブ
 - 実行（PC・ユーザー側のみ）: `tools\supplement\inventory-local.cmd` → `temp\inventory-summary.json` を貼り付け。
 - 2025版の所在（リポジトリ内記述のみ・実体は未確認）: private Release `livecity-3d-data` / `plateau2025-converted`（`plateau2025-<ward>.tar.gz`、MISSION141_README）、nishi は手元 `temp/mission81`、24区QA workflow は `tools/mission109/qa-private-2025-24ward.workflow.yml`（未インストール）。CIからは未検証。
 - 補完候補数/描画数/クリック数: 実データ未測定のまま。基準が2025の区のみを補完比較の対象とし、2024のみの区は「基準年2024・未検証」と表記する。
+
+## 2026-12-10 実PC inventory 結果と住吉区の狭い追加探索
+
+- 実PC実行: wardDirs=24、23区は 2024版由来・source/build-report/verify-report すべて ok、合計 539182 棟（23区分の基準タイル棟数。補完数ではない）。`sumiyoshi-a1` は3種JSONもattrs/ids/lod/tiles/tilesetも無し。**消失とは断定しない**（空スタブ・別ネスト・別名・別パスの可能性）。
+- 追加: `inventory-local.mjs` が空に見える ward を自動検出し、(a) その内側2階層までの source/build-report/tileset/tiles の有無、(b) root・pc23 直下の住吉系名称ディレクトリ、(c) root 兄弟の LiveCity*/3DTiles* ディレクトリ内の住吉系名称、を **名前とstatのみ**で出力（`emptyWardProbe`, `sumiyoshiLocationProbe`）。再帰スキャン・内容読込・書込・移動なし、絶対パス非出力。
+- `.cmd` 文字化け修正は 44b0ad2 で済み、実PCで動作を確認済み（ユーザー報告）。回帰テストあり。
+- 2025版 private release: CIの `gh` から `masamasa26346497-eng/livecity` 及び `livecity-3d-data` の release は参照不可（not found / 解決不可）。**存在未確認**。
+- 実測値: 候補数・元GML照合後数・実描画数・クリック成功数は引き続き未測定。合成Chrome検証の合格は実補完の証拠ではない。
+
+### PCでの1回分の手順
+1. 本ブランチを別worktreeに取得し `tools\supplement\inventory-local.cmd` を再実行。
+2. 出力の `emptyWardProbe` / `sumiyoshiLocationProbe` と、`gh release list -R masamasa26346497-eng/livecity-3d-data`（自分のgh権限）の結果を貼付。

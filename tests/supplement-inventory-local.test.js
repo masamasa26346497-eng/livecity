@@ -42,3 +42,20 @@ test('inventory-local.mjs: --out の親ディレクトリが無くても作成�
   const bad = spawnSync(process.execPath, [tool, '--root', path.join(root, 'nope'), '--out', out]);
   assert.notEqual(bad.status, 0);
 });
+
+test('inventory-local: 空の sumiyoshi-a1 を狭く探索(名前のみ・非破壊・絶対パス非出力・別ネスト検出)', async () => {
+  const { inventory } = await import('../tools/supplement/inventory-local.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'invp-'));
+  fs.mkdirSync(path.join(root, 'sumiyoshi-a1', 'sumiyoshi', 'tiles'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'sumiyoshi-a1', 'sumiyoshi', 'tileset.json'), '{}');
+  fs.mkdirSync(path.join(root, 'pc23', 'sumiyoshi-old-a1'), { recursive: true });
+  const snap = () => JSON.stringify(fs.readdirSync(root, { recursive: true }).sort());
+  const before = snap();
+  const r = inventory(root); const s = JSON.stringify(r);
+  assert.deepEqual(r.emptyWardDirs.sort(), ['pc23/sumiyoshi-old-a1', 'sumiyoshi-a1']);
+  assert.ok(r.emptyWardProbe['sumiyoshi-a1'].nestedWardLike.some((x) => x.rel === 'sumiyoshi' && x.has.includes('tileset.json')));
+  assert.equal(r.emptyWardProbe['pc23/sumiyoshi-old-a1'].emptyStub, true);
+  assert.ok(r.sumiyoshiLocationProbe.hits.length >= 2);
+  assert.ok(!s.includes(root));
+  assert.equal(snap(), before);
+});

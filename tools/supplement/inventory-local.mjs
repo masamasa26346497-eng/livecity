@@ -57,6 +57,57 @@ export function inventoryWard(dir) {
   return rec;
 }
 
+
+// ---- 狭い追加探索（読み取り専用・深さ<=2・件数上限・名前とstatのみ。ファイル内容は SMALL_FILES 以外開かない）----
+const MAX_ENTRIES = 200;
+const SUMI_RE = /sumiyoshi|住吉|27120|27121|27122/i; // 住吉区27120・東住吉27121・平野27122（名前一致のみ。内容は見ない）
+function listNames(dir) {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true }).slice(0, MAX_ENTRIES)
+      .map((e) => ({ name: e.name, type: e.isDirectory() ? 'dir' : e.isFile() ? 'file' : 'other' }));
+  } catch { return null; }
+}
+// ward ディレクトリが空/欠落に見えるとき、内側2階層までで source.json/tileset.json/tiles を探す。
+export function probeEmptyWard(dir) {
+  const found = { entries: null, nestedWardLike: [], emptyStub: false };
+  const top = listNames(dir);
+  found.entries = top ? top.length : 'unreadable';
+  found.emptyStub = Array.isArray(top) && top.length === 0;
+  const walk = (base, rel, depth) => {
+    if (depth > 2) return;
+    for (const e of listNames(base) || []) {
+      if (e.type !== 'dir') continue;
+      const sub = path.join(base, e.name); const r = rel ? `${rel}/${e.name}` : e.name;
+      const has = ['source.json', 'build-report.json', 'tileset.json'].filter((f) => fs.existsSync(path.join(sub, f)));
+      if (has.length || ['tiles', 'attrs', 'ids', 'lod'].includes(e.name)) found.nestedWardLike.push({ rel: r, has });
+      walk(sub, r, depth + 1);
+    }
+  };
+  walk(dir, '', 1);
+  return found;
+}
+// root 直下と pc23 直下、および root の兄弟(LiveCity*)から、住吉系の名前を持つ候補ディレクトリを名前だけで列挙。
+export function probeSumiyoshiLocations(root) {
+  const hits = [];
+  const scan = (base, rel) => {
+    for (const e of listNames(base) || []) {
+      if (e.type === 'dir' && SUMI_RE.test(e.name)) {
+        const sub = path.join(base, e.name);
+        const has = ['source.json', 'build-report.json', 'verify-report.json', 'tileset.json'].filter((f) => fs.existsSync(path.join(sub, f)));
+        hits.push({ rel: rel ? `${rel}/${e.name}` : e.name, has, entries: (listNames(sub) || []).length });
+      }
+    }
+  };
+  scan(root, '<root>'); scan(path.join(root, 'pc23'), '<root>/pc23');
+  const parent = path.dirname(root); const siblings = [];
+  for (const e of listNames(parent) || []) {
+    if (e.type === 'dir' && /livecity|3dtiles/i.test(e.name) && path.join(parent, e.name) !== root) {
+      const sub = path.join(parent, e.name); siblings.push({ name: e.name, sumiyoshiLike: (listNames(sub) || []).filter((x) => SUMI_RE.test(x.name)).map((x) => x.name) });
+    }
+  }
+  return { hits, siblingLiveCityDirs: siblings.slice(0, 20) };
+}
+
 export function inventory(root) {
   const wards = {};
   const visit = (base, rel) => {
@@ -69,11 +120,17 @@ export function inventory(root) {
   const pc23 = path.join(root, 'pc23');
   if (fs.existsSync(pc23)) visit(pc23, 'pc23');
   const names = Object.keys(wards);
+  const emptyWards = names.filter((n) => !wards[n].hasDirs.tileset && !wards[n].hasDirs.tiles && Object.values(wards[n].files).every((v) => v === 'missing'));
+  const probes = {};
+  for (const n of emptyWards) probes[n] = probeEmptyWard(path.join(root, ...n.split('/')));
   const sum = (k) => names.reduce((a, n) => a + (Number(wards[n].source?.buildings ?? wards[n]['build-report']?.buildings) || 0), 0);
   return {
     root: '<root>', readOnly: true, wardDirs: names.length,
     baselineCounts: names.reduce((a, n) => ((a[wards[n].baseline.status] = (a[wards[n].baseline.status] || 0) + 1), a), {}),
     totalBuildingsInBaselineTiles: sum(),
+    emptyWardDirs: emptyWards,
+    emptyWardProbe: probes,
+    sumiyoshiLocationProbe: emptyWards.length ? probeSumiyoshiLocations(root) : 'not-needed',
     supplementCandidates: 'not-measured', plateau2025Coverage: 'not-verified',
     wards,
   };
