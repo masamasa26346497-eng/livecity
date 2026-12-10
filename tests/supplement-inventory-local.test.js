@@ -17,3 +17,28 @@ test('inventory-local: 読み取り専用・基準年判定・絶対パス非出
   assert.ok(!s.includes(root));
   assert.equal(fs.readdirSync(w).sort().join(), before);
 });
+
+test('inventory-local.cmd: ASCII only・CRLF・引用符・errorlevel伝播 (Windows日本語環境の回帰)', () => {
+  const b = fs.readFileSync(new URL('../tools/supplement/inventory-local.cmd', import.meta.url));
+  assert.ok(b.every((x) => x < 0x80), '.cmd に非ASCIIバイトがある(文字化けでrem/ifが誤実行される)');
+  const t = b.toString('ascii');
+  assert.ok(!/[^\r]\n/.test(t), 'CRLF 以外の改行がある');
+  assert.match(t, /node "%~dp0inventory-local\.mjs"/);
+  assert.match(t, /--root "%~1"/);
+  assert.match(t, /--out "%OUT%"/);
+  assert.match(t, /mkdir "%%~dpI"/);
+  assert.match(t, /if errorlevel 1/);
+  assert.match(t, /exit \/b %errorlevel%/);
+});
+
+test('inventory-local.mjs: --out の親ディレクトリが無くても作成して書く / root無しは非0終了', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const tool = new URL('../tools/supplement/inventory-local.mjs', import.meta.url).pathname;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-'));
+  const out = path.join(os.tmpdir(), 'inv-out-' + Date.now(), 'a', 'summary.json');
+  const r = spawnSync(process.execPath, [tool, '--root', root, '--out', out]);
+  assert.equal(r.status, 0);
+  assert.ok(fs.existsSync(out));
+  const bad = spawnSync(process.execPath, [tool, '--root', path.join(root, 'nope'), '--out', out]);
+  assert.notEqual(bad.status, 0);
+});

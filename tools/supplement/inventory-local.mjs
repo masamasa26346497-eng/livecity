@@ -85,6 +85,6 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   const root = arg('--root') || (process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'LiveCity-3DTiles-Out-24'));
   if (!root || !fs.existsSync(root)) { console.error('root が見つかりません。--root <dir> を指定してください。'); process.exit(2); }
   const out = JSON.stringify(inventory(root), null, 2);
-  if (arg('--out')) fs.writeFileSync(arg('--out'), out + '\n');
+  if (arg('--out')) { const o = path.resolve(arg('--out')); fs.mkdirSync(path.dirname(o), { recursive: true }); fs.writeFileSync(o, out + '\n'); }
   console.log(out);
 }
