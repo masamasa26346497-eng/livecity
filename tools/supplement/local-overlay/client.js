@@ -21,22 +21,45 @@ for (let i = 0; i < 600 && !viewer; i++) { viewer = window.__lcViewer; if (!view
 diag.clientStage = viewer ? 'viewer' : 'no-viewer';
 if (!viewer) { diag.clientFailed = 'viewer を取得できない: ' + (window.__lcCaptureError || 'Cesium.Viewer が生成されなかった（PR74 側の初期化が未到達/例外）'); st.textContent = 'viewer を取得できない: ' + (window.__lcCaptureError || 'Cesium.Viewer が生成されなかった') + '\n（既存地図は影響なし）'; }
 else {
-  const sup = connectSupplement({ Cesium: window.Cesium, viewer, PROJ, baseUrl: cfg.dataBase, localPrivateAllowUnpublishable: true });
+  // 本体HTML自身の補完経路(SUP, window.__lcSup)を使う。クリックも本体のハンドラが処理する（本体が先に pick するので、町丁目ハイライトに邪魔されない）。
+  // 本体が SUP を作れない旧HTMLのときだけ、従来どおり overlay 側で独自に接続する。
+  let sup = null, native = false;
+  for (let i = 0; i < 300 && !sup; i++) { sup = window.__lcSup || null; if (!sup) await new Promise((r) => setTimeout(r, 100)); }
+  if (sup) native = true; else sup = connectSupplement({ Cesium: window.Cesium, viewer, PROJ, baseUrl: cfg.dataBase, localPrivateAllowUnpublishable: true });
+  diag.native = native;
   window.__lcSupplement = sup; diag.clientStage = 'connected';
   const show = () => { const s = sup.layer.stats || {}; st.textContent = `state: ${sup.layer.state}${sup.layer.error ? ' (' + sup.layer.error + ')' : ''}\n` + JSON.stringify(s) + '\n※ 非公開・権利未確認の候補。公開不可'; };
   $('#lc-sup-t').onclick = async () => { try { if (sup.layer.state === 'off' || sup.layer.state === 'error') await sup.enable(); else sup.disable(); } catch (e) { st.textContent = 'error: ' + e.message; return; } show(); };
   $('#lc-sup-go').onclick = () => {
     const [w, s, e, n] = cfg.evalBbox, C = window.Cesium;
     viewer.camera.setView({ destination: C.Cartesian3.fromDegrees((w + e) / 2, (s + n) / 2, 600), orientation: { heading: 0, pitch: C.Math.toRadians(-90), roll: 0 } });
+    // setView は moveEnd を発火しないため、移動直後に明示的に視点同期（タイル取得）する。カメラ状態は setView 直後に確定している。
+    try { sup.syncView(); diag.syncAfterFly = (diag.syncAfterFly || 0) + 1; } catch (err) { diag.syncError = String(err && err.message || err).slice(0, 120); }
     setTimeout(show, 1500);
   };
+  if (!native) {
   const h = new window.Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
-  h.setInputAction((e) => { const r = handlePick(sup, viewer.scene.pick(e.position)); if (r.handled) pn.textContent = r.lines.join('\n'); }, window.Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  // 通常クリック → scene.pick → 補完建物なら describe を左下パネルへ。段階別カウンタ（件数のみ）を診断に残す:
+  //   clicks=ハンドラ発火 / picked=何か拾えた / handled=補完建物と判定しパネルへ出した
+  diag.clicks = 0; diag.clickPicked = 0; diag.clickHandled = 0;
+  h.setInputAction((e) => {
+    diag.clicks++;
+    let r = { handled: false, lines: [] };
+    try {
+      const p = viewer.scene.pick(e.position);
+      if (p) diag.clickPicked++;
+      r = handlePick(sup, p);
+      // 補完建物の上に既存要素(PR74の建物等)が重なって最前面で拾われた場合に備え、重なりも走査して補完を探す。
+      if (!r.handled && viewer.scene.drillPick) for (const q of viewer.scene.drillPick(e.position, 8)) { r = handlePick(sup, q); if (r.handled) break; }
+    } catch (err) { diag.clickError = String(err && err.message || err).slice(0, 120); }
+    if (r.handled) { diag.clickHandled++; pn.textContent = r.lines.join('\n'); }
+  }, window.Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  }
   setInterval(() => { if (sup.layer.state !== 'off') show(); }, 2000);
   // 通常導線: 住吉区の地図を開いたら自動でON（このサーバ経由=ローカル非公開確認専用）。?overlay=off でOFF、?fly=1 で評価域へ移動。
   const qs = new URLSearchParams(location.search);
   if (qs.get('overlay') !== 'off') {
-    sup.enable().then(() => { diag.clientStage = 'auto-enabled'; show(); if (qs.get('fly') === '1') $('#lc-sup-go').onclick(); })
+    (native ? Promise.resolve() : sup.enable()).then(() => { diag.clientStage = 'auto-enabled'; show(); if (qs.get('fly') === '1') $('#lc-sup-go').onclick(); })
       .catch((e) => { diag.clientFailed = 'auto-enable失敗: ' + String(e && e.message || e).slice(0, 200); st.textContent = 'error: ' + e.message + '\n（既存地図は影響なし）'; });
   }
 }

@@ -10,23 +10,48 @@ export const BROWSER_CANDIDATES = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  // Linux（GitHub Actions ubuntu-latest 等）
-  '/usr/bin/google-chrome',
-  '/usr/bin/google-chrome-stable',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-  '/usr/bin/microsoft-edge',
+  // Linux（GitHub-hosted ubuntu runner 等）
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/opt/google/chrome/chrome',
+  '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium',
+  // macOS
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ];
+const LINUX_PATH_NAMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** 実行可能ブラウザを検出する。優先順: 引数 > 環境変数 CHROME_PATH/BROWSER_PATH > 既知パス > PATH 検索(Linux)。 */
+export function findBrowser(executable) {
+  if (executable) return executable;
+  for (const k of ['CHROME_PATH', 'BROWSER_PATH']) {
+    const v = process.env[k];
+    if (v && fs.existsSync(v)) return v;
+  }
+  const known = BROWSER_CANDIDATES.find((p) => fs.existsSync(p));
+  if (known) return known;
+  if (process.platform === 'linux') {
+    for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+      if (!dir) continue;
+      for (const n of LINUX_PATH_NAMES) {
+        const p = path.join(dir, n);
+        if (fs.existsSync(p)) return p;
+      }
+    }
+  }
+  return null;
+}
+
 export async function launchBrowser({ executable, port = 9300 + Math.floor(Math.random() * 500), width = 1600, height = 1000, headless = true, extraArgs = [] } = {}) {
-  const exe = executable || BROWSER_CANDIDATES.find((p) => fs.existsSync(p));
-  if (!exe) throw new Error('Edge / Chrome が見つからない');
+  const exe = findBrowser(executable);
+  if (!exe) throw new Error('Edge / Chrome / Chromium が見つからない（CHROME_PATH で指定可）');
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'livecity-cdp-'));
+  // Linux の CI runner: sandbox 無効(使い捨て runner のみ)・/dev/shm 回避・GPU 無しでも WebGL が動くよう SwiftShader。
+  const linuxArgs = process.platform === 'linux'
+    ? ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+    : [];
   const args = [
+    ...linuxArgs,
     ...(headless ? ['--headless=new'] : []),
     `--remote-debugging-port=${port}`, `--user-data-dir=${userDir}`, `--window-size=${width},${height}`,
-    ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio',
     '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',

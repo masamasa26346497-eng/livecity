@@ -15,6 +15,7 @@ const REPO = path.resolve(HERE, '..', '..');
 const LAYER_FILES = new Set(['supplement-layer.js', 'supplement-cesium-adapter.js', 'projection.js', 'preview-panel.js']);
 const OVERLAY_FILES = new Set(['capture.js', 'client.js']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
+const VIEWER_NEW = /new\s+Cesium\.Viewer\s*\(/;
 const CESIUM_TAG = /<script[^>]+src=["'][^"']*Cesium\.js["'][^>]*><\/script>/i;
 
 /** Cesium.js の直後に capture を、</body> の直前に client を注入。注入点が見つからなければ null（fail closed）。 */
@@ -22,7 +23,10 @@ const CESIUM_TAG = /<script[^>]+src=["'][^"']*Cesium\.js["'][^>]*><\/script>/i;
 const CESIUM_CDN = /https:\/\/cdn\.jsdelivr\.net\/npm\/cesium@1\.121\.1\/Build\/Cesium\//g;
 export function injectOverlay(html, { localCesium = false } = {}) {
   if (!CESIUM_TAG.test(html) || !/<\/body>/i.test(html)) return null;
+  if (!VIEWER_NEW.test(html)) return null; // PR74 が viewer を生成する箇所が見つからなければ fail closed
   if (localCesium) html = html.replace(CESIUM_CDN, '/__lc_cesium/');
+  // 凍結された Cesium.Viewer は書き換えず、PR74 自身の `new Cesium.Viewer(...)` 呼出しを記録関数経由にする（生成物は同一インスタンス）。
+  html = html.replace(VIEWER_NEW, 'window.__lcNewViewer(Cesium.Viewer,');
   return html.replace(CESIUM_TAG, (m) => m + '\n<script src="/__lc_overlay/capture.js"></script>')
     .replace(/<\/body>/i, '<script type="module" src="/__lc_overlay/client.js"></script>\n</body>');
 }

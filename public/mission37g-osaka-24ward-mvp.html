@@ -592,9 +592,13 @@
   const scene = viewer.scene;
   // Issue #77: 欠損建物補完レイヤー（既定OFF。?supplement=1 のときだけ動的 import。allowUnpublishable は URL から緩められない）
   let SUP = null;
-  if (q.get('supplement') === '1') {
+  // 非公開ローカル確認: loopback の確認用サーバ（tools/supplement/local-overlay-server.mjs）だけが window.__lcLocalPrivateSupplement を注入する。
+  // 注入が無い公開/Preview では常に従来どおり（この値は adapter 側で loopback 以外なら無効。URL・manifest からは変更不可）。
+  const LP = window.__lcLocalPrivateSupplement || null;
+  if (q.get('supplement') === '1' || LP) {
     import('./supplement-layer/supplement-cesium-adapter.js').then((m) => {
-      SUP = m.connectSupplement({ Cesium, viewer, PROJ, baseUrl: 'map-data/supplement/' });
+      SUP = m.connectSupplement({ Cesium, viewer, PROJ, baseUrl: LP ? LP.baseUrl : 'map-data/supplement/', localPrivateAllowUnpublishable: !!LP });
+      if (LP) window.__lcSup = SUP;
       return SUP.enable();
     }).catch(() => { SUP = null; });
   }

@@ -67,7 +67,7 @@ try {
     R.stage = dg.cesiumJs && (dg.cesiumJs.failed || dg.cesiumJs.status >= 400) ? 'cesium-library-load-failed'
       : pg.cesiumType !== 'object' && pg.cesiumType !== 'function' ? 'cesium-undefined'
       : d.captureRan !== true ? 'capture-script-not-run'
-      : !d.wrapped ? 'viewer-wrap-failed'
+      : !d.hookInstalled ? 'viewer-hook-not-installed'
       : d.viewerCtorThrew ? 'viewer-ctor-threw(webgl-init?)'
       : !d.viewerCreated ? 'pr74-did-not-create-viewer'
       : d.clientStage !== 'connected' ? 'overlay-client-' + (d.clientStage || 'not-started')
@@ -78,39 +78,109 @@ try {
   R.webgl = await ev("(() => { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); })()");
   R.checks.stateBeforeOn = await ev('window.__lcSupplement.layer.state');
   R.checks.builtBeforeOn = await ev('window.__lcSupplement.layer.stats.built');
-  await ev('document.getElementById("lc-sup-t").click()');
-  for (let i = 0; i < 40; i++) { await sleep(500); if ((await ev('window.__lcSupplement.layer.state')) === 'ready') break; }
+  // 通常の自動ON経路の完了を待つ（無条件トグルはしない。トグルすると自動ON済みのレイヤーをOFFにしてしまう）。
+  for (let i = 0; i < 120; i++) {
+    const d = await ev('JSON.stringify({ s: window.__lcDiag && window.__lcDiag.clientStage, f: window.__lcDiag && window.__lcDiag.clientFailed || null, st: window.__lcSupplement.layer.state })').then(JSON.parse).catch(() => ({}));
+    if (d.f) { R.checks.autoEnableFailed = String(d.f).slice(0, 200); break; }
+    if (d.s === 'auto-enabled' && d.st === 'ready') break;
+    await sleep(500);
+  }
+  R.checks.autoEnabled = (await ev('window.__lcDiag && window.__lcDiag.clientStage')) === 'auto-enabled';
   R.checks.stateAfterOn = await ev('window.__lcSupplement.layer.state');
   await ev('document.getElementById("lc-sup-go").click()');
-  for (let i = 0; i < 60; i++) { await sleep(1000); if ((await ev('window.__lcSupplement.layer.stats.built')) > 0 && (await ev('window.__lcSupplement.layer.stats.inflight')) === 0) break; }
-  await sleep(2000);
+  // 「候補へ移動」後はタイルが再評価され loadedTiles が一時的に 0 へ戻る（実測: built は ON 直後から 12 のままだが、再構築中は pick が全滅した）。
+  // built>0 だけで待つと再構築前に pick して picked=0 になるため、全タイル再読込完了（loadedTiles>=manifestTiles かつ inflight=0）まで待つ。
+  R.checks.waitedForTilesS = 0;
+  for (let i = 0; i < 60; i++) { await sleep(1000); R.checks.waitedForTilesS = i + 1; const s0 = JSON.parse(await ev('JSON.stringify(window.__lcSupplement.layer.stats)')); if (s0.built > 0 && s0.inflight === 0 && s0.loadedTiles >= R.checks.manifestTiles) break; }
+  // 追加で、タイル完了後に最低 N フレーム描画されるまで待つ（ソフトウェアGLは低fps。Primitive は追加後の次フレームで初めて pick 可能になる）。
+  const fr0 = await ev('window.__lcViewer.scene.frameState.frameNumber'); R.checks.framesAtReady = fr0;
+  for (let i = 0; i < 60; i++) { if ((await ev('window.__lcViewer.scene.frameState.frameNumber')) >= fr0 + 8) break; await sleep(500); }
+  R.checks.framesRenderedAfterReady = (await ev('window.__lcViewer.scene.frameState.frameNumber')) - fr0;
+  await sleep(1000);
+  R.checks.cameraHeightM = await ev('(() => { const C = Cesium, c = window.__lcViewer.camera; return Math.round(C.Cartographic.fromCartesian(c.position).height); })()');
   const st = await ev('JSON.stringify(window.__lcSupplement.layer.stats)'); R.checks.stats = JSON.parse(st);
   R.checks.scenePrimitivesAfterOn = await ev('window.__lcViewer.scene.primitives.length');
+  R.checks.layerState = await ev('window.__lcSupplement.layer.state');
+  R.checks.focus = await ev('(() => { try { const f = window.__lcSupplement.viewFocus(); return { from: f.from, x: Math.round(f.x), z: Math.round(f.z), range: Math.round(f.range) }; } catch (e) { return { error: String(e.message).slice(0, 80) }; } })()');
+  R.checks.clientDiag = await ev('JSON.stringify({ syncAfterFly: window.__lcDiag.syncAfterFly || 0, syncError: window.__lcDiag.syncError || null })').then(JSON.parse);
+  if (!(R.checks.stats.built > 0)) {
+    // built=0: 時間のかかる pick 走査は省き、段階別集計を即出力して失敗にする（0件ではなく「タイル未取得」）。
+    R.stages = { manifestTiles: R.checks.manifestTiles, autoEnabled: R.checks.autoEnabled === true, requests: R.checks.stats.requests, loadedTiles: R.checks.stats.loadedTiles, built: 0, sceneHasPrimitives: R.checks.scenePrimitivesAfterOn > 0 };
+    R.failedStage = R.checks.stats.requests <= 1 ? 'tiles-not-requested(focus-out-of-range?)' : R.checks.stats.failed > 0 ? 'tile-fetch-failed' : 'tiles-requested-but-not-built';
+    R.ok = false; throw new Error('built=0: ' + R.failedStage);
+  }
   // 実クリック: 読込済みタイルから各棟の外周中心を投影 → 周辺を pick 走査 → CDP 実マウスクリック → パネル判定（全文は保存しない）
+  // 各棟の狙い点: 外周の重心 + 各頂点を重心側へ寄せた点（凹形状/中庭で重心が建物外・穴に落ちても当たるように）。形状・座標は保存しない。
   const targets = await ev(`(async () => { const m = await (await fetch('/__lc_data/manifest.json')).json(); const out = [];
     for (const t of (m.tiles || [])) { const tl = await (await fetch('/__lc_data/' + t.file)).json();
       for (const bd of (tl.buildings || [])) { const polys = Array.isArray(bd.polys) ? bd.polys : Array.isArray(bd.fp) ? [[bd.fp]] : null; if (!polys || bd.diagnostic) continue;
-        const r = polys[0][0]; let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } out.push({ x: x / r.length, z: z / r.length }); } } return out; })()`);
+        const r = polys[0][0]; let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } x /= r.length; z /= r.length;
+        const pts = [{ x, z }]; for (const p of r.slice(0, 24)) pts.push({ x: x + (p[0] - x) * 0.7, z: z + (p[1] - z) * 0.7 });
+        out.push({ id: bd.id, pts }); } } return out; })()`);
   R.checks.targets = targets.length;
-  const clicks = { projected: 0, picked: 0, panelUnknownHeight: 0, panelHasSource: 0 };
-  for (const t of targets) {
-    const pt = await ev(`(() => { const C = Cesium, s = window.__lcSupplement.projection, v = window.__lcViewer; const w = window.__lcSupplement.toCart(${t.x}, ${t.z}, 0); const p = (C.SceneTransforms.worldToWindowCoordinates || C.SceneTransforms.wgs84ToWindowCoordinates).call(C.SceneTransforms, v.scene, w); return p ? { x: p.x, y: p.y } : null; })()`);
-    if (!pt) continue; clicks.projected++;
-    let hit = null;
-    for (let dy = -14; dy <= 14 && !hit; dy += 2) for (let dx = -14; dx <= 14 && !hit; dx += 2) {
-      const ok = await ev(`(() => { const p = window.__lcViewer.scene.pick(new Cesium.Cartesian2(${pt.x + dx}, ${pt.y + dy})); return !!(p && window.__lcSupplement.pickRecord(p)); })()`);
-      if (ok) hit = { x: pt.x + dx, y: pt.y + dy };
-    }
-    if (!hit) continue; clicks.picked++;
-    await ev('document.getElementById("lc-sup-p").textContent = ""');
-    for (const ty of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: ty, x: hit.x, y: hit.y, button: ty === 'mouseMoved' ? 'none' : 'left', clickCount: ty === 'mouseMoved' ? 0 : 1 });
+  const clicks = { projected: 0, picked: 0, canvasReachable: 0, handlerFired: 0, handlerHandled: 0, panelUnknownHeight: 0, panelHasSource: 0, blockedBy: {} };
+  // 1棟分の狙い点を順に投影し、ページ内で ±10px を pick 走査して最初に補完建物を拾えた canvas 座標を返す（CDP往復を減らす）。
+  // 狙った建物ID(wantId)と、拾った補完レコードの id が一致した点だけを採用（別建物を拾った場合は idMismatch として集計）。
+  const findHit = (pts, wantId) => ev(`(() => { const C = Cesium, v = window.__lcViewer, ST = C.SceneTransforms, fn = ST.worldToWindowCoordinates || ST.wgs84ToWindowCoordinates; let proj = 0, mism = 0; const want = ${JSON.stringify(wantId)};
+    for (const t of ${JSON.stringify(pts)}) { const w = window.__lcSupplement.toCart(t.x, t.z, 0); const p = fn ? fn.call(ST, v.scene, w) : null; if (!p) continue; proj++;
+      for (let dy = -10; dy <= 10; dy += 2) for (let dx = -10; dx <= 10; dx += 2) { const q = v.scene.pick(new C.Cartesian2(p.x + dx, p.y + dy)); const rec = q && window.__lcSupplement.pickRecord(q); if (rec) { if (rec.id === want) return { proj, mism, x: p.x + dx, y: p.y + dy }; mism++; } } }
+    return { proj, mism, x: null, y: null }; })()`);
+  clicks.idMismatch = 0;
+  for (const tg of targets) {
+    const f = await findHit(tg.pts, tg.id);
+    if (f.proj > 0) clicks.projected++;
+    if (f.mism > 0 && f.x === null) clicks.idMismatch++;
+    (clicks.perTarget = clicks.perTarget || []).push(f.x === null ? 0 : 1);
+    if (f.x === null) continue; clicks.picked++;
+    // canvas 座標 → ページ座標（canvas が画面左上でないと CDP 実クリックがずれる）。最前面要素が canvas か確認（UI が覆っていないか）。
+    const page0 = await ev(`(() => { const c = window.__lcViewer.scene.canvas, r = c.getBoundingClientRect(), X = r.left + ${f.x}, Y = r.top + ${f.y}, el = document.elementFromPoint(X, Y); return { X, Y, isCanvas: el === c, tag: el ? el.tagName + (el.id ? '#' + el.id : '') : null }; })()`);
+    if (!page0.isCanvas) { const k = String(page0.tag).slice(0, 40); clicks.blockedBy[k] = (clicks.blockedBy[k] || 0) + 1; continue; }
+    clicks.canvasReachable++;
+    // 本体HTML自身の補完経路（SUP）で処理される（diag.native）。本体の stats.supplementClick と既存の建物パネル(#lc-usage/#lb-h/#lb-note)で判定する。
+    // overlay 独自ハンドラの旧経路（native でない旧HTML）のときは従来の左下パネルで判定する。
+    const native = await ev('!!(window.__lcDiag && window.__lcDiag.native)'); R.checks.nativeSupplementPath = native;
+    const before = await ev('JSON.stringify({ c: window.__lcDiag.clicks || 0, h: window.__lcDiag.clickHandled || 0 })').then(JSON.parse);
+    if (native) await ev('window.__mission37g.supplementClick = null; document.getElementById("lc-usage").textContent = ""; document.getElementById("lb-note").textContent = ""');
+    else await ev('document.getElementById("lc-sup-p").textContent = ""');
+    for (const ty of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: ty, x: page0.X, y: page0.Y, button: ty === 'mouseMoved' ? 'none' : 'left', clickCount: ty === 'mouseMoved' ? 0 : 1 });
     await sleep(500);
-    const txt = await ev('document.getElementById("lc-sup-p").textContent');
+    const after = await ev('JSON.stringify({ c: window.__lcDiag.clicks || 0, h: window.__lcDiag.clickHandled || 0 })').then(JSON.parse);
+    let txt;
+    if (native) {
+      const got = await ev('(() => { const s = window.__mission37g.supplementClick; return s ? { id: s.id, text: ["lc-usage", "lb-ward", "lb-h", "lb-note", "lc-photo-slot"].map((k) => document.getElementById(k).textContent).join(" | ") } : null; })()');
+      if (got) { clicks.handlerFired++; clicks.handlerHandled++; if (got.id === tg.id) clicks.idMatch = (clicks.idMatch || 0) + 1; txt = got.text; } else txt = '';
+      if (/補完建物（PLATEAU未収録の候補）/.test(txt)) clicks.panelIsSupplement = (clicks.panelIsSupplement || 0) + 1;
+      if (/写真・住所を紐付けません/.test(txt)) clicks.panelNoPhotoAddr = (clicks.panelNoPhotoAddr || 0) + 1;
+      if (/出典:/.test(txt) && /データセット:/.test(txt)) clicks.panelHasSource++;
+    } else {
+      if (after.c > before.c) clicks.handlerFired++;
+      if (after.h > before.h) clicks.handlerHandled++;
+      txt = await ev('document.getElementById("lc-sup-p").textContent');
+      if (/出典データセット:/.test(txt)) clicks.panelHasSource++;
+    }
     if (txt.includes('高さ不明（輪郭のみ）')) clicks.panelUnknownHeight++;
-    if (/出典データセット:/.test(txt)) clicks.panelHasSource++;
   }
   R.checks.clicks = clicks;
-  R.ok = !!R.webgl && R.checks.stateAfterOn === 'ready' && R.checks.stats.built > 0 && R.jsErrors === 0 && clicks.picked > 0 && clicks.panelHasSource === clicks.picked;
+  // ON/OFF: OFF で補完Primitiveが消え pick 不能・stateがoff、再ONで復帰（既存の本体レイヤーには触れない）。
+  const pc = () => ev('window.__lcViewer.scene.primitives.length');
+  const tog = { primsOn: await pc() };
+  await ev('document.getElementById("lc-sup-t").click()'); await sleep(1500);
+  tog.stateOff = await ev('window.__lcSupplement.layer.state'); tog.primsOff = await pc();
+  await ev('document.getElementById("lc-sup-t").click()');
+  for (let i = 0; i < 40; i++) { await sleep(500); if ((await ev('window.__lcSupplement.layer.state')) === 'ready') break; }
+  const fr1 = await ev('window.__lcViewer.scene.frameState.frameNumber');
+  for (let i = 0; i < 40; i++) { if ((await ev('window.__lcViewer.scene.frameState.frameNumber')) >= fr1 + 8) break; await sleep(500); }
+  tog.stateReOn = await ev('window.__lcSupplement.layer.state'); tog.primsReOn = await pc(); tog.builtReOn = await ev('window.__lcSupplement.layer.stats.built');
+  tog.ok = tog.stateOff === 'off' && tog.primsOff < tog.primsOn && tog.stateReOn === 'ready' && tog.primsReOn === tog.primsOn;
+  R.checks.toggle = tog;
+  R.checks.clickError = await ev('window.__lcDiag.clickError || null');
+  // 段階別の成否（実データ計測を後段の失敗でスキップしない: built までは常に記録する）。ok は従来どおり厳格（クリック失敗は失敗のまま）。
+  R.stages = {
+    manifestTiles: R.checks.manifestTiles, targets: targets.length,
+    autoEnabled: R.checks.autoEnabled === true, built: R.checks.stats.built, sceneHasPrimitives: R.checks.scenePrimitivesAfterOn > 0,
+    projected: clicks.projected, picked: clicks.picked, idMismatch: clicks.idMismatch, canvasReachable: clicks.canvasReachable, handlerFired: clicks.handlerFired, handlerHandled: clicks.handlerHandled, panelHasSource: clicks.panelHasSource,
+  };
+  R.ok = !!R.webgl && R.checks.autoEnabled === true && R.checks.stateAfterOn === 'ready' && R.checks.stats.built > 0 && R.jsErrors === 0 && clicks.picked > 0 && clicks.picked === targets.length && clicks.panelHasSource === clicks.picked && R.checks.toggle && R.checks.toggle.ok === true;
 } catch (e) { R.fatal = String(e.message || e).slice(0, 300); }
 finally { try { await b?.close?.(); } catch { /* noop */ } try { await srv?.close(); } catch { /* noop */ } }
 fs.writeFileSync(outFile, JSON.stringify(R, null, 1), { flag: 'wx' });

@@ -126,3 +126,58 @@ main と #66/#74/#75 は**履歴が無関係**（unrelated histories）。本ブ
 - 変更: 1回目失敗→WebGL1要求で1回再試行→失敗なら診断パネル（webgl2/webgl1可否・renderer・Cesium版・試行・エラー先頭）を表示し停止。成功時の挙動・座標・オプションは不変。
 - 検証: `node tools/supplement/verify-webgl-fallback-browser.mjs`（A:WebGL有効=Viewer生成/パネルなし、B:無効=パネル表示。ok）。`tests/webgl-fallback-wiring.test.js` ほか97/97 pass。
 - 未実施: 公開Vercel URLへのアクセス検証（CIから未実施）、実GPU、実データ補完表示（本件とは別）。
+
+## 本体HTMLでの実候補12棟の非公開ローカル実表示検証（2026-12-11 / CI・loopbackのみ）
+
+**基点**: `6514c16`（`claude/issue-77-20261211-1400`）。前回 run 48672896626 のブランチはリモートに存在せず、失われた成果コミットは無かった。
+**取込**: 現ブランチに無かった PR66 head(`72308ca`) の `tools/lib/{local-overlay,citygml-footprint-recheck,plateau2025-jsonl-extract,plateau2025-source-adapter,cdp-browser}.js`、`public/supplement-layer/*`（高さ不明の当たり判定ポリゴン入り adapter）、`tools/supplement/local-overlay/*`、`local-overlay-server.mjs`、`verify-local-overlay-browser.mjs` と対応テストだけを `git checkout pr/66 -- <paths>` で取込（他は無変更・削除なし）。
+
+### 実データ（CI再取得・前回 ba6e6b3 と同数）
+PLATEAU 2025（G空間情報センターCKAN, 4メッシュ19187棟）+ Overture 2026-11-18.0 の住吉区評価bbox(400m): 候補948 → 新規候補12 → 元GML再照合後 12（除外0・5タイル）。12棟すべて高さ不明・`publishable=false`（license未確認）。
+
+### 本体 `mission37g-osaka-24ward-mvp.html` 上の実測（実Chrome158 / Cesium 1.121.1 / ソフトウェアGL / 127.0.0.1のみ）
+| 項目 | 結果 |
+|---|---|
+| 候補数 / 描画に渡した数(built) | 12 / 12（5タイル全読込、requests 6、failed 0） |
+| 画面投影 / pick成功 | 12 / 12 |
+| 実マウスクリック→本体パネル | 12/12。`stats.supplementClick.id` が狙った建物IDと一致 12/12、「補完建物（PLATEAU未収録の候補）」12/12、出典+データセット表示 12/12、「写真・住所を紐付けません」12/12、高さ不明表示 12/12 |
+| ON/OFF | OFF: state=off・Primitive 25→20、再ON: state=ready・25に復帰 |
+| JSエラー | 0（consoleに既知の towns-24.json 未接続メッセージのみ。補完と無関係・従来から） |
+| 既存建物との重複（`check-overlay-overlap.mjs`、本体が読む旧住吉タイル35031棟のフットプリントに対し格子近似） | 重なり>5%: 0棟 / 重なり0: 12棟。最近傍の既存建物まで 0.12〜6.6m（隣接。分棟/合棟の疑いは判定していない） |
+| 座標・地表ズレ | 候補は `znorth-neg-v1` のまま、既存建物と同じ meters-local。カメラ600m・pitch -90 で全12棟が画面内。地形/3D地表との高さズレ検証は**未実施**（輪郭は標高0のクランプ描画） |
+
+### 発見した問題と根本原因（2件）
+1. **ハーネスの待機不足**（`picked=0`→5/12）: 「候補へ移動」後はタイルが再評価され `loadedTiles` が一時的に0になる。`built>0` だけで待つと再構築前に pick して全滅。→ `loadedTiles>=manifestTiles` かつ inflight=0、さらに8フレーム描画まで待つよう修正。
+2. **overlay独自クリックハンドラが本体のクリック処理に負ける**（実際の利用不具合）: 本体は LEFT_CLICK で補完以外を押すと `clickTown()` が町丁目ハイライトの Primitive を追加する。overlay の独自ハンドラは本体の後に走るため、ハイライトに pick を奪われ補完建物が選べなかった（実測: ハイライトを show=false にすると pick が復帰）。→ **本体自身の補完経路(SUP/`selectSupplementBuilding`)を非公開ローカル時にも使う**よう最小差分で変更。本体は先に pick するので町丁目選択に邪魔されない。
+   - 本体HTML差分: `window.__lcLocalPrivateSupplement`（loopback確認サーバの `capture.js` だけが注入）があるときだけ `?supplement=1` なしでも SUP を非公開overlayへ接続し `localPrivateAllowUnpublishable` を渡す。公開/Previewには注入が無く従来どおり。adapter 側が loopback 以外では常に false。`publishable` ゲートは不変。
+   - 回帰: `tests/supplement-main-local-private-wiring.test.js`（3件）。
+
+### テスト
+補完・PLATEAU2025・WebGL・mission219b/37g・shared-main の関連テスト 139 + 新規3 pass、fail 0、skip 0（fixture）。実Chrome実測は上表（実データ）。
+
+### 未達・制限（成功扱いしない）
+- 12棟は **provisional**（高さ不明・license未確認・`publishable=false`）。採用確定0。公開不可のまま。
+- 実GPU未確認（SwiftShader）。公開Vercel上の実データ表示は不可（権利ゲートのため意図通り）。
+- 実データ検証済みの区は住吉区の400m評価範囲のみ。24区の網羅ではない。
+- 本体の `?wardgroups=1` 等フラグ併用・6地域切替下での補完表示、地形クランプ高さ、道路/河川との整合は未検証。
+- 再現: `node tools/supplement/run-sumiyoshi-local-map.mjs --pr74-root . --no-serve --out-root <tmp>`（要 `uvx`）→ `node tools/supplement/verify-local-overlay-browser.mjs --pr74-root . --overlay-dir <tmp>/overlay --out <new.json>`。出力は集計のみ。
+
+## 保留487棟の重複判定の安全基準（提案。**12棟へ自動昇格しない**）
+実測（前回）: 保留487のうち396棟は「重なり95%以上かつ頂点偏差1cm未満」。同一建物の二重取り込み（Overture が PLATEAU を取り込んだ出典重複）の疑い。
+1. **補完対象に昇格させない**のが既定。昇格条件は全て満たす場合のみ: (a) 元GML(2025)の建物ポリゴンと交差面積比<5%、(b) 既存IDの `matchedExistingIds` が空、(c) 出典が PLATEAU 由来でないことを `sourceRefs` で確認、(d) 目視/別証拠(航空写真等・権利許諾済み)の人手承認。
+2. 「重なり≥95% かつ 頂点偏差<1cm」(396棟)は**重複確定として除外側**に倒す（Overture/PLATEAU は独立証拠ではない。同一ジオメトリの再配布）。除外は件数のみ記録し、昇格は不可。
+3. 残り91棟（部分重なり: 分棟/合棟/位置ずれ）は「保留」維持。IoU 0.5–0.95 を分棟合棟、<0.5 を位置ずれ候補として区別し、**自動判定せず**件数だけ報告。判定には元GMLの建物単位属性(bldg:measuredHeight, gml:id)の突合が必要。
+4. 高さ不明は押し出さず輪郭のみ（現行どおり）。license未確認は `publishable=false` のまま。
+※ 396/91 の内訳は前回計測値の再掲で、今回の run では再計測していない（487の内訳は未再計測）。
+
+## 住吉区全域・24区への分割処理計画（提案。今回は未実装）
+- 単位: 2025 PLATEAU の3次メッシュ（約1km×1km）。住吉区 evaluation bbox 400m は4メッシュ=233.5MB展開。住吉区全域は概算で十数メッシュ（約1GB展開）、24区で約200〜300メッシュ。**実メッシュ数は source-lock を `planScanFromEval` に区bboxを渡して算出してから確定**（今回未算出）。
+- 実行: メッシュ単位でバッチ（1ジョブ=最大8メッシュ/約0.9GB展開、`--max-mb` 上限付き）→区ごとに overlay を生成。メッシュ取得は無償・認証なし。有料API・追加課金なし。Overture は区bboxごとに1回（uvx、無償）。
+- 上限: 1実行あたり取得 ≤1GB、Overture 1回/区、失敗は再試行しない（既存方針）。workflow 追加は権限上できないため、既存の実行入口は `run-sumiyoshi-local-map.mjs`（bbox 引数化が次の作業）。
+- 出力は集計のみ・形状非公開。区ごとに候補/保留/新規/元GML再照合後/描画/クリックを別カウントで記録。
+
+## 共通基盤 Issue #75 へ共有する契約（manifest/建物ID/座標のみ）
+- 座標: `znorth-neg-v1`（meters-local。`x=東, z=北が負`）。変更しない。
+- 補完建物ID: `supp:<source>:<source-uuid>`。既存PLATEAU建物の canonicalId(`bldg_*`) とは名前空間が別で衝突しない。
+- manifest: `{tiles:[{file}], publishable:boolean, license, attribution...}`。`publishable!==true` は公開パスで読まない（loopbackの非公開確認のみ例外）。
+- 本体との接続点は `connectSupplement({baseUrl})` と `selectSupplementBuilding()` のみ。R2/ロード設計は #75 側で、本Issueでは実装しない。
