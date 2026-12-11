@@ -28,6 +28,8 @@ else {
   $('#lc-sup-go').onclick = () => {
     const [w, s, e, n] = cfg.evalBbox, C = window.Cesium;
     viewer.camera.setView({ destination: C.Cartesian3.fromDegrees((w + e) / 2, (s + n) / 2, 600), orientation: { heading: 0, pitch: C.Math.toRadians(-90), roll: 0 } });
+    // setView は moveEnd を発火しないため、移動直後に明示的に視点同期（タイル取得）する。カメラ状態は setView 直後に確定している。
+    try { sup.syncView(); diag.syncAfterFly = (diag.syncAfterFly || 0) + 1; } catch (err) { diag.syncError = String(err && err.message || err).slice(0, 120); }
     setTimeout(show, 1500);
   };
   const h = new window.Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);

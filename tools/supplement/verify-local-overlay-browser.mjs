@@ -92,6 +92,15 @@ try {
   await sleep(2000);
   const st = await ev('JSON.stringify(window.__lcSupplement.layer.stats)'); R.checks.stats = JSON.parse(st);
   R.checks.scenePrimitivesAfterOn = await ev('window.__lcViewer.scene.primitives.length');
+  R.checks.layerState = await ev('window.__lcSupplement.layer.state');
+  R.checks.focus = await ev('(() => { try { const f = window.__lcSupplement.viewFocus(); return { from: f.from, x: Math.round(f.x), z: Math.round(f.z), range: Math.round(f.range) }; } catch (e) { return { error: String(e.message).slice(0, 80) }; } })()');
+  R.checks.clientDiag = await ev('JSON.stringify({ syncAfterFly: window.__lcDiag.syncAfterFly || 0, syncError: window.__lcDiag.syncError || null })').then(JSON.parse);
+  if (!(R.checks.stats.built > 0)) {
+    // built=0: 時間のかかる pick 走査は省き、段階別集計を即出力して失敗にする（0件ではなく「タイル未取得」）。
+    R.stages = { manifestTiles: R.checks.manifestTiles, autoEnabled: R.checks.autoEnabled === true, requests: R.checks.stats.requests, loadedTiles: R.checks.stats.loadedTiles, built: 0, sceneHasPrimitives: R.checks.scenePrimitivesAfterOn > 0 };
+    R.failedStage = R.checks.stats.requests <= 1 ? 'tiles-not-requested(focus-out-of-range?)' : R.checks.stats.failed > 0 ? 'tile-fetch-failed' : 'tiles-requested-but-not-built';
+    R.ok = false; throw new Error('built=0: ' + R.failedStage);
+  }
   // 実クリック: 読込済みタイルから各棟の外周中心を投影 → 周辺を pick 走査 → CDP 実マウスクリック → パネル判定（全文は保存しない）
   // 各棟の狙い点: 外周の重心 + 各頂点を重心側へ寄せた点（凹形状/中庭で重心が建物外・穴に落ちても当たるように）。形状・座標は保存しない。
   const targets = await ev(`(async () => { const m = await (await fetch('/__lc_data/manifest.json')).json(); const out = [];
@@ -99,17 +108,20 @@ try {
       for (const bd of (tl.buildings || [])) { const polys = Array.isArray(bd.polys) ? bd.polys : Array.isArray(bd.fp) ? [[bd.fp]] : null; if (!polys || bd.diagnostic) continue;
         const r = polys[0][0]; let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } x /= r.length; z /= r.length;
         const pts = [{ x, z }]; for (const p of r.slice(0, 24)) pts.push({ x: x + (p[0] - x) * 0.7, z: z + (p[1] - z) * 0.7 });
-        out.push(pts); } } return out; })()`);
+        out.push({ id: bd.id, pts }); } } return out; })()`);
   R.checks.targets = targets.length;
   const clicks = { projected: 0, picked: 0, canvasReachable: 0, handlerFired: 0, handlerHandled: 0, panelUnknownHeight: 0, panelHasSource: 0, blockedBy: {} };
   // 1棟分の狙い点を順に投影し、ページ内で ±10px を pick 走査して最初に補完建物を拾えた canvas 座標を返す（CDP往復を減らす）。
-  const findHit = (pts) => ev(`(() => { const C = Cesium, v = window.__lcViewer, ST = C.SceneTransforms, fn = ST.worldToWindowCoordinates || ST.wgs84ToWindowCoordinates; let proj = 0;
+  // 狙った建物ID(wantId)と、拾った補完レコードの id が一致した点だけを採用（別建物を拾った場合は idMismatch として集計）。
+  const findHit = (pts, wantId) => ev(`(() => { const C = Cesium, v = window.__lcViewer, ST = C.SceneTransforms, fn = ST.worldToWindowCoordinates || ST.wgs84ToWindowCoordinates; let proj = 0, mism = 0; const want = ${JSON.stringify(wantId)};
     for (const t of ${JSON.stringify(pts)}) { const w = window.__lcSupplement.toCart(t.x, t.z, 0); const p = fn ? fn.call(ST, v.scene, w) : null; if (!p) continue; proj++;
-      for (let dy = -10; dy <= 10; dy += 2) for (let dx = -10; dx <= 10; dx += 2) { const q = v.scene.pick(new C.Cartesian2(p.x + dx, p.y + dy)); if (q && window.__lcSupplement.pickRecord(q)) return { proj, x: p.x + dx, y: p.y + dy }; } }
-    return { proj, x: null, y: null }; })()`);
-  for (const pts of targets) {
-    const f = await findHit(pts);
+      for (let dy = -10; dy <= 10; dy += 2) for (let dx = -10; dx <= 10; dx += 2) { const q = v.scene.pick(new C.Cartesian2(p.x + dx, p.y + dy)); const rec = q && window.__lcSupplement.pickRecord(q); if (rec) { if (rec.id === want) return { proj, mism, x: p.x + dx, y: p.y + dy }; mism++; } } }
+    return { proj, mism, x: null, y: null }; })()`);
+  clicks.idMismatch = 0;
+  for (const tg of targets) {
+    const f = await findHit(tg.pts, tg.id);
     if (f.proj > 0) clicks.projected++;
+    if (f.mism > 0 && f.x === null) clicks.idMismatch++;
     if (f.x === null) continue; clicks.picked++;
     // canvas 座標 → ページ座標（canvas が画面左上でないと CDP 実クリックがずれる）。最前面要素が canvas か確認（UI が覆っていないか）。
     const page0 = await ev(`(() => { const c = window.__lcViewer.scene.canvas, r = c.getBoundingClientRect(), X = r.left + ${f.x}, Y = r.top + ${f.y}, el = document.elementFromPoint(X, Y); return { X, Y, isCanvas: el === c, tag: el ? el.tagName + (el.id ? '#' + el.id : '') : null }; })()`);
@@ -132,7 +144,7 @@ try {
   R.stages = {
     manifestTiles: R.checks.manifestTiles, targets: targets.length,
     autoEnabled: R.checks.autoEnabled === true, built: R.checks.stats.built, sceneHasPrimitives: R.checks.scenePrimitivesAfterOn > 0,
-    projected: clicks.projected, picked: clicks.picked, canvasReachable: clicks.canvasReachable, handlerFired: clicks.handlerFired, handlerHandled: clicks.handlerHandled, panelHasSource: clicks.panelHasSource,
+    projected: clicks.projected, picked: clicks.picked, idMismatch: clicks.idMismatch, canvasReachable: clicks.canvasReachable, handlerFired: clicks.handlerFired, handlerHandled: clicks.handlerHandled, panelHasSource: clicks.panelHasSource,
   };
   R.ok = !!R.webgl && R.checks.autoEnabled === true && R.checks.stateAfterOn === 'ready' && R.checks.stats.built > 0 && R.jsErrors === 0 && clicks.picked > 0 && clicks.panelHasSource === clicks.picked;
 } catch (e) { R.fatal = String(e.message || e).slice(0, 300); }

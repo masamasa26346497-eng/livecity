@@ -129,14 +129,16 @@ export function connectSupplement({ Cesium, viewer, PROJ, baseUrl, fetchImpl, de
     return { x: cl.x, z: cl.z, range: c.height, from: 'nadir' };
   }
   const onMoveEnd = () => { clearTimeoutImpl(timer); timer = setTimeoutImpl(syncView, debounceMs); };
+  // moveEnd は setView（瞬間移動）では発火しないため、camera.changed でも再評価する（debounce で合流）。
+  const evs = () => [viewer.camera.moveEnd, viewer.camera.changed].filter((e) => e && typeof e.addEventListener === 'function');
   async function enable() {
     const s = await layer.enable();
-    if (s === 'ready' && !listening) { viewer.camera.moveEnd.addEventListener(onMoveEnd); listening = true; }
+    if (s === 'ready' && !listening) { for (const e of evs()) e.addEventListener(onMoveEnd); try { if (viewer.camera.percentageChanged !== undefined) viewer.camera.percentageChanged = 0.05; } catch { /* ignore */ } listening = true; }
     syncView(); requestRender(); return s;
   }
   function disable() {
     clearTimeoutImpl(timer);
-    if (listening) { viewer.camera.moveEnd.removeEventListener(onMoveEnd); listening = false; }
+    if (listening) { for (const e of evs()) { try { e.removeEventListener(onMoveEnd); } catch { /* ignore */ } } listening = false; }
     layer.disable(); requestRender();
   }
   /** 地域グループ/区の切替時に PR74 の wgSelect/wgClear から呼ぶ。旧プリミティブを全破棄し、新しい視点で再取得。OFF なら何もしない。 */
