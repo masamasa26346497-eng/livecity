@@ -537,12 +537,58 @@
   // 45G: 常時描画をやめる requestRenderMode。ext45（localhost 全域3D）では既定 ON、?rr=0 で従来の常時描画（A/B 用）。他の状態では ?rr=1 のときだけ ON。
   const EXT45 = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get('ext45') === '1';
   const RR = LC45G.useRequestRender(EXT45, q.get('rr'));
-  const viewer = new Cesium.Viewer('cesiumContainer', {
+  // Issue #77: WebGL 初期化失敗時の診断とフォールバック（成功時の挙動は従来と同一。同一オプションで1回目を生成する）。
+  //   1回目失敗 → WebGL1 を要求して1回だけ再試行 → それも失敗なら原因を断定せず、取得できた事実だけを画面に出して停止する。
+  const VIEWER_OPTS = {
     baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false,
     sceneModePicker: false, navigationHelpButton: false, animation: false, timeline: false,
     fullscreenButton: false, infoBox: false, selectionIndicator: false, requestRenderMode: RR, maximumRenderTimeChange: Infinity,
     scene3DOnly: true, shouldAnimate: false,
-  });
+  };
+  const webglProbe = () => {
+    const r = { cesiumLoaded: typeof Cesium !== 'undefined', cesiumVersion: (typeof Cesium !== 'undefined' && Cesium.VERSION) || null, webgl2: false, webgl1: false, renderer: null, vendor: null, maxTexture: null, error: null };
+    try {
+      const mk = (t) => { const c = document.createElement('canvas'); return c.getContext(t); };
+      const g2 = mk('webgl2'); r.webgl2 = !!g2;
+      const g = g2 || mk('webgl') || mk('experimental-webgl'); r.webgl1 = !!(mk('webgl') || mk('experimental-webgl'));
+      if (g) {
+        r.maxTexture = g.getParameter(g.MAX_TEXTURE_SIZE);
+        const ext = g.getExtension('WEBGL_debug_renderer_info');
+        if (ext) { r.renderer = g.getParameter(ext.UNMASKED_RENDERER_WEBGL); r.vendor = g.getParameter(ext.UNMASKED_VENDOR_WEBGL); }
+      }
+    } catch (e) { r.error = String(e && e.message || e); }
+    return r;
+  };
+  const showWebglFailure = (err, probe, tried) => {
+    const diag = { mission: '37G', kind: 'webgl-init-failed', url: location.pathname, userAgent: navigator.userAgent, probe, tried, error: String(err && err.message || err).slice(0, 400) };
+    window.__lcWebglFailure = diag;
+    const box = document.getElementById('cesiumContainer') || document.body;
+    box.textContent = '';
+    const d = document.createElement('div');
+    d.id = 'lc-webgl-fallback'; d.setAttribute('role', 'alert');
+    d.style.cssText = 'box-sizing:border-box;max-width:560px;margin:48px auto;padding:20px 22px;background:#0b1224;color:#eef1f3;border:1px solid #50a0ff;border-radius:8px;font:14px/1.7 sans-serif';
+    const h = document.createElement('div'); h.style.cssText = 'font-weight:700;font-size:16px;margin-bottom:8px'; h.textContent = '3D地図を表示できませんでした（WebGLを初期化できません）';
+    const p = document.createElement('div');
+    p.textContent = 'このブラウザ／端末で WebGL を利用できない、またはグラフィックスの初期化に失敗しました。原因（ブラウザ設定・GPU/ドライバ・本アプリ）はこの画面だけでは特定できません。次をお試しください: ブラウザのハードウェアアクセラレーションを有効にする／ブラウザを再起動・更新する／別のブラウザ（Chrome・Edge・Safari 最新版）で開く。';
+    const pre = document.createElement('pre'); pre.style.cssText = 'white-space:pre-wrap;font:12px/1.5 monospace;color:#9cb8d8;margin:12px 0 0';
+    pre.textContent = '診断情報（共有用）\n' + JSON.stringify({ webgl2: probe.webgl2, webgl1: probe.webgl1, renderer: probe.renderer, cesium: probe.cesiumVersion, cesiumLoaded: probe.cesiumLoaded, tried, error: diag.error }, null, 1);
+    d.appendChild(h); d.appendChild(p); d.appendChild(pre); box.appendChild(d);
+    console.error('[37G] WebGL init failed', diag);
+  };
+  let viewer;
+  {
+    const tried = [];
+    const attempt = (extra) => { tried.push(extra ? 'webgl1' : 'default'); return new Cesium.Viewer('cesiumContainer', extra ? Object.assign({}, VIEWER_OPTS, { contextOptions: { requestWebgl1: true } }) : VIEWER_OPTS); };
+    let lastErr = null;
+    if (typeof Cesium === 'undefined') lastErr = new Error('Cesium library not loaded (CDN blocked or offline?)');
+    else {
+      try { viewer = attempt(false); } catch (e1) {
+        lastErr = e1;
+        try { const c = document.getElementById('cesiumContainer'); if (c) c.textContent = ''; viewer = attempt(true); window.__lcWebglRetry = { firstError: String(e1 && e1.message || e1).slice(0, 200), recoveredWith: 'webgl1' }; } catch (e2) { lastErr = e2; }
+      }
+    }
+    if (!viewer) { showWebglFailure(lastErr, webglProbe(), tried); return; }
+  }
   const scene = viewer.scene;
   // Issue #77: 欠損建物補完レイヤー（既定OFF。?supplement=1 のときだけ動的 import。allowUnpublishable は URL から緩められない）
   let SUP = null;

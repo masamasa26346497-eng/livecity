@@ -118,3 +118,11 @@ main と #66/#74/#75 は**履歴が無関係**（unrelated histories）。本ブ
 - 制約: これは補完レイヤー単体の隔離ページでの実データ描画。本体 `mission37g-osaka-24ward-mvp.html` では未実行（本体は publishable!==true の manifest を読まない＝権利ゲートが機能）。24区のうち実データ検証済みは住吉区の400m評価範囲のみ。12棟は「採用確定」ではなく provisional。
 - 出力はすべて集計のみ。形状・ID・スクリーンショットは保存・公開していない（ランナー破棄で消える）。
 - private release `livecity-3d-data`: CIトークン（この repo 限定のインストールトークン）では `repos/.../livecity-3d-data` が 404。404 は「存在しない」と「トークンに見えない private」を区別できない。過去 run mission108(2026-11-04 success)/mission94 は別途Secret経由で読めていた。権限は変更していない。住吉区の補完比較には公開データで足り、private は不要。
+
+## WebGL初期化失敗（CesiumWidget構築エラー）の調査と診断フォールバック（2026-12-11）
+- 事実: 本体 `new Cesium.Viewer`（Cesium 1.121.1）は try/catch なしで、WebGL不可だと Cesium 標準ダイアログのみで停止していた。
+- 実Chrome158（SwiftShader）では通常条件で Viewer 生成成功（再現せず）。`--disable-3d-apis` で WebGL を無効にすると再現し、新しい診断パネルが表示された。
+- 実機（ユーザー環境）の原因（GPU/ドライバ/ブラウザ設定/アプリ）は未特定。断定しない。
+- 変更: 1回目失敗→WebGL1要求で1回再試行→失敗なら診断パネル（webgl2/webgl1可否・renderer・Cesium版・試行・エラー先頭）を表示し停止。成功時の挙動・座標・オプションは不変。
+- 検証: `node tools/supplement/verify-webgl-fallback-browser.mjs`（A:WebGL有効=Viewer生成/パネルなし、B:無効=パネル表示。ok）。`tests/webgl-fallback-wiring.test.js` ほか97/97 pass。
+- 未実施: 公開Vercel URLへのアクセス検証（CIから未実施）、実GPU、実データ補完表示（本件とは別）。
