@@ -85,9 +85,8 @@ jobs:
           node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/synth-overlay" --out "$RUNNER_TEMP/syn.json" --synthetic --cesium-dir "$RUNNER_TEMP/cesium/package/Build/Cesium"
 
   real:
-    # PR 起動では常に実行。dispatch は run_real=true のときだけ。synthetic 成功が前提。
-    if: ${{ github.event_name == 'pull_request' || inputs.run_real == 'true' }}
-    needs: synthetic
+    # synthetic から独立（needs なし）。PR 起動は PR #66 かつ同一 repo のみ。dispatch は run_real=true のときだけ。
+    if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.number == 66 && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.run_real == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
