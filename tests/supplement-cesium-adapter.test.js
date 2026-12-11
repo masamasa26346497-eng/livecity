@@ -69,8 +69,13 @@ test('高さ不明: 押出さず地面の輪郭線（外周+内周）、高さ�
   const c = connectSupplement({ Cesium, viewer, baseUrl: 'x/', fetchImpl: async (u) => json(u.endsWith('manifest.json') ? m : t) });
   await c.enable(); await c.layer.idle();
   const obj = viewer.scene.prims[0];
-  assert.equal(obj.items.length, 2, '押出し Primitive と輪郭線 Primitive');
-  const [ext, lines] = obj.items;
+  assert.equal(obj.items.length, 3, '押出し Primitive と輪郭線 Primitive と当たり判定ポリゴン');
+  const [ext, lines, fill] = obj.items;
+  assert.equal(fill.geometryInstances.length, 1, '高さ不明1棟=当たり判定ポリゴン1');
+  assert.equal(fill.geometryInstances[0].geometry.extrudedHeight, undefined, '押出さない');
+  assert.equal(fill.geometryInstances[0].geometry.polygonHierarchy.holes.length, 1, '内周は穴（中庭は当たらない）');
+  assert.equal(fill.geometryInstances[0].attributes.color.c.a, 0.12, '極薄');
+  assert.equal(c.pickRecord({ id: fill.geometryInstances[0].id }).id, 'u', '当たり判定ポリゴンを拾っても同じ建物レコード');
   assert.equal(ext.geometryInstances.length, 1); assert.equal(ext.geometryInstances[0].id.featureId, 'k');
   assert.equal(ext.geometryInstances[0].geometry.extrudedHeight, 9);
   assert.equal(lines.geometryInstances.length, 2, '外周1+内周1');
@@ -86,12 +91,14 @@ test('高さ不明: 押出さず地面の輪郭線（外周+内周）、高さ�
   c.disable(); assert.equal(viewer.scene.prims.length, 0);
 });
 
-test('高さ不明のみのタイルは輪郭線 Primitive 単体になる', async () => {
+test('高さ不明のみのタイルは輪郭線+当たり判定の Primitive になる', async () => {
   const P = makeProjection(); const viewer = mkViewer(P.toLon(50), P.toLat(-50), 100);
   const t = { layer: 'supplement', buildings: [{ id: 'u', polys: rec().polys, h: null }] };
   const c = connectSupplement({ Cesium, viewer, baseUrl: 'x/', fetchImpl: async (u) => json(u.endsWith('manifest.json') ? manifest : t) });
   await c.enable(); await c.layer.idle();
-  assert.equal(viewer.scene.prims.length, 1); assert.equal(viewer.scene.prims[0].appearance.constructor, Cesium.PolylineColorAppearance);
+  assert.equal(viewer.scene.prims.length, 1);
+  const items = viewer.scene.prims[0].items; assert.equal(items.length, 2);
+  assert.equal(items[0].appearance.constructor, Cesium.PolylineColorAppearance); assert.equal(items[1].geometryInstances.length, 1);
 });
 
 test('注視点: 斜め俯瞰では画面中心の地表点を範囲中心にし、取れなければカメラ直下へ退避', async () => {

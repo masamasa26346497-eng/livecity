@@ -31,7 +31,21 @@ else {
     setTimeout(show, 1500);
   };
   const h = new window.Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
-  h.setInputAction((e) => { const r = handlePick(sup, viewer.scene.pick(e.position)); if (r.handled) pn.textContent = r.lines.join('\n'); }, window.Cesium.ScreenSpaceEventType.LEFT_CLICK);
+  // 通常クリック → scene.pick → 補完建物なら describe を左下パネルへ。段階別カウンタ（件数のみ）を診断に残す:
+  //   clicks=ハンドラ発火 / picked=何か拾えた / handled=補完建物と判定しパネルへ出した
+  diag.clicks = 0; diag.clickPicked = 0; diag.clickHandled = 0;
+  h.setInputAction((e) => {
+    diag.clicks++;
+    let r = { handled: false, lines: [] };
+    try {
+      const p = viewer.scene.pick(e.position);
+      if (p) diag.clickPicked++;
+      r = handlePick(sup, p);
+      // 補完建物の上に既存要素(PR74の建物等)が重なって最前面で拾われた場合に備え、重なりも走査して補完を探す。
+      if (!r.handled && viewer.scene.drillPick) for (const q of viewer.scene.drillPick(e.position, 8)) { r = handlePick(sup, q); if (r.handled) break; }
+    } catch (err) { diag.clickError = String(err && err.message || err).slice(0, 120); }
+    if (r.handled) { diag.clickHandled++; pn.textContent = r.lines.join('\n'); }
+  }, window.Cesium.ScreenSpaceEventType.LEFT_CLICK);
   setInterval(() => { if (sup.layer.state !== 'off') show(); }, 2000);
   // 通常導線: 住吉区の地図を開いたら自動でON（このサーバ経由=ローカル非公開確認専用）。?overlay=off でOFF、?fly=1 で評価域へ移動。
   const qs = new URLSearchParams(location.search);

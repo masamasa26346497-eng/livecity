@@ -144,3 +144,9 @@
 - 構成: `tools/lib/local-overlay.js`（recheck done でなければ作らない／hold・matched・summary は書かない／追跡dir配下拒否／publishable=false維持）、`tools/supplement/local-overlay-server.mjs`（PR74 の public/ を無変更で配信し HTML に実行時注入、Host検証、GET/HEADのみ、/__lc_data は manifest・tileのみ）、`local-overlay/{capture,client}.js`（Cesium.Viewer を包んで IIFE 内 viewer を取得、既定OFFのON/OFFと「候補へ移動」、クリック→高さ・出典）。
 - 公開側の抜け道対策: adapter の `localPrivateAllowUnpublishable` は呼出し側の明示 かつ loopback ホストの時のみ有効。公開ページ/URL/manifest からは不可。注入クライアントは public/ ではなくサーバが返すレスポンスにのみ存在。
 - 状態: テスト `tests/local-overlay.test.js` は **NOT_TESTED**（node 実行が権限拒否。1回のみ試行、迂回なし）。実データ未取得・実行未実施のため **描画棟数は未計測**。PR74 の既存クリック処理との競合、底面標高、線の見え方は実機未確認。
+
+## 第17段階: 輪郭のみ建物の当たり判定・クリック経路の修正と、実データ計測の独立 workflow 案
+- 原因(推定、実機未確認): (1) 高さ不明は 2px 線のみで実クリックがほぼ当たらない。(2) 検証が canvas 座標をそのままページ座標として CDP クリックしており、canvas が左上でないとずれる。(3) real job が `needs: synthetic` のため合成失敗で実データ計測が飛ぶ。
+- 修正: supplement-cesium-adapter.js — 高さ不明に同一 id の地面ポリゴン(alpha 0.12, 内周=穴)を当たり判定として追加。client.js — クリックの段階カウンタ(clicks/clickPicked/clickHandled)と drillPick フォールバック。verify-local-overlay-browser.mjs — canvas オフセット補正、elementFromPoint 確認、狙い点複数化、`stages` 集計。ok は従来どおり厳格（クリック失敗は失敗のまま）。
+- 追加: docs/supplement/proposed-ci/supplement-real-render-measure.yml.proposed（synthetic 非依存。owner 配置待ち）。
+- 状態: テスト NOT_TESTED、実描画・実データ棟数は未計測。

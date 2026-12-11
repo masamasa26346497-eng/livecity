@@ -93,29 +93,47 @@ try {
   const st = await ev('JSON.stringify(window.__lcSupplement.layer.stats)'); R.checks.stats = JSON.parse(st);
   R.checks.scenePrimitivesAfterOn = await ev('window.__lcViewer.scene.primitives.length');
   // 実クリック: 読込済みタイルから各棟の外周中心を投影 → 周辺を pick 走査 → CDP 実マウスクリック → パネル判定（全文は保存しない）
+  // 各棟の狙い点: 外周の重心 + 各頂点を重心側へ寄せた点（凹形状/中庭で重心が建物外・穴に落ちても当たるように）。形状・座標は保存しない。
   const targets = await ev(`(async () => { const m = await (await fetch('/__lc_data/manifest.json')).json(); const out = [];
     for (const t of (m.tiles || [])) { const tl = await (await fetch('/__lc_data/' + t.file)).json();
       for (const bd of (tl.buildings || [])) { const polys = Array.isArray(bd.polys) ? bd.polys : Array.isArray(bd.fp) ? [[bd.fp]] : null; if (!polys || bd.diagnostic) continue;
-        const r = polys[0][0]; let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } out.push({ x: x / r.length, z: z / r.length }); } } return out; })()`);
+        const r = polys[0][0]; let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } x /= r.length; z /= r.length;
+        const pts = [{ x, z }]; for (const p of r.slice(0, 24)) pts.push({ x: x + (p[0] - x) * 0.7, z: z + (p[1] - z) * 0.7 });
+        out.push(pts); } } return out; })()`);
   R.checks.targets = targets.length;
-  const clicks = { projected: 0, picked: 0, panelUnknownHeight: 0, panelHasSource: 0 };
-  for (const t of targets) {
-    const pt = await ev(`(() => { const C = Cesium, s = window.__lcSupplement.projection, v = window.__lcViewer; const w = window.__lcSupplement.toCart(${t.x}, ${t.z}, 0); const ST = C.SceneTransforms; const fn = ST.worldToWindowCoordinates || ST.wgs84ToWindowCoordinates; const p = fn ? fn.call(ST, v.scene, w) : null; return p ? { x: p.x, y: p.y } : null; })()`);
-    if (!pt) continue; clicks.projected++;
-    let hit = null;
-    for (let dy = -14; dy <= 14 && !hit; dy += 2) for (let dx = -14; dx <= 14 && !hit; dx += 2) {
-      const ok = await ev(`(() => { const p = window.__lcViewer.scene.pick(new Cesium.Cartesian2(${pt.x + dx}, ${pt.y + dy})); return !!(p && window.__lcSupplement.pickRecord(p)); })()`);
-      if (ok) hit = { x: pt.x + dx, y: pt.y + dy };
-    }
-    if (!hit) continue; clicks.picked++;
+  const clicks = { projected: 0, picked: 0, canvasReachable: 0, handlerFired: 0, handlerHandled: 0, panelUnknownHeight: 0, panelHasSource: 0, blockedBy: {} };
+  // 1棟分の狙い点を順に投影し、ページ内で ±10px を pick 走査して最初に補完建物を拾えた canvas 座標を返す（CDP往復を減らす）。
+  const findHit = (pts) => ev(`(() => { const C = Cesium, v = window.__lcViewer, ST = C.SceneTransforms, fn = ST.worldToWindowCoordinates || ST.wgs84ToWindowCoordinates; let proj = 0;
+    for (const t of ${JSON.stringify(pts)}) { const w = window.__lcSupplement.toCart(t.x, t.z, 0); const p = fn ? fn.call(ST, v.scene, w) : null; if (!p) continue; proj++;
+      for (let dy = -10; dy <= 10; dy += 2) for (let dx = -10; dx <= 10; dx += 2) { const q = v.scene.pick(new C.Cartesian2(p.x + dx, p.y + dy)); if (q && window.__lcSupplement.pickRecord(q)) return { proj, x: p.x + dx, y: p.y + dy }; } }
+    return { proj, x: null, y: null }; })()`);
+  for (const pts of targets) {
+    const f = await findHit(pts);
+    if (f.proj > 0) clicks.projected++;
+    if (f.x === null) continue; clicks.picked++;
+    // canvas 座標 → ページ座標（canvas が画面左上でないと CDP 実クリックがずれる）。最前面要素が canvas か確認（UI が覆っていないか）。
+    const page0 = await ev(`(() => { const c = window.__lcViewer.scene.canvas, r = c.getBoundingClientRect(), X = r.left + ${f.x}, Y = r.top + ${f.y}, el = document.elementFromPoint(X, Y); return { X, Y, isCanvas: el === c, tag: el ? el.tagName + (el.id ? '#' + el.id : '') : null }; })()`);
+    if (!page0.isCanvas) { const k = String(page0.tag).slice(0, 40); clicks.blockedBy[k] = (clicks.blockedBy[k] || 0) + 1; continue; }
+    clicks.canvasReachable++;
+    const before = await ev('JSON.stringify({ c: window.__lcDiag.clicks || 0, h: window.__lcDiag.clickHandled || 0 })').then(JSON.parse);
     await ev('document.getElementById("lc-sup-p").textContent = ""');
-    for (const ty of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: ty, x: hit.x, y: hit.y, button: ty === 'mouseMoved' ? 'none' : 'left', clickCount: ty === 'mouseMoved' ? 0 : 1 });
+    for (const ty of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: ty, x: page0.X, y: page0.Y, button: ty === 'mouseMoved' ? 'none' : 'left', clickCount: ty === 'mouseMoved' ? 0 : 1 });
     await sleep(500);
+    const after = await ev('JSON.stringify({ c: window.__lcDiag.clicks || 0, h: window.__lcDiag.clickHandled || 0 })').then(JSON.parse);
+    if (after.c > before.c) clicks.handlerFired++;
+    if (after.h > before.h) clicks.handlerHandled++;
     const txt = await ev('document.getElementById("lc-sup-p").textContent');
     if (txt.includes('高さ不明（輪郭のみ）')) clicks.panelUnknownHeight++;
     if (/出典データセット:/.test(txt)) clicks.panelHasSource++;
   }
   R.checks.clicks = clicks;
+  R.checks.clickError = await ev('window.__lcDiag.clickError || null');
+  // 段階別の成否（実データ計測を後段の失敗でスキップしない: built までは常に記録する）。ok は従来どおり厳格（クリック失敗は失敗のまま）。
+  R.stages = {
+    manifestTiles: R.checks.manifestTiles, targets: targets.length,
+    autoEnabled: R.checks.autoEnabled === true, built: R.checks.stats.built, sceneHasPrimitives: R.checks.scenePrimitivesAfterOn > 0,
+    projected: clicks.projected, picked: clicks.picked, canvasReachable: clicks.canvasReachable, handlerFired: clicks.handlerFired, handlerHandled: clicks.handlerHandled, panelHasSource: clicks.panelHasSource,
+  };
   R.ok = !!R.webgl && R.checks.autoEnabled === true && R.checks.stateAfterOn === 'ready' && R.checks.stats.built > 0 && R.jsErrors === 0 && clicks.picked > 0 && clicks.panelHasSource === clicks.picked;
 } catch (e) { R.fatal = String(e.message || e).slice(0, 300); }
 finally { try { await b?.close?.(); } catch { /* noop */ } try { await srv?.close(); } catch { /* noop */ } }

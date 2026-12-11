@@ -7,12 +7,13 @@
 import { createSupplementLayer, COLORS } from './supplement-layer.js';
 import { makeProjection } from './projection.js';
 
+export const FILL_ALPHA = 0.12; // 輪郭のみ建物の当たり判定用ポリゴンの不透明度（極薄）
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
 /** Cesium 用 buildMesh。1 タイル = 1 Primitive。内周=PolygonHierarchy の holes、MultiPolygon=複数 GeometryInstance。 */
 export function createCesiumMeshBuilder({ Cesium, toCart, alpha = 0.9 }) {
   return (prepared, { tx, tz }) => {
-    const instances = [], lineInstances = [], pickMap = new Map();
+    const instances = [], lineInstances = [], fillInstances = [], pickMap = new Map();
     for (const b of prepared.buildings) {
       const baseColor = Cesium.Color.fromCssColorString(hex(COLORS[b.heightClass] ?? COLORS.unknown));
       const color = baseColor.withAlpha(alpha);
@@ -30,6 +31,17 @@ export function createCesiumMeshBuilder({ Cesium, toCart, alpha = 0.9 }) {
               id,
             }));
           }
+          // 当たり判定: 2px の線だけでは実クリックがほぼ当たらないため、同じ id の地面ポリゴン（外周内・内周は穴）を極薄で重ねる。
+          // 表示上は輪郭のまま（alpha=FILL_ALPHA）。押出さない。
+          const fholes = poly.slice(1).map((r) => new Cesium.PolygonHierarchy(r.map((p) => toCart(p[0], p[1], 0))));
+          fillInstances.push(new Cesium.GeometryInstance({
+            geometry: new Cesium.PolygonGeometry({
+              polygonHierarchy: new Cesium.PolygonHierarchy(poly[0].map((p) => toCart(p[0], p[1], 0)), fholes),
+              height: b.z0, perPositionHeight: false, vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT,
+            }),
+            attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(baseColor.withAlpha(FILL_ALPHA)) },
+            id,
+          }));
           continue;
         }
         const holes = poly.slice(1).map((r) => new Cesium.PolygonHierarchy(r.map((p) => toCart(p[0], p[1], 0))));
@@ -53,6 +65,10 @@ export function createCesiumMeshBuilder({ Cesium, toCart, alpha = 0.9 }) {
     if (lineInstances.length) parts.push(new Cesium.Primitive({
       geometryInstances: lineInstances, releaseGeometryInstances: true, asynchronous: false,
       appearance: new Cesium.PolylineColorAppearance(),
+    }));
+    if (fillInstances.length) parts.push(new Cesium.Primitive({
+      geometryInstances: fillInstances, releaseGeometryInstances: true, asynchronous: false,
+      appearance: new Cesium.PerInstanceColorAppearance({ flat: true, translucent: true }),
     }));
     let prim = parts[0];
     if (parts.length > 1) { prim = new Cesium.PrimitiveCollection(); parts.forEach((p) => prim.add(p)); } // 1タイル=1オブジェクト（破棄は子も）
