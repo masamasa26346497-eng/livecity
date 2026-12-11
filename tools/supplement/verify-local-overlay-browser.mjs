@@ -78,8 +78,14 @@ try {
   R.webgl = await ev("(() => { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); })()");
   R.checks.stateBeforeOn = await ev('window.__lcSupplement.layer.state');
   R.checks.builtBeforeOn = await ev('window.__lcSupplement.layer.stats.built');
-  await ev('document.getElementById("lc-sup-t").click()');
-  for (let i = 0; i < 40; i++) { await sleep(500); if ((await ev('window.__lcSupplement.layer.state')) === 'ready') break; }
+  // 通常の自動ON経路の完了を待つ（無条件トグルはしない。トグルすると自動ON済みのレイヤーをOFFにしてしまう）。
+  for (let i = 0; i < 120; i++) {
+    const d = await ev('JSON.stringify({ s: window.__lcDiag && window.__lcDiag.clientStage, f: window.__lcDiag && window.__lcDiag.clientFailed || null, st: window.__lcSupplement.layer.state })').then(JSON.parse).catch(() => ({}));
+    if (d.f) { R.checks.autoEnableFailed = String(d.f).slice(0, 200); break; }
+    if (d.s === 'auto-enabled' && d.st === 'ready') break;
+    await sleep(500);
+  }
+  R.checks.autoEnabled = (await ev('window.__lcDiag && window.__lcDiag.clientStage')) === 'auto-enabled';
   R.checks.stateAfterOn = await ev('window.__lcSupplement.layer.state');
   await ev('document.getElementById("lc-sup-go").click()');
   for (let i = 0; i < 60; i++) { await sleep(1000); if ((await ev('window.__lcSupplement.layer.stats.built')) > 0 && (await ev('window.__lcSupplement.layer.stats.inflight')) === 0) break; }
@@ -94,7 +100,7 @@ try {
   R.checks.targets = targets.length;
   const clicks = { projected: 0, picked: 0, panelUnknownHeight: 0, panelHasSource: 0 };
   for (const t of targets) {
-    const pt = await ev(`(() => { const C = Cesium, s = window.__lcSupplement.projection, v = window.__lcViewer; const w = window.__lcSupplement.toCart(${t.x}, ${t.z}, 0); const p = C.SceneTransforms.wgs84ToWindowCoordinates(v.scene, w); return p ? { x: p.x, y: p.y } : null; })()`);
+    const pt = await ev(`(() => { const C = Cesium, s = window.__lcSupplement.projection, v = window.__lcViewer; const w = window.__lcSupplement.toCart(${t.x}, ${t.z}, 0); const ST = C.SceneTransforms; const fn = ST.worldToWindowCoordinates || ST.wgs84ToWindowCoordinates; const p = fn ? fn.call(ST, v.scene, w) : null; return p ? { x: p.x, y: p.y } : null; })()`);
     if (!pt) continue; clicks.projected++;
     let hit = null;
     for (let dy = -14; dy <= 14 && !hit; dy += 2) for (let dx = -14; dx <= 14 && !hit; dx += 2) {
@@ -110,7 +116,7 @@ try {
     if (/出典データセット:/.test(txt)) clicks.panelHasSource++;
   }
   R.checks.clicks = clicks;
-  R.ok = !!R.webgl && R.checks.stateAfterOn === 'ready' && R.checks.stats.built > 0 && R.jsErrors === 0 && clicks.picked > 0 && clicks.panelHasSource === clicks.picked;
+  R.ok = !!R.webgl && R.checks.autoEnabled === true && R.checks.stateAfterOn === 'ready' && R.checks.stats.built > 0 && R.jsErrors === 0 && clicks.picked > 0 && clicks.panelHasSource === clicks.picked;
 } catch (e) { R.fatal = String(e.message || e).slice(0, 300); }
 finally { try { await b?.close?.(); } catch { /* noop */ } try { await srv?.close(); } catch { /* noop */ } }
 fs.writeFileSync(outFile, JSON.stringify(R, null, 1), { flag: 'wx' });
