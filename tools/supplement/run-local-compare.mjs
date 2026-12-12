@@ -112,7 +112,10 @@ export async function main(argv,{ cwd = process.cwd() } = {}) {
   const tileSize = a['tile-size'] ? Number(a['tile-size']) : 200;
   const plan = planScanFromEval(evalBbox, tileSize);
   if (a.meshes && a.meshes.split(',').sort().join() !== plan.requiredMeshes.join()) throw new SupplementInputError('mesh-mismatch', '--meshes が評価bboxの必要メッシュと一致しない（不足は no-judgeable-area、過剰は取得拡大になるため拒否）', { required: plan.requiredMeshes, given: a.meshes });
-  const meshes = plan.requiredMeshes;
+  // --declared-meshes: 取得・変換済みと宣言するメッシュ（必要メッシュの部分集合のみ可）。lockに無いメッシュ(区外/PLATEAU未収録)を
+  // 「取得済み」と偽らない。宣言外の領域は covered に入らず no-existing-coverage で保留される（新規扱いにしない。fail closed）。
+  const meshes = a['declared-meshes'] ? a['declared-meshes'].split(',').filter(Boolean).sort() : plan.requiredMeshes;
+  if (a['declared-meshes'] && !meshes.every((m) => plan.requiredMeshes.includes(m))) throw new SupplementInputError('declared-meshes-not-subset', '--declared-meshes が必要メッシュの部分集合でない', { required: plan.requiredMeshes, given: meshes });
   const outDir = a['out-dir'] || path.join('temp', 'supplement-run', new Date().toISOString().replace(/[:.]/g, '-'));
   checkOutDir(outDir, cwd);
   const workDir = a['work-dir'] || path.join(path.dirname(outDir), path.basename(outDir) + '-work');

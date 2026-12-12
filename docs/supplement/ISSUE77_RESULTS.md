@@ -181,3 +181,53 @@ PLATEAU 2025（G空間情報センターCKAN, 4メッシュ19187棟）+ Overture
 - 補完建物ID: `supp:<source>:<source-uuid>`。既存PLATEAU建物の canonicalId(`bldg_*`) とは名前空間が別で衝突しない。
 - manifest: `{tiles:[{file}], publishable:boolean, license, attribution...}`。`publishable!==true` は公開パスで読まない（loopbackの非公開確認のみ例外）。
 - 本体との接続点は `connectSupplement({baseUrl})` と `selectSupplementBuilding()` のみ。R2/ロード設計は #75 側で、本Issueでは実装しない。
+
+## 住吉区全域チャンク処理（実測。2026-12-12, CI上, 非公開・集計のみ）
+親 `823dcb6`。**これは実データ測定だが、採用確定ではない（確定0・license未確認・全候補 publishable=false・高さ不明）。**
+
+### 行政区境界の根拠・分割
+- 境界: 国土数値情報 N03 2026（基準日 2026-01-01）の住吉区(27120)。`data/processed/osaka-city/boundaries/administrative-boundaries.json`（`boundaryDataStatus: official`、znorth-neg-v1）。区bbox = 135.486962,34.586154,135.523668,34.624912。
+- 分割: 区ポリゴンと交差する3次メッシュ(約1km)単位=**15チャンク**（`tools/lib/ward-chunks.js`）。400m回帰bbox（135.4928,34.6047,135.4972,34.6083）は 1チャンク(51357329)に含まれ、回帰基準として別枠集計。
+- オーバーラップ: 各チャンクは既存建物の走査帯（周辺2タイル=200m）を持つ。チャンク境界またぎ・区境またぎは「重心が区ポリゴン内」かつ `supp:<source>:<uuid>` の重複排除で処理。
+- キャッシュ/上限: PLATEAU 2025 メッシュは共有キャッシュへ resume 取得（同一メッシュを再取得しない）。累計取得上限 `--max-total-mb`（既定1300）超過でチャンクを開始しない。失敗は再試行せず停止。`state.json` でチェックポイント。
+- 入力固定: PLATEAU 2025（source-lock の ETag 検証付き）、Overture `2026-11-18.0`。
+
+### 実行結果
+| 項目 | 実測 |
+|---|---|
+| チャンク | 15中 **14完了 / 1 判定不能 / 失敗0 / 未実行0** |
+| 判定不能 | 51357318（区西端の幅約50m細片。隣接メッシュがPLATEAU lock外で判定可能タイル0=`no-judgeable-area`）。**0件=新規なし、とは解釈しない** |
+| PLATEAU 2025 取得 | 28メッシュ / 1187.92MiB 展開（lock記載。実取得・変換成功。全体約70〜110秒） |
+| 変換済みPLATEAU建物（チャンク和、重複込み） | 110,623 |
+| 区内Overture候補（重心が区内・400m回帰bbox外、**チャンク横断で一意化**） | **32,897** |
+| ├ 既存PLATEAU一致 | 20,924 |
+| ├ 保留 | 11,200（numerically-ambiguous-boundary 8,067 / no-existing-coverage 2,004 / partial-overlap-unclear 641 / possible-offset-of-existing 322 / threshold-borderline 142 / too-small 24） |
+| └ 暫定新規（元GML再照合後も残った） | **773**（高さ不明 773相当、再照合で除外 0） |
+| 400m回帰bbox（別枠） | 区内一意898: 一致425 / 保留461 / **暫定新規12** → 前回の「12」を**チャンク方式で再現（回帰OK）** |
+| 区ポリゴン内マージoverlay（400m込み） | **785棟**（=773+12）。区外重心 2,796除外、id重複 7除外、チャンク複数出現ID 633（分類不一致10は保守側に倒す） |
+- 区全域の新規候補 773（400m外）は、400m外の実測で**新しい領域**。ただし「保留11,200」の大半は境界数値あいまい（既存と同一形状の二重取込疑い）であり、**昇格・外挿していない**。旧400mの396/91を全域へ外挿していない。
+- no-existing-coverage 2,004 は、lock外メッシュ(区の端)に接して既存側の走査が不完全な領域。新規扱いにせず保留。
+- 未網羅: 51357318 チャンク（細片）の判定。区ポリゴン外は対象外。
+
+### 本体HTML＋非公開overlay の実Chrome検証（チャンク 51357410 の overlay=118棟, loopback, Chrome158, ソフトウェアGL）
+| 項目 | 結果 |
+|---|---|
+| overlayタイル取得 | 30/30 取得、失敗0 |
+| 描画に渡した棟数（built） | **118/118** |
+| JSエラー | 0 |
+| ON/OFF | OFF=Primitive 20、再ON=50（ON時と同数）→ OK |
+| 実マウスクリック（等間隔サンプル **6棟**。全件ではない） | 画面投影6、pick成功4、canvas到達2、本体パネル表示 **2/2**（ID一致2、「補完建物（PLATEAU未収録の候補）」2、出典2、写真・住所非紐付け2、高さ不明表示2）。残り2は本体UI(SPAN/DIV)が覆っていて到達不可、2は pick 不成功 |
+| 全体 ok | **false**（サンプル6棟のうちクリック成功2。**クリック合格とは言えない**） |
+- 24棟サンプルの初回実行は `Internal error`（pick走査がソフトウェアGLで過負荷と推定。原因は未確定）で中断。118全件クリックは30分超でも終わらず中止。
+- 既存建物との重複・地表/道路河川の位置ズレは、このチャンクでは**未計測**（`check-overlay-overlap.mjs` は未実行）。wardgroups同時使用・実GPUも未検証。
+- 区全域785棟を一度に重ねた描画は未実施（チャンク1つのみ検証）。
+
+### 再現
+`PATH=$HOME/.local/bin:$PATH node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --include-regression`（出力は `temp/ward-run/sumiyoshi/`。gitignore済み。`--dry-run` で計画のみ、`--chunks id,id` / `--max-chunks N` で段階実行）。検証: `node tools/supplement/verify-local-overlay-browser.mjs --pr74-root . --overlay-dir <chunk>/overlay --eval-bbox <chunk bbox> --max-targets 6 --out <new.json>`。
+テスト: `tests/ward-chunks.test.js` 5件（公式境界のみ受理 / 15チャンク / 一意集計の保守側 / 区外・重複除外）。関連98件 pass・fail0・skip0（fixture）。
+
+### 次の最小工程
+1. 失敗/未到達クリック（UI被覆・pick不成功）の原因切り分け：被覆していないカメラ位置の選択、pick走査負荷の削減。
+2. 残りチャンクの overlay を同方式で描画・クリック検証、`check-overlay-overlap.mjs` で既存建物との重複計測。
+3. 保留のうち 8,067（境界あいまい）の再点検基準を適用した再分類（昇格しない）。
+4. 他の23区へ: 区ごと N03 境界は同ファイルにあり、`--ward-code` と回帰bbox引数化で展開可。PLATEAU lockに無い区端メッシュは判定不能になる点に注意。`.github/workflows` は変更権限なし。

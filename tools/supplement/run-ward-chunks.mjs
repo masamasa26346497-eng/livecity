@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+// tools/supplement/run-ward-chunks.mjs  [Issue #77 / 住吉区全域のチャンク処理。非公開・無償・チェックポイント付き]
+//   node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 [--chunks 51357309,51357319 | --max-chunks 2] [--max-total-mb 1300]
+//        [--include-regression] [--work-root temp/ward-run/sumiyoshi] [--dry-run] [--no-overture]
+// 流れ: 公式N03境界→3次メッシュ単位チャンク→(PLATEAU 2025 メッシュは共有キャッシュへ resume 取得)→変換→Overture(チャンクbbox)→既存の run-local-compare（元GML再照合込み）→
+//       チャンク別overlay→区ポリゴン重心+id重複排除でマージ。結果は <work-root>/state.json（集計のみ）。形状は temp/ 配下のみで Git/artifact/Preview へ出さない。
+// 安全: 累計取得 --max-total-mb 超過でチャンクを開始しない / 失敗で停止（再試行しない）/ 完了チャンクは再実行しない / 出力が git追跡dir配下なら拒否 / publishable=false 固定。
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { isMainModule } from '../lib/paths.js';
+import { SupplementInputError } from '../lib/supplement-pipeline.js';
+import { exportOverlay, checkOverlayDir } from '../lib/local-overlay.js';
+import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidateIds, unionClasses } from '../lib/ward-chunks.js';
+import { buildOvertureArgs, main as compare } from './run-local-compare.mjs';
+
+export const SUMIYOSHI = { code: '27120', regressionBbox: [135.4928, 34.6047, 135.4972, 34.6083] };
+const BOOL = new Set(['include-regression', 'dry-run', 'no-overture']);
+export function parseArgs(argv) { const a = {}; for (let i = 0; i < argv.length; i++) { const k = argv[i].replace(/^--/, ''); if (BOOL.has(k)) a[k] = true; else a[k] = argv[++i]; } return a; }
+
+const run = (cmd, args, cwd, opt = {}) => {
+  const r = spawnSync(cmd, args, { cwd, stdio: opt.capture ? ['ignore', 'pipe', 'inherit'] : ['ignore', 'inherit', 'inherit'], encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (r.error || r.status !== 0) throw new SupplementInputError('subprocess-failed', `${path.basename(cmd)} ${args[0] ?? ''} failed (exit ${r.status ?? r.error?.code}); 再試行しない`);
+  return r.stdout;
+};
+
+export async function main(argv, { cwd = process.cwd() } = {}) {
+  const a = parseArgs(argv);
+  const root = path.resolve(cwd, a['pr74-root'] || '.');
+  const workRoot = path.resolve(cwd, a['work-root'] || path.join('temp', 'ward-run', 'sumiyoshi'));
+  checkOverlayDir(workRoot, cwd);
+  const boundary = JSON.parse(fs.readFileSync(path.resolve(cwd, a.boundary || 'data/processed/osaka-city/boundaries/administrative-boundaries.json'), 'utf8'));
+  const lock = JSON.parse(fs.readFileSync(path.join(root, 'data', 'reports', 'mission79', 'source-lock.json'), 'utf8'));
+  const { rings, source, wardName } = wardRings(boundary, a['ward-code'] || SUMIYOSHI.code);
+  const lockMeshes = new Set(lock.entries.filter((e) => e.kind === 'bldg').map((e) => e.mesh));
+  const plan = planWardChunks({ rings, regressionBbox: SUMIYOSHI.regressionBbox, lockMeshes });
+  const maxTotal = a['max-total-mb'] ? Number(a['max-total-mb']) : 1300;
+  fs.mkdirSync(workRoot, { recursive: true });
+  const statePath = path.join(workRoot, 'state.json');
+  const state = fs.existsSync(statePath) ? JSON.parse(fs.readFileSync(statePath, 'utf8')) : { chunks: {} };
+  const save = () => fs.writeFileSync(statePath, JSON.stringify(state, null, 1));
+  const want = a.chunks ? a.chunks.split(',') : plan.chunks.filter((c) => a['include-regression'] || !c.containsRegressionBbox).map((c) => c.id);
+  const unknown = want.filter((id) => !plan.chunks.some((c) => c.id === id)); if (unknown.length) throw new SupplementInputError('unknown-chunk', 'チャンク計画に無いID', { unknown });
+  const maxChunks = a['max-chunks'] ? Number(a['max-chunks']) : Infinity;
+  const planSummary = { ward: wardName, boundary: { source: source && source.source, referenceDate: source && source.referenceDate, kind: 'official-n03' }, wardBbox: plan.wardBbox, chunksTotal: plan.chunks.length,
+    unionMeshes: new Set(plan.chunks.flatMap((c) => c.fetchMeshes)).size, unionMB: chunkSizeMB(lock, [...new Set(plan.chunks.flatMap((c) => c.fetchMeshes))]), chunks: plan.chunks.map((c) => ({ id: c.id, mb: chunkSizeMB(lock, c.fetchMeshes), meshes: c.fetchMeshes.length, containsRegressionBbox: c.containsRegressionBbox })) };
+  if (a['dry-run']) return { dryRun: true, ...planSummary, selected: want };
+
+  const cache = path.join(workRoot, 'cache-bldg');
+  const cacheMeshes = new Set(state.cacheMeshes || []);
+  let started = 0;
+  for (const id of want) {
+    if (state.chunks[id] && (state.chunks[id].status === 'done' || state.chunks[id].status === 'not-judgeable')) continue;
+    if (started >= maxChunks) break;
+    const ch = plan.chunks.find((c) => c.id === id);
+    const need = ch.fetchMeshes.filter((m) => !cacheMeshes.has(m));
+    const after = chunkSizeMB(lock, [...cacheMeshes, ...need]);
+    if (after > maxTotal) { state.chunks[id] = { status: 'skipped-budget', cacheMBAfter: after, maxTotal }; save(); continue; }
+    started++;
+    const t0 = Date.now(), dir = path.join(workRoot, 'chunk-' + id), rec = { status: 'running', evalBbox: ch.evalBbox, fetchMeshes: ch.fetchMeshes, requiredMeshes: ch.requiredMeshes, newlyFetchedMB: chunkSizeMB(lock, need) };
+    state.chunks[id] = rec; save();
+    try {
+      if (need.length) run(process.execPath, [path.join(root, 'tools', 'mission79-plateau2025-fetch.mjs'), '--meshes', need.join(','), '--kinds', 'bldg', '--out', cache, '--max-mb', String(maxTotal)], root);
+      for (const m of need) cacheMeshes.add(m); state.cacheMeshes = [...cacheMeshes]; save();
+      fs.rmSync(dir, { recursive: true, force: true });
+      const gml = path.join(dir, 'gml'); fs.mkdirSync(gml, { recursive: true });
+      const names = fs.readdirSync(cache).filter((f) => f.endsWith('.gml') && ch.fetchMeshes.includes(f.slice(0, 8)));
+      for (const f of names) fs.symlinkSync(path.join(cache, f), path.join(gml, f));
+      rec.gmlFiles = names.length;
+      const jsonl = path.join(dir, 'existing-2025.jsonl');
+      run(process.execPath, [path.join(root, 'tools', 'mission36k-convert-citygml-runtime.mjs'), '--input', gml, '--output', jsonl], root);
+      const cand = path.join(dir, 'overture.geojson');
+      if (!a['no-overture']) {
+        const help = run('uvx', ['overturemaps', 'download', '--help'], root, { capture: true });
+        run('uvx', buildOvertureArgs({ helpText: help, release: a.release, bbox: ch.evalBbox, out: cand }), root);
+      } else if (!fs.existsSync(cand)) throw new SupplementInputError('no-candidates', '--no-overture には事前配置の候補が必要');
+      const outDir = path.join(dir, 'compare');
+      const summary = await compare(['--eval-bbox', ch.evalBbox.join(','), '--jsonl', jsonl, '--candidates', cand, '--candidates-source-version', a.release, '--gml-dir', gml, '--out-dir', outDir, '--declared-meshes', ch.fetchMeshes.join(','), '--max-mb', String(maxTotal)], { cwd: root });
+      const ov = summary.recheck && summary.recheck.status === 'done' ? exportOverlay({ runDir: outDir, outDir: path.join(dir, 'overlay'), cwd }) : null;
+      // 区ポリゴン内（かつ400m回帰bbox外）の件数だけで分類を数え直す。区外(隣接市区)の候補は区の件数に混ぜない。
+      const inW = inWardCandidateIds(JSON.parse(fs.readFileSync(cand, 'utf8')), rings, SUMIYOSHI.regressionBbox);
+      const rd = (f) => JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8'));
+      const cnt = (items, keyOf) => { const o = {}; let n = 0; for (const it of items) if (inW.ids.has(String(it.sourceId))) { n++; const k = keyOf(it); o[k] = (o[k] || 0) + 1; } return { n, by: o }; };
+      const holdW = cnt(rd('hold.json').buildings, (b) => b.decisionReason ?? b.reason ?? 'unknown');
+      const matchW = cnt(rd('matched-existing.json').items, (m) => m.reason ?? 'unknown');
+      let newW = 0, newHeightUnknown = 0;
+      if (ov) { const om = JSON.parse(fs.readFileSync(path.join(dir, 'overlay', 'manifest.json'), 'utf8')); for (const t of om.tiles) for (const b of JSON.parse(fs.readFileSync(path.join(dir, 'overlay', t.file), 'utf8')).buildings) if (inW.ids.has(String(b.sourceId))) { newW++; if (b.h == null) newHeightUnknown++; } }
+      // チャンク横断の一意集計用の分類表（非公開・temp配下のみ。IDは出力しない）。regression=400m回帰bbox内（別枠で数える）
+      const cls = {}, regCls = {};
+      for (const it of rd('hold.json').buildings) { const k = String(it.sourceId); const c = 'hold:' + (it.decisionReason ?? it.reason ?? 'unknown'); if (inW.ids.has(k)) cls[k] = c; else if (inW.regIds.has(k)) regCls[k] = c; }
+      for (const it of rd('matched-existing.json').items) { const k = String(it.sourceId); if (inW.ids.has(k)) cls[k] = 'matched'; else if (inW.regIds.has(k)) regCls[k] = 'matched'; }
+      if (ov) { const om = JSON.parse(fs.readFileSync(path.join(dir, 'overlay', 'manifest.json'), 'utf8')); for (const t of om.tiles) for (const b of JSON.parse(fs.readFileSync(path.join(dir, 'overlay', t.file), 'utf8')).buildings) { const k = String(b.sourceId); if (inW.ids.has(k)) cls[k] = 'new'; else if (inW.regIds.has(k)) regCls[k] = 'new'; } }
+      fs.writeFileSync(path.join(dir, 'classes.json'), JSON.stringify({ cls, regCls }));
+      rec.inWard = { overtureInWardOutsideRegression: inW.ids.size, overtureInRegressionBboxExcluded: inW.excludedRegression, overtureOutsideWard: inW.total - inW.ids.size - inW.excludedRegression, hold: holdW, matchedExisting: matchW, provisionalNewAfterRecheck: newW, provisionalNewHeightUnknown: newHeightUnknown };
+      Object.assign(rec, { status: 'done', counts: summary.counts, byStatus: summary.byStatus, holdByReason: summary.holdByReason, matchedByReason: summary.matchedByReason,
+        existing2025Extracted: summary.inputs.existing2025.extractedBuildings, overtureCandidates: summary.inputs.candidates.count,
+        recheck: { status: summary.recheck.status, provisional: summary.recheck.provisional, afterByDecision: summary.recheck.afterSummary && summary.recheck.afterSummary.byDecision, gmlScan: summary.recheck.gmlScan },
+        overlayBuildings: ov ? ov.buildings : null, overlayTiles: ov ? ov.tiles : null, droppedByRecheck: ov ? ov.droppedByRecheck : null, seconds: Math.round((Date.now() - t0) / 1000) });
+    } catch (e) {
+      // 判定可能タイル0（区の端でlock外メッシュに接する細片など）は「失敗」ではなく「判定不能(未判定)」として記録して続行する。0件=新規なし、とは解釈しない。
+      if (e instanceof SupplementInputError && e.code === 'no-judgeable-area') { Object.assign(rec, { status: 'not-judgeable', reason: e.code, seconds: Math.round((Date.now() - t0) / 1000) }); save(); continue; }
+      Object.assign(rec, { status: 'failed', error: (e.code || 'error') + ': ' + String(e.message).slice(0, 200), seconds: Math.round((Date.now() - t0) / 1000) }); save();
+      return { stoppedOnFailure: id, ...finalize() };
+    }
+    save();
+  }
+  return finalize();
+
+  function finalize() {
+    const done = Object.entries(state.chunks).filter(([, c]) => c.status === 'done').map(([id]) => id);
+    const files = [];
+    for (const id of done) {
+      const od = path.join(workRoot, 'chunk-' + id, 'overlay'); if (!fs.existsSync(path.join(od, 'manifest.json'))) continue;
+      for (const t of JSON.parse(fs.readFileSync(path.join(od, 'manifest.json'), 'utf8')).tiles) files.push(JSON.parse(fs.readFileSync(path.join(od, t.file), 'utf8')));
+    }
+    const m = mergeBuildings(files, rings);
+    const cl = done.map((id) => { try { return JSON.parse(fs.readFileSync(path.join(workRoot, 'chunk-' + id, 'classes.json'), 'utf8')); } catch { return null; } }).filter(Boolean);
+    const uniqueInWard = unionClasses(cl.map((c) => c.cls));
+    const regression = unionClasses(cl.map((c) => c.regCls));
+    const sum = (k) => done.reduce((n, id) => n + (state.chunks[id][k] || 0), 0);
+    const byStatus = {}; for (const id of done) for (const [k, v] of Object.entries(state.chunks[id].byStatus || {})) byStatus[k] = (byStatus[k] || 0) + v;
+    const merged = path.join(workRoot, 'overlay-merged');
+    if (m.kept) {
+      fs.rmSync(merged, { recursive: true, force: true }); fs.mkdirSync(merged, { recursive: true });
+      const tiles = []; for (const [k, t] of m.tiles) { const f = `tile_${k}.json`; fs.writeFileSync(path.join(merged, f), JSON.stringify({ ...t, count: t.buildings.length })); tiles.push({ tx: t.tx, tz: t.tz, file: f, count: t.buildings.length }); }
+      fs.writeFileSync(path.join(merged, 'manifest.json'), JSON.stringify({ tiles, localPrivateOverlay: true, basis: 'after-citygml-recheck', publishable: false, note: '非公開ローカル専用（区ポリゴン重心・id重複排除後）。Git/Preview/公開へ置かない。' }, null, 1));
+    }
+    const out = { ...planSummary, chunksDone: done.length, chunksFailed: Object.values(state.chunks).filter((c) => c.status === 'failed').length, chunksNotJudgeable: Object.values(state.chunks).filter((c) => c.status === 'not-judgeable').length, chunksSkippedBudget: Object.values(state.chunks).filter((c) => c.status === 'skipped-budget').length,
+      chunksNotRun: plan.chunks.length - Object.keys(state.chunks).length, cacheMB: chunkSizeMB(lock, state.cacheMeshes || []), cacheMeshes: (state.cacheMeshes || []).length,
+      uniqueInWardOutsideRegressionBbox: uniqueInWard, regressionBbox400m: regression,
+      inWardTotals: (() => { const t = { overtureInWard: 0, hold: 0, matchedExisting: 0, provisionalNew: 0, heightUnknown: 0, holdByReason: {}, matchedByReason: {} }; for (const id of done) { const w = state.chunks[id].inWard; if (!w) continue; t.overtureInWard += w.overtureInWardOutsideRegression; t.hold += w.hold.n; t.matchedExisting += w.matchedExisting.n; t.provisionalNew += w.provisionalNewAfterRecheck; t.heightUnknown += w.provisionalNewHeightUnknown; for (const [k, v] of Object.entries(w.hold.by)) t.holdByReason[k] = (t.holdByReason[k] || 0) + v; for (const [k, v] of Object.entries(w.matchedExisting.by)) t.matchedByReason[k] = (t.matchedByReason[k] || 0) + v; } return t; })(),
+      totals: { existing2025ExtractedSumOverChunks: sum('existing2025Extracted'), overtureCandidatesSumOverChunks: sum('overtureCandidates'), byStatus, provisionalAfterRecheckSumOverChunks: sum('overlayBuildings') },
+      mergedOverlay: { buildings: m.kept, outsideWardCentroid: m.outsideWard, duplicateIds: m.duplicates, publishable: false }, seconds: sum('seconds') };
+    fs.writeFileSync(path.join(workRoot, 'ward-summary.json'), JSON.stringify(out, null, 1));
+    return out;
+  }
+}
+
+if (isMainModule(import.meta.url)) {
+  try { console.log(JSON.stringify(await main(process.argv.slice(2)), null, 1)); }
+  catch (e) { if (e instanceof SupplementInputError) { console.error(JSON.stringify({ error: { code: e.code, message: e.message, detail: e.detail } })); process.exit(2); } throw e; }
+}

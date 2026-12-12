@@ -14,7 +14,7 @@ const a = process.argv.slice(2);
 const opt = (k) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : undefined; };
 const pr74 = opt('pr74-root'), ovDir = opt('overlay-dir'), outFile = opt('out');
 const synthetic = a.includes('--synthetic');
-const BBOX = [135.4928, 34.6047, 135.4972, 34.6083];
+const BBOX = opt('eval-bbox') ? opt('eval-bbox').split(',').map(Number) : [135.4928, 34.6047, 135.4972, 34.6083]; // 既定=住吉400m回帰bbox。チャンク検証では --eval-bbox でチャンクの評価bboxを渡す
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (!pr74 || !ovDir || !outFile) { console.error('usage: --pr74-root <dir> --overlay-dir <dir> --out <new.json> [--synthetic]'); process.exit(2); }
 if (fs.existsSync(outFile)) { console.error('refusing to overwrite ' + outFile); process.exit(2); }
@@ -117,6 +117,10 @@ try {
         const r = polys[0][0]; let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } x /= r.length; z /= r.length;
         const pts = [{ x, z }]; for (const p of r.slice(0, 24)) pts.push({ x: x + (p[0] - x) * 0.7, z: z + (p[1] - z) * 0.7 });
         out.push({ id: bd.id, pts }); } } return out; })()`);
+  // --max-targets N: 区全域など大量overlayでは等間隔にN棟だけ実クリックする（全件クリックではない。targetsTotal と targets を別記録）
+  R.checks.targetsTotal = targets.length;
+  const maxT = opt('max-targets') ? Number(opt('max-targets')) : Infinity;
+  if (targets.length > maxT) { const step = targets.length / maxT, pickd = []; for (let i = 0; i < maxT; i++) pickd.push(targets[Math.floor(i * step)]); targets.length = 0; targets.push(...pickd); }
   R.checks.targets = targets.length;
   const clicks = { projected: 0, picked: 0, canvasReachable: 0, handlerFired: 0, handlerHandled: 0, panelUnknownHeight: 0, panelHasSource: 0, blockedBy: {} };
   // 1棟分の狙い点を順に投影し、ページ内で ±10px を pick 走査して最初に補完建物を拾えた canvas 座標を返す（CDP往復を減らす）。
