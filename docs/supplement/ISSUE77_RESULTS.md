@@ -231,3 +231,49 @@ PLATEAU 2025（G空間情報センターCKAN, 4メッシュ19187棟）+ Overture
 2. 残りチャンクの overlay を同方式で描画・クリック検証、`check-overlay-overlap.mjs` で既存建物との重複計測。
 3. 保留のうち 8,067（境界あいまい）の再点検基準を適用した再分類（昇格しない）。
 4. 他の23区へ: 区ごと N03 境界は同ファイルにあり、`--ward-code` と回帰bbox引数化で展開可。PLATEAU lockに無い区端メッシュは判定不能になる点に注意。`.github/workflows` は変更権限なし。
+
+## Issue #77 次工程（クリック障害の切り分け・785棟全域の非公開表示）【実データ・実Chrome158・ソフトウェアGL・127.0.0.1のみ】
+基点 8e2a5e9（このブランチは同SHAから開始）。`temp/` は新しいチェックアウトで空だったため、CI上で15チャンクを再実行して再現した（形状・ID・座標は temp/ のみ。コミット/artifactなし）。
+
+### 再現（前回値と一致）
+区内Overture一意 32,897 / 既存一致 20,924 / 保留 11,200 / 暫定新規 773、400m回帰bbox 一意898: 新規12。チャンク 14完了・判定不能1（51357318）・失敗0・未実行0。PLATEAU 2025 取得 28メッシュ 1187.92MiB、処理合計109秒。マージ overlay **785棟 / 208タイル**（区外重心 2,796・id重複 7 除外）。採用確定0、publishable=false のまま。
+
+### 優先1: クリック障害の切り分け（hit test と pick の分離）
+- 原因（実測）: 本体は canvas が1280x748の全幅で、**左の区リスト・右パネル・ミニマップ・（確認用）左下HUDが canvas の上に正当に重なる**。チャンク51357410の6標本・既存視点の再計測では、走査点のうち最前面が canvas だったのは 40点のみ、UIが覆っていた点 1,222点（SPAN/LABEL/DIVなど）、画面外 1,331点。**イベントが届かない不具合ではなく、視点が悪く標本がUIの下/画面外にあっただけ**。本体HTML・UIは変更していない（パネルを透過させると本来のUI操作を壊すため）。
+- 修正（ハーネスのみ）: `verify-local-overlay-browser.mjs` に (a) pick前に `elementFromPoint` で hit test を行い、覆われた点は採用しない (b) スキップ理由を offscreen / occluded / pickMiss / timeout / other に分類して記録（ソフトウェアGLの時間切れは機能不具合と区別）(c) `--fly` で標本を真上300mの画面中央へ据える (d) `--per-target-ms`。
+- 定量比較（チャンク51357410、等間隔6標本、同一ハーネス）:
+
+| 条件 | pick成功 | canvas到達 | 本体パネル表示 | skipped内訳 |
+|---|---|---|---|---|
+| ベースライン（視点固定。前回報告） | 4/6 | 2/6 | 2/2 | — |
+| 本ブランチ・視点固定（hit test込み再計測） | 2/6 | 2/6 | 2/2 | offscreen 2 / occluded 2 / pickMiss 0 / timeout 0 |
+| 本ブランチ `--fly` | **6/6** | **6/6** | **6/6**（ID一致6・補完建物表記6・出典6・写真住所非紐付け6・高さ不明表示6） | すべて0 |
+
+  ※ベースラインの pick 4/6 は覆われた点でも pick を数えていた。hit test込みでは 2/6 が正しい。JSエラー0。
+
+### 優先2: 区全域785棟の非公開表示 — 実装の欠陥2件を発見・修正
+区全域マージoverlay（run-ward-chunks の finalize 出力）は、これまで**本体のレイヤーで一度も読み込めていなかった**:
+1. マージmanifestに `schema` / `tileSize` が無く、`enable()` が `manifest-schema` で失敗（0棟表示）。
+2. マージタイルに `layer:'supplement'` が無く、`prepareTile` が全タイルを `tile-shape` で拒否（取得22/23失敗）。
+→ `tools/supplement/run-ward-chunks.mjs` を修正（層の共通項目を引き継ぎ、タイルに layer/tileSize を付与）。`publishable:false` は変更なし。回帰テスト `tests/supplement-click-harness-wiring.test.js`（5件）。
+
+修正後の実測:
+- 全208タイルを本体レイヤーの `prepareTile` に通した結果: **208/208 受理、785棟受理、スキップ0**。うち高さ不明（輪郭のみ）**770**、高さ値あり15（Overture由来の高さ。確定値ではない）。
+- 本体HTML＋loopback overlay（`--fly`、区全域785の層から等間隔24標本）: タイル要求23・**失敗0**、描画に渡した数（その視点での built）83、読込タイル16、JSエラー0。**標本24/24 が 投影・pick・canvas到達・実マウスクリック→本体パネル表示 まで成功**（ID一致24・出典24・補完建物表記24・写真住所非紐付け24）。skipped=0。
+- ON/OFF: OFF=Primitive 20、再ON=36（ON時と同数）、state復帰 ready → OK。
+- **範囲の限定**: 補完レイヤーは視点周辺のタイルだけ遅延取得するため、**785棟を同時に画面へ載せた描画ではない**。「785棟すべて描画/クリック済み」ではない（クリックは24標本=3.1%、全件ではない）。チャンク別の標本分布は未集計（等間隔のためチャンクごとの保証なし）。
+
+### 優先3: 重複・道路・区境界
+- `check-overlay-overlap.mjs`（785棟 vs 本体が読む旧住吉タイル35,031棟=PLATEAU2024由来、40x40格子近似）: **重なり>50%: 0棟 / >5%: 2棟 / 重なり0: 749棟**、最近傍の既存建物まで 0〜34.8m。重大な二重取込はなし。ただし >5% の2棟と最近傍≈0mの棟は未精査（分棟合棟かは未判定）。
+- 道路・河川・地表との位置ズレ: **未計測**（代表地点の比較は未実施）。wardgroups併用・実GPU・既存建物のクリック回帰も未実施。
+- 51357318（区西端の細片）: 必要メッシュ 51357308 は PLATEAU Osaka 2025 の lock(270 bldg) に無い。CKAN `plateau-27140-sakai-shi-2024`（堺市・2024年版・別年度）は存在するが、(1)当該メッシュが含まれるかは未確認 (2)基準年が異なり 2024→2025 差を補完候補と誤認する恐れ、のため**取得せず未判定のまま**。「0棟」とは扱わない。権限変更・迂回なし。
+- 保留11,200は昇格していない。
+
+### 再現コマンド
+`node tools/supplement/verify-local-overlay-browser.mjs --pr74-root . --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --eval-bbox 135.486962,34.586154,135.523668,34.624912 --max-targets 24 --fly --per-target-ms 90000 --out temp/verify/<新規>.json`
+
+### Issue #75 向け共有（コード直接変更なし）
+マージ補完manifestの必須項目: `schema:"livecity-supplement-layer-v1"`, `tileSize`, `coordinateConvention:"znorth-neg-v1"`, 各タイル `layer:"supplement"`。補完ID `supp:<source>:<uuid>`。`publishable` が true でない限り公開経路は読まない。
+
+### 未解決
+全域785の同時描画、既存建物クリック回帰、道路/河川/地表ズレ、wardgroups併用、実GPU、ライセンス公開条件、51357318 の判定、他23区。

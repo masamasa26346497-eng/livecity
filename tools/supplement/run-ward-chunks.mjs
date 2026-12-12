@@ -122,8 +122,13 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
     const merged = path.join(workRoot, 'overlay-merged');
     if (m.kept) {
       fs.rmSync(merged, { recursive: true, force: true }); fs.mkdirSync(merged, { recursive: true });
-      const tiles = []; for (const [k, t] of m.tiles) { const f = `tile_${k}.json`; fs.writeFileSync(path.join(merged, f), JSON.stringify({ ...t, count: t.buildings.length })); tiles.push({ tx: t.tx, tz: t.tz, file: f, count: t.buildings.length }); }
-      fs.writeFileSync(path.join(merged, 'manifest.json'), JSON.stringify({ tiles, localPrivateOverlay: true, basis: 'after-citygml-recheck', publishable: false, note: '非公開ローカル専用（区ポリゴン重心・id重複排除後）。Git/Preview/公開へ置かない。' }, null, 1));
+      // 本体の補完レイヤーは manifest.schema と tileSize を検証する（欠けると 'manifest-schema' で enable に失敗し、全域表示が 0 棟になる: Issue #77 実測で判明）。
+      // チャンクのoverlay manifest から層の共通項目（schema/座標系/tileSize/license/出典版）だけを引き継ぐ。入力ハッシュや件数など、チャンク固有の項目は引き継がない。
+      const firstDone = done.map((id) => path.join(workRoot, 'chunk-' + id, 'overlay', 'manifest.json')).find((f) => fs.existsSync(f));
+      const base = firstDone ? JSON.parse(fs.readFileSync(firstDone, 'utf8')) : {};
+      const common = Object.fromEntries(['schema', 'layer', 'defaultEnabled', 'lazyLoad', 'coordinateSystem', 'coordinateConvention', 'tileSize', 'license', 'licenseStatus', 'source'].filter((k) => k in base).map((k) => [k, base[k]]));
+      const tiles = []; for (const [k, t] of m.tiles) { const f = `tile_${k}.json`; fs.writeFileSync(path.join(merged, f), JSON.stringify({ tx: t.tx, tz: t.tz, tileSize: base.tileSize, layer: 'supplement', count: t.buildings.length, buildings: t.buildings })); tiles.push({ tx: t.tx, tz: t.tz, file: f, count: t.buildings.length }); }
+      fs.writeFileSync(path.join(merged, 'manifest.json'), JSON.stringify({ ...common, counts: { buildings: m.kept, tiles: tiles.length }, tiles, localPrivateOverlay: true, basis: 'after-citygml-recheck', publishable: false, note: '非公開ローカル専用（区ポリゴン重心・id重複排除後）。Git/Preview/公開へ置かない。' }, null, 1));
     }
     const out = { ...planSummary, chunksDone: done.length, chunksFailed: Object.values(state.chunks).filter((c) => c.status === 'failed').length, chunksNotJudgeable: Object.values(state.chunks).filter((c) => c.status === 'not-judgeable').length, chunksSkippedBudget: Object.values(state.chunks).filter((c) => c.status === 'skipped-budget').length,
       chunksNotRun: plan.chunks.length - Object.keys(state.chunks).length, cacheMB: chunkSizeMB(lock, state.cacheMeshes || []), cacheMeshes: (state.cacheMeshes || []).length,
