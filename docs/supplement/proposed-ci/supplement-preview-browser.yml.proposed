@@ -1,0 +1,31 @@
+# 提案ファイル（未適用・未実行）。owner がレビュー後 .github/workflows/supplement-preview-browser.yml として配置する。
+# 合成2棟だけの integration-preview を実Chrome+実Cesium(jsDelivr CDN)で検証する。loopback のみ・secrets なし・contents:read のみ・
+# artifact upload なし・deploy なし・SHA固定・手動起動のみ。実データ/実候補/asset repo には触れない。
+name: supplement-preview-browser
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "レビュー済みの commit SHA（40桁）"
+        required: true
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate sha input
+        env:
+          SHA: ${{ inputs.sha }}
+        run: printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "sha must be 40 lowercase hex"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22   # tools/lib/cdp-browser.js は Node 22+ の global WebSocket を使う
+      - run: google-chrome --version   # ubuntu-latest にプリインストール
+      - name: Browser verification (synthetic 2 buildings only; result JSON to job log, no upload)
+        run: node tools/supplement/verify-preview-browser.mjs --out "$RUNNER_TEMP/preview-verify.json" | tee -a "$GITHUB_STEP_SUMMARY"

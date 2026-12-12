@@ -1,0 +1,64 @@
+# 提案ファイル（レビュー後に owner が .github/workflows/supplement-real-render-measure.yml として配置。GitHub App は workflows に書けない）。
+# 目的: 合成クリック試験の成否に依存せず、実データ（住吉 run #6 と同一固定入力）の描画計測を独立して動かす。
+#   既存 supplement-local-overlay-verify の real job は `needs: synthetic` のため、合成の失敗で実データ計測がスキップされていた。
+#   このworkflowは synthetic に依存しない。ただし「クリック失敗は失敗として維持」: 検証スクリプトの ok は従来どおり厳格で、
+#   クリックが通らなければこの job も fail する（計測JSONは fail でも先に出力される）。
+# 段階別集計（件数のみ。ID/座標/形状/パネル全文は出さない・外部保存しない）:
+#   1 acquire  : 実取得→元GML再照合後の overlay 件数 (manifest tiles / 書き出し)
+#   2 built    : 通常の住吉区地図で layer.stats.built / scene primitives
+#   3 pick     : projected → picked（実画面 scene.pick）→ canvasReachable（最前面がcanvas）
+#   4 click    : handlerFired → handlerHandled → panelHasSource（詳細表示）
+# 権限: contents:read のみ・secrets なし・persist-credentials:false・artifact/upload/deploy なし・公開なし。pull_request_target 不使用。
+name: supplement-real-render-measure
+on:
+  workflow_dispatch:
+    inputs:
+      supplement_sha: { description: "補完コード commit SHA（40桁。空なら ref の HEAD）", required: false, default: "" }
+      pr74_sha: { description: "PR74 commit SHA（空なら固定値）", required: false, default: "" }
+      overture_release: { description: "Overture release（空なら固定値）", required: false, default: "" }
+permissions:
+  contents: read
+concurrency:
+  group: supplement-real-render-measure-${{ github.ref }}
+  cancel-in-progress: false   # 取得系のため途中キャンセルしない（429回避のため連続起動も避ける）
+env:
+  PINNED_PR74_SHA: "1a535a643bbd02687846b155e94a87b971b8ebf7"
+  PINNED_OVERTURE_RELEASE: "2026-11-18.0"
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SUP_SHA: ${{ inputs.supplement_sha || github.sha }}
+    steps:
+      - name: Resolve and validate inputs
+        env: { IN_PR74: "${{ inputs.pr74_sha }}", IN_REL: "${{ inputs.overture_release }}" }
+        run: |
+          S2="${IN_PR74:-$PINNED_PR74_SHA}"; R="${IN_REL:-$PINNED_OVERTURE_RELEASE}"
+          printf '%s' "$SUP_SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "bad supplement sha"; exit 1; }
+          printf '%s' "$S2" | grep -Eq '^[0-9a-f]{40}$' || { echo "bad pr74 sha"; exit 1; }
+          printf '%s' "$R" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}(\.[0-9]+)?$' || { echo "bad release"; exit 1; }
+          echo "PR74_SHA=$S2" >> "$GITHUB_ENV"; echo "REL=$R" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.SUP_SHA }}", path: supplement, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.PR74_SHA }}", path: pr74, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install uv
+        run: python3 -m pip install --user uv
+      - name: "Stage 1: acquire + CityGML recheck + export overlay (same fixed inputs as run #6; no retry)"
+        working-directory: supplement
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          node tools/supplement/run-sumiyoshi-local-map.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --release "$REL" --max-mb 256 --out-root "$RUNNER_TEMP/lm" --no-serve
+          test -f "$RUNNER_TEMP/lm/overlay/manifest.json"
+      - name: Fetch Cesium 1.121.1 (PR74 と同一版。同一オリジン配信)
+        run: |
+          mkdir -p "$RUNNER_TEMP/cesium" "$RUNNER_TEMP/pack"
+          (cd "$RUNNER_TEMP/pack" && npm pack cesium@1.121.1 --silent)
+          tar -xzf "$RUNNER_TEMP/pack/cesium-1.121.1.tgz" -C "$RUNNER_TEMP/cesium" package/Build/Cesium
+          test -f "$RUNNER_TEMP/cesium/package/Build/Cesium/Cesium.js"
+      - name: "Stages 2-4: built / pick / click on the normal Sumiyoshi map (aggregates only)"
+        working-directory: supplement
+        run: node tools/supplement/verify-local-overlay-browser.mjs --pr74-root "$GITHUB_WORKSPACE/pr74" --overlay-dir "$RUNNER_TEMP/lm/overlay" --out "$RUNNER_TEMP/real.json" --cesium-dir "$RUNNER_TEMP/cesium/package/Build/Cesium"
