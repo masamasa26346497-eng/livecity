@@ -127,6 +127,7 @@ export function createSupplementLayer({ baseUrl, fetchImpl, buildMesh, group, al
       st.stats.skippedBuildings += prepared.skipped;
       const built = buildMesh(prepared, { tx: t.tx, tz: t.tz });
       if (group && group.add) group.add(built.object);
+      built.count = prepared.buildings.length; // 常駐棟数集計用（件数のみ）
       st.loaded.set(key, built); st.stats.built += prepared.buildings.length;
     }).catch((e) => {
       if (epoch !== st.epoch) return;
@@ -153,7 +154,7 @@ export function createSupplementLayer({ baseUrl, fetchImpl, buildMesh, group, al
   function clear() { st.epoch++; if (st.ctrl) { st.stats.aborted += st.inflight.size; st.ctrl.abort(); st.ctrl = new AbortController(); } clearAll(); st.view = null; }
   async function idle() { while (st.inflight.size) await Promise.allSettled([...st.inflight.values()]); }
   return { enable, disable, update, clear, idle, dispose: disable,
-    get state() { return st.state; }, get error() { return st.error; }, get stats() { return { ...st.stats, loadedTiles: st.loaded.size, inflight: st.inflight.size }; },
+    get state() { return st.state; }, get error() { return st.error; }, get stats() { return { ...st.stats, loadedTiles: st.loaded.size, residentBuildings: [...st.loaded.values()].reduce((a, t) => a + (t.count || 0), 0), inflight: st.inflight.size }; },
     get manifestInfo() { const m = st.manifest; return m ? { publishable: m.publishable, license: m.license, attribution: m.attribution ?? null, source: m.source, counts: m.counts, tileCount: m.tiles.length } : null; },
     pick(mesh) { for (const t of st.loaded.values()) { const b = t.pickMap && t.pickMap.get(mesh); if (b) return b; } return null; },
     loadedKeys() { return [...st.loaded.keys()]; } };

@@ -51,7 +51,7 @@ try {
   });
   page.on('Runtime.exceptionThrown', (p) => { R.jsErrors++; cap(dg.exceptions, p.exceptionDetails?.exception?.description || p.exceptionDetails?.text); });
   page.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') cap(dg.consoleErrors, (p.args || []).map((x) => x.value ?? x.description ?? '').join(' ')); });
-  await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+  await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/?fly=1` });
   let up = false, failedEarly = null;
   for (let i = 0; i < 150; i++) {
     await sleep(1000);
@@ -87,19 +87,24 @@ try {
   }
   R.checks.autoEnabled = (await ev('window.__lcDiag && window.__lcDiag.clientStage')) === 'auto-enabled';
   R.checks.stateAfterOn = await ev('window.__lcSupplement.layer.state');
-  await ev('document.getElementById("lc-sup-go").click()');
-  for (let i = 0; i < 60; i++) { await sleep(1000); if ((await ev('window.__lcSupplement.layer.stats.built')) > 0 && (await ev('window.__lcSupplement.layer.stats.inflight')) === 0) break; }
-  await sleep(2000);
+  // 通常導線(?fly=1)の autoFly: PR74 初期化の静止を待ってから評価域へ移動し、広域へ戻されたら再移動する。完了(settled)を明示タイムアウト付きで待つ。
+  let flyStage = null; const tf = Date.now();
+  for (let i = 0; i < 150; i++) { flyStage = await ev('window.__lcDiag.flyStage || null').catch(() => null); if (['settled', 'error', 'user-interrupted', 'user-interrupted-before-fly'].includes(flyStage)) break; await sleep(1000); }
+  R.checks.fly = { stage: flyStage, timedOut: !['settled'].includes(flyStage), waitedMs: Date.now() - tf, diag: await ev('JSON.stringify({ settleMs: window.__lcDiag.settleMs, settleTimedOut: window.__lcDiag.settleTimedOut, retries: window.__lcDiag.flyRetries, finalRange: window.__lcDiag.flyFinalRange, err: window.__lcDiag.flyError || null })').then(JSON.parse) };
+  for (let i = 0; i < 20; i++) { if ((await ev('window.__lcSupplement.layer.stats.inflight')) === 0) break; await sleep(500); }
   const st = await ev('JSON.stringify(window.__lcSupplement.layer.stats)'); R.checks.stats = JSON.parse(st);
+  R.checks.residentFinal = { loadedTiles: R.checks.stats.loadedTiles, residentBuildings: R.checks.stats.residentBuildings, manifestTiles: R.checks.manifestTiles };
   R.checks.scenePrimitivesAfterOn = await ev('window.__lcViewer.scene.primitives.length');
   R.checks.layerState = await ev('window.__lcSupplement.layer.state');
   R.checks.focus = await ev('(() => { try { const f = window.__lcSupplement.viewFocus(); return { from: f.from, x: Math.round(f.x), z: Math.round(f.z), range: Math.round(f.range) }; } catch (e) { return { error: String(e.message).slice(0, 80) }; } })()');
   R.checks.clientDiag = await ev('JSON.stringify({ syncAfterFly: window.__lcDiag.syncAfterFly || 0, syncError: window.__lcDiag.syncError || null })').then(JSON.parse);
-  if (!(R.checks.stats.built > 0)) {
+  if (!(R.checks.stats.loadedTiles > 0)) {
+    // 最終時点で常駐タイル0: 累計 built>0 でも pick 全点走査はしない（タイムアウト/最終range を明示して即失敗）。
     // built=0: 時間のかかる pick 走査は省き、段階別集計を即出力して失敗にする（0件ではなく「タイル未取得」）。
     R.stages = { manifestTiles: R.checks.manifestTiles, autoEnabled: R.checks.autoEnabled === true, requests: R.checks.stats.requests, loadedTiles: R.checks.stats.loadedTiles, built: 0, sceneHasPrimitives: R.checks.scenePrimitivesAfterOn > 0 };
-    R.failedStage = R.checks.stats.requests <= 1 ? 'tiles-not-requested(focus-out-of-range?)' : R.checks.stats.failed > 0 ? 'tile-fetch-failed' : 'tiles-requested-but-not-built';
-    R.ok = false; throw new Error('built=0: ' + R.failedStage);
+    R.stages.cumulativeBuilt = R.checks.stats.built;
+    R.failedStage = R.checks.fly.timedOut ? 'fly-not-settled(timeout:' + R.checks.fly.stage + ')' : R.checks.stats.built > 0 ? 'tiles-evicted-camera-left-eval-area(finalRange=' + R.checks.fly.diag.finalRange + ')' : R.checks.stats.requests <= 1 ? 'tiles-not-requested(focus-out-of-range?)' : R.checks.stats.failed > 0 ? 'tile-fetch-failed' : 'tiles-requested-but-not-built';
+    R.ok = false; throw new Error('resident tiles=0: ' + R.failedStage);
   }
   // 実クリック: 読込済みタイルから各棟の外周中心を投影 → 周辺を pick 走査 → CDP 実マウスクリック → パネル判定（全文は保存しない）
   // 各棟の狙い点: 外周の重心 + 各頂点を重心側へ寄せた点（凹形状/中庭で重心が建物外・穴に落ちても当たるように）。形状・座標は保存しない。
@@ -143,7 +148,7 @@ try {
   // 段階別の成否（実データ計測を後段の失敗でスキップしない: built までは常に記録する）。ok は従来どおり厳格（クリック失敗は失敗のまま）。
   R.stages = {
     manifestTiles: R.checks.manifestTiles, targets: targets.length,
-    autoEnabled: R.checks.autoEnabled === true, built: R.checks.stats.built, sceneHasPrimitives: R.checks.scenePrimitivesAfterOn > 0,
+    autoEnabled: R.checks.autoEnabled === true, flyStage: R.checks.fly.stage, residentTiles: R.checks.stats.loadedTiles, residentBuildings: R.checks.stats.residentBuildings, built: R.checks.stats.built, sceneHasPrimitives: R.checks.scenePrimitivesAfterOn > 0,
     projected: clicks.projected, picked: clicks.picked, idMismatch: clicks.idMismatch, canvasReachable: clicks.canvasReachable, handlerFired: clicks.handlerFired, handlerHandled: clicks.handlerHandled, panelHasSource: clicks.panelHasSource,
   };
   R.ok = !!R.webgl && R.checks.autoEnabled === true && R.checks.stateAfterOn === 'ready' && R.checks.stats.built > 0 && R.jsErrors === 0 && clicks.picked > 0 && clicks.panelHasSource === clicks.picked;
