@@ -312,3 +312,36 @@ PLATEAU 2025（G空間情報センターCKAN, 4メッシュ19187棟）+ Overture
 
 ### 再現コマンド
 `node tools/supplement/run-sumiyoshi-local-map.mjs --pr74-root . --no-serve --out-root temp/local400` → `node tools/supplement/check-overlay-alignment.mjs --overlay-dir temp/local400/overlay --layers-dir public/mission37c-layers/osaka-sumiyoshi-9tile --buildings-dir public/map-data/osaka-city/buildings/osaka-sumiyoshi --eval-bbox 135.4928,34.6047,135.4972,34.6083 --out temp/verify/<新規>.json` / `node tools/supplement/verify-existing-click-regression.mjs --pr74-root . --overlay-dir temp/local400/overlay --step 60 --out temp/verify/<新規>.json`
+
+## 河川付近の位置整合＋チャンク別ブラウザ検証（2026-12-13 / ブランチ claude/issue-77-20261213-0624、基点 409e65a）
+
+### 再現
+15チャンクを再実行（`run-ward-chunks.mjs --release 2026-11-18.0 --include-regression`、152秒）。マージoverlay **785棟**・前回同数。採用確定0、`publishable=false` 不変。
+
+### P0 河川（本体が実際に読む `mission37c-layers/osaka-sumiyoshi-9tile/waterways.json` の線12本＝細江川ほか）
+- `select-river-sites.mjs`（新規）: 785棟のうち河川線から **50m以内 18棟 / 150m以内 57棟**（中心距離の中央値 50m以内群=30.4m）。5地点（200m格子）に分布。
+- `check-overlay-alignment.mjs`（河川指標 within50m/within20m を追加。候補は評価bbox内のみ集計に修正）で、河川沿い範囲（local x -3300..-1500, z -900..-300）を同一指標で比較。znorth-neg-v1・補正なし:
+| 範囲 | 補完棟 | 既存PLATEAU棟 | 補完 重心→道路 p50/p90 | 既存 p50/p90 | 補完 河川50m内/20m内/外周が河川線に触れる | 既存 同 |
+|---|---|---|---|---|---|---|
+| 西 | 15 | 509 | 10.6/72.9 | 9.4/22.2 | 5/2/0 | 201/71/0 |
+| 中 | 16 | 955 | 10.7/23.5 | 9.2/20.4 | 3/1/0 | 253/86/2 |
+| 東 | 27 | 822 | 13.8/25.8 | 12.6/22.3 | 9/2/0 | 264/89/8 |
+| 全体(重複を含まない和) | 107 | 4695 | 13.2/27.8 | 10.5/22.2 | 18/5/0 | 847/280/11 |
+- 補完は河川線への最短距離 9.1m 以上で、河川線に食い込む棟は0。既存PLATEAUは11棟が河川線に触れる（河川線データの精度か既存建物側のずれ。本調査では原因未判定）。
+- 西範囲の補完p90=72.9m は道路から離れた1〜2棟（外れ値）で、一律ズレではない。ただし補完18棟のサンプルであり、**位置誤差をmで確定した値ではない**。
+- 未検証: 画面投影上の視覚的ズレ、地表クランプ高さ、LOD切替、wardgroups=1、河川 `area`（池）との関係、道路・河川データ自体の精度。
+
+### P1 14チャンク別 実Chrome158・本体HTML・loopback（`verify-local-overlay-browser.mjs --fly`、ソフトウェアGL、実データ）
+各チャンクの評価bboxで、マージoverlay785棟の層から**チャンクにつき3標本**を実マウスクリック。
+- 14/14チャンクが ok=true、JSエラー0。標本 **42**: 投影42・pick42・canvas到達42・本体パネル42（補完建物表記42、ID一致42、写真・住所非紐付け42）。skipped 0（offscreen/occluded/pickMiss/timeout/other とも0）。
+- タイル取得: 全14視点の要求合計323、failed 0（視点間の重複を含む延べ数。208タイル中の「実走査した一意タイル数」は未集計）。1視点あたり約16タイルを遅延ロード。
+- レイヤーON/OFF/再ON: 14/14 で OFF→Primitive 20、再ON で ON時と同数に復帰。
+- 51357318（判定不能）は未実施。範囲の限定: 標本は1チャンク3棟（計42棟=785棟の5.4%）。全件クリックではなく、**785棟の同時描画ではない**（遅延描画）。既存建物クリック回帰は前回 15/15 を維持（今回再測定していない）。
+- 各視点で既存建物タイル取得に http4xx/5xx が十数件あり（既存3Dタイル側の未収録範囲と推定、補完層の failed とは別、原因未精査）。
+
+### 未判定・保留（変更なし）
+- 重なり>5%の2棟: 保留のまま（分棟合棟疑い、昇格・公開しない）。51357318: 未判定（51357308 が lock 外。堺市2024は無条件に混ぜない）。保留11,200は昇格しない。
+- 実GPU、wardgroups併用、他23区、ライセンス公開条件は未着手。
+
+### 再現コマンド
+`node tools/supplement/select-river-sites.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --layers-dir public/mission37c-layers/osaka-sumiyoshi-9tile --within 50 --out temp/verify/<新規>.json` / `check-overlay-alignment.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged ... --eval-bbox <河川沿いlon/lat> --out temp/verify/<新規>.json` / チャンク別: state.json の evalBbox を `verify-local-overlay-browser.mjs --eval-bbox ... --max-targets 3 --fly` に渡す。
