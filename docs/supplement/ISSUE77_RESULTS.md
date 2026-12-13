@@ -392,3 +392,61 @@ CIで15チャンクを再実行（115秒）。マージoverlay **785棟**（前�
 
 ### 再現コマンド
 `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --include-regression` → `node tools/supplement/verify-river-sites-browser.mjs --pr74-root . --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --layers-dir public/mission37c-layers/osaka-sumiyoshi-9tile --out temp/verify/<新規>.json` / `node tools/supplement/verify-existing-click-regression.mjs --pr74-root . --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --step 60 --out temp/verify/<新規>.json`
+
+---
+
+## 追記（2026-12-13 / wardgroups・町名・重複候補・51357308・ライセンス判定資料）
+
+基点 `f07cf52`。座標・形状・ID・町名の全文リストは含まない（集計のみ）。`publishable=false`、採用確定0は不変。
+
+### 再現
+`uvx` が CI に無かったため `pip install --user uv`（無償）で導入し、15チャンクを再実行: **14完了 / 判定不能1(51357318) / 失敗0**、マージoverlay 785棟・208タイル（前回と同数）。
+
+### 1. `?wardgroups=1` と補完（実Chrome158・ソフトウェアGL・loopback・実データ）
+`verify-river-sites-browser.mjs --wardgroups 1 --within 1e9 --stride 60`（補完を12棟サンプル）。
+- 初回は地域グループの解決に失敗し、グループ未選択のまま走った（`groupId=null`）。その結果は**wardgroups選択の検証には使えない**ため破棄し、ハーネスを修正（DOMの `button[data-group]` から住吉区グループを解決）。
+- 修正後: 住吉区を含むグループを選択でき、状態 `done`、補完 `ready`。補完 12/12 が pick・canvas到達・本体パネル(ID一致12)まで成功、JSエラー0、skipped 0。
+- **未検証**: グループ選択後に本体が読み込んだ区は 0（`loadedWards=0`、`firstBuildingMs=null`）。この配布物には wardgroups 用の区別3Dタイル群が無く、wardgroups 下の既存建物・道路河川・区切替は**実行できていない**。「wardgroups併用で既存建物と共存」は未達。
+- `?shared=1`（#75共通基盤）との完全接続は未実施（`ext-3dtiles/index.json` 未配置のまま）。#75のブランチには触れていない。
+
+### 2. 町名表示
+- `towns-24.json` が404の原因: 生成物が未コミット/未配置。生成経路は既存（`tools/download/estat-town-boundaries.js` → `tools/mission145-build-towns.cjs`）。
+- 出典: e-Stat 令和2年国勢調査 小地域（町丁・字等）境界データ 大阪府（統計GIS、`dlserveyId=A002005212020`）。ZIP 7,179,528 bytes、sha256 `e8cede9a…a3a351`。**この環境で実際に取得**し、`towns-24.local.json` を生成（1,905町丁・24区、他市除外7,030、座標系 znorth-neg-v1）。生成物は `public/mission145-data/*.local.json` として gitignore 済みで**コミットしていない**。生成ツール・スキーマは既存。
+- 実Chrome（`tools/supplement/verify-towns-browser.mjs`）:
+
+| 項目 | 結果 |
+|---|---|
+| 本体のマウント | 1,905町丁 / 23区（住吉区は37D側で別処理） |
+| 住吉区 実マウスクリック | 8クリック中 **パネル表示7、名称が期待の町名と一致7**、1件はパネル不開（未精査。住吉区の町ポリゴンは101/104のみ形状あり） |
+| パネル名が生成データに無い | 0 |
+| 他区ラベル（高度1500m） | 平野区 18枚・阿倍野区 22枚で、表示名はすべて生成データ内（架空名0）。**東住吉区は表示0枚（tier=ward）で未確認** |
+| JSエラー | 0 |
+- 重要: 住吉区の町ポリゴンは `geometryStatus: legacy-unverified`（HTML由来の暫定形状）のまま。e-Stat生成データは**ラベル点のみ**で境界は再配布しない設計。
+- 他区の町ラベルは pick 対象外（設計）のためクリック不可。ハーネス全体の `ok=false`（東住吉区0枚・1クリック不開のため）。合格扱いしない。
+- 未検証: 駅名/施設ラベルとの回帰、e-Stat統計GIS固有の利用条件原文（下記）。
+
+### 3. 重複候補の判定（`tools/supplement/analyze-overlap-candidates.mjs`、PLATEAU2025元GML由来 `existing-2025` と旧2024住吉35,031棟、同一座標 znorth-neg-v1、格子60×60）
+- 785候補のうち、重なり>5%: 2024比 **1棟**、2025比 **1棟**（前回「2棟」は40×40・bbox近傍の近似で、今回の精査で1棟に。>50%は0）。
+- その1棟: 理由コード `partial-overlap-shape-approximation-suspect`（2025既存と部分重なり、図形近似/分棟合棟の疑い）。→ **保留（採用しない）**。
+- 最近傍が1m未満（接する）: 2024比 153棟 / 2025比 155棟 → すべて `adjacent-touching-hold`（共有壁・分棟の疑い。確定できないため保留推奨）。
+- 実際の隔離（overlayからの除外）は未実施。`decision` は `recommend-hold` のみ。保留11,200は昇格していない。
+- 再現: `node tools/supplement/analyze-overlap-candidates.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --old-dir public/map-data/osaka-city/buildings/osaka-sumiyoshi --chunks-dir temp/ward-run/sumiyoshi --out temp/verify/<新規>.json`。テスト `tests/supplement-overlap-classify.test.js`（5件）。
+
+### 4. 51357318 / 51357308
+- メッシュ算術で 51357308 = lon 135.475–135.4875, lat 34.5833–34.5917。住吉区N03ポリゴンの格子サンプル(200×200)では**区の面積が0**（区の外側＝南の大和川・堺市側）。51357318 も同サンプルで0（区は幅約50mの細片）。
+- 大阪市2025のCKAN(`plateau-27100-osaka-shi-2025`)に 51357308 は無い。堺市は**2024年版のみ**を確認（2025版は検索で未検出）。版・行政境界が違うため混合しない。
+- 結論: 判定に必要な隣接コンテキストが無く **unknown のまま**。「0棟」ではない。**取得可能な同年の無償公式データは確認できていない**。
+
+### 5. データ層の権利・出典（判定資料。採用/公開の判断はユーザー）
+| 層 | 権利者・条件（確認できた範囲） | 公開ゲート上の扱い |
+|---|---|---|
+| PLATEAU 大阪市2025 | 国土交通省。CKANのlicenseは「PLATEAU Site Policy 『3.著作権について』に拠る」。サイトポリシーはクレジット表記のうえ複製・再配布・加工・商用利用が可能（政府標準利用規約/CC BY 4.0等）。加工時は加工した旨の記載が必要、国が作成したかのような公表は禁止。https://www.mlit.go.jp/plateau/site-policy/ ・ https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025 | 出典表記と加工表記が必須。個別法令の制約有無は未確認 |
+| Overture buildings 2026-11-18.0 | Overture公式の帰属ページは Buildings テーマを **ODbL** とし、由来ごとに OSM(ODbL・© OpenStreetMap contributors)、Microsoft(ODbL)、Google Open Buildings(CC BY 4.0)、Esri Community Maps(CC BY 4.0)、Zenodo 8174931(CC BY 4.0)等を併記。https://docs.overturemaps.org/attribution/ ・ https://opendatacommons.org/licenses/odbl/ | **ODbLの継承（派生データベースの公開条件）が候補の公開可否の主論点**。各候補の `sourceDatasets` は zenodo:8174931（CC BY 4.0）だが、候補ごとの個別ライセンス確認と、リリース2026-11-18.0に対する帰属ページ原文の再確認は未完。法務判断が必要 |
+| 既存 大阪2024 LOD1 | PLATEAU大阪市2024由来（source.json）。上記PLATEAUポリシーに準ずると想定されるが、**2024版の個別条件は未記録（未確認）** | 比較用のみ。補完層には含めない |
+| 国土数値情報 N03 | 国土交通省。サイトの総則では著作権は国交省に帰属、権利表記が無い限り公共データ利用規約(PDL1.0)、データごとの条件は個別ページを優先。出典例「国土交通省国土数値情報ダウンロードサイト」、加工時は加工した旨を記載。https://nlftp.mlit.go.jp/ksj/other/agreement.html | **N03個別ページの使用許諾条件は未取得（未確認）** |
+| e-Stat 小地域境界(統計GIS) | e-Stat利用規約: 政府標準利用規約2.0準拠・CC BY 4.0互換・商用可、出典と加工の旨を記載。https://www.e-stat.go.jp/terms-of-use 。ただし**境界データ（統計GIS）固有の「統計地理情報システムの利用について」は未取得**。町名生成物は座標付きの派生物のためローカルのみ保持 | 公開前に統計GIS固有規約の確認が必要 |
+- 公開ゲート条件（現行どおり維持）: `licenseVerified=true` かつ `license≠unknown` かつ attribution 非空、候補が人手承認済み、高さ区分が明示、の全てを満たすまで `publishable=false`。今回はこれらを満たす根拠が揃っていないため**変更なし**。
+- 上表は公式ページの要約であり、法的助言ではない。原文リンクで最終確認が必要。
+
+### 未達（成功扱いしない）
+wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東住吉区の町ラベル、町クリック1件の不開原因、2025のID対応、785棟の全件表示/クリック、51357318の判定、他23区、実GPU、ライセンス確認の完了。
