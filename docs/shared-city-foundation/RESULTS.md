@@ -497,3 +497,13 @@ node --test tests/shared-city-foundation.test.cjs
 - テスト: 50 + 9 = 59/59 pass。基点+PR#66 補完41ファイル合成(scratch worktree)で補完テスト59/59 pass。
 - 再現: `node --test tests/shared-city-foundation.test.cjs tests/shared-city-ext45-adapter.test.cjs`
 - 速度・FPS は今回未計測(実GPU未検証)。
+
+
+## 第7段階: 本体HTML `?shared=1&wardgroups=1` の実Chrome smoke（2026-12-13 / 基点 f07cf52 = #77 最新。61d536a の子孫のため stacked 不要）
+- 新規ハーネス `tools/shared-city/main-e2e.mjs`（serve-main.mjs + CDP。legacy=`?ext45=1&wardgroups=1` と shared=`&shared=1` を交互に各1回）。headless SwiftShader・n=1。**実GPU未検証**。
+- 結果(`results/main-e2e/smoke2.json`, `smoke3.json`): JSエラー0、WebGL可。wardgroups UI は両方式とも起動。`?shared=1` は alias 94件を読込、hit 3 / miss 1(index.json 等) / passthrough 88。取得バイト列は legacy と同一(sha256 は serve-main が記録)。
+- **阻害1(データ欠落・両方式共通)**: 住吉グループ(`south`)は `ext-3dtiles/sumiyoshi/source.json` が 404 のため `meta failed`。リポジトリの `public/mission37b-3dtiles/osaka-sumiyoshi-9tile/` に source.json が無い(西区 sample には有る)。ダミー作成で成功扱いにはしていない。PC上の変換済み24区側には存在するはずだが CI からは未確認。
+- **阻害2(未解明)**: 西区グループ(`core`)は state=done だが、visibleTiles=0 で tileset/GLB の要求が発生せず(取得は meta JSON 6件のみ)、建物pick・クリックは 0/0。区選択後に詳細マウントされない原因(カメラ範囲/ext45 index の verified=false 扱い等)は未調査。よって **住吉/西の建物クリック・区切替キャッシュ・道路河川座標の本体上実測は未達**。速度比較も行っていない(同条件で建物が出ていないため)。
+- **補完(?supplement=1)の実データ試験は未実施**: 785棟 overlay は run-ward-chunks(PLATEAU 2025 GML + Overture, 数百MB のダウンロード)で生成する必要があり、本ジョブでは取得実行が自動承認チェックに拒否されたため実行していない。fixture での成功扱いもしていない。
+- 次の最小工程: (1) 住吉 source.json の所在確認(PC の `LiveCity-3DTiles-Out-24` 側)と alias 追加、(2) core で詳細マウントされない原因の診断(`stats.wg`/`allTick` ログ、ext45 index の `verified`)、(3) 補完overlay はユーザー承認の上 CI(既存 workflow) で生成して `__lcLocalPrivateSupplement` 経由で併用検証。
+- 再現: `node tools/shared-city/main-e2e.mjs --out <新規json> --runs 1`

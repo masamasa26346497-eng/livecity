@@ -1,0 +1,237 @@
+{
+ "schema": "livecity.main-e2e/1",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・localhost配信",
+ "runs": 1,
+ "supplementFlag": false,
+ "results": [
+  {
+   "variant": "legacy",
+   "url": "/mission37g-osaka-24ward-mvp.html?ext45=1&wardgroups=1",
+   "jsErrors": 0,
+   "errors": [],
+   "steps": {
+    "groupsUiMs": 15419,
+    "clickFirstGroup": true,
+    "buildingReadyMs": 1649,
+    "tilesVisibleMs": null,
+    "afterSelectBytes": 812615,
+    "afterSelectReqs": 81,
+    "clickSecondGroup": true,
+    "secondDoneMs": 735
+   },
+   "browser": "Chrome/158.0.8127.88",
+   "webgl": true,
+   "initialRequests": 52,
+   "initialBytes": 3396534,
+   "groups": {
+    "s": "south",
+    "n": "core"
+   },
+   "wg": {
+    "state": "done",
+    "groupId": "core",
+    "firstMetaMs": 23,
+    "metaReadyMs": 23,
+    "firstTileVisibleMs": null,
+    "prunedWards": 0,
+    "lastError": null,
+    "validation": true
+   },
+   "main": {
+    "buildingState": "ready",
+    "visibleTiles": 0,
+    "visibleBuildings": 0,
+    "loadedTilesTotal": 0
+   },
+   "shared": null,
+   "pick": {
+    "clicks": 0,
+    "selectedId": 0,
+    "panelMatch": 0
+   },
+   "switch": {
+    "bytes": 332489,
+    "wg": {
+     "state": "failed",
+     "groupId": "south",
+     "prunedWards": 1,
+     "switches": 1,
+     "lastError": "meta failed (再試行できます)"
+    },
+    "buildingState": "ready"
+   },
+   "perf": {
+    "heapMB": 78,
+    "renders": 255
+   },
+   "network": {
+    "reqs": 144,
+    "encodedBytes": 4541638,
+    "bad": {
+     "404 /mission#-data/stations-#.local.json": 1,
+     "404 /mission#-data/towns-#.local.json": 1,
+     "404 /mission#-data/towns-#.json": 1,
+     "404 /favicon.ico": 1,
+     "404 ext:cyberjapandata.gsi.go.jp": 15,
+     "404 /ext-#dtiles/sumiyoshi/source.json": 1
+    }
+   },
+   "totalMs": 118688,
+   "serverByClass": {
+    "static": {
+     "n": 37,
+     "bytes": 2176355
+    },
+    "index": {
+     "n": 2,
+     "bytes": 504
+    },
+    "legacy": {
+     "n": 6,
+     "bytes": 285540
+    },
+    "legacy-404": {
+     "n": 1,
+     "bytes": 0
+    }
+   },
+   "run": 1
+  },
+  {
+   "variant": "shared",
+   "url": "/mission37g-osaka-24ward-mvp.html?ext45=1&shared=1&wardgroups=1",
+   "jsErrors": 0,
+   "errors": [],
+   "steps": {
+    "groupsUiMs": 16754,
+    "clickFirstGroup": true,
+    "buildingReadyMs": 1627,
+    "tilesVisibleMs": null,
+    "afterSelectBytes": 816721,
+    "afterSelectReqs": 81,
+    "clickSecondGroup": true,
+    "secondDoneMs": 755
+   },
+   "browser": "Chrome/158.0.8127.88",
+   "webgl": true,
+   "initialRequests": 54,
+   "initialBytes": 3414893,
+   "groups": {
+    "s": "south",
+    "n": "core"
+   },
+   "wg": {
+    "state": "done",
+    "groupId": "core",
+    "firstMetaMs": 12,
+    "metaReadyMs": 12,
+    "firstTileVisibleMs": null,
+    "prunedWards": 0,
+    "lastError": null,
+    "validation": true
+   },
+   "main": {
+    "buildingState": "ready",
+    "visibleTiles": 0,
+    "visibleBuildings": 0,
+    "loadedTilesTotal": 0
+   },
+   "shared": {
+    "enabled": true,
+    "state": "ready",
+    "aliasCount": 94,
+    "hits": 3,
+    "misses": 1,
+    "passthrough": 88,
+    "errors": [],
+    "byKind": {
+     "a": 3
+    },
+    "missPaths": [
+     "ext-3dtiles/index.json"
+    ],
+    "urlBase": "shared-city/",
+    "installedAt": 1797159810131
+   },
+   "pick": {
+    "clicks": 0,
+    "selectedId": 0,
+    "panelMatch": 0
+   },
+   "switch": {
+    "bytes": 332684,
+    "wg": {
+     "state": "failed",
+     "groupId": "south",
+     "prunedWards": 1,
+     "switches": 1,
+     "lastError": "meta failed (再試行できます)"
+    },
+    "buildingState": "ready"
+   },
+   "perf": {
+    "heapMB": 59,
+    "renders": 249
+   },
+   "network": {
+    "reqs": 146,
+    "encodedBytes": 4564298,
+    "bad": {
+     "404 /mission#-data/stations-#.local.json": 1,
+     "404 /mission#-data/towns-#.local.json": 1,
+     "404 /favicon.ico": 1,
+     "404 /mission#-data/towns-#.json": 1,
+     "404 ext:cyberjapandata.gsi.go.jp": 15,
+     "404 /ext-#dtiles/sumiyoshi/source.json": 1
+    }
+   },
+   "totalMs": 120371,
+   "serverByClass": {
+    "static": {
+     "n": 38,
+     "bytes": 2181584
+    },
+    "index": {
+     "n": 2,
+     "bytes": 504
+    },
+    "alias-table": {
+     "n": 1,
+     "bytes": 16535
+    },
+    "shared": {
+     "n": 6,
+     "bytes": 285540
+    },
+    "legacy-404": {
+     "n": 1,
+     "bytes": 0
+    }
+   },
+   "run": 1
+  }
+ ],
+ "note": "集計のみ。形状/ID/画像は保存しない",
+ "summary": {
+  "legacy": {
+   "ok": 1,
+   "buildingReadyMs": 1649,
+   "firstTileVisibleMs": null,
+   "bytes": 4541638,
+   "reqs": 144,
+   "pickIds": [
+    "0/0"
+   ]
+  },
+  "shared": {
+   "ok": 1,
+   "buildingReadyMs": 1627,
+   "firstTileVisibleMs": null,
+   "bytes": 4564298,
+   "reqs": 146,
+   "pickIds": [
+    "0/0"
+   ]
+  }
+ }
+}
