@@ -17,7 +17,11 @@ const R = { schema: 'livecity.integrate-real-e2e/1', env: 'headless Chromium + S
     allTileLayerSupplement: Object.values(tiles).every((t) => t.layer === 'supplement'), buildingsMatch785: nb === 785, tiles208: manifest.tiles.length === 208 } };
 // 評価地点: 候補を空間的に散らして NS 件(中心座標は出力に含めない)
 const all = []; for (const [f, t] of Object.entries(tiles)) for (const b of t.buildings) { const ring = b.polys[0][0]; const X = ring.reduce((s, p) => s + p[0], 0) / ring.length, Z = ring.reduce((s, p) => s + p[1], 0) / ring.length; all.push({ id: b.id, X, Z, h: b.h }); }
-const sites = []; const sorted = all.slice().sort((p, q) => p.X - q.X || p.Z - q.Z); for (let i = 0; i < NS; i++) sites.push(sorted[Math.floor((i + 0.5) * sorted.length / NS)]);
+// 既存実3D Tiles(repo内 住吉9tile)の範囲に入る候補だけを評価地点にする(範囲外では既存建物が存在しない=同時表示を測れない)
+const TSDIR = path.resolve(opt('tileset-dir', 'public/mission37b-3dtiles/osaka-sumiyoshi-9tile')); const regs = []; { const w = (n) => { if (n.content && n.boundingVolume && n.boundingVolume.region) regs.push(n.boundingVolume.region.map((v) => v * 180 / Math.PI)); (n.children || []).forEach(w); }; w(JSON.parse(fs.readFileSync(path.join(TSDIR, 'tileset.json'), 'utf8')).root); }
+const CL = { clat: 34.604208, clon: 135.525020, mpd: 111320 }, ccos = Math.cos(CL.clat * Math.PI / 180);
+const inTs = (p) => { const lon = CL.clon + p.X / (ccos * CL.mpd), lat = CL.clat - p.Z / CL.mpd; return regs.some((r) => lon >= r[0] + 0.0004 && lon <= r[2] - 0.0004 && lat >= r[1] + 0.0004 && lat <= r[3] - 0.0004); };
+const cand = all.filter(inTs); R.candidatesInsideRealTileset = cand.length; const sites = []; const sorted = cand.slice().sort((p, q) => p.X - q.X || p.Z - q.Z); for (let i = 0; i < NS; i++) sites.push(sorted[Math.floor((i + 0.5) * sorted.length / NS)]);
 const PROJ = { clat: 34.604208, clon: 135.525020, mpd: 111320 };
 const log = []; const { srv } = createMainServer({ log, capture: true, overlay: { manifest, tiles }, deriveMeta: WG });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
