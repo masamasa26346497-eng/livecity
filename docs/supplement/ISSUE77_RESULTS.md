@@ -277,3 +277,38 @@ PLATEAU 2025（G空間情報センターCKAN, 4メッシュ19187棟）+ Overture
 
 ### 未解決
 全域785の同時描画、既存建物クリック回帰、道路/河川/地表ズレ、wardgroups併用、実GPU、ライセンス公開条件、51357318 の判定、他23区。
+
+## 復旧・小分け実行（2026-12-13 / ブランチ claude/issue-77-20261213-0518、基点 1d488f8）
+
+### 前回 run 49049085483 の成果監査
+- リモートに `claude/issue-77-20261213-0104` は**存在しない**（`git branch -r` で確認）。保存された成果は無く、推測せず `1d488f8`（claude/issue-77-20261212-1932）を固定基点に再開。
+- 401 はコメント更新（post-run）段階。Actions success は結果保存の成功を意味しない。今回は**コミットとpushを先に行い**、その後にコメント更新した。Secrets/権限は変更していない。
+
+### (B) 位置整合（実データ・住吉400m・`check-overlay-alignment.mjs`）
+再取得: PLATEAU2025+Overture 2026-11-18.0 から候補12棟（再照合除外0。前回同数）。比較対象は本体が読む `mission37c-layers/osaka-sumiyoshi-9tile` の道路と、同bbox内の既存PLATEAU建物(旧住吉タイル)900棟。同一変換 znorth-neg-v1、補正なし。
+| 指標 | 補完12棟 | 既存PLATEAU 900棟 |
+|---|---|---|
+| 重心→最寄り道路中心線 p10/p50/p90/max (m) | 5.9/12.6/24.8/27.3 | 5.6/10.3/19.4/51.9 |
+| 外周が道路帯(公称半幅)に触れる | 0/12 | 41/900 (4.6%) |
+- 補完は既存と同程度に道路から離れており、道路帯へ食い込む棟は無い。一律ズレの兆候は見えない（ただし12棟でサンプルは小さく、位置誤差を m で確定したものではない）。
+- **河川は未検証**: この400m内に水路線が0本（`waterLinesUsed:0`）。河川付近の地点は未測定。
+- 未検証: 地表クランプ高さ/画面投影上のズレ、LOD切替、wardgroups=1、区境界付近。
+
+### (A) 既存建物クリック回帰（実Chrome158・ソフトウェアGL・loopback・`verify-existing-click-regression.mjs`）
+本体は起動時に既存建物を表示しない（区選択が必要）。ハーネスは建物区セレクタで住吉区(27120)を選び、本体自身の経路で既存PLATEAU 3D Tilesを読み込んでから実マウス(CDP)でクリック。
+| フェーズ | 狙った既存建物クリック | 選択ID一致 | パネルID一致 | 補完クリック状態が立たない | 空クリックのJS例外 |
+|---|---|---|---|---|---|
+| 補完ON | 5 | 5 | 5 | 5 | 0 |
+| 補完OFF | 5 | 5 | 5 | 5 | 0 |
+| 補完再ON | 5 | 5 | 5 | 5 | 0 |
+- 15/15 成功、JSエラー0、レイヤー状態 ready→off→ready。skipped 0。UIに覆われた格子点(約90)は走査から除外（成功に数えない）。
+- 範囲: 1フェーズ5棟のみ（全棟ではない）。駅/町名クリックの回帰、wardgroups併用は未実施。補完12/12クリックの再実行は今回していない（前回 `1d488f8` の 24/24 を維持と扱い、再測定はしていない）。
+- 発見: 既存建物が未ロードのままだとクリック回帰は計測不能（初回2回は pickable=0）。ハーネスを修正済み。
+
+### 未判定（明示）
+- 重なり>5%の2棟、西端チャンク 51357318: 未判定のまま（今回は再実行していない）。
+- 785棟/208タイル・24/24は前回結果の維持。今回の再取得は400mのみ（1GB超の再取得なし）。
+- 次の最小実験: 河川に近い地点（waterways.json の線から50m以内）をbboxに取り、同ツールで河川距離を測る。
+
+### 再現コマンド
+`node tools/supplement/run-sumiyoshi-local-map.mjs --pr74-root . --no-serve --out-root temp/local400` → `node tools/supplement/check-overlay-alignment.mjs --overlay-dir temp/local400/overlay --layers-dir public/mission37c-layers/osaka-sumiyoshi-9tile --buildings-dir public/map-data/osaka-city/buildings/osaka-sumiyoshi --eval-bbox 135.4928,34.6047,135.4972,34.6083 --out temp/verify/<新規>.json` / `node tools/supplement/verify-existing-click-regression.mjs --pr74-root . --overlay-dir temp/local400/overlay --step 60 --out temp/verify/<新規>.json`
