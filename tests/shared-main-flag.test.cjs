@@ -46,3 +46,26 @@ test('serve-main: 従来経路と共通経路が同一バイト(sha256)で、未
     assert.equal(n, 94); assert.equal((await fetch(b + '/shared-city/a/tileset/0000000000000000.json')).status, 404); assert.notEqual((await fetch(b + '/ext-3dtiles/sumiyoshi/../../package.json')).status, 200);
   } finally { srv.close(); }
 });
+// Issue #75 第8段階: 検証サーバの viewer フック・非公開overlay・派生メタ(source.json 欠落区)。本体HTMLは変更しない。
+test('hookHtml: viewer 生成のみ置換、overlay 無しなら補完用 LP を注入しない(fail closed)。注入点が無ければ null', async () => {
+  const { hookHtml } = await S(); const h = '<script src="https://x/Cesium.js"></script><script>const v = new Cesium.Viewer(el,{});</script>';
+  const a = hookHtml(h); assert.match(a, /window\.__lcNewViewer\(Cesium\.Viewer,el/); assert.ok(!a.includes('__lcLocalPrivateSupplement'));
+  assert.ok(hookHtml(h, { overlay: true }).includes("__lcLocalPrivateSupplement={baseUrl:'/__lc_data/'}"));
+  assert.equal(hookHtml('<html></html>'), null);
+  // 本物の本体HTMLにも注入点が1つだけある
+  assert.equal((HTML.match(/new\s+Cesium\.Viewer\s*\(/g) || []).length >= 1, true); assert.ok(hookHtml(HTML));
+});
+test('derivedSource: 由来を明示し、repo に無い事実(メッシュ番号・日時)を書かない。--derive-meta 無しでは配信しない', async () => {
+  const { derivedSource, createMainServer } = await S(), d = derivedSource({ id: 'sumiyoshi', name: '住吉区', code: '27120' });
+  assert.equal(d.derived, true); assert.deepEqual(d.sourceMeshes, []); assert.equal(d.wardCode, '27120'); assert.ok(!('generatedAt' in d)); assert.match(d.note, /正規の source\.json ではない/);
+  const http = require('node:http');
+  const get = (srv, p) => new Promise((ok) => http.get({ port: srv.address().port, host: '127.0.0.1', path: p }, (r) => { r.resume(); r.on('end', () => ok(r.statusCode)); }));
+  for (const [derive, want] of [[false, 404], [true, 200]]) { const { srv } = createMainServer({ deriveMeta: derive }); await new Promise((r) => srv.listen(0, '127.0.0.1', r)); try { assert.equal(await get(srv, '/ext-3dtiles/sumiyoshi/source.json'), want); } finally { srv.close(); } }
+});
+test('overlay 配信: 渡した overlay だけ /__lc_data/ で返し、無ければ404。tile 名は許可パターンのみ', async () => {
+  const { createMainServer } = await S(), http = require('node:http');
+  const get = (srv, p) => new Promise((ok) => http.get({ port: srv.address().port, host: '127.0.0.1', path: p }, (r) => { r.resume(); r.on('end', () => ok(r.statusCode)); }));
+  const mk = async (overlay) => { const { srv } = createMainServer({ overlay }); await new Promise((r) => srv.listen(0, '127.0.0.1', r)); return srv; };
+  let s = await mk(null); try { assert.equal(await get(s, '/__lc_data/manifest.json'), 404); } finally { s.close(); }
+  s = await mk({ manifest: { schema: 'x' }, tiles: { 'tile_0_0.json': { buildings: [] } } }); try { assert.equal(await get(s, '/__lc_data/manifest.json'), 200); assert.equal(await get(s, '/__lc_data/tile_0_0.json'), 200); assert.equal(await get(s, '/__lc_data/tile_9_9.json'), 404); assert.equal(await get(s, '/__lc_data/..%2Fsecret.json'), 404); } finally { s.close(); }
+});
