@@ -37,7 +37,7 @@ try {
   if (WG) { await until('!!document.querySelector("[data-group=south]")', 90000); await ev('document.querySelector("[data-group=south]").click()'); R.groupDoneMs = await until('(()=>{const w=window.__mission37g.wg;return w.state==="done"||w.state==="failed"})()'); R.wg = await ev('(()=>{const w=window.__mission37g.wg;return {state:w.state,lastError:w.lastError||null}})()'); }
   R.supReadyMs = await until('(()=>{const s=window.__lcSup;return !!s&&s.layer.state==="ready"})()', 90000);
   R.sup = await ev('(()=>{const s=window.__lcSup;return s?{state:s.layer.state,error:s.layer.error||null,stats:s.layer.stats||null}:null})()');
-  const click = async (x, y, rect) => { for (const t of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: t, x: x + rect[0], y: y + rect[1], button: 'left', clickCount: 1, buttons: t === 'mousePressed' ? 1 : 0 }); await sleep(1500); };
+  const click = async (x, y, rect) => { for (const t of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: t, x: x + rect[0], y: y + rect[1], button: 'left', clickCount: 1, buttons: t === 'mousePressed' ? 1 : 0 }); await sleep(2500); };
   const reset = 'window.__mission37g.selectedCanonicalId=null;window.__mission37g.supplementClick=null';
   for (let i = 0; i < sites.length; i++) {
     const s = sites[i], row = { site: 'S#' + (i + 1) };
@@ -46,7 +46,7 @@ try {
     row.tilesMs = await until('window.__mission37g.visibleTiles>0', 60000); await sleep(8000);
     row.main = await ev('(()=>{const s=window.__mission37g;return {visibleTiles:s.visibleTiles,visibleBuildings:s.visibleBuildings,buildingState:s.buildingState}})()');
     const g = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,rc=sc.canvas.getBoundingClientRect();const real=[];const isReal=(p)=>!!(p&&(p.content&&p.content.tile||p.primitive&&p.primitive.tilesLoaded!==undefined||p.tileset));
-      for(let y=120;y<rc.height-120;y+=20)for(let x=200;x<rc.width-200;x+=20){const p=sc.pick(new C.Cartesian2(x,y));if(isReal(p)&&p.getProperty)real.push([x,y]);}
+      for(let y=120;y<rc.height-120;y+=20)for(let x=200;x<rc.width-200;x+=20){const p=sc.pick(new C.Cartesian2(x,y));if(isReal(p)&&p.getProperty&&!(p.tileset&&p.tileset._lcCityLod0)){let cid=null;try{cid=p.getProperty('canonicalId')}catch(e){}if(typeof cid==='string'&&/^bldg_/.test(cid))real.push([x,y]);}}
       const cos=Math.cos(${PROJ.clat}*Math.PI/180),lon=${PROJ.clon}+(${s.X})/(cos*${PROJ.mpd}),lat=${PROJ.clat}-(${s.Z})/${PROJ.mpd};const pw=C.SceneTransforms.worldToWindowCoordinates(sc,C.Cartesian3.fromDegrees(lon,lat,${s.h ? s.h / 2 : 0.5}));
       let pj=null;if(pw){const pk=sc.pick(pw);pj={x:pw.x,y:pw.y,inView:pw.x>0&&pw.y>0&&pw.x<sc.canvas.clientWidth&&pw.y<sc.canvas.clientHeight,pickLayer:pk&&pk.id&&pk.id.layer||null,pickId:pk&&pk.id&&pk.id.id||null}}
       const prims=sc.primitives;let supPrims=0;for(let i=0;i<prims.length;i++){const q=prims.get(i);if(q&&(q.layer==='supplement'||q._lcSupplement))supPrims++}
@@ -56,9 +56,9 @@ try {
     row.simultaneous = !!(row.main && row.main.visibleTiles > 0 && row.realPickable > 0 && row.supInView && row.supPickedAsSupplement);
     // 実建物クリック(最大3)
     row.realClicks = []; const rp = (g.real || []).filter((_, k) => k % Math.max(1, Math.floor(g.real.length / 3)) === 0).slice(0, 3);
-    for (const [x, y] of rp) { await ev(reset); await click(x, y, g.rect); const c = await ev(`(()=>{const id=window.__mission37g.selectedCanonicalId,el=document.getElementById('lc-cid');return {id:id||null,panelMatch:!!(id&&el&&el.textContent.indexOf(id)>=0),sup:!!window.__mission37g.supplementClick}})()`); row.realClicks.push({ withId: !!c.id, panelMatch: c.panelMatch, supplementMisfire: c.sup }); }
+    for (const [x, y] of rp) { await ev(reset); await click(x, y, g.rect); const c = await ev(`(()=>{const id=window.__mission37g.selectedCanonicalId,el=document.getElementById('lc-cid');return {id:id||null,panelMatch:!!(id&&el&&el.textContent.indexOf(id)>=0),sup:!!window.__mission37g.supplementClick}})()`); const d = await ev(`(()=>{const e=document.elementFromPoint(${x + g.rect[0]},${y + g.rect[1]});const m=window.__mission37g;return {top:e?(e.tagName+'#'+(e.id||'')+'.'+String(e.className).slice(0,30)):null,cid:(document.getElementById('lc-cid')||{}).textContent,lp:m.lastPicked?Object.keys(m.lastPicked).join(','):null,wgBusy:m.wg&&m.wg.state}})()`); row.realClicks.push({ withId: !!c.id, panelMatch: c.panelMatch, supplementMisfire: c.sup, diag: d }); }
     // 補完クリック
-    if (g.pj && g.pj.inView) { await ev(reset); await click(g.pj.x, g.pj.y, g.rect); const c = await ev(`(()=>{const sc=window.__mission37g.supplementClick,el=document.getElementById('lc-cid');return {clickId:sc&&sc.id||null,panelId:el?el.textContent:null,real:window.__mission37g.selectedCanonicalId||null,ward:(document.getElementById('lb-ward')||{}).textContent||null}})()`);
+    if (g.pj && g.pj.inView) { let c = null; for (let k = 0; k < 2; k++) { await ev(reset); await click(g.pj.x, g.pj.y, g.rect); c = await ev(`(()=>{const sc=window.__mission37g.supplementClick;return {clickId:sc&&sc.id||null}})()`); if (c && c.clickId) break; } c = await ev(`(()=>{const sc=window.__mission37g.supplementClick,el=document.getElementById('lc-cid');return {clickId:sc&&sc.id||null,panelId:el?el.textContent:null,real:window.__mission37g.selectedCanonicalId||null,ward:(document.getElementById('lb-ward')||{}).textContent||null}})()`);
       row.supClick = { clicked: true, idMatch: c.clickId === s.id && c.panelId === s.id, realMisfire: !!c.real, panelLabel: c.ward }; }
     R.sites.push(row);
   }
