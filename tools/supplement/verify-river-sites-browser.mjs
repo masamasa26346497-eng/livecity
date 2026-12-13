@@ -14,6 +14,7 @@ import { launchBrowser } from '../lib/cdp-browser.js';
 const a = process.argv.slice(2);
 const opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const pr74 = opt('pr74-root'), ovDir = opt('overlay-dir'), lyDir = opt('layers-dir'), outFile = opt('out');
+const WG = opt('wardgroups', '0') === '1', STRIDE = Number(opt('stride', 0));
 const W = Number(opt('within', 50)), MAXS = Number(opt('max-sites', 1e9)), ALT = Number(opt('altitude', 150));
 if (!pr74 || !ovDir || !lyDir || !outFile) { console.error('usage: --pr74-root --overlay-dir --layers-dir --out <new.json> [--within 50] [--max-sites N] [--altitude 150]'); process.exit(2); }
 if (fs.existsSync(outFile)) { console.error('refusing to overwrite ' + outFile); process.exit(2); }
@@ -33,7 +34,7 @@ for (const t of man.tiles) for (const b of rd(path.join(ovDir, t.file)).building
   const pts = [{ x, z }]; for (const p of r.slice(0, 24)) pts.push({ x: x + (p[0] - x) * 0.7, z: z + (p[1] - z) * 0.7 });
   sites.push({ id: b.id, x, z, riverX: n.qx, riverZ: n.qz, d: n.d, pts });
 }
-sites.sort((p, q) => p.d - q.d); sites = sites.slice(0, MAXS);
+sites.sort((p, q) => p.d - q.d); if (STRIDE > 0) sites = sites.filter((_, i) => i % STRIDE === 0); sites = sites.slice(0, MAXS);
 
 const R = { measured: false, ok: false, dataKind: 'real-after-citygml-recheck', browser: null, webgl: null, jsErrors: 0, within: W, altitudeM: ALT, totalCandidates: totalCand, riverLines: water.length, sites: sites.length, checks: {}, note: 'aggregates only; software GL; 座標補正なし(znorth-neg-v1)' };
 let b, srv;
@@ -52,7 +53,7 @@ try {
   page.on('Network.responseReceived', (p) => { try { const u = new URL(p.response.url); bump(kind(u), p.response.status, u.pathname); } catch { /* noop */ } });
   page.on('Network.loadingFailed', (p) => { try { const u = new URL(urls.get(p.requestId)); bump(kind(u), 0, u.pathname); } catch { /* noop */ } });
   page.on('Runtime.exceptionThrown', () => { R.jsErrors++; });
-  await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+  await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/${WG ? '?wardgroups=1&wgdebug=1' : ''}` });
   let up = false;
   for (let i = 0; i < 150; i++) { await sleep(1000); if (await ev('!!window.__lcSupplement').catch(() => false)) { up = true; break; } }
   if (!up) throw new Error('overlay client did not start');
@@ -61,6 +62,16 @@ try {
   for (let i = 0; i < 120; i++) { if ((await ev('window.__lcDiag && window.__lcDiag.clientStage')) === 'auto-enabled' && (await ev('window.__lcSupplement.layer.state')) === 'ready') break; await sleep(500); }
   R.checks.autoEnabled = (await ev('window.__lcDiag && window.__lcDiag.clientStage')) === 'auto-enabled';
   R.checks.native = await ev('!!(window.__lcDiag && window.__lcDiag.native)');
+  if (WG) { // ?wardgroups=1: 住吉区(27120)を含む地域グループを本体自身の wgSelect で選択し、既存建物・道路河川の遅延ロードを待つ（供給は補完と独立）
+    R.checks.wg = { hasDebugApi: await ev('!!window.__lcWG'), groupId: null, state: null };
+    try {
+      const gl = JSON.parse(await ev('JSON.stringify(Array.from(document.querySelectorAll("button[data-group]")).map((b) => ({ id: b.dataset.group, t: b.textContent })))')); R.checks.wg.groupButtons = gl.length;
+      const gid = (gl.find((g) => /住吉/.test(g.t)) || {}).id || null;
+      R.checks.wg.groupId = gid ? 'resolved' : null;
+      if (gid) { await ev(`window.__lcWG.select(${JSON.stringify(gid)})`); for (let i = 0; i < 90; i++) { await sleep(1000); const sn = JSON.parse(await ev('JSON.stringify({ s: window.__lcWG.snapshot().state, b: window.__lcWG.snapshot().firstBuildingMs, l: window.__lcWG.snapshot().loadedWards })')); R.checks.wg.state = sn.s; R.checks.wg.firstBuildingMs = sn.b; R.checks.wg.loadedWardCount = (sn.l || []).length; if (sn.b != null) break; } }
+      R.checks.wg.supplementStateAfterSelect = await ev('window.__lcSupplement.layer.state');
+    } catch (e) { R.checks.wg.error = String(e.message).slice(0, 120); }
+  }
   // 既存の道路・河川レイヤーを本体の経路で読み込む（区選択→本体が mission37c-layers を取得）。住吉区(27120)。
   R.checks.wardSelected = await ev(`(() => { const s = document.querySelector('#wgSelect, select'); return !!s; })()`);
 
@@ -115,6 +126,7 @@ try {
   // 本体の河川レイヤーが同一画面で描画されているか（河川色ピクセルが1点も無い場合は「河川レイヤー未描画」を示す）。
   R.checks.riverRenderedInAnyView = res.riverDrawnNearRiverPoint > 0;
   R.network = net;
+  if (WG) { try { const sn = JSON.parse(await ev('JSON.stringify(window.__lcWG.snapshot())')); R.checks.wg.final = { state: sn.state, loadedWards: (sn.loadedWards || []).length, loadedTilesets: sn.loadedTilesets, lastError: sn.lastError || null }; R.checks.wg.supplementStateEnd = await ev('window.__lcSupplement.layer.state'); } catch (e) { R.checks.wg.finalError = String(e.message).slice(0, 100); } }
   R.ok = !!R.webgl && R.checks.autoEnabled && R.jsErrors === 0 && res.visited === sites.length && res.picked === sites.length && res.panelOk === res.picked;
 } catch (e) { R.fatal = String(e.message || e).slice(0, 300); }
 finally { try { await b?.close?.(); } catch { /* noop */ } try { await srv?.close(); } catch { /* noop */ } }
