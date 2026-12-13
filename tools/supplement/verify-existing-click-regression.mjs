@@ -28,6 +28,14 @@ try {
   b = await launchBrowser({ width: 1280, height: 800 }); R.browser = b.version;
   const page = b.page, ev = (js) => page.evaluate(js);
   page.on('Runtime.exceptionThrown', () => { R.jsErrors++; });
+  // ネットワーク種別集計（Issue #77: 既存建物3Dタイルと補完overlayを分けて数える。URL本体は残さず、パス種別・ステータス・件数のみ）
+  const net = R.network = {}, nurls = new Map();
+  const nkind = (u) => { const p = u.pathname; if (u.hostname !== '127.0.0.1') return 'external:' + u.hostname; if (p.startsWith('/__lc_data/')) return 'supplement-overlay'; if (p.startsWith('/__lc_')) return 'supplement-code'; if (/\/map-data\/osaka-city\/buildings\//.test(p)) return 'existing-buildings'; if (/ext-3dtiles|tileset\.json|\.b3dm$|\.glb$/.test(p)) return 'existing-3dtiles-other'; if (/mission37c-layers/.test(p)) return 'road-river-layers'; return 'other-static'; };
+  const nbump = (u, st) => { const o = (net[nkind(u)] ||= { total: 0, ok: 0, byStatus: {}, errorPaths: {} }); o.total++; if (st >= 400 || st === 0) { o.byStatus[st] = (o.byStatus[st] || 0) + 1; const k = st + ' ' + u.pathname.replace(/\d+/g, '#').slice(0, 80); if (Object.keys(o.errorPaths).length < 12 || o.errorPaths[k]) o.errorPaths[k] = (o.errorPaths[k] || 0) + 1; } else o.ok++; };
+  await page.send('Network.enable');
+  page.on('Network.requestWillBeSent', (p) => nurls.set(p.requestId, p.request.url));
+  page.on('Network.responseReceived', (p) => { try { nbump(new URL(p.response.url), p.response.status); } catch { /* noop */ } });
+  page.on('Network.loadingFailed', (p) => { try { nbump(new URL(nurls.get(p.requestId)), 0); } catch { /* noop */ } });
   await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
   for (let i = 0; i < 150; i++) { await sleep(1000); if (await ev('!!window.__lcSupplement').catch(() => false)) break; if (i === 149) throw new Error('overlay client did not start'); }
   for (let i = 0; i < 120; i++) { if ((await ev('window.__lcDiag && window.__lcDiag.clientStage')) === 'auto-enabled' && (await ev('window.__lcSupplement.layer.state')) === 'ready') break; await sleep(500); }

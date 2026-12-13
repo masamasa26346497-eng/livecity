@@ -345,3 +345,50 @@ PLATEAU 2025（G空間情報センターCKAN, 4メッシュ19187棟）+ Overture
 
 ### 再現コマンド
 `node tools/supplement/select-river-sites.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --layers-dir public/mission37c-layers/osaka-sumiyoshi-9tile --within 50 --out temp/verify/<新規>.json` / `check-overlay-alignment.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged ... --eval-bbox <河川沿いlon/lat> --out temp/verify/<新規>.json` / チャンク別: state.json の evalBbox を `verify-local-overlay-browser.mjs --eval-bbox ... --max-targets 3 --fly` に渡す。
+
+## 河川近接18棟の画面検証＋既存3Dタイルの4xx/5xx切り分け（2026-12-13 / ブランチ claude/issue-77-20261213-1004、基点 8d3bbf0）
+
+### 再現
+CIで15チャンクを再実行（115秒）。マージoverlay **785棟**（前回同数）。採用確定0、`publishable=false` 不変。51357318 は判定不能のまま。
+
+### P0 河川50m以内の補完18棟（実データ・実Chrome158・本体HTML・loopback・ソフトウェアGL。`verify-river-sites-browser.mjs`）
+各棟について、河川最近点との中点の真上150mへ移動→投影・河川描画の読み戻し→棟の真上へ移動→pick→実マウスクリック。`znorth-neg-v1`、補正なし。
+| 項目 | 結果（分母18） |
+|---|---|
+| 訪問 / 画面投影 / 画面内 | 18 / 18 / 18 |
+| 河川最近点の周囲(±4px)に本体の河川線色(青系)が描画されている | 18/18 |
+| 投影距離比（実測px距離 ÷ 実距離m×px/m） min / p50 / max | 0.9928 / 0.9956 / 0.9983 |
+| pick / canvas到達 / 本体パネル(補完建物・出典) / ID一致 | 18 / 18 / 18 / 18 |
+| skipped（offscreen/occluded/pickMiss/timeout/other） | 0/0/0/0/0 |
+| JSエラー | 0 |
+- 河川線までの距離は 9.1m〜(p50=30.4m)。**投影比は0.993〜0.998**で、建物と河川の相対位置が本体の画面上でも実距離どおり（誤差0.2〜0.7%）。一律平行移動の兆候なし（補正もしていない）。
+- 比がわずかに1未満なのは透視投影と地表高さ0での近似によるもので、位置誤差mの確定値ではない。
+- **未判定**: 河川線の幅(公称4.5〜6px線)・OSM精度では「接地/河川との前後関係」は確定できない。補完は高さ不明（輪郭のみ）のため建物の立体としての接地は測れない。河川 `area`(池)、地表クランプ高さ、LOD切替、wardgroups=1 は未検証。
+
+### P1 既存3DタイルのHTTP 4xx/5xx（種別別集計。実Chrome・loopback）
+補完overlayと既存系を種別ごとに数えた（`verify-river-sites-browser.mjs` / `verify-existing-click-regression.mjs` の `network`）。住吉区を選択して既存建物を読み込んだ回の内訳:
+| 種別 | 要求 | 4xx/5xx | 内容 |
+|---|---|---|---|
+| 補完overlay(`/__lc_data/`) | 195 | 0 | |
+| 道路・河川レイヤー | 12 | 0 | |
+| 既存3D tiles/建物 | 13 | 1 | `ext-3dtiles/index.json` 404 |
+| その他静的 | 61 | 4 | `mission145-data/towns-24.json` 404、`towns-24.local.json` 404、`stations-24.local.json` 404、`favicon.ico` 404 |
+| 外部 GSI `xyz/blank/z/x/y.png` | 43 | 15 | 404 |
+- **既存の建物3Dタイル自体の4xx/5xxは0件**。前回の「十数件」の正体は上記の合計（GSI blank地図タイル 11〜15、ext-3dtiles/index.json 1、towns/stations/favicon 3〜4）。
+- 原因の区別:
+  - `ext-3dtiles/index.json`: リポジトリの `public/` に存在しない（PC/CIで生成する共通基盤の配信物）。本体は null として扱う（`?shared=1`/ext45 を使わない既定では不要）。**データ未配置**であり、ダミーで成功扱いしていない。
+  - `towns-24.json`: `public/mission145-data/` に `stations-24.json` はあるが `towns-24.json` が無い（町名レイヤーが「未接続」表示になる。生成手順は本体のエラーメッセージ記載の `mission145-build-towns.cjs`。e-Stat ZIP が必要）。**データ未配置**。補完の成否とは独立。
+  - `*.local.json`: localhost専用の任意の優先ファイル。無ければ公開版へフォールバックする設計で、不具合ではない。
+  - GSI `blank`: 国土地理院の白地図タイルのうち、配信範囲外（海上等）のズームレベルで404を返す。外部サービスの仕様で、リポジトリ側の修正対象ではない（最大14ズームまで指定）。補完overlayの成功では隠していない（種別を分けて計上）。
+- 修正が必要なコード/パス不具合は見つからなかったため、本体HTMLは無変更。
+
+### 回帰（実Chrome・実データ）
+- 既存建物クリック 補完ON/OFF/再ON: 5/5, 5/5, 5/5 = **15/15**（選択ID一致・パネルID一致・補完状態が立たない、JSエラー0）。
+- 14チャンク42/42・785棟/208タイル契約: コード変更なし（今回は再測定していない。維持）。
+
+### 未判定・未達（変更なし）
+- 重なり>5%の2棟、51357318、保留11,200: 未判定のまま。実GPU、wardgroups併用、他23区、ライセンス公開条件は未着手。
+- 次の最小工程: 河川areaとの関係、wardgroups=1併用での補完表示、`towns-24.json` の生成（町名クリック回帰の前提）。
+
+### 再現コマンド
+`node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --include-regression` → `node tools/supplement/verify-river-sites-browser.mjs --pr74-root . --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --layers-dir public/mission37c-layers/osaka-sumiyoshi-9tile --out temp/verify/<新規>.json` / `node tools/supplement/verify-existing-click-regression.mjs --pr74-root . --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --step 60 --out temp/verify/<新規>.json`
