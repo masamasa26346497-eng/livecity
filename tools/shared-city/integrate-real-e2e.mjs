@@ -47,10 +47,11 @@ try {
     row.main = await ev('(()=>{const s=window.__mission37g;return {visibleTiles:s.visibleTiles,visibleBuildings:s.visibleBuildings,buildingState:s.buildingState}})()');
     const g = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,rc=sc.canvas.getBoundingClientRect();const real=[];const isReal=(p)=>!!(p&&(p.content&&p.content.tile||p.primitive&&p.primitive.tilesLoaded!==undefined||p.tileset));
       for(let y=120;y<rc.height-120;y+=20)for(let x=200;x<rc.width-200;x+=20){const p=sc.pick(new C.Cartesian2(x,y));if(isReal(p)&&p.getProperty)real.push([x,y]);}
-      const cos=Math.cos(${PROJ.clat}*Math.PI/180),lon=${PROJ.clon}+${s.X}/(cos*${PROJ.mpd}),lat=${PROJ.clat}-${s.Z}/${PROJ.mpd};const pw=C.SceneTransforms.worldToWindowCoordinates(sc,C.Cartesian3.fromDegrees(lon,lat,${s.h ? s.h / 2 : 0.5}));
+      const cos=Math.cos(${PROJ.clat}*Math.PI/180),lon=${PROJ.clon}+(${s.X})/(cos*${PROJ.mpd}),lat=${PROJ.clat}-(${s.Z})/${PROJ.mpd};const pw=C.SceneTransforms.worldToWindowCoordinates(sc,C.Cartesian3.fromDegrees(lon,lat,${s.h ? s.h / 2 : 0.5}));
       let pj=null;if(pw){const pk=sc.pick(pw);pj={x:pw.x,y:pw.y,inView:pw.x>0&&pw.y>0&&pw.x<sc.canvas.clientWidth&&pw.y<sc.canvas.clientHeight,pickLayer:pk&&pk.id&&pk.id.layer||null,pickId:pk&&pk.id&&pk.id.id||null}}
       const prims=sc.primitives;let supPrims=0;for(let i=0;i<prims.length;i++){const q=prims.get(i);if(q&&(q.layer==='supplement'||q._lcSupplement))supPrims++}
       return {rect:[rc.left,rc.top],real,pj,supPrims}})()`);
+    if (g && g.__err) row.scanError = g.__err;
     row.realPickable = g.real && g.real.length; row.supPrimitives = g.supPrims; row.supProjected = !!g.pj; row.supInView = !!(g.pj && g.pj.inView); row.supPickedAsSupplement = !!(g.pj && g.pj.pickLayer === 'supplement');
     row.simultaneous = !!(row.main && row.main.visibleTiles > 0 && row.realPickable > 0 && row.supInView && row.supPickedAsSupplement);
     // 実建物クリック(最大3)
