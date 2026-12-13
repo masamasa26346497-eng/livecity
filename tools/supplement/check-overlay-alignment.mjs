@@ -39,10 +39,10 @@ function measure(rings) {
   const rd1 = rows.map((x) => x.roadD), wd1 = rows.map((x) => x.waterD);
   return { buildings: rows.length, touchRoadBand: rows.filter((x) => x.touchesRoadBand).length, touchRoadBandRatio: rows.length ? +(rows.filter((x) => x.touchesRoadBand).length / rows.length).toFixed(3) : null,
     meanVertexInRoadRatio: rows.length ? +(rows.reduce((s, x) => s + x.vertexInRoadRatio, 0) / rows.length).toFixed(3) : null,
-    centroidToRoadM: { p10: q(rd1, 0.1), p50: q(rd1, 0.5), p90: q(rd1, 0.9), max: q(rd1, 1) }, centroidToWaterM: { p50: q(wd1, 0.5), min: q(wd1, 0) }, touchWater: rows.filter((x) => x.touchesWater).length };
+    centroidToRoadM: { p10: q(rd1, 0.1), p50: q(rd1, 0.5), p90: q(rd1, 0.9), max: q(rd1, 1) }, centroidToWaterM: { p50: q(wd1, 0.5), min: q(wd1, 0) }, within50mWater: wd1.filter((v) => v <= 50).length, within20mWater: wd1.filter((v) => v <= 20).length, touchWater: rows.filter((x) => x.touchesWater).length };
 }
 const cand = []; const man = rd(path.join(ovDir, 'manifest.json'));
-for (const t of man.tiles) for (const b of rd(path.join(ovDir, t.file)).buildings) { const r = ring(b); if (r && r.length > 2) cand.push(r); }
+for (const t of man.tiles) for (const b of rd(path.join(ovDir, t.file)).buildings) { const r = ring(b); if (r && r.length > 2 && inBB(cen(r))) cand.push(r); }
 const base = [];
 for (const f of fs.readdirSync(bDir)) if (/^tile_-?\d+_-?\d+\.json$/.test(f)) for (const b of rd(path.join(bDir, f)).buildings || []) { const r = ring(b); if (r && r.length > 2 && inBB(cen(r))) base.push(r); }
 const R = { measured: true, evalBboxLocalM: BB.map((v) => Math.round(v)), roadDataCoversEvalBbox: coverage, roadLinesUsed: roads.length, waterLinesUsed: water.length,
