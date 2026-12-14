@@ -439,3 +439,40 @@ test('start-private --check-only: overlay 未生成なら生成せず NG(exit 1)
   const r = spawnSync(process.execPath, [path.join(ROOT, 'tools/shared-city/start-private.mjs'), '--check-only'], { cwd: ROOT, encoding: 'utf8' });
   assert.notEqual(r.status, null); if (!fs.existsSync(path.join(ROOT, 'temp/ward-run/sumiyoshi/overlay-merged/manifest.json'))) assert.equal(r.status, 1);
 });
+test('起動cmd: CRLF・ASCII・ログ/LAST-ERROR/ZIP内検出/入れ子フォルダ検出・括弧ブロック内にパス展開なし・外部送信なし', () => {
+  for (const f of ['start-livecity-private.cmd', 'SHOW-LOG.cmd']) {
+    const raw = fs.readFileSync(path.join(ROOT, f), 'latin1');
+    assert.ok(/^[\x00-\x7f]*$/.test(raw), f + ' ASCII'); assert.ok(!/[^\r]\n/.test(raw), f + ' は全行CRLF'); assert.ok(!/runas|reg add|setx|curl|bitsadmin|Invoke-WebRequest/i.test(raw));
+  }
+  const cmd = fs.readFileSync(path.join(ROOT, 'start-livecity-private.cmd'), 'latin1');
+  for (const k of ['logs\\launcher.log', 'LAST-ERROR.txt', 'notepad', '2>> logs\\launcher.log', '.zip', 'for /d', 'pause']) assert.ok(cmd.includes(k), k);
+  // 括弧ブロック内で %~dp0 / %HERE% を展開しない("Program Files (x86)" 等のパスで構文が壊れるため)
+  for (const m of cmd.replace(/"[^"\r\n]*"/g, '""').matchAll(/\(([^()\r\n]*)\)/g)) assert.ok(!/%~?dp0|%HERE%/.test(m[1]), m[0]); // 引用内(for の set 等)は安全
+  assert.ok(!/^\s*goto /mi.test(cmd) && !/^:/m.test(cmd), 'ラベル/gotoなし(LF改行でも壊れにくい)');
+  assert.ok(/gitignore/.test('gitignore') && /^logs\/$/m.test(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')), 'logs/ は git 追跡外');
+});
+test('start-private: ログのredact(ユーザー名/座標/長いID)・旧フォルダ検出と安全コピー・失敗時 LAST-ERROR.txt', async () => {
+  const m = await import('../tools/shared-city/start-private.mjs');
+  const r = m.redact('C:\\Users\\alice\\x lat=34.6123456 id=0123456789abcdef0123', { home: 'C:\\Users\\alice', user: 'alice' });
+  assert.ok(!/alice|34\.6123456|0123456789abcdef/.test(r), r);
+  const base = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lc-mig-'));
+  const oldW = path.join(base, 'old', 'livecity-x', 'temp', 'ward-run', 'sumiyoshi'); fs.mkdirSync(path.join(oldW, 'cache-bldg'), { recursive: true });
+  fs.writeFileSync(path.join(oldW, 'state.json'), '{}'); fs.writeFileSync(path.join(oldW, 'cache-bldg', 'a.gml'), 'abc');
+  const nu = path.join(base, 'new'); fs.mkdirSync(nu);
+  const found = m.findOldWorkdirs(nu); assert.deepEqual(found.map((x) => path.resolve(x)), [path.resolve(oldW)]);
+  m.importWorkdir(found[0], nu);
+  assert.equal(fs.readFileSync(path.join(nu, 'temp/ward-run/sumiyoshi/cache-bldg/a.gml'), 'utf8'), 'abc');
+  assert.ok(fs.existsSync(path.join(oldW, 'cache-bldg', 'a.gml')), '元は変更しない');
+  // 失敗時: 空リポジトリ風ディレクトリで --check-only → LAST-ERROR.txt が残り exit 1(overlay 無し)
+  m.initLog(nu); m.logLine('hello'); m.writeLastError('boom', ['detail']);
+  const le = fs.readFileSync(path.join(nu, 'logs', 'LAST-ERROR.txt'), 'utf8'); assert.ok(/boom/.test(le) && /hello/.test(le) && /写真/.test(le));
+  fs.rmSync(base, { recursive: true, force: true });
+});
+test('start-private: stdin が閉じていても確認プロンプトで黙って終了せず exit 1 + LAST-ERROR.txt を残す', () => {
+  const { spawnSync } = require('node:child_process');
+  const d = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lc-noin-'));
+  // 本物の overlay が無い一時ルートでは preflight が NG → 生成確認プロンプトに到達 → stdin EOF → 中止扱い
+  const r = spawnSync(process.execPath, ['-e', `import(${JSON.stringify(require('node:url').pathToFileURL(path.join(ROOT, 'tools/shared-city/start-private.mjs')).href)}).then(m=>m.main([], ${JSON.stringify(d)})).then(c=>process.exit(c))`], { input: '', encoding: 'utf8', timeout: 60000 });
+  assert.equal(r.status, 1, r.stdout + r.stderr); assert.ok(fs.existsSync(path.join(d, 'logs', 'LAST-ERROR.txt')));
+  fs.rmSync(d, { recursive: true, force: true });
+});

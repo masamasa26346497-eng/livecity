@@ -2,14 +2,14 @@
 // Issue #75: ZIP展開後に start-livecity-private.cmd をダブルクリックするだけで、非公開ローカル表示まで進める起動入口。
 //   前提チェック(node/uvx) → overlay が無ければ案内のうえ生成(中断しても再実行で resume) → preflight → 127.0.0.1 のみで起動 → ブラウザを開く。
 // 安全: 127.0.0.1 固定・外部送信なし・管理者権限不要・OS設定変更なし。overlay は temp/ 配下(git追跡外)のみ。publishable=false(ライセンス/ODbL未確定)。
-import fs from 'node:fs'; import path from 'node:path'; import readline from 'node:readline'; import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import readline from 'node:readline'; import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { preflight } from './local-preview.mjs'; import { createMainServer } from './serve-main.mjs';
 
 export const DEFAULT_OVERLAY = path.join('temp', 'ward-run', 'sumiyoshi', 'overlay-merged');
-export function checkPrereqs({ nodeVersion = process.versions.node, has = (cmd) => !spawnSync(cmd, ['--version'], { stdio: 'ignore' }).error } = {}) {
+export function checkPrereqs({ needUvx = true, nodeVersion = process.versions.node, has = (cmd) => !spawnSync(cmd, ['--version'], { stdio: 'ignore' }).error } = {}) {
   const issues = []; const major = Number(String(nodeVersion).split('.')[0]);
   if (!(major >= 18)) issues.push(`Node.js 18 以上が必要です(検出: ${nodeVersion})。https://nodejs.org/ から LTS を入れてください。`);
-  if (!has('uvx')) issues.push('uvx が見つかりません。PowerShell で `pip install uv` を実行してから、もう一度ダブルクリックしてください。');
+  if (needUvx && !has('uvx')) issues.push('uvx が見つかりません。PowerShell で `pip install uv` を実行してから、もう一度ダブルクリックしてください。');
   return issues;
 }
 export function openCommand(url, platform = process.platform) {
@@ -17,31 +17,92 @@ export function openCommand(url, platform = process.platform) {
   if (platform === 'darwin') return ['open', [url]];
   return ['xdg-open', [url]];
 }
-const ask = (q) => new Promise((res) => { const rl = readline.createInterface({ input: process.stdin, output: process.stdout }); rl.question(q, (x) => { rl.close(); res(x); }); });
+// ---- ログ(logs/ はgit追跡外・ローカルのみ。外部送信しない)。位置特定につながり得る小数座標/長い16進ID/ユーザー名は伏せる ----
+export function redact(text, { home = os.homedir(), user = os.userInfo().username } = {}) {
+  let t = String(text);
+  if (home) t = t.split(home).join('<HOME>');
+  if (user && user.length > 2) t = t.split(user).join('<USER>');
+  return t.replace(/-?\d{1,3}\.\d{5,}/g, '<num>').replace(/\b[0-9a-f]{16,}\b/gi, '<id>');
+}
+let LOG_DIR = null, TAIL = [];
+export function initLog(repoRoot) {
+  LOG_DIR = path.join(repoRoot, 'logs'); fs.mkdirSync(LOG_DIR, { recursive: true });
+  fs.writeFileSync(path.join(LOG_DIR, 'start-private-last.log'), redact(`# start-private ${new Date().toISOString()} node=${process.version} platform=${process.platform}/${process.arch} cwd=${repoRoot}\n`));
+  return LOG_DIR;
+}
+export function logLine(line, { stream = 'out' } = {}) {
+  const t = redact(line); TAIL.push(t); if (TAIL.length > 40) TAIL.shift();
+  (stream === 'err' ? console.error : console.log)(t);
+  if (LOG_DIR) try { fs.appendFileSync(path.join(LOG_DIR, 'start-private-last.log'), t + '\n'); } catch {}
+}
+export function writeLastError(reason, extra = []) {
+  const body = ['===== Live City private preview: ERROR =====', redact(reason), '', ...extra.map(redact), '', '--- last output ---', ...TAIL, '', 'この画面(またはこのファイル)の写真を1枚送ってください。外部には自動送信されません。'].join('\n') + '\n';
+  if (LOG_DIR) try { fs.writeFileSync(path.join(LOG_DIR, 'LAST-ERROR.txt'), body); } catch {}
+  return body;
+}
+// stdin が閉じていても(ダブルクリック以外の起動)プロセスが黙って終わらないよう、close で既定値を返す
+const ask = (q) => new Promise((res) => { const rl = readline.createInterface({ input: process.stdin, output: process.stdout }); let done = false; const fin = (x) => { if (!done) { done = true; res(x); } };
+  rl.on('close', () => fin('')); rl.question(q, (x) => { fin(x); rl.close(); }); });
+
+// ---- 旧フォルダ(旧ZIP展開先)の取得済みキャッシュ/生成途中データの安全なローカル移行(コピーのみ・外部送信なし) ----
+const WORK = path.join('temp', 'ward-run', 'sumiyoshi');
+export function findOldWorkdirs(repoRoot, { maxEntries = 400 } = {}) {
+  const found = []; const self = path.resolve(repoRoot); let n = 0;
+  const kids = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(d, e.name)); } catch { return []; } };
+  const bases = [path.dirname(self), path.dirname(path.dirname(self))];
+  const cand = new Set();
+  for (const b of bases) for (const c of kids(b)) { if (++n > maxEntries) break; cand.add(c); for (const g of kids(c)) { if (++n > maxEntries) break; cand.add(g); } }
+  for (const c of cand) { if (path.resolve(c) === self) continue; const w = path.join(c, WORK); if (fs.existsSync(path.join(w, 'state.json')) || fs.existsSync(path.join(w, 'overlay-merged', 'manifest.json')) || fs.existsSync(path.join(w, 'cache-bldg'))) found.push(w); }
+  return found;
+}
+export function importWorkdir(from, repoRoot) {
+  const to = path.join(repoRoot, WORK); fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.cpSync(from, to, { recursive: true, force: false, errorOnExist: false, dereference: true });
+  return to;
+}
+// 子プロセス(run-ward-chunks)の出力をそのまま表示しつつログへ。失敗しても理由が残る
+function runChild(args) {
+  return new Promise((res) => {
+    const c = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const pipe = (st, name) => { let buf = ''; st.on('data', (d) => { buf += d; const ls = buf.split(/\r?\n|\r/); buf = ls.pop(); for (const l of ls) if (l.trim()) logLine(l, { stream: name }); }); st.on('end', () => { if (buf.trim()) logLine(buf, { stream: name }); }); };
+    pipe(c.stdout, 'out'); pipe(c.stderr, 'err');
+    c.on('error', (e) => { logLine('spawn error: ' + e.message, { stream: 'err' }); res(1); });
+    c.on('close', (code, sig) => res(code === null ? 1 : code));
+  });
+}
+function fail(reason, extra) { const body = writeLastError(reason, extra); console.error('\n' + body); return 1; }
 
 export async function main(argv, repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')) {
   const yes = argv.includes('--yes'), noOpen = argv.includes('--no-open'), check = argv.includes('--check-only');
   const pi = argv.indexOf('--port'); const port = pi >= 0 ? Number(argv[pi + 1]) : 8790;
-  process.chdir(repoRoot);
-  const pre = checkPrereqs(); if (pre.length) { for (const m of pre) console.error('[NG] ' + m); return 1; }
+  process.chdir(repoRoot); initLog(repoRoot);
+  logLine(`[start] node ${process.version} / ${process.platform}`);
   let pf = preflight(DEFAULT_OVERLAY);
+  const pre = checkPrereqs({ needUvx: !pf.info.schema }); if (pre.length) return fail('前提が足りません', pre.map((m) => '[NG] ' + m));
   if (!pf.info.schema) {
-    console.log('補完候補(overlay)がまだありません。初回のみ、無償の公開データ(PLATEAU 2025 + Overture 2026-11-18.0)を約1.2GB取得して作ります(数十分)。');
-    console.log('途中で閉じても、もう一度ダブルクリックすれば続きから再開します。データはこのフォルダの temp\\ 配下だけに置かれ、外部へ送られません。');
-    if (check) { console.error('[NG] overlay 未生成(--check-only)'); return 1; }
-    if (!yes && !/^y/i.test(await ask('生成を開始しますか? (y/N): '))) { console.log('中止しました。'); return 1; }
-    const r = spawnSync(process.execPath, [path.join('tools', 'supplement', 'run-ward-chunks.mjs'), '--release', '2026-11-18.0', '--work-root', path.join('temp', 'ward-run', 'sumiyoshi'), '--include-regression'], { stdio: 'inherit' });
-    if (r.status !== 0) { console.error('[NG] 生成が途中で止まりました。もう一度ダブルクリックすると続きから再開します。temp\\ward-run\\sumiyoshi\\state.json に状態があります。'); return 1; }
+    const olds = check ? [] : findOldWorkdirs(repoRoot);
+    if (olds.length) {
+      logLine('以前に展開した別フォルダに、取得済みデータ(キャッシュ/生成途中)が見つかりました。コピーすると再ダウンロードを省けます(元は変更しません。外部送信なし)。');
+      if (yes || /^y/i.test(await ask('コピーして再利用しますか? (y/N): '))) { try { importWorkdir(olds[0], repoRoot); logLine('[OK] 取得済みデータをコピーしました。'); pf = preflight(DEFAULT_OVERLAY); } catch (e) { logLine('[WARN] コピーに失敗(続行します): ' + e.message, { stream: 'err' }); } }
+    }
+  }
+  if (!pf.info.schema) {
+    logLine('補完候補(overlay)がまだありません。初回のみ、無償の公開データ(PLATEAU 2025 + Overture 2026-11-18.0)を約1.2GB取得して作ります(数十分)。');
+    logLine('途中で閉じても、もう一度ダブルクリックすれば続きから再開します。データはこのフォルダの temp\\ 配下だけに置かれ、外部へ送られません。');
+    if (check) return fail('overlay 未生成(--check-only)');
+    if (!yes && !/^y/i.test(await ask('生成を開始しますか? (y/N): '))) return fail('生成が中止されました(y が入力されませんでした)。もう一度ダブルクリックして y を入力してください。');
+    const code = await runChild([path.join('tools', 'supplement', 'run-ward-chunks.mjs'), '--release', '2026-11-18.0', '--work-root', WORK, '--include-regression']);
+    if (code !== 0) return fail(`生成が途中で止まりました(exit ${code})。もう一度ダブルクリックすると続きから再開します。`, ['state: ' + path.join(WORK, 'state.json')]);
     pf = preflight(DEFAULT_OVERLAY);
   }
-  console.log('[preflight] ' + JSON.stringify(pf.info));
-  if (!pf.ok) { for (const m of pf.issues) console.error('[NG] ' + m); console.error('生成が不完全な可能性があります。もう一度実行すると再開します。'); return 1; }
-  if (check) { console.log('[OK] 起動前診断に合格(--check-only)'); return 0; }
+  logLine('[preflight] ' + JSON.stringify(pf.info));
+  if (!pf.ok) return fail('起動前診断に失敗しました。生成が不完全な可能性があります。もう一度実行すると再開します。', pf.issues.map((m) => '[NG] ' + m));
+  if (check) { logLine('[OK] 起動前診断に合格(--check-only)'); return 0; }
   const { srv } = createMainServer({ capture: true, overlay: { manifest: pf.manifest, tiles: pf.tiles }, deriveMeta: true });
-  await new Promise((res, rej) => { srv.once('error', rej); srv.listen(port, '127.0.0.1', res); });
+  try { await new Promise((res, rej) => { srv.once('error', rej); srv.listen(port, '127.0.0.1', res); }); } catch (e) { return fail('サーバを起動できません: ' + e.message + (e.code === 'EADDRINUSE' ? ' (ポートが使用中です。--port 8791 などを付けて再実行してください)' : '')); }
   const url = `http://127.0.0.1:${srv.address().port}/mission37g-osaka-24ward-mvp.html?ext45=1&wardgroups=1&supplement=1`;
-  console.log('\n起動しました(この PC のみ。閉じるにはこのウィンドウで Ctrl+C):\n  ' + url + '\n住吉グループ(south)を選ぶと既存建物が出ます。補完候補は publishable=false の非公開確認用です。');
+  logLine('\n起動しました(この PC のみ。閉じるにはこのウィンドウで Ctrl+C):\n  ' + url + '\n住吉グループ(south)を選ぶと既存建物が出ます。補完候補は publishable=false の非公開確認用です。');
   if (!noOpen) { const [c, a] = openCommand(url); try { spawn(c, a, { stdio: 'ignore', detached: true }).on('error', () => console.log('ブラウザを自動で開けませんでした。上のURLを貼り付けてください。')).unref(); } catch {} }
   return new Promise(() => {});
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main(process.argv.slice(2)).then((c) => { if (c) process.exitCode = c; }, (e) => { console.error('[NG] ' + (e && e.message)); process.exitCode = 1; });
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main(process.argv.slice(2)).then((c) => { if (c) process.exitCode = c; }, (e) => { try { if (!LOG_DIR) initLog(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')); } catch {} fail('予期しないエラー: ' + (e && (e.stack || e.message))); process.exitCode = 1; });

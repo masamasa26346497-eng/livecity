@@ -617,3 +617,9 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - テスト: `tests/shared-main-flag.test.cjs` + `tests/shared-city-foundation.test.cjs` = 60/60 pass。
 - 未検証: `shared=1`、補完ON/OFF/ON の再回帰、実GPU、`npm test` 全体の 104 fail 差分、html-regression(15 skip)。n=5 は SwiftShader の単一環境の傾向。
 - 再現: `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --work-root temp/ward-run/sumiyoshi --include-regression` → `node tools/shared-city/integrate-real-e2e.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --wardgroups 1 --sites 4 --pick 0 --cancel-flight 0 --out <新規json>`
+
+## 第18段階: Windows起動導線の可視化(Issue #75、基点 5d6c611)
+- 症状: ダブルクリックで窓が即閉じる(Windows実機、原因は未特定)。根拠のない断定はせず、可能性(ZIP内実行/二重フォルダ/LF改行/パス中の括弧・空白/Node例外のstderr非捕捉/stdin閉鎖時の黙った終了)を全て潰す構成に変更。
+- cmd: CRLF・ASCII・ラベル/goto無し・括弧ブロック内にパス展開無し。全stderrを logs\\launcher.log、Node側出力を logs\\start-private-last.log(redact済み)、失敗時 LAST-ERROR.txt を表示+メモ帳。SHOW-LOG.cmd 追加。
+- Node: readline close で黙って終了しない、子プロセス出力の捕捉、旧フォルダの取得済みデータ検出とコピー移行、uvx は生成時のみ必須。
+- テスト: shared-city-foundation + shared-main-flag 66/66 pass(新規3件)。**Windows実機は未検証**。

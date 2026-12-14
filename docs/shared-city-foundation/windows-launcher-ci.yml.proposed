@@ -1,0 +1,18 @@
+# 提案のみ(未配置)。.github/workflows/ へコピーする権限のある側の操作が必要。secrets・権限変更なし。
+name: windows-launcher-smoke
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: cmd launcher fails visibly (no overlay, no stdin)
+        shell: cmd
+        run: |
+          echo n| cmd /c start-livecity-private.cmd
+          if not exist logs\launcher.log exit /b 1
+          if not exist logs\LAST-ERROR.txt exit /b 1
+      - run: node --test tests/shared-city-foundation.test.cjs
