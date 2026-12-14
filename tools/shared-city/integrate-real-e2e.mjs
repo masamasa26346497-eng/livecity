@@ -25,7 +25,7 @@ const cand = all.filter(inTs); R.candidatesInsideRealTileset = cand.length; cons
 const PROJ = { clat: 34.604208, clon: 135.525020, mpd: 111320 };
 const log = []; const { srv } = createMainServer({ log, capture: true, overlay: { manifest, tiles }, deriveMeta: WG });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
-const qs = (WG ? '?ext45=1&wardgroups=1' : '?') + (SHARED ? (WG ? '&' : '') + 'shared=1' : '') + '&supplement=1';
+const qs = (WG ? '?ext45=1&wardgroups=1' : '?') + (SHARED ? (WG ? '&' : '') + 'shared=1' : '') + '&supplement=1&wgdebug=1';
 const url = `http://127.0.0.1:${port}/mission37g-osaka-24ward-mvp.html${qs.replace('?&', '?')}`;
 R.url = url.replace(/^http:\/\/127\.0\.0\.1:\d+/, ''); R.jsErrors = 0; R.errors = []; R.sites = [];
 const T0 = Date.now(); const b = await launchBrowser({ width: 1280, height: 800 }); const page = b.page, ev = (js) => page.evaluate(js).catch((e) => { const m = String(e && e.message); const rec = { msg: m.slice(0, 400), stack: String(e && e.stack || '').split('\n').slice(0, 4).join(' | ').slice(0, 400), jsLen: String(js).length, t: Date.now() - T0 }; if ((R.evalErrors = R.evalErrors || []).length < 12) R.evalErrors.push(rec); console.error('[evalError]', JSON.stringify(rec)); return { __err: m.slice(0, 200) }; });
@@ -46,7 +46,11 @@ try {
     const s = sites[i], row = { site: 'S#' + (i + 1) };
     const cos = Math.cos(PROJ.clat * Math.PI / 180), lon = PROJ.clon + s.X / (cos * PROJ.mpd), lat = PROJ.clat - s.Z / PROJ.mpd;
     await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.lookAtTransform(C.Matrix4.IDENTITY);v.camera.lookAt(C.Cartesian3.fromDegrees(${lon},${lat},0),new C.HeadingPitchRange(0,C.Math.toRadians(-60),260));v.scene.requestRender()})()`);
-    row.tilesMs = await until('window.__mission37g.visibleTiles>0', 45000); if (row.tilesMs == null) { row.tileRetry = true; await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.moveForward(1);v.camera.moveBackward(1);v.scene.requestRender()})()`); row.tilesMs = await until('window.__mission37g.visibleTiles>0', 45000); } await sleep(8000);
+    row.tilesMs = await until('window.__mission37g.visibleTiles>0', 45000); if (row.tilesMs == null) { row.tileRetry = true; await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.moveForward(1);v.camera.moveBackward(1);v.scene.requestRender()})()`); row.tilesMs = await until('window.__mission37g.visibleTiles>0', 45000); }
+    // S#1 cold-start 診断(非機密: 状態・件数のみ)。タイル未表示時に区mount計画/世代/移動判定を記録
+    const DIAG = '(()=>{const w=window.__lcWG&&window.__lcWG.snapshot();const m=window.__mission37g;return {visibleTiles:m.visibleTiles,wg:w?{state:w.state,loaded:w.loadedWards,allowed:w.allowedWards,tilesets:w.loadedTilesets,mounts:w.mountsTotal,drops:w.dropsTotal,deferredMoving:w.deferredMoving,firstTilesetRequestMs:w.firstTilesetRequestMs,firstTilesetReadyMs:w.firstTilesetReadyMs,lastError:w.lastError||null}:null,allMode:m.allMode?{ticks:m.allMode.ticks,lastPlan:m.allMode.lastPlan,lastError:m.allMode.lastError||null}:null,errors:(m.errors||[]).slice(0,3)}})()';
+    if (!(row.tilesMs > 0)) row.diagNoTiles = await ev(DIAG); else row.diagOk = { ms: row.tilesMs };
+    await sleep(8000);
     row.main = await ev('(()=>{const s=window.__mission37g;return {visibleTiles:s.visibleTiles,visibleBuildings:s.visibleBuildings,buildingState:s.buildingState}})()');
     // 走査は行単位の短い evaluate に分割(長大な1回の evaluate による CDP Internal error/timeout を避ける)
     const realPts = []; { const dim = await ev('(()=>{const rc=window.__lcViewer.scene.canvas.getBoundingClientRect();return {w:rc.width,h:rc.height}})()'); const t0 = Date.now();
