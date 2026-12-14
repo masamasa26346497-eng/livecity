@@ -1,0 +1,772 @@
+{
+ "schema": "livecity.integrate-real-e2e/1",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・localhost・n=1",
+ "overlayKind": "REAL-candidates(PLATEAU2025+Overture 2026-11-18.0由来。非公開・publishable:false)",
+ "mode": {
+  "shared": false,
+  "wardgroups": true
+ },
+ "contract": {
+  "schema": "livecity-supplement-layer-v1",
+  "schemaOk": true,
+  "tileSize": 200,
+  "publishable": false,
+  "tiles": 208,
+  "manifestBuildings": 785,
+  "loadedBuildings": 785,
+  "allTileLayerSupplement": true,
+  "buildingsMatch785": true,
+  "tiles208": true
+ },
+ "candidatesInsideRealTileset": 187,
+ "url": "/mission37g-osaka-24ward-mvp.html?ext45=1&wardgroups=1&supplement=1&wgdebug=1",
+ "jsErrors": 0,
+ "errors": [],
+ "sites": [
+  {
+   "site": "S#1",
+   "tilesMs": 4976,
+   "diagOk": {
+    "ms": 4976
+   },
+   "main": {
+    "visibleTiles": 3,
+    "visibleBuildings": 4257,
+    "buildingState": "ready"
+   },
+   "coveredByUi": 208,
+   "scanMs": 99619,
+   "realPickable": 420,
+   "supPrimitives": 0,
+   "supProjected": true,
+   "supInView": true,
+   "supPickedAsSupplement": true,
+   "simultaneous": true,
+   "realClicks": [
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_7e8952a1-8841-4494-ad12-1bdfb4b83bff",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "loading"
+     }
+    },
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_5ec83bbd-42fd-4eef-9c87-445da7805a22",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "loading"
+     }
+    },
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_9da7251e-4d9a-4b3b-a77b-e08a2a12843b",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "loading"
+     }
+    }
+   ],
+   "supProbe": [
+    {
+     "variant": "default",
+     "self": 0,
+     "otherSup": 11,
+     "real": 7,
+     "none": 18,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "top",
+     "self": 0,
+     "otherSup": 16,
+     "real": 4,
+     "none": 16,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-e",
+     "self": 0,
+     "otherSup": 5,
+     "real": 8,
+     "none": 23,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-w",
+     "self": 0,
+     "otherSup": 6,
+     "real": 1,
+     "none": 29,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-s",
+     "self": 0,
+     "otherSup": 5,
+     "real": 2,
+     "none": 29,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    }
+   ],
+   "supClick": {
+    "clicked": false,
+    "idMatch": false,
+    "reason": "no-unoccluded-pick-point-in-any-variant"
+   }
+  },
+  {
+   "site": "S#2",
+   "tilesMs": 65,
+   "diagOk": {
+    "ms": 65
+   },
+   "main": {
+    "visibleTiles": 4,
+    "visibleBuildings": 5311,
+    "buildingState": "ready"
+   },
+   "coveredByUi": 208,
+   "scanMs": 100253,
+   "realPickable": 588,
+   "supPrimitives": 0,
+   "supProjected": true,
+   "supInView": true,
+   "supPickedAsSupplement": false,
+   "simultaneous": false,
+   "realClicks": [
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_7f34983c-6f5e-4328-aca5-b5e80019af13",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "done"
+     }
+    },
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_f8b8ad1e-f04f-4b2e-8e04-7150aa00e662",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "done"
+     }
+    },
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_663adf0a-73c1-42c5-b333-22fc7feab06b",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "done"
+     }
+    }
+   ],
+   "supProbe": [
+    {
+     "variant": "default",
+     "self": 0,
+     "otherSup": 4,
+     "real": 22,
+     "none": 10,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "top",
+     "self": 0,
+     "otherSup": 4,
+     "real": 24,
+     "none": 8,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-e",
+     "self": 0,
+     "otherSup": 0,
+     "real": 36,
+     "none": 0,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-w",
+     "self": 0,
+     "otherSup": 1,
+     "real": 28,
+     "none": 7,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-s",
+     "self": 0,
+     "otherSup": 1,
+     "real": 23,
+     "none": 12,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    }
+   ],
+   "supClick": {
+    "clicked": false,
+    "idMatch": false,
+    "reason": "no-unoccluded-pick-point-in-any-variant"
+   }
+  },
+  {
+   "site": "S#3",
+   "tilesMs": 698,
+   "diagOk": {
+    "ms": 698
+   },
+   "main": {
+    "visibleTiles": 2,
+    "visibleBuildings": 2340,
+    "buildingState": "ready"
+   },
+   "coveredByUi": 208,
+   "scanMs": 99935,
+   "realPickable": 507,
+   "supPrimitives": 0,
+   "supProjected": true,
+   "supInView": true,
+   "supPickedAsSupplement": true,
+   "simultaneous": true,
+   "realClicks": [
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_f3cb7bb2-9cc1-4043-b5a8-a8762af1b257",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "loading"
+     }
+    },
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_7c09707f-8a3c-41aa-8846-30ee9eee6de1",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "loading"
+     }
+    },
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_f45075b6-e396-4991-9da0-a1d954ff526c",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "loading"
+     }
+    }
+   ],
+   "supProbe": [
+    {
+     "variant": "default",
+     "self": 0,
+     "otherSup": 16,
+     "real": 4,
+     "none": 16,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "top",
+     "self": 0,
+     "otherSup": 20,
+     "real": 4,
+     "none": 12,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-e",
+     "self": 0,
+     "otherSup": 10,
+     "real": 17,
+     "none": 9,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-w",
+     "self": 0,
+     "otherSup": 1,
+     "real": 22,
+     "none": 13,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-s",
+     "self": 0,
+     "otherSup": 9,
+     "real": 9,
+     "none": 18,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    }
+   ],
+   "supClick": {
+    "clicked": false,
+    "idMatch": false,
+    "reason": "no-unoccluded-pick-point-in-any-variant"
+   }
+  },
+  {
+   "site": "S#4",
+   "tilesMs": 681,
+   "diagOk": {
+    "ms": 681
+   },
+   "main": {
+    "visibleTiles": 3,
+    "visibleBuildings": 3058,
+    "buildingState": "ready"
+   },
+   "coveredByUi": 208,
+   "scanMs": 98087,
+   "realPickable": 516,
+   "supPrimitives": 0,
+   "supProjected": true,
+   "supInView": true,
+   "supPickedAsSupplement": true,
+   "simultaneous": true,
+   "realClicks": [
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_0502ec64-d504-4ddd-b17a-6a9f57170035",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "done"
+     }
+    },
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_ad317f10-d923-42af-a8ff-662bde298456",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "done"
+     }
+    },
+    {
+     "pk": [
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      },
+      {
+       "fn": "pick",
+       "k": {
+        "t": "tileset",
+        "lod0": false,
+        "layer": null,
+        "cidBldg": true
+       }
+      }
+     ],
+     "withId": true,
+     "panelMatch": true,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "CANVAS#.",
+      "cid": "bldg_4d104dc0-9e1d-4574-b524-1249ad3fc566",
+      "lp": "canonicalId,featureId,lod2,sidecar,sidecarMatches,heightM,usage,photo",
+      "wgBusy": "done"
+     }
+    }
+   ],
+   "supProbe": [
+    {
+     "variant": "default",
+     "self": 0,
+     "otherSup": 30,
+     "real": 0,
+     "none": 6,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "top",
+     "self": 0,
+     "otherSup": 28,
+     "real": 0,
+     "none": 8,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-e",
+     "self": 0,
+     "otherSup": 2,
+     "real": 22,
+     "none": 12,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-w",
+     "self": 0,
+     "otherSup": 0,
+     "real": 35,
+     "none": 1,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    },
+    {
+     "variant": "low-s",
+     "self": 0,
+     "otherSup": 23,
+     "real": 12,
+     "none": 1,
+     "ui": 0,
+     "off": 0,
+     "found": false
+    }
+   ],
+   "supClick": {
+    "clicked": false,
+    "idMatch": false,
+    "reason": "no-unoccluded-pick-point-in-any-variant"
+   }
+  }
+ ],
+ "groupDoneMs": 3483,
+ "wg": {
+  "state": "done",
+  "lastError": null
+ },
+ "supReadyMs": 1,
+ "sup": {
+  "state": "ready",
+  "error": null,
+  "stats": {
+   "requests": 28,
+   "aborted": 0,
+   "failed": 0,
+   "skippedBuildings": 0,
+   "built": 67,
+   "loadedTiles": 27,
+   "inflight": 0
+  }
+ },
+ "_pk": [
+  {
+   "fn": "pick",
+   "k": {
+    "t": "tileset",
+    "lod0": false,
+    "layer": null,
+    "cidBldg": true
+   }
+  },
+  {
+   "fn": "pick",
+   "k": {
+    "t": "tileset",
+    "lod0": false,
+    "layer": null,
+    "cidBldg": true
+   }
+  }
+ ],
+ "summary": {
+  "sites": 4,
+  "simultaneous": 3,
+  "realClickOk": 12,
+  "realClickTotal": 12,
+  "supClickOk": 0,
+  "supClickTotal": 4,
+  "supClickAttempted": 0
+ },
+ "heapMB": 99,
+ "network": {
+  "bad404": 0,
+  "overlayServed": 86,
+  "overlay404": 0
+ },
+ "stateErrors": [
+  "layer:towns24: towns-24.json 未接続（生成: node tools/mission141-local-24.mjs --fetch-towns、または node tools/mission145-build-towns.cjs --zip <e-Stat ZIP>）"
+ ]
+}
