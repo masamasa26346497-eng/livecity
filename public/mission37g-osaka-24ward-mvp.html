@@ -1815,7 +1815,7 @@
     }
     return o;
   }
-  function fitWard(w, sphere) {
+  function fitWard(w, sphere, onEnd) {
     const sp = sphere ? (() => { const l = cartToLocal(sphere.center); return { x: l.x, z: l.z, r: sphere.radius }; })() : null;
     const u = LC45F.unionCircle(w.bbox, sp);
     const fr = viewer.camera.frustum, fov = fr.fovy || fr.fov;
@@ -1823,7 +1823,7 @@
     const ins = viewInsets();
     const range = Math.max(2500, LC45F.fitRange(u.r, fov, { w: viewer.canvas.clientWidth, h: viewer.canvas.clientHeight }, ins, pitch));
     stats.lastFit = { ward: w.wardCode, circle: { x: Math.round(u.x), z: Math.round(u.z), r: Math.round(u.r) }, rangeM: Math.round(range), insets: ins };
-    viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(toCart(u.x, u.z, 0), u.r), { duration: 1.6, offset: new Cesium.HeadingPitchRange(0, pitch, range) });
+    viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(toCart(u.x, u.z, 0), u.r), { duration: 1.6, offset: new Cesium.HeadingPitchRange(0, pitch, range), complete: onEnd, cancel: onEnd });
   }
   function syncBldgSelect(unavailCode) {
     const sel = $('sel-bldg-ward'); if (!sel) return;
@@ -4444,9 +4444,9 @@
     const pend = sets.filter((t) => !t.tilesLoaded).length;
     if (stats.allMode.lastError) { stats.wg.state = 'failed'; stats.wg.lastError = stats.allMode.lastError; clearInterval(wgPollT); wgPollT = 0; wgSetStatus('「' + g.name + '」の読み込みに失敗しました（' + stats.wg.lastError + '）', 'failed'); return; }
     if (sets.length && stats.wg.firstBuildingMs == null && sets.some((t) => t.tilesLoaded)) stats.wg.firstBuildingMs = Math.round(performance.now() - wgSelectedAt);
-    // Issue #75: グループ選択直後の fit 飛行が終わる前の tick は、飛行前の高空カメラで計画するため区が 0 件になる。それを「未配信=done」と確定すると、
-    //   飛行終了(moveEnd)後の再計画で区が mount されても状態/文言が『未配信』のまま残る(S#1 cold-start)。飛行中(最大 wgFlyGuardMs)は確定せず loading を維持する。
-    if (!sets.length && wgFlying()) { stats.wg.state = 'loading'; stats.wg.deferredFlying = (stats.wg.deferredFlying | 0) + 1; wgSetStatus('「' + g.name + '」を読み込み中…', 'loading'); return; }
+    // Issue #75: グループ選択直後の fit 飛行が終わる前の tick は飛行前の高空カメラで計画するため、区 0 件→『未配信=done』や粗 LOD だけで done と確定してしまう。
+    //   飛行終了後の再計画(moveEnd)で詳細が決まるまで done を確定しない(S#1 cold-start。飛行は complete/cancel コールバックで終了を検知、最大 wgFlyGuardMs で必ず解除)。
+    if (wgFlying()) { stats.wg.state = 'loading'; stats.wg.deferredFlying = (stats.wg.deferredFlying | 0) + 1; wgSetStatus('「' + g.name + '」を読み込み中…', 'loading'); return; }
     if (!sets.length) { stats.wg.state = 'done'; clearInterval(wgPollT); wgPollT = 0; wgSetStatus('「' + g.name + '」: 3D建物データは未配信です（区境・地名のみ）', 'done'); return; }
     if (pend) { stats.wg.state = 'loading'; wgSetStatus('「' + g.name + '」を読み込み中…（' + sets.length + '区分 / 残 ' + pend + '）', 'loading'); return; }
     stats.wg.state = 'done'; clearInterval(wgPollT); wgPollT = 0;
@@ -4456,11 +4456,11 @@
   function wgFly() {
     const d = WardUI.data, g = WGS.selected; if (!d || !g) return;
     viewer.camera.cancelFlight();
-    wgFlyAt = performance.now(); wgFlyEnded = false;
-    fitWard({ bbox: LC219B.unionBBox(d.wards, g.wards), wardCode: g.id }, null);
+    const tk = ++wgFlyTok; wgFlyAt = performance.now(); wgFlyEnded = false;
+    fitWard({ bbox: LC219B.unionBBox(d.wards, g.wards), wardCode: g.id }, null, () => { if (tk === wgFlyTok) { wgFlyEnded = true; wgEvaluate(); } });
   }
   // Issue #75: 選択直後の fit 飛行中か。moveEnd で終了、移動が起きない/遅い場合でも wgFlyGuardMs で必ず解除(無限 loading を防ぐ)
-  let wgFlyAt = -1e9, wgFlyEnded = true; const wgFlyGuardMs = 15000;
+  let wgFlyAt = -1e9, wgFlyEnded = true, wgFlyTok = 0; const wgFlyGuardMs = 20000;
   function wgFlying() { return !wgFlyEnded && performance.now() - wgFlyAt < wgFlyGuardMs; }
   function wgHideBanner() { if (wgUiEls) wgUiEls.banner.style.display = 'none'; }
   function wgShowBanner(g, msg) {
@@ -4595,7 +4595,7 @@
       WGS = LC219B.createSelector(WGDEF);
       wgBuildUi();
       try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { wgLong.count++; wgLong.totalMs += e.duration; wgLong.maxMs = Math.max(wgLong.maxMs, e.duration); } }).observe({ type: 'longtask', buffered: true }); } catch (e) { /* 非対応環境 */ }
-      viewer.camera.moveEnd.addEventListener(() => { wgFlyEnded = true; clearTimeout(wgMoveT); wgMoveT = setTimeout(wgCheckRange, 500); });
+      viewer.camera.moveEnd.addEventListener(() => { clearTimeout(wgMoveT); wgMoveT = setTimeout(wgCheckRange, 500); });
       await setAllMode(true);   // メタ(source/build-report JSON)のみ取得。区は未選択なので建物 tileset/GLB・道路は要求しない。遠景LOD0(あれば)は lod0Sync が表示
       if (cityHome) { viewer.camera.cancelFlight(); }
       wgEvaluate();

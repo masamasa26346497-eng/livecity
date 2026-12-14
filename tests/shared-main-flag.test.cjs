@@ -71,9 +71,10 @@ test('overlay 配信: 渡した overlay だけ /__lc_data/ で返し、無けれ
 });
 
 // Issue #75: S#1 cold-start。fit 飛行前の空計画を『未配信=done』と確定しない
-test('wardgroups: fit 飛行中は区 0 件でも done を確定しない(終了は moveEnd/上限で解除)', () => {
-  assert.match(HTML, /if \(!sets\.length && wgFlying\(\)\)/);
+test('wardgroups: fit 飛行中は done を確定しない(終了は flight complete/cancel/上限で解除)', () => {
+  assert.match(HTML, /if \(wgFlying\(\)\) \{ stats\.wg\.state = 'loading'/);
   assert.match(HTML, /wgFlyAt = performance\.now\(\); wgFlyEnded = false;/);
-  assert.match(HTML, /moveEnd\.addEventListener\(\(\) => \{ wgFlyEnded = true;/);
-  assert.match(HTML, /wgFlyGuardMs = 15000/);
+  assert.match(HTML, /complete: onEnd, cancel: onEnd/);
+  assert.match(HTML, /wgFlyTok/);
+  assert.match(HTML, /wgFlyGuardMs = 20000/);
 });
