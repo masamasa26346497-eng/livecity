@@ -1665,6 +1665,7 @@
   let allMode = false, allBusy = false, allDirty = false, allT = 0, allOwner = 0, allBusyGen = -1;   // 233A: allOwner=現在 allBusy を保持する tick の token
   const allSets = new Map();   // wardCode → { level: 'detail'|'coarse', entries: [extraSets の要素] }
   stats.allMode = { on: false, mounted: {}, mountsTotal: 0, dropsTotal: 0, ticks: 0, buildings: 0, lastError: null };
+  if (new URLSearchParams(location.search).get('wgdebug') === '1') stats.allMode.tlog = [];   // Issue #75: 識別情報なしの tick 診断(数値/フラグのみ)
   let WGDEF = null, WGS = { selected: null, allowed: new Set(), allows: () => false, isStale: () => false };   // 219B: グループ定義/選択状態(wgStart で本物に置換)
   stats.wg = { on: WG_ON, groupId: null, state: 'idle', deferredMoving: 0, selects: 0, switches: 0, wardMountsAfterSelect: 0, prunedWards: 0, firstBuildingMs: null, lastError: null, initialAssert: null };
   const cartToLocal = (c) => { const g = Cesium.Cartographic.fromCartesian(c); return { x: (Cesium.Math.toDegrees(g.longitude) - PROJ.clon) * COS_CLAT * PROJ.mpd, z: -(Cesium.Math.toDegrees(g.latitude) - PROJ.clat) * PROJ.mpd, h: g.height }; };
@@ -1738,7 +1739,7 @@
     if (!allMode) return;
     // 233A(wardgroups のみ): 実行中 tick が旧世代なら待たずに新世代 tick が引き継ぐ(旧 tick は開始済み mount の完了を待つだけ。fromUrl 同時数は全世代共通の TSLOT が守る)
     if (allBusy && !(WG_ON && allBusyGen !== bldgGen)) { allDirty = true; return; }   // 実行中に来た要求は 1 回にまとめて再実行（レース・多重 mount を防ぐ）
-    const tok = ++allOwner; allBusy = true; const gen = bldgGen; allBusyGen = gen; if (WG_ON) tsPurge(); if (WG_ON) { stats.wg.pendingRetry = false; if (stats.metaDiag) stats.metaDiag.allTickCalls++; }
+    const tok = ++allOwner; allBusy = true; const gen = bldgGen; allBusyGen = gen; if (stats.allMode.tlog && stats.allMode.tlog.length < 60) stats.allMode.tlog.push({ ev: 'start', gen, t: Math.round(performance.now() - T0) }); if (WG_ON) tsPurge(); if (WG_ON) { stats.wg.pendingRetry = false; if (stats.metaDiag) stats.metaDiag.allTickCalls++; }
     try {
       try { await ensureExtraMeta(); } catch (e) { /* fail 済み */ }
       const wd = await WardUI.load();
@@ -1760,7 +1761,7 @@
         p = LC45G.cullPlan(p, { x: pos.x, z: pos.z, headingRad: cam.heading, pitchRad: cam.pitch, fovRad: fr.fovy || fr.fov, aspect: fr.aspectRatio || (viewer.canvas.clientWidth / viewer.canvas.clientHeight) }, cand, mounted);
         stats.allMode.culledTotal = (stats.allMode.culledTotal | 0) + p.culled.length;
       }
-      stats.allMode.ticks++; stats.allMode.lastPlan = p.want;
+      stats.allMode.ticks++; stats.allMode.lastPlan = p.want; if (stats.allMode.tlog && stats.allMode.tlog.length < 60) stats.allMode.tlog.push({ ev: 'plan', gen, h: Math.round(pos.h), coarse: Object.values(p.want).filter((v) => v !== 'detail').length, detail: Object.values(p.want).filter((v) => v === 'detail').length, t: Math.round(performance.now() - T0) });
       for (const code of p.drop) allDrop(code);
       for (const [code, lvl] of Object.entries(p.want)) { if (allSets.has(code)) allSetLevel(code, lvl); }
       const adds = Object.entries(p.want).filter(([code]) => !allSets.has(code));
@@ -1782,7 +1783,7 @@
       }
       allSync(); scene.requestRender();
     } catch (e) { if (allOwner === tok) { stats.allMode.lastError = String(e && e.message || e); fail('allTick', e); } }
-    finally { if (allOwner !== tok) return; allBusy = false; if (allDirty && allMode) { allDirty = false; allTick(); } else if (WG_ON) wgAfterTick(); }
+    finally { if (stats.allMode.tlog && stats.allMode.tlog.length < 60) stats.allMode.tlog.push({ ev: allOwner !== tok ? 'end-stale' : 'end', gen, dirty: allDirty, t: Math.round(performance.now() - T0) }); if (allOwner !== tok) return; allBusy = false; if (allDirty && allMode) { allDirty = false; allTick(); } else if (WG_ON) wgAfterTick(); }
   }
   // 230A: fast=true(最初の有効メタ到着)は 200ms debounce を飛ばして即 replan。fast タイマーが待機中は通常の debounce 要求で待ちを延ばさない(coalesce)。
   let allFastT = 0;
@@ -2010,7 +2011,7 @@
     vecViewSync(ctr ? cartToLocal(ctr) : pos, pos.h);
   }
   scheduleSingleCull = () => { clearTimeout(singleCullT); singleCullT = setTimeout(singleCullSync, 120); };
-  viewer.camera.moveEnd.addEventListener(() => { if (allMode) scheduleAll(); else scheduleSingleCull(); });   // 45F: 全域3Dは移動終了後 200ms の debounce で区を再計画（定期ポーリングはしない）
+  viewer.camera.moveEnd.addEventListener(() => { if (stats.allMode.tlog && stats.allMode.tlog.length < 60) stats.allMode.tlog.push({ ev: 'moveEnd', allMode, t: Math.round(performance.now() - T0) }); if (allMode) scheduleAll(); else scheduleSingleCull(); });   // 45F: 全域3Dは移動終了後 200ms の debounce で区を再計画（定期ポーリングはしない）
 
   // ── 45Y: 建物の地上輪郭（ground footprint）診断オーバーレイ。?gfp=1 かつ localhost / 127.0.0.1 のときだけ有効（既定 OFF）──
   //   道路中心線（LAYER_H.roads）と同じ toCart・同じ高さで赤い輪郭を描き、屋根の視差に左右されず道路との相対位置を見る。
@@ -4603,7 +4604,7 @@
       if (q.get('wgdebug') === '1') window.__lcWG = {
         snapshot() {
           const s = stats.wg;
-          return { groupId: s.groupId, state: s.state, allowedWards: Array.from(WGS.allowed), loadedWards: Array.from(allSets.keys()), loadedTilesets: extraSets.length, mountsTotal: stats.allMode.mountsTotal, dropsTotal: stats.allMode.dropsTotal,
+          return { allBusy, allDirty, allBusyGen, bldgGen, allModeOn: allMode, tlog: stats.allMode.tlog ? stats.allMode.tlog.slice() : null, groupId: s.groupId, state: s.state, allowedWards: Array.from(WGS.allowed), loadedWards: Array.from(allSets.keys()), loadedTilesets: extraSets.length, mountsTotal: stats.allMode.mountsTotal, dropsTotal: stats.allMode.dropsTotal,
             vecDrops: stats.vec45i.dropsTotal, prunedWards: s.prunedWards, selects: s.selects, switches: s.switches, deferredMoving: s.deferredMoving, firstBuildingMs: s.firstBuildingMs, firstBuildingMsLegacy: s.firstBuildingMs, firstTilesetRequestMs: s.firstTilesetRequestMs, firstTilesetReadyMs: s.firstTilesetReadyMs, firstTileVisibleMs: s.firstTileVisibleMs, firstBuildingRenderMs: s.firstBuildingRenderMs, firstRoadMs: s.firstRoadMs, firstWaterMs: s.firstWaterMs, vecPrioMs: s.vecPrioMs, vecPrioMounts: s.vecPrioMounts, vecCells: { pending: stats.vec45k.pendingCells, built: stats.vec45k.builtTotal }, lastError: s.lastError,
             initialAssert: s.initialAssert, validation: s.validation, metaNet: Object.assign({}, stats.metaNet), metaDiag: stats.metaDiag ? Object.assign({}, stats.metaDiag) : null, metaReadyMs: s.metaReadyMs, firstMetaMs: s.firstMetaMs == null ? null : s.firstMetaMs, vecDeferred: s.vecDeferred | 0, net: LC219B.summarizeNet(wgNetUrls()), tileOpts: stats.tileOpts || {}, sseMove: stats.sseMoveState ? Object.assign({}, stats.sseMoveState) : null, resolution: { preset: RES_PRESET, scale: perf.resolutionScale == null ? null : perf.resolutionScale, changes: perf.resolutionChanges }, lod2: { started: !!window.__lcLod2Started, startMs: s.lod2StartMs == null ? null : s.lod2StartMs, idle: q.get('lod2idle') !== '0' }, transfer: wgTransfer(), longTasks: Object.assign({}, wgLong), perf: typeof perfSnapshot === 'function' ? perfSnapshot() : null, sinceStartMs: Math.round(performance.now() - T0) };
         },

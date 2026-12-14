@@ -22,6 +22,7 @@ const TSDIR = path.resolve(opt('tileset-dir', 'public/mission37b-3dtiles/osaka-s
 const CL = { clat: 34.604208, clon: 135.525020, mpd: 111320 }, ccos = Math.cos(CL.clat * Math.PI / 180);
 const inTs = (p) => { const lon = CL.clon + p.X / (ccos * CL.mpd), lat = CL.clat - p.Z / CL.mpd; return regs.some((r) => lon >= r[0] + 0.0004 && lon <= r[2] - 0.0004 && lat >= r[1] + 0.0004 && lat <= r[3] - 0.0004); };
 const cand = all.filter(inTs); R.candidatesInsideRealTileset = cand.length; const sites = []; const sorted = cand.slice().sort((p, q) => p.X - q.X || p.Z - q.Z); for (let i = 0; i < NS; i++) sites.push(sorted[Math.floor((i + 0.5) * sorted.length / NS)]);
+const PICK = opt('pick', null); if (PICK !== null) { const k = +PICK; const only = sites[k]; sites.length = 0; sites.push(only); }   // --pick k: NS 分割のうち k 番目(0始まり)だけ評価。S#1 の cold n>=5 反復用
 const PROJ = { clat: 34.604208, clon: 135.525020, mpd: 111320 };
 const log = []; const { srv } = createMainServer({ log, capture: true, overlay: { manifest, tiles }, deriveMeta: WG });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
@@ -49,6 +50,7 @@ try {
     row.tilesMs = await until('window.__mission37g.visibleTiles>0', 45000); if (row.tilesMs == null) { row.tileRetry = true; await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.moveForward(1);v.camera.moveBackward(1);v.scene.requestRender()})()`); row.tilesMs = await until('window.__mission37g.visibleTiles>0', 45000); }
     // S#1 cold-start 診断(非機密: 状態・件数のみ)。タイル未表示時に区mount計画/世代/移動判定を記録
     const DIAG = '(()=>{const w=window.__lcWG&&window.__lcWG.snapshot();const m=window.__mission37g;return {visibleTiles:m.visibleTiles,wg:w?{state:w.state,loaded:w.loadedWards,allowed:w.allowedWards,tilesets:w.loadedTilesets,mounts:w.mountsTotal,drops:w.dropsTotal,deferredMoving:w.deferredMoving,firstTilesetRequestMs:w.firstTilesetRequestMs,firstTilesetReadyMs:w.firstTilesetReadyMs,lastError:w.lastError||null}:null,allMode:m.allMode?{ticks:m.allMode.ticks,lastPlan:m.allMode.lastPlan,lastError:m.allMode.lastError||null}:null,errors:(m.errors||[]).slice(0,3)}})()';
+    row.tlog = await ev('(()=>{const w=window.__lcWG&&window.__lcWG.snapshot();return w?{allBusy:w.allBusy,allDirty:w.allDirty,bldgGen:w.bldgGen,state:w.state,loaded:(w.loadedWards||[]).length,tlog:w.tlog}:null})()');   // Issue #75: tick 診断(数値/フラグのみ・識別情報なし)
     if (row.tilesMs == null) row.diagNoTiles = await ev(DIAG); else row.diagOk = { ms: row.tilesMs }; // tilesMs===0(即時可視)は未表示ではない
     await sleep(8000);
     row.main = await ev('(()=>{const s=window.__mission37g;return {visibleTiles:s.visibleTiles,visibleBuildings:s.visibleBuildings,buildingState:s.buildingState}})()');
