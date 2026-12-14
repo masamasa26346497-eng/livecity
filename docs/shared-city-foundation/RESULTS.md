@@ -533,3 +533,28 @@ node --test tests/shared-city-foundation.test.cjs
 - 保存: `results/real-e2e/real8-wg.json`(UI被覆の診断)、`real9-wg.json`(修正後)。ローカル非公開プレビュー(`local-preview.mjs --check-only`)は785/208で preflight OK。
 
 再実行: `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --work-root temp/ward-run/sumiyoshi --include-regression` → `node tools/shared-city/integrate-real-e2e.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --wardgroups 1 --sites 4 --out <新規json>`(約6分)。
+
+## Issue #75 S#1 cold-start 再検証（real10 / real11、headless SwiftShader、実GPU未検証）
+
+基点 `ac2122f`（wgdebug 診断付き）。コード変更なし、結果のみ。overlay は `run-ward-chunks.mjs --release 2026-11-18.0 --include-regression` で private temp（git 追跡外）に再生成:
+785棟 / 208タイル、schema=livecity-supplement-layer-v1、tileSize=200、全タイル layer=supplement、publishable=false、14完了+判定不能1、失敗0、追加課金なし。
+
+`?ext45=1&wardgroups=1&supplement=1`（shared=0）, 4地点（`real10-wg.json`）:
+
+| 項目 | 結果 |
+|---|---|
+| S#1 既存タイル | **visibleTiles=3 / visibleBuildings=4257、3.9秒で表示**（cold-start 未表示は再現せず） |
+| 既存建物 実クリック→ID/パネル一致 | **12/12**（4地点×3） |
+| 補完 実クリック→ID/パネル一致 | 3/4（S#1,S#3,S#4 成功、S#2 失敗） |
+| 同一sceneで既存+補完 同時描画 | 3/4 地点（S#1,S#3,S#4） |
+| S#1 同一地点で既存・補完の双方クリック成功 | **成功**（既存3/3、補完1/1） |
+| 契約 | manifest 785 / loaded 785 / 208タイル 一致 |
+| JS errors / evalErrors | 0 / 0 |
+
+S#1 単独の再実行（`real11-wg-s1.json`）: タイル表示 6.3秒、既存 3/3、補完 1/1、同時描画 yes。
+
+### 所見
+- S#1 の「既存タイル 90 秒未表示」は real9 の1回のみで、今回は 2/2 回再現せず（n=2）。原因は断定できず、間欠的な cold-start（タイル要求・解析の遅延が候補）。wgdebug 診断は未表示時に記録する仕組みで、今回は未表示が発生しなかったため原因データなし。
+- S#3/S#4 の `diagNoTiles` は tilesMs=0（即時可視）を「未表示」と誤判定するハーネスの閾値の癖で、実際の未表示ではない（`>0` 判定を要修正）。
+- S#2 の補完クリック失敗は、補完の投影点で既存建物が前面に pick される遮蔽（supPickedAsSupplement=false）。未修正。S#3/S#4 の既成功は維持。
+- 未検証: 補完 ON/OFF/ON、ズーム/ドラッグ回帰、shared=1、実GPU、local-preview の起動実測。`npm test` 全体と html-regression も未再実行。
