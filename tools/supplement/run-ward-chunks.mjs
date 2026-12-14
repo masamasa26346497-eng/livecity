@@ -24,6 +24,18 @@ const run = (cmd, args, cwd, opt = {}) => {
   return r.stdout;
 };
 
+
+// Windows 非管理者では fs.symlinkSync が EPERM になる。symlink → hardlink(権限不要・同一ボリューム) → copy の順に退避する(権限昇格/開発者モード不要)。
+// コピー時はサイズ一致を検証する。キャッシュ(cache-bldg)はチャンクをまたいで再利用されるので、リンクが作れない場合のみ容量が増える。
+const FALLBACK_CODES = new Set(['EPERM', 'EACCES', 'EXDEV', 'EINVAL', 'ENOTSUP', 'UNKNOWN']);
+export function linkOrCopy(src, dst, fsImpl = fs, platform = process.platform) {
+  if (platform !== 'win32') { try { fsImpl.symlinkSync(src, dst); return 'symlink'; } catch (e) { if (!FALLBACK_CODES.has(e.code)) throw e; } }
+  try { fsImpl.linkSync(src, dst); return 'hardlink'; } catch (e) { if (!FALLBACK_CODES.has(e.code)) throw e; }
+  fsImpl.copyFileSync(src, dst);
+  if (fsImpl.statSync(src).size !== fsImpl.statSync(dst).size) { try { fsImpl.rmSync(dst, { force: true }); } catch {} throw new SupplementInputError('copy-size-mismatch', 'GMLコピーのサイズ不一致', { file: path.basename(src) }); }
+  return 'copy';
+}
+
 export async function main(argv, { cwd = process.cwd() } = {}) {
   const a = parseArgs(argv);
   const root = path.resolve(cwd, a['pr74-root'] || '.');
@@ -65,7 +77,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       fs.rmSync(dir, { recursive: true, force: true });
       const gml = path.join(dir, 'gml'); fs.mkdirSync(gml, { recursive: true });
       const names = fs.readdirSync(cache).filter((f) => f.endsWith('.gml') && ch.fetchMeshes.includes(f.slice(0, 8)));
-      for (const f of names) fs.symlinkSync(path.join(cache, f), path.join(gml, f));
+      for (const f of names) linkOrCopy(path.join(cache, f), path.join(gml, f));
       rec.gmlFiles = names.length;
       const jsonl = path.join(dir, 'existing-2025.jsonl');
       run(process.execPath, [path.join(root, 'tools', 'mission36k-convert-citygml-runtime.mjs'), '--input', gml, '--output', jsonl], root);

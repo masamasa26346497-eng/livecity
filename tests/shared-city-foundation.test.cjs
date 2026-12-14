@@ -407,3 +407,35 @@ test('24区: 区選択→必要区、区横断のキャッシュ(LRU 解放・�
   assert.throws(() => W.nextUpdateState('verified', 'switch'), /不正な遷移/); assert.throws(() => W.nextUpdateState('built', 'switch'), /不正な遷移/);
   assert.deepEqual(W.diffInputs({ a: { inputSha: '1' }, b: { inputSha: '2' }, z: { inputSha: '9' } }, { a: { inputSha: '1' }, b: { inputSha: '3' }, n: { inputSha: '4' } }), { rebuild: ['b', 'n'], unchanged: ['a'], removed: ['z'] });
 });
+
+// --- Windows 非管理者対応(symlink EPERM 退避)と one-click 起動入口。Windows 実機は未検証(模擬)。
+test('linkOrCopy: symlink が EPERM でも hardlink/copy に退避し、内容とサイズが一致する(Windows模擬)', async () => {
+  const { linkOrCopy } = await import('../tools/supplement/run-ward-chunks.mjs'); const os = require('node:os');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'lc-link-')); const src = path.join(d, 's.gml'); fs.writeFileSync(src, 'abc');
+  const eperm = () => { const e = new Error('EPERM: operation not permitted, symlink'); e.code = 'EPERM'; throw e; };
+  const noLink = { ...fs, symlinkSync: eperm, linkSync: eperm, copyFileSync: fs.copyFileSync, statSync: fs.statSync, rmSync: fs.rmSync };
+  assert.equal(linkOrCopy(src, path.join(d, 'a.gml'), noLink, 'linux'), 'copy'); assert.equal(fs.readFileSync(path.join(d, 'a.gml'), 'utf8'), 'abc');
+  assert.equal(linkOrCopy(src, path.join(d, 'b.gml'), { ...fs, symlinkSync: eperm }, 'linux'), 'hardlink');
+  assert.equal(linkOrCopy(src, path.join(d, 'c.gml'), { ...fs, symlinkSync: () => { throw new Error('must not be called'); } }, 'win32'), 'hardlink');
+  assert.equal(linkOrCopy(src, path.join(d, 'd.gml'), fs, 'linux'), 'symlink'); // 既存Linux動作は維持
+  const other = Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+  assert.throws(() => linkOrCopy(src, path.join(d, 'e.gml'), { ...fs, symlinkSync: () => { throw other; } }, 'linux'), /ENOENT/);
+  const bad = { ...fs, symlinkSync: eperm, linkSync: eperm, copyFileSync: (a, b) => fs.writeFileSync(b, 'x') };
+  assert.throws(() => linkOrCopy(src, path.join(d, 'f.gml'), bad, 'linux'), /サイズ不一致/);
+  fs.rmSync(d, { recursive: true, force: true });
+});
+test('start-private: 前提チェック・ブラウザ起動コマンド・cmd の安全性(ASCII/127.0.0.1/管理者不要)', async () => {
+  const m = await import('../tools/shared-city/start-private.mjs');
+  assert.equal(m.checkPrereqs({ nodeVersion: '24.18.0', has: () => true }).length, 0);
+  assert.equal(m.checkPrereqs({ nodeVersion: '16.0.0', has: () => false }).length, 2);
+  assert.equal(m.openCommand('http://127.0.0.1:1/', 'win32')[0], 'rundll32');
+  const cmd = fs.readFileSync(path.join(ROOT, 'start-livecity-private.cmd'), 'utf8'); assert.ok(/^[\x00-\x7f]*$/.test(cmd), 'ASCII only');
+  assert.ok(!/runas|reg add|setx|powershell|curl|bitsadmin/i.test(cmd));
+  const src = fs.readFileSync(path.join(ROOT, 'tools/shared-city/start-private.mjs'), 'utf8'); assert.ok(/listen\(port, '127\.0\.0\.1'/.test(src)); assert.ok(!/0\.0\.0\.0/.test(src));
+  assert.equal(m.DEFAULT_OVERLAY.split(path.sep)[0], 'temp');
+});
+test('start-private --check-only: overlay 未生成なら生成せず NG(exit 1)', async () => {
+  const { spawnSync } = require('node:child_process');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools/shared-city/start-private.mjs'), '--check-only'], { cwd: ROOT, encoding: 'utf8' });
+  assert.notEqual(r.status, null); if (!fs.existsSync(path.join(ROOT, 'temp/ward-run/sumiyoshi/overlay-merged/manifest.json'))) assert.equal(r.status, 1);
+});
