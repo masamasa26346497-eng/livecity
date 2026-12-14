@@ -1,0 +1,212 @@
+{
+ "schema": "livecity.integrate-real-e2e/1",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・localhost・n=1",
+ "overlayKind": "REAL-candidates(PLATEAU2025+Overture 2026-11-18.0由来。非公開・publishable:false)",
+ "mode": {
+  "shared": false,
+  "wardgroups": true
+ },
+ "contract": {
+  "schema": "livecity-supplement-layer-v1",
+  "schemaOk": true,
+  "tileSize": 200,
+  "publishable": false,
+  "tiles": 208,
+  "manifestBuildings": 785,
+  "loadedBuildings": 785,
+  "allTileLayerSupplement": true,
+  "buildingsMatch785": true,
+  "tiles208": true
+ },
+ "candidatesInsideRealTileset": 187,
+ "url": "/mission37g-osaka-24ward-mvp.html?ext45=1&wardgroups=1&supplement=1",
+ "jsErrors": 0,
+ "errors": [],
+ "sites": [
+  {
+   "site": "S#1",
+   "tilesMs": null,
+   "main": {
+    "visibleTiles": 0,
+    "visibleBuildings": 0,
+    "buildingState": "ready"
+   },
+   "scanMs": 75957,
+   "realPickable": 0,
+   "supPrimitives": 0,
+   "supProjected": true,
+   "supInView": true,
+   "supPickedAsSupplement": false,
+   "simultaneous": false,
+   "realClicks": [],
+   "supClick": {
+    "clicked": true,
+    "idMatch": false,
+    "realMisfire": false,
+    "panelLabel": "—"
+   }
+  },
+  {
+   "site": "S#2",
+   "tilesMs": 4282,
+   "main": {
+    "visibleTiles": 4,
+    "visibleBuildings": 5311,
+    "buildingState": "ready"
+   },
+   "scanMs": 107500,
+   "realPickable": 730,
+   "supPrimitives": 0,
+   "supProjected": true,
+   "supInView": true,
+   "supPickedAsSupplement": false,
+   "simultaneous": false,
+   "realClicks": [
+    {
+     "pk": [],
+     "withId": false,
+     "panelMatch": false,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "BUTTON#.wg-item",
+      "cid": "—",
+      "lp": null,
+      "wgBusy": "done"
+     }
+    },
+    {
+     "pk": [],
+     "withId": false,
+     "panelMatch": false,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "SPAN#.wg-sub",
+      "cid": "—",
+      "lp": null,
+      "wgBusy": "done"
+     }
+    },
+    {
+     "pk": [],
+     "withId": false,
+     "panelMatch": false,
+     "supplementMisfire": false,
+     "diag": {
+      "top": "I#.tag none",
+      "cid": "—",
+      "lp": null,
+      "wgBusy": "done"
+     }
+    }
+   ],
+   "supClick": {
+    "clicked": true,
+    "idMatch": false,
+    "realMisfire": false,
+    "panelLabel": "—"
+   }
+  },
+  {
+   "site": "S#3",
+   "tilesMs": null,
+   "main": {
+    "visibleTiles": 0,
+    "visibleBuildings": 0,
+    "buildingState": "ready"
+   },
+   "scanMs": 104233,
+   "realPickable": 0,
+   "supPrimitives": 0,
+   "supProjected": true,
+   "supInView": true,
+   "supPickedAsSupplement": true,
+   "simultaneous": false,
+   "realClicks": [],
+   "supClick": {
+    "clicked": true,
+    "idMatch": true,
+    "realMisfire": false,
+    "panelLabel": "補完レイヤー（既存PLATEAU建物ではない）"
+   }
+  },
+  {
+   "site": "S#4",
+   "tilesMs": null,
+   "main": {
+    "visibleTiles": 0,
+    "visibleBuildings": 0,
+    "buildingState": "ready"
+   },
+   "scanMs": 104999,
+   "realPickable": 0,
+   "supPrimitives": 0,
+   "supProjected": true,
+   "supInView": true,
+   "supPickedAsSupplement": true,
+   "simultaneous": false,
+   "realClicks": [],
+   "supClick": {
+    "clicked": true,
+    "idMatch": true,
+    "realMisfire": false,
+    "panelLabel": "補完レイヤー（既存PLATEAU建物ではない）"
+   }
+  }
+ ],
+ "groupDoneMs": 532,
+ "wg": {
+  "state": "done",
+  "lastError": null
+ },
+ "supReadyMs": 10,
+ "sup": {
+  "state": "ready",
+  "error": null,
+  "stats": {
+   "requests": 1,
+   "aborted": 0,
+   "failed": 0,
+   "skippedBuildings": 0,
+   "built": 0,
+   "loadedTiles": 0,
+   "inflight": 0
+  }
+ },
+ "_pk": [
+  {
+   "fn": "pick",
+   "k": {
+    "t": "primitive",
+    "lod0": false,
+    "layer": "supplement",
+    "cidBldg": false
+   }
+  },
+  {
+   "fn": "pick",
+   "k": {
+    "t": "primitive",
+    "lod0": false,
+    "layer": "supplement",
+    "cidBldg": false
+   }
+  }
+ ],
+ "summary": {
+  "sites": 4,
+  "simultaneous": 0,
+  "realClickOk": 0,
+  "realClickTotal": 3,
+  "supClickOk": 2,
+  "supClickTotal": 4
+ },
+ "heapMB": 85,
+ "network": {
+  "bad404": 0,
+  "overlayServed": 199,
+  "overlay404": 0
+ },
+ "stateErrors": [
+  "layer:towns24: towns-24.json 未接続（生成: node tools/mission141-local-24.mjs --fetch-towns、または node tools/mission145-build-towns.cjs --zip <e-Stat ZIP>）"
+ ]
+}

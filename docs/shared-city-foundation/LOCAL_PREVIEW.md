@@ -12,7 +12,7 @@
 1. リポジトリ取得後、`git checkout claude/issue-75-20261213-1734`(または以降の継続ブランチ)。
 2. overlay 生成(無償の公開データのみ。初回 約1.2GB 取得、数十分。結果は `temp/` 配下で .gitignore 済み):
    ```
-   node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --work-root temp/ward-run/sumiyoshi
+   node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --work-root temp/ward-run/sumiyoshi --include-regression
    ```
    `uvx`(`pip install uv`)が必要。完了すると `temp/ward-run/sumiyoshi/overlay-merged/manifest.json` ができる(785棟/208タイルが期待値。件数が違えば診断出力で分かる)。
 3. 起動前診断のみ:

@@ -507,3 +507,29 @@ node --test tests/shared-city-foundation.test.cjs
 - **補完(?supplement=1)の実データ試験は未実施**: 785棟 overlay は run-ward-chunks(PLATEAU 2025 GML + Overture, 数百MB のダウンロード)で生成する必要があり、本ジョブでは取得実行が自動承認チェックに拒否されたため実行していない。fixture での成功扱いもしていない。
 - 次の最小工程: (1) 住吉 source.json の所在確認(PC の `LiveCity-3DTiles-Out-24` 側)と alias 追加、(2) core で詳細マウントされない原因の診断(`stats.wg`/`allTick` ログ、ext45 index の `verified`)、(3) 補完overlay はユーザー承認の上 CI(既存 workflow) で生成して `__lcLocalPrivateSupplement` 経由で併用検証。
 - 再現: `node tools/shared-city/main-e2e.mjs --out <新規json> --runs 1`
+
+## Issue #75 第12段階: real7 の scanError 解消と実建物+実補完の同一画面クリック(real8/real9)
+
+基点 `8743dd6`。環境: headless Chromium + SwiftShader(**実GPU未検証**)・localhost・n=1。座標・形状・候補IDは保存していない(件数と成否のみ)。
+
+### real7 `scanError:"Internal error"` の原因
+- 原因: 走査(約1,200点の `scene.pick` を1回の `Runtime.evaluate` で実行)が SwiftShader では数十〜100秒かかり、CDP が Internal error を返していた(長大な単一 evaluate)。診断フックの干渉ではない。
+- 対策: 走査を行単位(約28回)の短い evaluate に分割。診断フックはクリック時のみ install→uninstall。evaluate 失敗は message/stack を `evalErrors` に記録(real8/9 では 0 件)。
+- real7 で全地点 scanError だった走査は real8/real9 で scanError=0。
+
+### 実クリック 0/3 の原因(real6 から継続していた問題)
+- 走査点が本体のグループ選択パネル(`BUTTON.wg-item`, `SPAN.wg-sub` など、canvas 前面の UI)に覆われていた。実クリックは canvas に届かず pick ログも空(real8: `pk=[]`, `elementFromPoint` が UI要素)。本体のハンドラの不具合ではなく**ハーネスの点選び**の問題。
+- 修正: `document.elementFromPoint` が canvas の点だけを走査対象にする(各地点 208 点が UI に覆われていた)。
+
+### 結果(real9, `?ext45=1&wardgroups=1&supplement=1`、shared=0)
+- 補完 overlay 契約: schema=livecity-supplement-layer-v1、tileSize=200、publishable=false、manifest 785棟/208タイル、実読込 785、全タイル layer=supplement。
+  - 再生成: `run-ward-chunks.mjs --release 2026-11-18.0 --include-regression`(無償。`--include-regression` が無いと 704棟/191タイル、チャンク1つ未実行)。14完了/1判定不能/失敗0。
+- 実PLATEAU既存建物の実マウスクリック→canonical ID + 詳細パネル一致: **9/9**(S#2,S#3,S#4 各3)。
+- 補完の実マウスクリック→ID/パネル一致: **2/4**(S#3,S#4 成功。S#1 は既存タイル未表示、S#2 は投影点で既存建物が前面 pick されたため補完を選べず=失敗として計上)。
+- **同一地点・同一 scene・同一セッションで既存と補完の双方クリック成功: S#3, S#4 の2地点**(simultaneous=true、既存3/3+補完1/1)。
+- S#1: 既存タイル visibleTiles=0(45s×2 待機でも未表示、cold-start。real7 では表示できていた=不安定、原因未調査)。
+- JS errors 0、network 404 0、overlay 404 0、evalErrors 0。補完 ON/OFF・ズーム/ドラッグの回帰は未実施。shared=1 は未測定。
+- 町名データ(towns-24.json)未接続の警告は従来どおり。
+- 保存: `results/real-e2e/real8-wg.json`(UI被覆の診断)、`real9-wg.json`(修正後)。ローカル非公開プレビュー(`local-preview.mjs --check-only`)は785/208で preflight OK。
+
+再実行: `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --work-root temp/ward-run/sumiyoshi --include-regression` → `node tools/shared-city/integrate-real-e2e.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --wardgroups 1 --sites 4 --out <新規json>`(約6分)。
