@@ -108,3 +108,5 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 検証: 既存50+新規9=59/59 pass。住吉+西の dry-run(38/38, 56/56 一致)。基点+#66補完41ファイルの合成 worktree で補完テスト59/59(パス重複0)。
 - 未検証: PC 上の生成済み24区(CI から到達不可)、本体 HTML への接続(§4 の 2・3)、西区の道路ゲート、8視点604/604・discard fixture・npm test 104 fail 差分・html-regression(skip)は今回未再実行。実GPU/正式24区/実CDN 未検証。
 - 次: ユーザーが PC で `inventory-local.mjs` を実行し totals/comparison/gaps を共有 → 24区を adaptExt45Ward で dry-run → 本体への接続(別承認)。
+
+- [Issue #75 S#1 cold-start] 基点 `685fbd8` → ブランチ `claude/issue-75-20261214-1457`。wg done を fit 飛行終了まで確定しない修正(`wgFlying`)。S#1 cold 5/5、S#1〜4 回帰 既存12/12・補完4/4。詳細は RESULTS.md 第16段階。

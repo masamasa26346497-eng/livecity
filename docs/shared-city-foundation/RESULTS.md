@@ -603,3 +603,17 @@ node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --work-root tem
 node tools/shared-city/integrate-real-e2e.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --wardgroups 1 --sites 4 --out <新規json>
 node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --out <新規json>
 ```
+
+## 第16段階: S#1 cold-start(既存建物が起動時に出ない)の原因特定と修正 (Issue #75)
+
+- 環境: headless Chromium + SwiftShader、127.0.0.1、実GPU未検証。実データは private temp 再生成(`--include-regression`、785棟/208タイル、schema `livecity-supplement-layer-v1`、tileSize 200、publishable=false、追加課金なし)。座標・形状・候補IDは未保存。基点 `685fbd8`。
+- **原因(tlog 根拠 `results/real-e2e/s1-cold/pre2.json`)**: グループ選択直後の fit 飛行は低速フレームで遅れて進行する。最初の tick は飛行前の高空カメラ(h=30225)で計画し区0件/粗LODのみ → `wgEvaluate` が『done(未配信/粗LODで完了)』と確定。harness はこの done を合図に `lookAt`(h=225)するが、進行中の fit 飛行が後から上書きし(高度 30225→36771)、詳細区が計画に入らない。`allBusy=false/allDirty=false`(tick 再入・予約漏れではない)。
+- **本体にも起きる点**: 飛行はユーザー操作で cancel される/終了時 moveEnd で再計画されるため、通常ユーザーで建物が永久に出ないわけではない。ただし飛行完了前に『読み込み完了/未配信』と表示される状態遷移の誤りは本体にある(修正対象)。harness の lookAt 上書きは検証側の症状。
+- **修正**: `wgFly` が飛行の complete/cancel コールバックで終了を検知し、終了まで(上限 20 秒)`wgEvaluate` は done を確定せず loading を維持(時間延長・無限再試行ではない)。`fitWard` に onEnd 引数を追加。harness に `--cancel-flight`(既定1。下記計測は0=本体修正単独)。
+- **before(修正前 pre1-3)**: 2/3 成功・1/3 失敗(pre2: visibleBuildings=0)。
+- **fixv1(`!sets.length` のみ抑止、moveEnd で解除。不十分)**: `fixv1-1..3.json` は 1/3 成功・2/3 失敗(done が粗LOD mount 済みで確定、moveEnd が飛行前に発火)。採用せず記録のみ。
+- **after(fixv2、harness cancelFlight なし、fresh browser cold)**: **5/5 成功**(`fixv2-1..5.json`)。全回 visibleTiles=3・visibleBuildings=4257、tilesMs 3720–4518ms、既存実クリック 3/3(ID・パネル一致)×5、補完クリック 1/1(idMatch・targetExact)×5、同一scene同時 5/5、allBusy/allDirty=false、JS errors 0。wg done までの時間 2.5–10.1s。
+- **S#1〜4 回帰(`real15-wg.json`、1回)**: 既存実クリック 12/12、補完実クリック 4/4(targetExact 4/4)、同時描画 3/4(S#2 は従来どおり非同時、クリックは成功)、契約 785/208 一致、JS errors 0。
+- テスト: `tests/shared-main-flag.test.cjs` + `tests/shared-city-foundation.test.cjs` = 60/60 pass。
+- 未検証: `shared=1`、補完ON/OFF/ON の再回帰、実GPU、`npm test` 全体の 104 fail 差分、html-regression(15 skip)。n=5 は SwiftShader の単一環境の傾向。
+- 再現: `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --work-root temp/ward-run/sumiyoshi --include-regression` → `node tools/shared-city/integrate-real-e2e.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --wardgroups 1 --sites 4 --pick 0 --cancel-flight 0 --out <新規json>`
