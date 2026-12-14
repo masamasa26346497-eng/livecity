@@ -9,7 +9,7 @@
 - 起動前診断(`preflight`)が不合格なら起動しない: schema=`livecity-supplement-layer-v1`、`publishable=false`、全タイル `layer=supplement`、manifest 件数と実読込の一致、overlay dir が git 追跡外、実3D Tiles(住吉9tile)と本体HTMLの存在。
 
 ## 手順(Windows PowerShell / macOS / Linux 共通。Node.js 18+、`uv` が必要)
-1. リポジトリ取得後、`git checkout claude/issue-75-20261213-1734`(または以降の継続ブランチ)。
+1. リポジトリ取得後、`git checkout claude/issue-75-20261214-1118`(または以降の継続ブランチ)。
 2. overlay 生成(無償の公開データのみ。初回 約1.2GB 取得、数十分。結果は `temp/` 配下で .gitignore 済み):
    ```
    node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --work-root temp/ward-run/sumiyoshi --include-regression
@@ -30,3 +30,7 @@
 - 本体HTMLは Cesium を jsdelivr CDN から読む(ネットワーク必須)。
 - 実GPUでの描画性能は未検証(CI は SwiftShader)。
 - 住吉の `source.json` は repo に無いため、起動サーバは `build-report.json` と区レジストリだけから `derived:true` の派生メタを返す(正規 source.json ではない)。
+
+## 実起動の検証(2026-12-14)
+`tools/shared-city/preview-smoke.mjs` が local-preview を実際に起動し、実Chromeで 表示/ドラッグ/ズーム/補完OFF→ON/両種クリック を確認済み(headless SwiftShader のみ。実GPU未検証、結果は RESULTS.md 第15段階)。
+Windows では上記コマンドの `node` と `uv`(`pip install uv`)が使えれば同じ手順。**ユーザーPCには現在785候補データがない**ため手順2の生成が必要(約1.2GB取得、数十分)。補完のON/OFF UI は無く、確認は開発者向け API(`__lcSup`)経由。

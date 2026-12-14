@@ -1,0 +1,43 @@
+{
+ "schema": "livecity.preview-smoke/1",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・127.0.0.1・n=1",
+ "steps": {
+  "serverStarted": true,
+  "preflightOk": true,
+  "htmlHttp": 200,
+  "listenLoopbackOnly": true,
+  "viewerMs": 2879,
+  "groupDoneMs": 1054,
+  "supReadyMs": 1,
+  "firstBuildingsMs": 5080,
+  "siteWithRealTiles": true,
+  "visibleBuildings": 3932,
+  "visibleTiles": 4,
+  "realClick1": {
+   "ok": true
+  },
+  "supClick1": {
+   "ok": true,
+   "target": true
+  },
+  "dragMovedCamera": true,
+  "wheelMovedCamera": true,
+  "afterNavTiles": 4,
+  "supPrimsOn1": 0,
+  "supPrimsOff": 0,
+  "realClickOff": {
+   "ok": true
+  },
+  "supReadyAgainMs": 1,
+  "supPrimsOn2": 0,
+  "realClickOn2": {
+   "ok": true
+  },
+  "supClickOn2": {
+   "ok": true,
+   "target": true
+  },
+  "jsErrors": 0,
+  "stateErrors": 1
+ }
+}

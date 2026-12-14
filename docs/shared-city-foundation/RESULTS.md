@@ -558,3 +558,48 @@ S#1 単独の再実行（`real11-wg-s1.json`）: タイル表示 6.3秒、既存
 - S#3/S#4 の `diagNoTiles` は tilesMs=0（即時可視）を「未表示」と誤判定するハーネスの閾値の癖で、実際の未表示ではない（`>0` 判定を要修正）。
 - S#2 の補完クリック失敗は、補完の投影点で既存建物が前面に pick される遮蔽（supPickedAsSupplement=false）。未修正。S#3/S#4 の既成功は維持。
 - 未検証: 補完 ON/OFF/ON、ズーム/ドラッグ回帰、shared=1、実GPU、local-preview の起動実測。`npm test` 全体と html-regression も未再実行。
+
+---
+
+## 第15段階(2026-12-14): S#2 補完クリックの原因判定、local-preview 実起動、補完 ON→OFF→ON
+
+基点 `877e98e`、ブランチ `claude/issue-75-20261214-1118`。環境: headless Chromium + SwiftShader、127.0.0.1、n=1。**実GPU未検証。** 実785棟/208タイルは private temp(git 追跡外)に `--include-regression` で再生成(14完了/判定不能1/失敗0・追加課金なし)。座標・形状・候補ID・位置画像は保存していない。`publishable=false`。
+
+### S#2 の原因判定(real14-wg.json)
+- 旧ハーネスは候補の**中心1点(高さh/2)**だけを pick していた。S#2 は その点で既存建物が前面だったが、足跡9点×4高さ×最大5カメラ変種を探索すると、**S#2 は default 視点のまま補完が最前面になる点が見つかり、実クリックで ID・パネル一致**した。→ **原因は「実遮蔽」ではなく「点選び」**。既存建物の削除・移動・補完座標の変更は行っていない。
+- ハーネス修正: 非遮蔽点探索(`supProbe` に variant別の self/他補完/既存/空/UI被覆/画面外の件数を記録)、`diagNoTiles` は `tilesMs==null` のときだけ記録(tilesMs=0 は即時表示で未表示ではない)。
+- real12/real13 は、pick の `id.id` が候補ID(=クリックで解決される ID)と別表現なのに比較していたハーネスのバグで 0/4。記録として残す(結果としては採用しない)。補完の idMatch は「クリックで解決された補完ID == パネル表示ID」、`targetExact` は「それが狙った候補と一致」。
+
+### real14 結果(`?ext45=1&wardgroups=1&supplement=1`、shared=0、4地点)
+| 項目 | 結果 |
+|---|---|
+| 契約 | manifest 785 / loaded 785 / 208タイル / schema・tileSize200・layer=supplement 一致 / publishable=false |
+| 補完の実マウスクリック→ID・パネル一致 | **4/4**(targetExact 4/4。S#1 のみ top 変種で成功、他は default) |
+| 既存建物の実クリック→ID・パネル一致 | **9/9**(S#2,3,4 各3)。**S#1 は 0**(下記) |
+| 同一 scene・同一地点で双方クリック成功 | **3/4**(S#2,S#3,S#4) |
+| JS errors | 0 |
+- **S#1 cold-start は今回 再発**(tilesMs=null、再試行も不可、既存 visibleTiles=0)。real10/11 では再現しなかったため間欠的。**wgdebug 診断を初めて取得**: `wg.state=done`、allowed 4区、`loaded=[27120]` のみ(tilesets=1, mounts=1, drops=0, deferredMoving=0, lastError=null)、`allMode.ticks=10`、`lastPlan={"27120":"coarse"}`。すなわち S#1 の地点で計画が詳細区を含まず、再計画も進まない。
+- 原因候補(未確認): (a) `allTick` が粗LOD mount の await で進まず `allBusy` のまま後続 tick が `allDirty` に畳まれる(head-of-line)、(b) 計画時点のカメラが lookAt 前の旧視点で、lookAt が `moveEnd` を発火せず再計画されない(harness の lookAt はユーザー操作と経路が違う)。`allBusy`/`allDirty` は closure 内で現状は診断に出ない。次回は `stats.allMode` に busy/dirty を足して cold n>=5 で確認する。**修正は未実施**(再現手段が確定していないため)。
+
+### local-preview 実起動(`tools/shared-city/preview-smoke.mjs`、preview-smoke1/2.json)
+`local-preview.mjs` を子プロセスで実際に起動(`--port 8791`)し、実Chrome(CDP の実マウス/ホイール)で操作。check-only ではない。
+| 項目 | 結果 |
+|---|---|
+| preflight OK / HTML 200 / 待受 | OK / 200 / **127.0.0.1 のみ**(`ss` で確認) |
+| 住吉グループ選択→既存建物表示 | 表示(visibleTiles 4、visibleBuildings 約3900、初建物 約5秒) |
+| 実建物クリック→ID・パネル一致 | OK |
+| 補完クリック→ID・パネル一致(狙った候補) | OK |
+| ドラッグ(実マウス)でカメラ移動 / ホイールズーム | 両方 移動確認、描画継続(visibleTiles 4) |
+| 補完 OFF(`__lcSup.disable()`) | state=off、補完は pick できない(`no-supplement-point`) |
+| OFF 中の実建物クリック | OK(既存建物は維持) |
+| 補完 ON 再(`enable()`) | state=ready、実建物クリック OK、補完クリック OK(狙った候補一致) |
+| JS errors | 0(`stateErrors` は従来の towns-24 未接続警告 1件) |
+- 注意: 本体に補完 ON/OFF の **UI トグルはない**ため、OFF/ON は `__lcSup` API 呼び出し(UI操作ではない)。
+- 未検証: 実GPU、shared=1 併用、S#1 cold-start n>=5、区切替、町名・道路/河川の本体上回帰、`npm test` 全体、html-regression(標準パスに本体HTMLなく skip の可能性)。
+
+### 再現
+```
+node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --work-root temp/ward-run/sumiyoshi --include-regression
+node tools/shared-city/integrate-real-e2e.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --wardgroups 1 --sites 4 --out <新規json>
+node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/overlay-merged --out <新規json>
+```
