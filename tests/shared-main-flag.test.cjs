@@ -69,3 +69,11 @@ test('overlay 配信: 渡した overlay だけ /__lc_data/ で返し、無けれ
   let s = await mk(null); try { assert.equal(await get(s, '/__lc_data/manifest.json'), 404); } finally { s.close(); }
   s = await mk({ manifest: { schema: 'x' }, tiles: { 'tile_0_0.json': { buildings: [] } } }); try { assert.equal(await get(s, '/__lc_data/manifest.json'), 200); assert.equal(await get(s, '/__lc_data/tile_0_0.json'), 200); assert.equal(await get(s, '/__lc_data/tile_9_9.json'), 404); assert.equal(await get(s, '/__lc_data/..%2Fsecret.json'), 404); } finally { s.close(); }
 });
+
+// Issue #75: S#1 cold-start。fit 飛行前の空計画を『未配信=done』と確定しない
+test('wardgroups: fit 飛行中は区 0 件でも done を確定しない(終了は moveEnd/上限で解除)', () => {
+  assert.match(HTML, /if \(!sets\.length && wgFlying\(\)\)/);
+  assert.match(HTML, /wgFlyAt = performance\.now\(\); wgFlyEnded = false;/);
+  assert.match(HTML, /moveEnd\.addEventListener\(\(\) => \{ wgFlyEnded = true;/);
+  assert.match(HTML, /wgFlyGuardMs = 15000/);
+});
