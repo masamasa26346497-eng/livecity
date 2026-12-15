@@ -3,7 +3,7 @@
 //   前提チェック(node/uvx) → overlay が無ければ案内のうえ生成(中断しても再実行で resume) → preflight → 127.0.0.1 のみで起動 → ブラウザを開く。
 // 安全: 127.0.0.1 固定・外部送信なし・管理者権限不要・OS設定変更なし。overlay は temp/ 配下(git追跡外)のみ。publishable=false(ライセンス/ODbL未確定)。
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import readline from 'node:readline'; import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
-import { preflight } from './local-preview.mjs'; import { createMainServer } from './serve-main.mjs';
+import { preflight } from './local-preview.mjs'; import { inventoryRoots, defaultRoots } from './inventory-local.mjs'; import { createMainServer } from './serve-main.mjs';
 
 export const DEFAULT_OVERLAY = path.join('temp', 'ward-run', 'sumiyoshi', 'overlay-merged');
 export function checkPrereqs({ needUvx = true, nodeVersion = process.versions.node, has = (cmd) => !spawnSync(cmd, ['--version'], { stdio: 'ignore' }).error } = {}) {
@@ -70,6 +70,19 @@ function runChild(args) {
     c.on('close', (code, sig) => res(code === null ? 1 : code));
   });
 }
+// 24区の既存ローカル成果物(%LOCALAPPDATA% 既知3フォルダ)を読み取り専用で自動棚卸し。失敗しても起動は止めない。
+// 出力は匿名(<TILES_ROOT> ラベル・件数のみ)。logs/ はローカルのみ。外部送信・移動・書換えなし。
+export function autoInventory(repoRoot, roots = defaultRoots()) {
+  try {
+    const r = inventoryRoots(roots);
+    fs.mkdirSync(path.join(repoRoot, 'logs'), { recursive: true });
+    fs.writeFileSync(path.join(repoRoot, 'logs', 'ward24-inventory.json'), JSON.stringify(r, null, 1) + '\n');
+    const t = r.totals;
+    logLine(`[inventory] 24区の既存ローカル成果物: 3D Tiles ${t.wardsWithTiles}/24区 ${t.buildingsInTilesets}棟 / 道路等 ${t.wardsWithLayers}区 / LOD0 ${t.wardsWithLod0}区 (読取専用・logs/ward24-inventory.json)`);
+    for (const g of r.gaps) logLine('[inventory] ' + g);
+    return r;
+  } catch (e) { logLine('[inventory] スキップ: ' + e.message, { stream: 'err' }); return null; }
+}
 function fail(reason, extra) { const body = writeLastError(reason, extra); console.error('\n' + body); return 1; }
 
 export async function main(argv, repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')) {
@@ -77,6 +90,7 @@ export async function main(argv, repoRoot = path.resolve(path.dirname(fileURLToP
   const pi = argv.indexOf('--port'); const port = pi >= 0 ? Number(argv[pi + 1]) : 8790;
   process.chdir(repoRoot); initLog(repoRoot);
   logLine(`[start] node ${process.version} / ${process.platform}`);
+  autoInventory(repoRoot);
   let pf = preflight(DEFAULT_OVERLAY);
   const pre = checkPrereqs({ needUvx: !pf.info.schema }); if (pre.length) return fail('前提が足りません', pre.map((m) => '[NG] ' + m));
   if (!pf.info.schema) {

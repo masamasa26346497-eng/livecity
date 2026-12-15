@@ -9,6 +9,8 @@ export const REPORTED = { rootManifest: { buildings: 574213, tiles: 1097, where:
   classified: { buildings: 574112, tiles: 1096, where: 'data/reports/building-ward-classification.json(N03 区ポリゴン点内判定後の分類値。raw 584,490 = 574,112 + 未分類 10,378)' },
   note: '差 101 棟 / 1 タイルの理由は、読み取った repo 内の文書には明記が無い(推測しない)。PC 上の実数で再確認する。' };
 
+export const NESTED_DIRS = ['pc23'];
+export const normWardId = (n) => (String(n).startsWith('osaka-') ? n : 'osaka-' + n);
 const readJsonSafe = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const isDir = (d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } };
 function sizeOf(d) { let bytes = 0, files = 0; const st = [d]; while (st.length) { const c = st.pop(); let es; try { es = fs.readdirSync(c, { withFileTypes: true }); } catch { continue; } for (const e of es) { const p = path.join(c, e.name); if (e.isSymbolicLink()) continue; if (e.isDirectory()) st.push(p); else { try { bytes += fs.statSync(p).size; files++; } catch {} } } } return { bytes, files }; }
@@ -27,10 +29,19 @@ export function inventoryRoots({ tiles, layers, lod0 }) {
   out.roots.layers = layers && isDir(layers) ? { label: '<LAYERS_ROOT>', exists: true, marker45i: marker(layers, '.livecity-45i-layers.json'), size: sizeOf(layers) } : { label: '<LAYERS_ROOT>', exists: false };
   out.roots.lod0 = lod0 && isDir(lod0) ? { label: '<LOD0_ROOT>', exists: true, size: sizeOf(lod0) } : { label: '<LOD0_ROOT>', exists: false };
   const W = (id) => (out.wards[id] = out.wards[id] || { id });
+  const emptyDirs = [];
+  // 実PCの構成: <root>/sumiyoshi-a1 と <root>/pc23/<ward>-a1(1段ネスト)。root 直下と NESTED_DIRS 配下の両方を走査する(内容は読まない・深さ1のみ)。
+  const tileDirs = [];
   if (out.roots.tiles.exists) for (const e of fs.readdirSync(tiles, { withFileTypes: true })) {
     if (!e.isDirectory() || e.name.startsWith('.')) continue;
-    const m = /^(.+?)(?:-a(\d+))?$/.exec(e.name); const ts = readJsonSafe(path.join(tiles, e.name, 'tileset.json')); if (!ts) continue;
-    const w = W(m[1]), ex = ts.extras || {}; const sz = sizeOf(path.join(tiles, e.name));
+    if (NESTED_DIRS.includes(e.name)) { let sub = []; try { sub = fs.readdirSync(path.join(tiles, e.name), { withFileTypes: true }); } catch {} for (const s of sub) if (s.isDirectory() && !s.name.startsWith('.')) tileDirs.push({ rel: `${e.name}/${s.name}`, name: s.name }); }
+    else tileDirs.push({ rel: e.name, name: e.name });
+  }
+  for (const td of tileDirs) {
+    const e = { name: td.rel }; const m = /^(.+?)(?:-a(\d+))?$/.exec(td.name); const ts = readJsonSafe(path.join(tiles, e.name, 'tileset.json')); if (!ts) { emptyDirs.push(td.rel); continue; }
+    const wid = normWardId(m[1]); const w = W(wid), ex = ts.extras || {}; const sz = sizeOf(path.join(tiles, e.name));
+    const br = readJsonSafe(path.join(tiles, e.name, 'build-report.json')); const tot = (br && br.totals) || {};
+    if (ex.buildings == null && tot.buildings != null) ex.buildings = tot.buildings;
     const tilesDir = path.join(tiles, e.name, 'tiles'); const glb = isDir(tilesDir) ? fs.readdirSync(tilesDir).filter((f) => f.endsWith('.glb')).length : null;
     const prev = w.tiles; const cand = { label: `<TILES_ROOT>/${e.name}`, attempt: m[2] ? +m[2] : null, buildings: ex.buildings ?? null, tilesInManifest: ex.tiles ?? null, glbFiles: glb, bytes: sz.bytes, files: sz.files, dataset: ex.dataset || null, hasIds: isDir(path.join(tiles, e.name, 'ids')), hasLod: isDir(path.join(tiles, e.name, 'lod')), hasSource: fs.existsSync(path.join(tiles, e.name, 'source.json')), hasBuildReport: fs.existsSync(path.join(tiles, e.name, 'build-report.json')) };
     if (!prev || (cand.attempt || 0) >= (prev.attempt || 0)) w.tiles = cand; // 同一区の複数 attempt は最新を採用(他は件数のみ)
@@ -45,6 +56,9 @@ export function inventoryRoots({ tiles, layers, lod0 }) {
   const ws = Object.values(out.wards); const sum = (f) => ws.reduce((s, w) => s + (f(w) || 0), 0);
   out.totals = { wardsWithTiles: ws.filter((w) => w.tiles).length, wardsWithLayers: ws.filter((w) => w.layers).length, wardsWithLod0: ws.filter((w) => w.lod0).length, buildingsInTilesets: sum((w) => w.tiles && w.tiles.buildings), tileBytes: sum((w) => w.tiles && w.tiles.bytes) };
   out.comparison = { vsRootManifest574213: out.totals.buildingsInTilesets - REPORTED.rootManifest.buildings, vsClassified574112: out.totals.buildingsInTilesets - REPORTED.classified.buildings, note: '0 なら一致。ズレは区別件数(wards[].tiles.buildings)で原因区を特定する' };
+  out.emptyWardDirs = emptyDirs.length; // tileset.json が無い区ディレクトリ数(例: sumiyoshi-a1 が空スタブ)。名前は出さず件数のみ
+  out.wardStatus = Object.fromEntries(Object.values(out.wards).map((w) => [w.id, w.tiles ? (w.tiles.buildings ? (w.tiles.hasSource && w.tiles.hasBuildReport ? 'present' : 'partial') : 'partial') : 'layers-or-lod0-only']));
+  if (emptyDirs.length) out.gaps.push(`tileset.json の無い区ディレクトリが ${emptyDirs.length} 件(空スタブ/別構成の可能性。消失とは断定しない)`);
   if (!out.roots.tiles.exists) out.gaps.push('TILES_ROOT が存在しない(既定: %LOCALAPPDATA%\\LiveCity-3DTiles-Out-24)。--tiles-root で指定');
   if (!out.roots.layers.exists) out.gaps.push('LAYERS_ROOT が存在しない(既定: %LOCALAPPDATA%\\LiveCity-MapLayers-Out-24)');
   if (out.roots.tiles.exists && out.totals.wardsWithTiles < 24) out.gaps.push(`3D Tiles が見つかった区は ${out.totals.wardsWithTiles}/24`);
