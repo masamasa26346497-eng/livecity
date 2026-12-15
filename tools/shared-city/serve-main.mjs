@@ -24,7 +24,13 @@ export function derivedSource(ward) {
   return { mission: 'derived', ward: ward.name, wardId: ward.id, wardCode: ward.code, sourceMeshes: [], derived: true,
     derivedFrom: 'build-report.json（既存変換済み tileset の実在レポート）+ 区レジストリ(wardCode)', note: 'repo に source.json が無いため検証サーバが生成した派生メタ。PLATEAU メッシュ番号・生成日時は不明のため記載しない。正規の source.json ではない。' };
 }
-export function createMainServer({ wards = DEFAULT_WARDS, aliases = true, log = [], capture = false, overlay = null, deriveMeta = false } = {}) {
+/** index.json に採用済みローカル区を合流(同じ区IDは local を優先)。verified は false のまま=本体は 'full' 表示しない。 */
+export function mergeLocalIndex(index, localWards) {
+  const ids = new Set(localWards.map((w) => w.id));
+  return { ...index, wards: [...index.wards.filter((w) => !ids.has(w.ward)), ...localWards.map((w) => ({ ward: w.id, wardCode: w.code, buildings: w.buildings }))],
+    layersWards: [...index.layersWards.filter((w) => !ids.has(w.ward)), ...localWards.filter((w) => w.layersDir).map((w) => ({ ward: w.id }))] };
+}
+export function createMainServer({ wards = DEFAULT_WARDS, aliases = true, log = [], capture = false, overlay = null, deriveMeta = false, localWards = [] } = {}) {
   const { table, files } = buildAliasTable(wards), adapted = wards.map((w) => adaptExt45Ward(w)), index = ext45IndexFrom(adapted);
   // 従来経路: 論理パス→ファイル(alias 表と同一の実ファイル。バイト同一性は検証側が sha256 で確認する)
   const legacy = new Map(); for (const [lp, e] of Object.entries(table.aliases)) legacy.set('/' + lp, files.get('/' + e.url).file);
@@ -37,7 +43,11 @@ export function createMainServer({ wards = DEFAULT_WARDS, aliases = true, log = 
       res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Content-Length': buf.length, ...extra }); res.end(req.method === 'HEAD' ? undefined : buf);
     });
     const sendJson = (o, cls) => { const b = Buffer.from(JSON.stringify(o)); log.push({ cls, path: u, bytes: b.length }); res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': b.length }); res.end(b); };
-    if (u === '/ext-3dtiles/index.json') return sendJson(index, 'index');
+    if (u === '/ext-3dtiles/index.json') return sendJson(localWards.length ? mergeLocalIndex(index, localWards) : index, 'index');
+    { // Issue #77: ユーザーPCの検証済み区(local-wards.mjs で採用)を読み取り専用で配信。ハッシュ化・コピーなし。localWards 無指定なら何も変わらない
+      const lm = localWards.length && /^\/ext-3dtiles\/([a-z0-9]+)\/(.+)$/.exec(u), lw = lm && localWards.find((x) => x.id === lm[1]);
+      if (lw) { const layer = lm[2].startsWith('layers/'); const root = layer ? lw.layersDir : lw.dir; const f = root && resolveInside(root, layer ? lm[2].slice(7) : lm[2]);
+        if (!f) { log.push({ cls: 'local-404', path: u }); res.writeHead(404); return res.end(); } return send(f, 'local', { 'Cache-Control': 'no-cache' }); } }
     if (u === '/ext-3dtiles/shared-aliases.json') { if (!aliases) { log.push({ cls: 'alias-404', path: u }); res.writeHead(404); return res.end(); } return sendJson(table, 'alias-table'); }
     if (u.startsWith('/shared-city/a/')) { const e = files.get(u.replace('/shared-city', '')); if (!e) { log.push({ cls: 'shared-404', path: u }); res.writeHead(404); return res.end(); } return send(e.file, 'shared', { 'Cache-Control': 'public, max-age=31536000, immutable', ETag: '"' + e.sha256.slice(0, 32) + '"' }); }
     if (deriveMeta) { const m = /^\/ext-3dtiles\/([a-z0-9-]+)\/source\.json$/.exec(u), w = m && wards.find((x) => x.ward.id === m[1]);

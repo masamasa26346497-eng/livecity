@@ -4,6 +4,7 @@
 // 安全: 127.0.0.1 固定・外部送信なし・管理者権限不要・OS設定変更なし。overlay は temp/ 配下(git追跡外)のみ。publishable=false(ライセンス/ODbL未確定)。
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import readline from 'node:readline'; import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { preflight } from './local-preview.mjs'; import { inventoryRoots, defaultRoots } from './inventory-local.mjs'; import { createMainServer } from './serve-main.mjs';
+import { discoverLocalWards, anonymize, toServerWards } from './local-wards.mjs';
 
 export const DEFAULT_OVERLAY = path.join('temp', 'ward-run', 'sumiyoshi', 'overlay-merged');
 export function checkPrereqs({ needUvx = true, nodeVersion = process.versions.node, has = (cmd) => !spawnSync(cmd, ['--version'], { stdio: 'ignore' }).error } = {}) {
@@ -83,6 +84,18 @@ export function autoInventory(repoRoot, roots = defaultRoots()) {
     return r;
   } catch (e) { logLine('[inventory] スキップ: ' + e.message, { stream: 'err' }); return null; }
 }
+// Issue #77: 区ごとに source/build-report/tileset の件数整合を検証し、通った区だけ本体の ext45 経路へ読み取り専用で自動採用する。
+// 失敗しても起動は止めない。匿名結果は logs/ward24-local-wards.json(ローカルのみ)。ユーザーの追加操作は不要。
+export function autoAdoptLocalWards(repoRoot, roots = defaultRoots()) {
+  try {
+    const registry = JSON.parse(fs.readFileSync(path.join(repoRoot, 'config', 'wards', 'registry.json'), 'utf8'));
+    const d = discoverLocalWards({ tilesRoot: roots.tiles, layersRoot: roots.layers, registry });
+    fs.mkdirSync(path.join(repoRoot, 'logs'), { recursive: true }); fs.writeFileSync(path.join(repoRoot, 'logs', 'ward24-local-wards.json'), JSON.stringify(anonymize(d), null, 1) + '\n');
+    const t = d.totals; logLine(`[local-wards] 採用 ${t.wardsAdopted}区(${t.adoptedBuildings}棟) / 不整合 ${t.wardsRejected}区 / 未確認 ${t.wardsUnconfirmed}区 / 見つからない ${t.wardsNotFound}区 (読取専用・コピーなし)`);
+    for (const w of d.wards) if (w.status === 'rejected' || w.status === 'unconfirmed') logLine(`[local-wards] ${w.ward}: ${w.status} (${w.reasons.join(',')}) → 本体では未配信のまま(偽建物は出しません)`);
+    return { d, localWards: toServerWards(d) };
+  } catch (e) { logLine('[local-wards] スキップ: ' + e.message, { stream: 'err' }); return { d: null, localWards: [] }; }
+}
 function fail(reason, extra) { const body = writeLastError(reason, extra); console.error('\n' + body); return 1; }
 
 export async function main(argv, repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')) {
@@ -91,6 +104,7 @@ export async function main(argv, repoRoot = path.resolve(path.dirname(fileURLToP
   process.chdir(repoRoot); initLog(repoRoot);
   logLine(`[start] node ${process.version} / ${process.platform}`);
   autoInventory(repoRoot);
+  const { localWards } = autoAdoptLocalWards(repoRoot);
   let pf = preflight(DEFAULT_OVERLAY);
   const pre = checkPrereqs({ needUvx: !pf.info.schema }); if (pre.length) return fail('前提が足りません', pre.map((m) => '[NG] ' + m));
   if (!pf.info.schema) {
@@ -112,7 +126,7 @@ export async function main(argv, repoRoot = path.resolve(path.dirname(fileURLToP
   logLine('[preflight] ' + JSON.stringify(pf.info));
   if (!pf.ok) return fail('起動前診断に失敗しました。生成が不完全な可能性があります。もう一度実行すると再開します。', pf.issues.map((m) => '[NG] ' + m));
   if (check) { logLine('[OK] 起動前診断に合格(--check-only)'); return 0; }
-  const { srv } = createMainServer({ capture: true, overlay: { manifest: pf.manifest, tiles: pf.tiles }, deriveMeta: true });
+  const { srv } = createMainServer({ capture: true, overlay: { manifest: pf.manifest, tiles: pf.tiles }, deriveMeta: true, localWards });
   try { await new Promise((res, rej) => { srv.once('error', rej); srv.listen(port, '127.0.0.1', res); }); } catch (e) { return fail('サーバを起動できません: ' + e.message + (e.code === 'EADDRINUSE' ? ' (ポートが使用中です。--port 8791 などを付けて再実行してください)' : '')); }
   const url = `http://127.0.0.1:${srv.address().port}/mission37g-osaka-24ward-mvp.html?ext45=1&wardgroups=1&supplement=1`;
   logLine('\n起動しました(この PC のみ。閉じるにはこのウィンドウで Ctrl+C):\n  ' + url + '\n住吉グループ(south)を選ぶと既存建物が出ます。補完候補は publishable=false の非公開確認用です。');
