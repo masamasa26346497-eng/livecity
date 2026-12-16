@@ -96,11 +96,32 @@ export function autoAdoptLocalWards(repoRoot, roots = defaultRoots()) {
     return { d, localWards: toServerWards(d) };
   } catch (e) { logLine('[local-wards] スキップ: ' + e.message, { stream: 'err' }); return { d: null, localWards: [] }; }
 }
+// Issue #77: 既定ポートが使用中(EADDRINUSE)なら 127.0.0.1 の次のポートを有限個だけ試す。他プロセスは停止しない。
+// EADDRINUSE 以外のエラーは隠さず即座に投げる。strict(明示 --port)のときは自動変更しない。host は常に 127.0.0.1(loopback限定)。
+export const DEFAULT_PORT = 8790, PORT_FALLBACK_TRIES = 10;
+export async function listenWithFallback(srv, { port = DEFAULT_PORT, strict = false, tries = PORT_FALLBACK_TRIES, host = '127.0.0.1', log = () => {} } = {}) {
+  const attempts = strict ? [port] : Array.from({ length: Math.max(1, tries) }, (_, i) => port + i);
+  const busy = [];
+  for (const p of attempts) {
+    try {
+      await new Promise((res, rej) => { const onErr = (e) => rej(e); srv.once('error', onErr); srv.listen(p, host, () => { srv.removeListener('error', onErr); res(); }); });
+      const actual = srv.address().port;
+      if (busy.length) log(`[port] ${busy.join(', ')} は他のプログラムが使用中のため、空いている ${actual} で起動しました(使用中のプログラムは停止していません)。`);
+      return actual;
+    } catch (e) {
+      if (e && e.code === 'EADDRINUSE') { busy.push(p); log(`[port] 127.0.0.1:${p} は使用中です。` + (strict ? '' : '次のポートを試します。')); continue; }
+      throw e;
+    }
+  }
+  const err = new Error(strict ? `指定ポート ${port} は使用中です(--port を明示したため自動変更しません。別の番号を指定するか --port を外してください)` : `127.0.0.1 の ${attempts[0]}-${attempts[attempts.length - 1]} がすべて使用中です`);
+  err.code = 'EADDRINUSE'; err.busyPorts = busy; throw err;
+}
 function fail(reason, extra) { const body = writeLastError(reason, extra); console.error('\n' + body); return 1; }
 
 export async function main(argv, repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')) {
   const yes = argv.includes('--yes'), noOpen = argv.includes('--no-open'), check = argv.includes('--check-only');
-  const pi = argv.indexOf('--port'); const port = pi >= 0 ? Number(argv[pi + 1]) : 8790;
+  const pi = argv.indexOf('--port'); const explicitPort = pi >= 0; const port = explicitPort ? Number(argv[pi + 1]) : DEFAULT_PORT;
+  if (explicitPort && !(Number.isInteger(port) && port >= 0 && port <= 65535)) return fail('--port の値が不正です: ' + argv[pi + 1]);
   process.chdir(repoRoot); initLog(repoRoot);
   logLine(`[start] node ${process.version} / ${process.platform}`);
   autoInventory(repoRoot);
@@ -127,8 +148,8 @@ export async function main(argv, repoRoot = path.resolve(path.dirname(fileURLToP
   if (!pf.ok) return fail('起動前診断に失敗しました。生成が不完全な可能性があります。もう一度実行すると再開します。', pf.issues.map((m) => '[NG] ' + m));
   if (check) { logLine('[OK] 起動前診断に合格(--check-only)'); return 0; }
   const { srv } = createMainServer({ capture: true, overlay: { manifest: pf.manifest, tiles: pf.tiles }, deriveMeta: true, localWards });
-  try { await new Promise((res, rej) => { srv.once('error', rej); srv.listen(port, '127.0.0.1', res); }); } catch (e) { return fail('サーバを起動できません: ' + e.message + (e.code === 'EADDRINUSE' ? ' (ポートが使用中です。--port 8791 などを付けて再実行してください)' : '')); }
-  const url = `http://127.0.0.1:${srv.address().port}/mission37g-osaka-24ward-mvp.html?ext45=1&wardgroups=1&supplement=1`;
+  let actualPort; try { actualPort = await listenWithFallback(srv, { port, strict: explicitPort, log: (m) => logLine(m) }); } catch (e) { return fail('サーバを起動できません: ' + e.message + (e.code === 'EADDRINUSE' && !explicitPort ? ' (他のプログラムは停止していません。--port <番号> を付けて再実行してください)' : '')); }
+  const url = `http://127.0.0.1:${actualPort}/mission37g-osaka-24ward-mvp.html?ext45=1&wardgroups=1&supplement=1`;
   logLine('\n起動しました(この PC のみ。閉じるにはこのウィンドウで Ctrl+C):\n  ' + url + '\n住吉グループ(south)を選ぶと既存建物が出ます。補完候補は publishable=false の非公開確認用です。');
   if (!noOpen) { const [c, a] = openCommand(url); try { spawn(c, a, { stdio: 'ignore', detached: true }).on('error', () => console.log('ブラウザを自動で開けませんでした。上のURLを貼り付けてください。')).unref(); } catch {} }
   return new Promise(() => {});

@@ -679,3 +679,10 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 実GPU/FPS(Windows)、河川整合、道路ベクタ層の区別再生成(tran GML は取得済み。`mission45i-build-layers-24.cjs` 系を区別に適用)、wardgroups併用、補完overlayと再生成tileの同一シーン重なり。
 - 補完(Overture照合)の未了区: 前回までの集計のとおり(福島・東成・天王寺・生野・都島・旭・城東・此花は一部チャンク未了)。今回は既存3D生成を優先したため補完の追加実行はしていない。
 - lock外メッシュの6区。自己交差による補完チャンク停止は従来どおり停止維持(根拠なく解消扱いにしていない)。
+
+## launcher: loopback ポート自動フォールバック (Windows 実機 EADDRINUSE 127.0.0.1:8790 対応)
+- 既定(8790)が使用中なら 127.0.0.1 の 8791〜8799 を有限個だけ順に試す(`listenWithFallback`)。占有プロセスは停止しない。0.0.0.0 は使わない。
+- 実際に起動したポートで URL を作りブラウザを開き、ログに「どのポートが使用中で、どこで起動したか」を出す。
+- `--port N` を明示した場合は利用者指定を尊重し、自動変更せず明示エラー。EADDRINUSE 以外のエラーは隠さず即失敗。
+- テスト: tests/start-private-port-fallback.test.js(5件, fixture: 占有→フォールバック→HTTP接続、連続占有、全占有、strict、非EADDRINUSE)。実PCでの実行は未確認。
+- 住吉の tileset 探索: inventory-local は root 直下 `sumiyoshi-a1` を探索済みで、tileset.json が無ければ空スタブ/別構成として gaps に出し、local-wards は `unconfirmed`(未確認)として配信しない。実PCの住吉所在はCIから確認できないため未確認のまま(消失とは断定しない)。探索ロジックは変更していない。
