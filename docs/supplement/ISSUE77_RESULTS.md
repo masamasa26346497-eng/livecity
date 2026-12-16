@@ -482,3 +482,33 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 
 ### E. 未達(完了とは称さない)
 24区の実データ検証は 0区完了(住吉区のみ部分検証)。実GPU・Windows実機の速度・wardgroups 下の既存建物・51357318・保留11,200・ライセンス確認は未了。
+
+## 2026-12-16 5区の本体(mission37g)実接続 実測(基点 `94515f5` → 作業ブランチ claude/issue-77-20261216-0415)
+
+### 実行不能だった原因(ハーネス側の欠陥3件。本体HTMLは無変更)
+1. 区セレクタ `#sel-bldg-ward` の option は非同期構築(今回の実測で約18秒後)。待たずに選ぶと `no-option` となり buildingState が `none` のまま。→ option 出現を待つ。
+2. 走査コードのテンプレート文字列に `STEP` が未展開で ReferenceError。さらに旧コードがエラーを握り潰して「候補0」と見えていた。→ `${STEP}` に修正、エラーは `scanError` に記録。
+3. pick 走査が 24px 格子×20回で SwiftShader では15分でも終わらなかった。→ 既定 72px・最大6回、区ごとに `.partial` 途中保存と stderr 進捗ログ。
+- 既存本体に `?wardgroups=1` は不要。**既定フラグ**で、区セレクタ選択だけで本体自身の経路が各区 tileset を読む(`ext45` index 経由)。
+
+### 5区 実測(実データ=repo実在の限定3D Tiles(PLATEAU2024由来)、Chrome158、headless SwiftShader=**実GPUではない**、loopback、集計のみ)
+集計JSON: `docs/supplement/ward5-main-e2e-aggregate.json`(ID・座標・形状・画像なし)。再現: `node tools/shared-city/ward5-main-e2e.mjs --out <新規.json> --clicks 5`(約3分)。
+| 区 | tileset棟数(部分) | 本体状態 | 可視建物数 | pick候補 | 実クリック成功/試行(選択ID一致・パネル一致) | 位置ゲート(葉中心が区ポリゴン内) |
+|---|---|---|---|---|---|---|
+| 住吉 27120 | 10,546 | ready | 3,532(視点内) | 38 | 5/5 | 9/9 pass |
+| 中央 27128 | 5,629 | ready | 5,569 | 52 | 5/5 | 15/15 pass |
+| 北 27127 | 2,698 | ready | 2,698 | 30 | 5/5 | 12/13 **fail** |
+| 西 27106 | 3,893 | ready | 3,893 | 29 | 5/5 | 15/15 pass |
+| 天王寺 27109 | 6,593 | ready | 6,593 | 43 | 5/5 | 12/12 pass |
+- 合計: クリック 25/25、JSエラー 0、致命エラー無し。ネットワークの 4xx は loopback の 4件のみ(`towns-24.json`・`towns-24.local.json`・`stations-24.local.json`・favicon、いずれも既知の未配置/任意ファイル。建物 tile の失敗は 0)。
+- 北の位置ゲート fail: 外れた葉1枚は区境界から約26m、葉bbox 485×373m。bbox中心判定では境界タイルで外れうるため**座標ズレの証拠とは断定しないが、ゲート基準は緩めず fail のまま記録**。より適切な基準(bbox と区ポリゴンの交差)は次工程。
+- `visibleBuildings` は「視点で可視になった棟数」であり区全域ではない。限定 tileset(メッシュ単位)なので**区全体の完成ではない**。
+- 区切替(連続)、道路・河川との距離(住吉以外は repo に roads/waterways 無し→未計測)、実GPU、FPSは**未検証**。
+
+### local-wards(PC 23区の読取専用採用)
+- `tests/local-wards.test.js` 3/3 pass(fixture: pc23ネスト検出、件数不整合・区コード不一致・verify失敗・glb無しは不採用、入力ディレクトリ不変、絶対パス非出力、採用区のみ `/ext-3dtiles/<ward>/` で配信・未採用404・パストラバーサル拒否)。
+- **実PCデータでの実測は不可**(CIからPCは読めない)。launcher 実行時に `logs/ward24-inventory.json` へ匿名結果が出る設計。本ラウンドでは local-wards 経由の実Chrome描画は未実施。
+- 785棟のローカル表示経路は変更していない(`94515f5` は serve-main に `localWards` 無指定時の挙動不変の追加のみ)。
+
+### 401(コメント更新失敗)について
+`GET /issues/comments/... 401 Bad credentials` は GitHub 側の Claude Code app トークンの認証失敗で、Webアプリ/本パイプラインのバグではない。Secrets・workflow・権限は変更していない。成果は先に commit/push して保持し、コメント更新は再試行ループにしない。

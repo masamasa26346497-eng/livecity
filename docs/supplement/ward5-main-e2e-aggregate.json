@@ -1,0 +1,217 @@
+{
+ "schema": "livecity.ward5-main-e2e/1",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML既定フラグ",
+ "note": "集計のみ。fixtureではなく repo 実在の限定3D Tiles(実PLATEAU2024由来)。区全体のカバレッジではない",
+ "wards": [
+  {
+   "ward": "sumiyoshi",
+   "code": "27120",
+   "tilesetBuildings": 10546,
+   "tilesetTiles": 9,
+   "partial": true,
+   "positionGate": {
+    "leaves": 9,
+    "inside": 9,
+    "ratio": 1,
+    "pass": true
+   },
+   "roadsRiversAlignment": "not-measured(この区の roads/waterways は repo に無い)",
+   "clicks": {
+    "tried": 5,
+    "projected": 5,
+    "picked": 5,
+    "selectedId": 5,
+    "panelMatch": 5,
+    "occluded": 0
+   },
+   "optionReadyMs": 18742,
+   "selectResult": "ok",
+   "tilesReadyMs": 1037,
+   "buildingState": "ready",
+   "tilesVisibleMs": 976,
+   "diag": {
+    "hits": 60,
+    "withProp": 45,
+    "sampleShape": "bldg_#",
+    "visibleTiles": 3,
+    "camH": 450
+   },
+   "pickCandidates": 38,
+   "occludedGridPoints": 63,
+   "visibleBuildings": 3532,
+   "ok": true
+  },
+  {
+   "ward": "chuo",
+   "code": "27128",
+   "tilesetBuildings": 5629,
+   "tilesetTiles": 15,
+   "partial": true,
+   "positionGate": {
+    "leaves": 15,
+    "inside": 15,
+    "ratio": 1,
+    "pass": true
+   },
+   "roadsRiversAlignment": "not-measured(この区の roads/waterways は repo に無い)",
+   "clicks": {
+    "tried": 5,
+    "projected": 5,
+    "picked": 5,
+    "selectedId": 5,
+    "panelMatch": 5,
+    "occluded": 0
+   },
+   "optionReadyMs": 1,
+   "selectResult": "ok",
+   "tilesReadyMs": 7,
+   "buildingState": "ready",
+   "tilesVisibleMs": 0,
+   "diag": {
+    "hits": 29,
+    "withProp": 27,
+    "sampleShape": "bldg_#",
+    "visibleTiles": 12,
+    "camH": 2327
+   },
+   "pickCandidates": 52,
+   "occludedGridPoints": 63,
+   "visibleBuildings": 5569,
+   "ok": true
+  },
+  {
+   "ward": "kita",
+   "code": "27127",
+   "tilesetBuildings": 2698,
+   "tilesetTiles": 13,
+   "partial": true,
+   "positionGate": {
+    "leaves": 13,
+    "inside": 12,
+    "ratio": 0.923,
+    "pass": false
+   },
+   "roadsRiversAlignment": "not-measured(この区の roads/waterways は repo に無い)",
+   "clicks": {
+    "tried": 5,
+    "projected": 5,
+    "picked": 5,
+    "selectedId": 5,
+    "panelMatch": 5,
+    "occluded": 0
+   },
+   "optionReadyMs": 0,
+   "selectResult": "ok",
+   "tilesReadyMs": 7,
+   "buildingState": "ready",
+   "tilesVisibleMs": 1,
+   "diag": {
+    "hits": 28,
+    "withProp": 17,
+    "sampleShape": "bldg_#",
+    "visibleTiles": 13,
+    "camH": 2376
+   },
+   "pickCandidates": 30,
+   "occludedGridPoints": 63,
+   "visibleBuildings": 2698,
+   "ok": false
+  },
+  {
+   "ward": "nishi",
+   "code": "27106",
+   "tilesetBuildings": 3893,
+   "tilesetTiles": 15,
+   "partial": true,
+   "positionGate": {
+    "leaves": 15,
+    "inside": 15,
+    "ratio": 1,
+    "pass": true
+   },
+   "roadsRiversAlignment": "not-measured(この区の roads/waterways は repo に無い)",
+   "clicks": {
+    "tried": 5,
+    "projected": 5,
+    "picked": 5,
+    "selectedId": 5,
+    "panelMatch": 5,
+    "occluded": 0
+   },
+   "optionReadyMs": 1,
+   "selectResult": "ok",
+   "tilesReadyMs": 507,
+   "buildingState": "ready",
+   "tilesVisibleMs": 2,
+   "diag": {
+    "hits": 43,
+    "withProp": 35,
+    "sampleShape": "bldg_#",
+    "visibleTiles": 15,
+    "camH": 2447
+   },
+   "pickCandidates": 29,
+   "occludedGridPoints": 63,
+   "visibleBuildings": 3893,
+   "ok": true
+  },
+  {
+   "ward": "tennoji",
+   "code": "27109",
+   "tilesetBuildings": 6593,
+   "tilesetTiles": 12,
+   "partial": true,
+   "positionGate": {
+    "leaves": 12,
+    "inside": 12,
+    "ratio": 1,
+    "pass": true
+   },
+   "roadsRiversAlignment": "not-measured(この区の roads/waterways は repo に無い)",
+   "clicks": {
+    "tried": 5,
+    "projected": 5,
+    "picked": 5,
+    "selectedId": 5,
+    "panelMatch": 5,
+    "occluded": 0
+   },
+   "optionReadyMs": 1,
+   "selectResult": "ok",
+   "tilesReadyMs": 506,
+   "buildingState": "ready",
+   "tilesVisibleMs": 0,
+   "diag": {
+    "hits": 37,
+    "withProp": 33,
+    "sampleShape": "bldg_#",
+    "visibleTiles": 12,
+    "camH": 2342
+   },
+   "pickCandidates": 43,
+   "occludedGridPoints": 63,
+   "visibleBuildings": 6593,
+   "ok": true
+  }
+ ],
+ "browser": "Chrome/158.0.8127.88",
+ "viewerReadyMs": 1795,
+ "coverageText": "{\"mapWards\":24,\"wardsWith3d\":6,\"tiles3d\":79,\"buildings3d\":33626,\"sourceBuildingsTotal\":574213,\"sourceTilesTotal\":1097,\"wardsFullLocal\":0}",
+ "jsErrors": 0,
+ "badRequests": {
+  "404 /mission#-data/stations-#.local.json": 1,
+  "404 /mission#-data/towns-#.local.json": 1,
+  "404 /mission#-data/towns-#.json": 1,
+  "404 /favicon.ico": 1
+ },
+ "summary": {
+  "wardsTested": 5,
+  "wardsOk": 4,
+  "clicks": 25,
+  "panelMatch": 25
+ },
+ "gateNote": {
+  "kita": "葉region中心の区ポリゴン内判定 12/13。外れた1葉は区境界から26m・葉bbox 485x373m の境界タイル。座標ズレの証拠ではないが、厳密ゲートとしては fail のまま記録(基準は緩めていない)"
+ },
+ "commit": "run on 5a23ba6"
+}
