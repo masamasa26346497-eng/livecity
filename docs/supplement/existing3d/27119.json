@@ -1,0 +1,73 @@
+{
+ "schema": "livecity.existing3d-ward/1",
+ "ward": "abeno",
+ "wardCode": "27119",
+ "provenance": "measured-in-ci",
+ "input": {
+  "source": "PLATEAU 大阪市 2025 CityGML v5 (公式 source-lock)",
+  "meshesWithBuildings": 14
+ },
+ "conversion": {
+  "read": 101172,
+  "inWardN03": 26498,
+  "outsideWard": 74674,
+  "duplicate": 0,
+  "buildingsBuilt": 26498,
+  "skipped": 0,
+  "fallbacks": 0,
+  "uniqueCanonicalIds": 26498,
+  "tiles500m": 37,
+  "glbBytes": 37066972,
+  "heightSources": {
+   "lod1-zRange": 1783,
+   "measuredHeight": 24715
+  }
+ },
+ "vs2024Manifest": {
+  "buildings2024": 26924,
+  "delta": -426,
+  "note": "2024(旧root)と2025の差は補完候補ではない"
+ },
+ "roadAlignment": {
+  "roadPolygons": 26116,
+  "buildingPoints": 26498,
+  "bestTransform": "identity",
+  "orientationOk": true,
+  "identityHitRatePct": 0.26,
+  "note": "建物重心が道路ポリゴン内に入る率(低いほど整合)。河川は未計測"
+ },
+ "mainE2E": {
+  "env": "headless Chromium+SwiftShader(実GPUではない)/loopback/?ext45=1/local-wards検証経由",
+  "buildingState": "ready",
+  "visibleBuildings": 26498,
+  "positionGate": {
+   "leaves": 37,
+   "bboxIntersect": 37,
+   "pass": true
+  },
+  "pickCandidates": 40,
+  "clicks": {
+   "tried": 4,
+   "projected": 4,
+   "picked": 4,
+   "selectedId": 4,
+   "panelMatch": 4,
+   "occluded": 0
+  },
+  "ok": true,
+  "jsErrors": 0,
+  "badRequests": {
+   "404 /mission#-data/stations-#.local.json": 1,
+   "404 /mission#-data/towns-#.local.json": 1,
+   "404 /mission#-data/towns-#.json": 1,
+   "404 /favicon.ico": 1,
+   "404 /ext-#dtiles/sumiyoshi": 1
+  }
+ },
+ "unmeasured": [
+  "実GPU/FPS",
+  "河川整合",
+  "補完overlayとの同一シーン重なり",
+  "wardgroups併用"
+ ]
+}

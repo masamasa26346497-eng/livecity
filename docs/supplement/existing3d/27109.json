@@ -1,0 +1,73 @@
+{
+ "schema": "livecity.existing3d-ward/1",
+ "ward": "tennoji",
+ "wardCode": "27109",
+ "provenance": "measured-in-ci",
+ "input": {
+  "source": "PLATEAU 大阪市 2025 CityGML v5 (公式 source-lock)",
+  "meshesWithBuildings": 13
+ },
+ "conversion": {
+  "read": 58754,
+  "inWardN03": 14235,
+  "outsideWard": 44519,
+  "duplicate": 0,
+  "buildingsBuilt": 14235,
+  "skipped": 0,
+  "fallbacks": 0,
+  "uniqueCanonicalIds": 14235,
+  "tiles500m": 29,
+  "glbBytes": 20238288,
+  "heightSources": {
+   "measuredHeight": 13081,
+   "lod1-zRange": 1154
+  }
+ },
+ "vs2024Manifest": {
+  "buildings2024": 14244,
+  "delta": -9,
+  "note": "2024(旧root)と2025の差は補完候補ではない"
+ },
+ "roadAlignment": {
+  "roadPolygons": 15348,
+  "buildingPoints": 14235,
+  "bestTransform": "identity",
+  "orientationOk": true,
+  "identityHitRatePct": 0.51,
+  "note": "建物重心が道路ポリゴン内に入る率(低いほど整合)。河川は未計測"
+ },
+ "mainE2E": {
+  "env": "headless Chromium+SwiftShader(実GPUではない)/loopback/?ext45=1/local-wards検証経由",
+  "buildingState": "ready",
+  "visibleBuildings": 14235,
+  "positionGate": {
+   "leaves": 29,
+   "bboxIntersect": 29,
+   "pass": true
+  },
+  "pickCandidates": 29,
+  "clicks": {
+   "tried": 4,
+   "projected": 4,
+   "picked": 4,
+   "selectedId": 4,
+   "panelMatch": 4,
+   "occluded": 0
+  },
+  "ok": true,
+  "jsErrors": 0,
+  "badRequests": {
+   "404 /mission#-data/stations-#.local.json": 1,
+   "404 /mission#-data/towns-#.local.json": 1,
+   "404 /mission#-data/towns-#.json": 1,
+   "404 /favicon.ico": 1,
+   "404 /ext-#dtiles/sumiyoshi": 1
+  }
+ },
+ "unmeasured": [
+  "実GPU/FPS",
+  "河川整合",
+  "補完overlayとの同一シーン重なり",
+  "wardgroups併用"
+ ]
+}
