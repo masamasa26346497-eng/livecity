@@ -1,0 +1,88 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27116",
+ "generatedAt": "2026-12-16T20:30:06.875Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "生野区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 15,
+ "unionMeshes": 29,
+ "unionMB": 1425.69,
+ "chunksDone": 14,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 1,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 1425.69,
+ "cacheMeshes": 29,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 40739,
+  "matched": 12318,
+  "hold": 27974,
+  "new": 447,
+  "holdByReason": {
+   "numerically-ambiguous-boundary": 10285,
+   "possible-offset-of-existing": 207,
+   "no-existing-coverage": 17239,
+   "partial-overlap-unclear": 172,
+   "threshold-borderline": 55,
+   "too-small": 15,
+   "too-elongated": 1
+  },
+  "idsInMultipleChunks": 813,
+  "classConflicts": 0
+ },
+ "inWardTotals": {
+  "overtureInWard": 41552,
+  "hold": 28597,
+  "matchedExisting": 12504,
+  "provisionalNew": 451,
+  "heightUnknown": 448,
+  "holdByReason": {
+   "numerically-ambiguous-boundary": 10426,
+   "possible-offset-of-existing": 209,
+   "no-existing-coverage": 17716,
+   "partial-overlap-unclear": 174,
+   "threshold-borderline": 56,
+   "too-small": 15,
+   "too-elongated": 1
+  },
+  "matchedByReason": {
+   "existing-overlap": 8688,
+   "existing-contained-by-existing": 1728,
+   "existing-split-or-merged": 2033,
+   "existing-contains-existing": 55
+  }
+ },
+ "seconds": 175,
+ "mergedOverlayCounts": {
+  "buildings": 452,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "done": 14,
+  "not-judgeable": 1
+ },
+ "notJudgeableReasons": [
+  "no-judgeable-area"
+ ],
+ "quarantineTotals": {
+  "buildings": 4,
+  "tiles": 2
+ },
+ "blockedSkipTotals": {},
+ "failures": []
+}

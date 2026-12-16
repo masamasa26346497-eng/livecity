@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27116",
- "generatedAt": "2026-12-16T20:30:06.875Z",
+ "generatedAt": "2026-12-16T23:20:27.810Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -66,11 +66,13 @@
    "existing-contains-existing": 55
   }
  },
- "seconds": 175,
+ "seconds": 104,
  "mergedOverlayCounts": {
-  "buildings": 452,
+  "buildings": 447,
   "outsideWardCentroid": 0,
-  "duplicateIds": 0
+  "duplicateIds": 4,
+  "heldByCrossChunkClass": 0,
+  "notClassifiedExcluded": 1938
  },
  "chunkStatus": {
   "done": 14,

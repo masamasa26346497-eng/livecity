@@ -144,7 +144,8 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       for (const t of JSON.parse(fs.readFileSync(path.join(od, 'manifest.json'), 'utf8')).tiles) files.push(JSON.parse(fs.readFileSync(path.join(od, t.file), 'utf8')));
     }
     const cl = done.map((id) => { try { return JSON.parse(fs.readFileSync(path.join(workRoot, 'chunk-' + id, 'classes.json'), 'utf8')); } catch { return null; } }).filter(Boolean);
-    const m = mergeBuildings(files, rings, nonNewIds(cl.flatMap((c) => [c.cls, c.regCls])));
+    const classified = new Set(cl.flatMap((c) => [...Object.keys(c.cls || {}), ...Object.keys(c.regCls || {})]));
+    const m = mergeBuildings(files, rings, nonNewIds(cl.flatMap((c) => [c.cls, c.regCls])), classified.size ? classified : null);
     const uniqueInWard = unionClasses(cl.map((c) => c.cls));
     const regression = unionClasses(cl.map((c) => c.regCls));
     const sum = (k) => done.reduce((n, id) => n + (state.chunks[id][k] || 0), 0);
@@ -165,7 +166,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       uniqueInWardOutsideRegressionBbox: uniqueInWard, regressionBbox400m: regression,
       inWardTotals: (() => { const t = { overtureInWard: 0, hold: 0, matchedExisting: 0, provisionalNew: 0, heightUnknown: 0, holdByReason: {}, matchedByReason: {} }; for (const id of done) { const w = state.chunks[id].inWard; if (!w) continue; t.overtureInWard += w.overtureInWardOutsideRegression; t.hold += w.hold.n; t.matchedExisting += w.matchedExisting.n; t.provisionalNew += w.provisionalNewAfterRecheck; t.heightUnknown += w.provisionalNewHeightUnknown; for (const [k, v] of Object.entries(w.hold.by)) t.holdByReason[k] = (t.holdByReason[k] || 0) + v; for (const [k, v] of Object.entries(w.matchedExisting.by)) t.matchedByReason[k] = (t.matchedByReason[k] || 0) + v; } return t; })(),
       totals: { existing2025ExtractedSumOverChunks: sum('existing2025Extracted'), overtureCandidatesSumOverChunks: sum('overtureCandidates'), byStatus, provisionalAfterRecheckSumOverChunks: sum('overlayBuildings') },
-      mergedOverlay: { buildings: m.kept, outsideWardCentroid: m.outsideWard, duplicateIds: m.duplicates, heldByCrossChunkClass: m.heldByUnion, publishable: false }, seconds: sum('seconds') };
+      mergedOverlay: { buildings: m.kept, outsideWardCentroid: m.outsideWard, duplicateIds: m.duplicates, heldByCrossChunkClass: m.heldByUnion, notClassifiedExcluded: m.notClassified, publishable: false }, seconds: sum('seconds') };
     fs.writeFileSync(path.join(workRoot, 'ward-summary.json'), JSON.stringify(out, null, 1));
     return out;
   }

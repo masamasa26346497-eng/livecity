@@ -71,3 +71,12 @@ test('mergeBuildings: 他チャンクで hold/matched の sourceId は暫定over
   const m = _mb(files, rings, ex);
   assert.equal(m.kept, 1); assert.equal(m.heldByUnion, 1); assert.equal(m.duplicates, 1);
 });
+
+test('mergeBuildings: 一意集計に無い(未分類)sourceId は、変換後fp重心が区内でも暫定表示から除外する', () => {
+  const sq = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const mk = (id, sid, x, z) => ({ id, sourceId: sid, fp: [[x, z], [x + 2, z], [x + 2, z + 2], [x, z + 2]] });
+  const m = mergeBuildings([{ tx: 0, tz: 0, buildings: [mk('a', 's1', 10, 10), mk('b', 's2', 20, 20)] }], [sq], null, new Set(['s1']));
+  assert.deepEqual([m.kept, m.notClassified], [1, 1]);
+  const n = mergeBuildings([{ tx: 0, tz: 0, buildings: [mk('a', 's1', 10, 10)] }], [sq]);
+  assert.equal(n.kept, 1);
+});

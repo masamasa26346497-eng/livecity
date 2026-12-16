@@ -833,3 +833,37 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - **overlay が一意候補数を超える原因(特定・修正)**: 統合は「ID重複排除+区内重心」だけで、あるチャンクで hold/matched と判定された sourceId が別チャンクで new だと overlay に残っていた(一意集計は保守側へ倒すため不一致)。`mergeBuildings` に `excludeSourceIds`(`nonNewIds`)を追加し、1チャンクでも new 以外なら暫定表示から除外。結果: 4区で overlay 棟 = 一意の暫定新規(重複・区外重心 0)。除外件数は `mergedOverlayCounts.heldByCrossChunkClass`。生野・東成の旧overlay(+5/+10)は本修正の再実行前の値で、再実行はしていない(原因は同種と推定、未検証)。テスト: `tests/ward-chunks.test.js` 7/7 pass(fixture)。
 - **実データ(CI, PLATEAU2025 lock内のみ, Overture 2026-11-18.0, `--quarantine-self-intersections`)**: 西淀川 24/25(判定不能1=lock外) 区内一意22,776/一致16,040/保留6,029/暫定新規707; 淀川 25/26(判定不能1) 30,641/14,575/15,599/467; 東淀川 24/25(判定不能1) 32,362/20,076/11,547/739(別チャンク保留で除外1); 住之江 40/42(判定不能2) 24,207/9,924/13,119/1,164。失敗・converter-skip停止 0。隔離 3/48/18/0棟。全候補 publishable=false、採用確定0、高さ不明。lock外チャンクは未判定(0棟ではない)。
 - **未実施**: 北・中央の layers-root 修正(原因仮説: 道路層はCIの一時領域に生成した分のみで今回未生成のため `no-layers`。再現・修正は未実施)、港・大正・平野・西成の実ブラウザ標本、新4区のブラウザ検証。完了は 0/24。
+
+## 北・中央・港・大正・平野・西成: 道路層つき同一シーン実測 / 生野・東成 overlay 整合(2026-12-16 run 49920525339)
+環境: CI、PLATEAU 2025(lock内)、Overture 2026-11-18.0、N03 2026-01-01。ブラウザ=Chrome158 headless SwiftShader(**実GPUではない**)、loopback、本体HTML `?ext45=1&supplement=1`、overlayはメモリ配信。全候補 `publishable=false`・採用確定0。集計のみ(ID/座標/形状/画像なし)。
+
+### 前回 `wardVec.state=no-layers` の原因(確認済み)
+道路層(`layers-root/<ward>/layers/{roads,layers-report}.json`)を生成せず `--layers-root` も渡していなかったため。`mission79-run` → `build-ward-road-layer --layers-out` → `--layers-root` を渡すと、6区すべてで `wardVec.state=ready` となり道路が描画された。
+
+### 6区の同一シーン標本(補完の標本クリックは実マウス。**全候補ではない**)
+| 区 | 道路面(描画) | 建物重心in道路 | overlay | 標本 | pick(補完) | ID一致 | パネル表示 | 既存クリック | JSエラー |
+|---|---|---|---|---|---|---|---|---|---|
+| 北 27127 | 16,078 | 0.62% | 605棟/177タイル | 25 | 20 | 21 | 25 | 5/5 | 0 |
+| 中央 27128 | 11,008 | 0.57% | 557棟(旧558) | 33 | 26 | 26 | 32 | 5/5 | 0 |
+| 港 27107 | 9,178 | 0.68% | 273棟/102タイル | 12 | 10 | 10 | 12 | 5/5 | 0 |
+| 大正 27108 | 9,803 | 0.53% | 504棟/135タイル | 15 | 13 | 14 | 15 | 5/5 | 0 |
+| 平野 27126 | 19,822 | 0.11% | 1,168棟/287タイル | 24 | 23 | 23 | 24 | 5/5 | 0 |
+| 西成 27122 | 15,735 | 0.24% | 398棟/107タイル | 13 | 12 | 12 | 13 | 5/5 | 0 |
+
+- 標本は北25(605の4.1%)・中央33・港12・大正15・平野24・西成13。**ID一致は 106/122**。不一致16件の原因は**未診断**(城東では「既存建物が最前面で pick を奪う」「輪郭のみ描画で重心が面外」の2型を確認済みだが、この6区では分類していない)。標本は差し替えていない。ハーネス全体は ok=false(不一致あり)のまま。
+- 補完 ON/OFF: pick は 6区すべてで ON=可・OFF=不可・再ON=可。primitive 数は遅延読込で変動し一致しない区がある(4/6不一致)ため、検収表は「pick切替OK(prim数不一致)」と併記。
+- `/ext-3dtiles/<ward>` 404 が 12〜21件: 水路/公園/鉄道等の未生成レイヤ要求と推定(URL別の内訳は未確認)。町名データ(towns-24.json)404 は既知の未配置。
+- **道路との位置整合は「重心in道路率」のみ**(0.11〜0.68%、補正なし)。河川は全区ソース無で未測定。
+- 北は前回 2チャンクが予算スキップ(`--max-total-mb 1300`)だったため `2200` で再実行し 20/20 完了、overlay 550→605棟。
+
+### overlay と一意候補数の差(生野+5・東成+10)の原因
+前回仮説(他チャンクでの保留/一致)は**該当せず**(`heldByCrossChunkClass=0`)。実データで切り分けた結果、差の棟は sourceId が**どのチャンクの分類表(classes.json)にも無い**候補だった(Overture側の重心判定では区外/未分類だが、変換後フットプリントの重心だけが区内)。`mergeBuildings` に `allowedSourceIds` を追加し、分類表に無い sourceId は暫定表示から除外(保守側)。再マージ後の overlay と一意の暫定新規: 北605/605・中央557/557・港273/273・大正504/504・西成398/398・生野447/447・東成422/422。**平野のみ overlay 1,168 < 一意 1,181**(差13: 変換後重心が区外17等。保守側の乖離で、再現は未精査)。
+`notClassifiedExcluded` の件数は区外候補も含む(以前の `outsideWardCentroid` はこの除外が先に効くため大半が0になる)。
+
+### 集計の欠陥修正
+`run-all-wards.mjs anonymize` は `mergedOverlay.outsideWard/duplicates` を読んでいたが、実際のキーは `outsideWardCentroid/duplicateIds` で、**匿名集計の「区外重心」「ID重複」は従来すべて0になっていた**。過去の「重複0・区外0」報告のうち、この集計経由のものは信頼できない(元の `ward-summary.json` は temp 破棄済みで再計算不可)。修正+回帰テスト追加。今回再集計した8区(上記6区+生野・東成)は正しい値(`docs/supplement/wards/<code>.json`、旧は `*.before-recount.json`)。
+
+### 未達
+- 6区とも補完標本のみ(全候補ではない)。実GPU/FPS、河川、保留(各区)、既存建物との重複計測(今回は城東のみ既実施)、wardgroups併用は未実施。
+- 生野の lock外1チャンクは未判定のまま。検収表は**完了 0/24**。
+- 再現: `mission79-run --ward <id>` → `build-ward-road-layer --layers-out temp/layers-root/<id>/layers` → `run-ward-chunks --ward-code <code> --quarantine-self-intersections --max-total-mb 2500` → `verify-ward-same-scene --layers-root temp/layers-root --local-root <ハードリンクdir> --chunk-state ... --per-chunk 1|2` → `aggregate-ward-run.mjs`。

@@ -71,12 +71,14 @@ export function chunkSizeMB(lock, meshes) {
  * チャンク間マージ: 区ポリゴン内の重心の棟だけを残し、id(supp:<source>:<uuid>) 重複を除外。件数のみ返す（形状は tiles に入るが呼び出し側で非公開出力）。
  * @param {{tiles:Map<string,object>, ...}} acc
  */
-export function mergeBuildings(chunkTileFiles, rings, excludeSourceIds = null) {
-  const seen = new Set(), tiles = new Map(); let outside = 0, dup = 0, kept = 0, heldByUnion = 0;
+export function mergeBuildings(chunkTileFiles, rings, excludeSourceIds = null, allowedSourceIds = null) {
+  const seen = new Set(), tiles = new Map(); let outside = 0, dup = 0, kept = 0, heldByUnion = 0, notClassified = 0;
   for (const t of chunkTileFiles) for (const b of t.buildings) {
     const id = String(b.id ?? b.sourceId);
     // 他チャンクで matched/hold と判定された sourceId は暫定表示から除外（保守側。unionClasses と同じ規則）
     if (excludeSourceIds && excludeSourceIds.has(String(b.sourceId ?? ''))) { heldByUnion++; continue; }
+    // 一意集計(unionClasses)に含まれない sourceId(Overture側の重心判定では区外/未分類)は、変換後fpの重心だけが区内でも暫定表示に出さない(保守側)。
+    if (allowedSourceIds && !allowedSourceIds.has(String(b.sourceId ?? ''))) { notClassified++; continue; }
     if (seen.has(id)) { dup++; continue; }
     const pts = (b.fp && b.fp.length) ? b.fp : null; if (!pts) continue;
     const c = [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
@@ -85,7 +87,7 @@ export function mergeBuildings(chunkTileFiles, rings, excludeSourceIds = null) {
     const k = `${t.tx}_${t.tz}`;
     (tiles.get(k) || tiles.set(k, { tx: t.tx, tz: t.tz, buildings: [] }).get(k)).buildings.push(b);
   }
-  return { tiles, kept, outsideWard: outside, duplicates: dup, heldByUnion };
+  return { tiles, kept, outsideWard: outside, duplicates: dup, heldByUnion, notClassified };
 }
 
 /** チャンク横断で『new 以外』に解決された sourceId の集合（matched/hold が1チャンクでもあれば new にしない）。 */

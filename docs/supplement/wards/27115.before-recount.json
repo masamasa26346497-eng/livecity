@@ -1,0 +1,83 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27115",
+ "generatedAt": "2026-12-16T20:31:46.266Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "東成区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 11,
+ "unionMeshes": 16,
+ "unionMB": 711.04,
+ "chunksDone": 11,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 0,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 711.04,
+ "cacheMeshes": 16,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 21844,
+  "matched": 12294,
+  "hold": 9128,
+  "new": 422,
+  "holdByReason": {
+   "no-existing-coverage": 6700,
+   "numerically-ambiguous-boundary": 1937,
+   "threshold-borderline": 48,
+   "partial-overlap-unclear": 200,
+   "too-small": 8,
+   "possible-offset-of-existing": 235
+  },
+  "idsInMultipleChunks": 573,
+  "classConflicts": 0
+ },
+ "inWardTotals": {
+  "overtureInWard": 22417,
+  "hold": 9450,
+  "matchedExisting": 12535,
+  "provisionalNew": 432,
+  "heightUnknown": 427,
+  "holdByReason": {
+   "no-existing-coverage": 6984,
+   "numerically-ambiguous-boundary": 1960,
+   "threshold-borderline": 51,
+   "partial-overlap-unclear": 208,
+   "too-small": 8,
+   "possible-offset-of-existing": 239
+  },
+  "matchedByReason": {
+   "existing-overlap": 9328,
+   "existing-contained-by-existing": 1875,
+   "existing-split-or-merged": 1258,
+   "existing-contains-existing": 74
+  }
+ },
+ "seconds": 102,
+ "mergedOverlayCounts": {
+  "buildings": 432,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "done": 11
+ },
+ "notJudgeableReasons": [],
+ "quarantineTotals": {
+  "buildings": 4,
+  "tiles": 4
+ },
+ "blockedSkipTotals": {},
+ "failures": []
+}
