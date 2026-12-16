@@ -87,3 +87,10 @@ test('同一シーン標本は別列に出すだけで、ゲートや完了を�
   assert.notEqual(rows[0].gates.browserAllChunks, 'pass'); assert.match(toMarkdown(rows), /同一シーン標本\(ゲート外\)/);
   assert.equal(buildRows(man, {}, {}, {}, {}, {}, {}, {})[0].sameScene, '未測定');
 });
+
+test('同一シーン標本列は最新のID一致・ON/OFF・ハーネスNGを表示し、ゲートに影響しない', () => {
+  const ss = { 2: { overlay: { buildings: 5 }, supplement: { sampled: 63, clicked: 63, idMatch: 62, pickedAsSupplement: 62, panelLabelOk: 63 }, existing: { tried: 5, panelMatch: 5 }, toggle: { restored: true }, ok: false } };
+  const r = buildRows(man, { 2: good }, {}, {}, {}, {}, {}, ss)[1];
+  assert.match(r.sameScene, /ID一致 62\/63/); assert.match(r.sameScene, /ON-OFF復元OK/); assert.match(r.sameScene, /ハーネスNG/);
+  assert.equal(r.complete, false);
+});

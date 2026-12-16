@@ -72,7 +72,7 @@ export function buildRows(manifest, wardAggs, browser = {}, e2eByCode = {}, exBy
     const regen = exr && exr.conversion && num(exr.conversion.buildingsBuilt) ? exr.conversion.buildingsBuilt : '未測定';
     const lockCov = cv ? (cv.fullyCoveredByLock === true ? '全域(lock内)' : cv.fullyCoveredByLock === false ? '部分(lock外あり)' : '未測定') : '未測定';
     const ss = (sameSceneByCode || {})[w.code];
-    const sameScene = ss && ss.supplement && ss.existing ? `標本のみ(全候補ではない): 補完クリック ${ss.supplement.clicked}/${ss.supplement.sampled}標本(overlay ${ss.overlay.buildings}棟)・パネル${ss.supplement.panelLabelOk} / 既存 ${ss.existing.panelMatch}/${ss.existing.tried}` + (ss.toggle ? ' / ON-OFF未測定' : '') : '未測定';
+    const sameScene = ss && ss.supplement && ss.existing ? `標本のみ(全候補ではない): 補完 ID一致 ${ss.supplement.idMatch ?? ss.supplement.clicked}/${ss.supplement.sampled}標本(pick ${ss.supplement.pickedAsSupplement ?? '?'}・パネル${ss.supplement.panelLabelOk}・overlay ${ss.overlay.buildings}棟) / 既存 ${ss.existing.panelMatch}/${ss.existing.tried}` + (ss.toggle ? (ss.toggle.restored ? ' / ON-OFF復元OK' : ' / ON-OFF復元NG') : ' / ON-OFF未測定') + (ss.ok === false ? ' / ハーネスNG(不一致あり)' : '') : '未測定';
     return { code: w.code, name: w.name, sameScene, repoTileBuildings: w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : '未確認', regen2025: regen, roadLayer: roadText((roadsByCode || {})[w.code]), lockCoverage: lockCov,
       supplementChunks: supp, uniqueInWard: u ? u.unique : '未測定', matched: u ? u.matched : '未測定', hold: u ? u.hold : '未測定', provisionalNew: u ? u.new : '未測定',
       mergedOverlay: num(mo) ? mo : '未測定', browser: b && b.attempted > 0 ? `${b.picked}/${b.attempted}(チャンク${b.chunksOk}/${b.chunksVerified}検査, 全${a ? a.chunksTotal : '?'})` : '未検証',

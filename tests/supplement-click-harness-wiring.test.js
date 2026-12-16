@@ -35,3 +35,9 @@ test('全域マージ manifest は本体レイヤーが検証する schema / til
   assert.match(rc, /layer: 'supplement', count: t\.buildings\.length/, 'タイルに layer=supplement が無いと prepareTile が tile-shape で拒否する');
   assert.match(rc, /publishable: false/, 'publishable ゲートは緩めない');
 });
+
+import fsDiag from 'node:fs';
+test('same-scene ハーネスは不一致の原因分類(drillPick/辺中点probe)を記録し標本を差し替えない', () => {
+  const s = fsDiag.readFileSync(new URL('../tools/supplement/verify-ward-same-scene.mjs', import.meta.url), 'utf8');
+  assert.match(s, /mismatchDiag/); assert.match(s, /drillPick/); assert.match(s, /edgeProbe/); assert.match(s, /occluded-by-existing/);
+});

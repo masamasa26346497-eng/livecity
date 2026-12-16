@@ -1,0 +1,46 @@
+{
+ "schema": "livecity.joto-mismatch-diag/1",
+ "runs": [
+  {
+   "perChunk": 2,
+   "sampled": 32,
+   "idMatch": 32
+  },
+  {
+   "perChunk": 4,
+   "sampled": 63,
+   "pickedAsSupplement": 61,
+   "idMatch": 62,
+   "mismatch": [
+    "chunk8 sc.pick=existing(click ok)",
+    "chunk15 pick-miss"
+   ]
+  },
+  {
+   "perChunk": 4,
+   "sampled": 63,
+   "pickedAsSupplement": 62,
+   "idMatch": 62,
+   "mismatch": [
+    {
+     "chunk": 15,
+     "pickedKind": "none",
+     "pickedSupIsSelf": false,
+     "clickedIsNearestCandidate": false,
+     "clickedOtherCandidate": false,
+     "clickedNone": true,
+     "drillKinds": [],
+     "drillContainsSelf": false,
+     "nearestCandidateM": 115.28,
+     "heightKnown": false,
+     "edgeProbe": {
+      "sup": true,
+      "self": false
+     },
+     "cause": "pick-miss"
+    }
+   ]
+  }
+ ],
+ "note": "集計のみ"
+}

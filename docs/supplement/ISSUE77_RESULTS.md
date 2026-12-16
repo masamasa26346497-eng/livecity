@@ -767,3 +767,15 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - **PC固有で代替不能な部分**: PC の 2024由来23区タイル + OSM 由来 45I ベクタの相対位置。launcher 起動で出る `logs/ward24-alignment.json` の `totals`(frame不一致・相対ずれ検出・region膨張の数だけ)が唯一必要。
 - 再現: `run-ward-chunks.mjs --ward-code 27118` → `verify-ward-same-scene.mjs --ward joto --local-root <pc23/joto-a1 の実コピー(ハードリンク可。symlinkは不可)> --layers-root ... --overlay-dir .../overlay-merged --ward-dir <joto-2025> --chunk-state .../state.json --per-chunk 2 [--wardgroups 1]`。
 - 未達: 完了 0/24 のまま(城東も browserAllChunks・実GPU・河川・保留11,844 が未達)。未処理区の補完は今回は追加していない。
+
+## 2026-12-16 城東 ID不一致の原因切り分け・検収表の標本列更新 — branch claude/issue-77-20261216-1826(親 fe5a34f)
+
+環境: 実データ(城東 PLATEAU 2025 再生成 32,380棟 + 補完overlay 587棟、CIで再生成)、Chrome headless SwiftShader(**実GPUではない**)、loopback、本体HTML。道路層は今回未生成(`--layers-root` なし)。集計のみ(ID/座標なし)。`publishable=false`・採用0。
+- ハーネス(`verify-ward-same-scene.mjs`)に不一致の原因分類を追加: `drillPick` の種別、最近傍候補までの距離、クリック結果が自己/他候補/無し、辺中点での再pick(`edgeProbe`)。**標本は差し替えず、失敗行は失敗のまま残す**。
+- 再実行(チャンク別): per-chunk 2 = 32標本は 32/32 一致(前回の chunk6/12 の2件は**再現せず**。前回は pick 30/32・ID 30/32)。per-chunk 4 = 63標本を2回: 62/63・62/63。
+  - 1回目の不一致 chunk8: `sc.pick` が既存建物を返したが、実クリックでは自己IDを選択(ID一致=成功、pick判定のみ不一致)。drillPick に補完あり=既存建物と重なる位置で最前面が既存。
+  - 2回目以降も再現した chunk15(最近傍候補まで115m、高さ不明): 重心の pick も実クリックも無し(`pick-miss`)。**同一候補の辺中点では補完を pick できた**=補完は描画・pick 可能で、重心が輪郭のみ描画の面外/外れた点であることが有力(ハーネスの観測点の問題)。ただしクリック処理の欠陥でないとまでは断定しない。edgeProbe の self=false は ID フィールド名未確認のため(要追確認)。
+  - 遮蔽(occluded-by-existing)・隣接候補の誤選択(adjacent-candidate-selected)は今回の実測では0。
+- 検収表の城東列を最新(63標本・ID一致62・既存5/5・ON/OFF復元OK・ハーネスNG)に更新。ゲート・完了判定は不変(完了 0/24)。集計: `docs/supplement/ward-27118-same-scene.json`、`joto-mismatch-diag.json`。
+- テスト 18/18 pass(fixture)。
+- 未達(今回未着手): 自己交差 converter-skip の安全な隔離継続、未実行区の追加補完処理、lock外の出典・条件確認、道路・河川再計測、実GPU、保留11,844。
