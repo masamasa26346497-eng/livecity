@@ -15,6 +15,13 @@ import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidate
 import { buildOvertureArgs, main as compare } from './run-local-compare.mjs';
 
 export const SUMIYOSHI = { code: '27120', regressionBbox: [135.4928, 34.6047, 135.4972, 34.6083] };
+/** 区ごとの回帰bbox(400m評価範囲)。実測で確立済みの区のみ。他区は null(=区全域チャンクのみ。住吉の値や候補を流用しない)。--regression-bbox w,s,e,n で明示指定も可。 */
+export function regressionBboxFor(wardCode, arg = null) {
+  if (arg) { const v = String(arg).split(',').map(Number); if (v.length !== 4 || v.some((x) => !Number.isFinite(x))) throw new Error('--regression-bbox は w,s,e,n'); return v; }
+  return wardCode === SUMIYOSHI.code ? SUMIYOSHI.regressionBbox : null;
+}
+/** 区別の既定作業ディレクトリ(区間で state/cache/overlay が混ざらない) */
+export const defaultWorkRoot = (wardCode) => path.join('temp', 'ward-run', wardCode === SUMIYOSHI.code ? 'sumiyoshi' : 'ward-' + wardCode);
 const BOOL = new Set(['include-regression', 'dry-run', 'no-overture']);
 export function parseArgs(argv) { const a = {}; for (let i = 0; i < argv.length; i++) { const k = argv[i].replace(/^--/, ''); if (BOOL.has(k)) a[k] = true; else a[k] = argv[++i]; } return a; }
 
@@ -39,13 +46,14 @@ export function linkOrCopy(src, dst, fsImpl = fs, platform = process.platform) {
 export async function main(argv, { cwd = process.cwd() } = {}) {
   const a = parseArgs(argv);
   const root = path.resolve(cwd, a['pr74-root'] || '.');
-  const workRoot = path.resolve(cwd, a['work-root'] || path.join('temp', 'ward-run', 'sumiyoshi'));
+  const wardCode = a['ward-code'] || SUMIYOSHI.code, regBbox = regressionBboxFor(wardCode, a['regression-bbox']);
+  const workRoot = path.resolve(cwd, a['work-root'] || defaultWorkRoot(wardCode));
   checkOverlayDir(workRoot, cwd);
   const boundary = JSON.parse(fs.readFileSync(path.resolve(cwd, a.boundary || 'data/processed/osaka-city/boundaries/administrative-boundaries.json'), 'utf8'));
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'data', 'reports', 'mission79', 'source-lock.json'), 'utf8'));
-  const { rings, source, wardName } = wardRings(boundary, a['ward-code'] || SUMIYOSHI.code);
+  const { rings, source, wardName } = wardRings(boundary, wardCode);
   const lockMeshes = new Set(lock.entries.filter((e) => e.kind === 'bldg').map((e) => e.mesh));
-  const plan = planWardChunks({ rings, regressionBbox: SUMIYOSHI.regressionBbox, lockMeshes });
+  const plan = planWardChunks({ rings, regressionBbox: regBbox, lockMeshes });
   const maxTotal = a['max-total-mb'] ? Number(a['max-total-mb']) : 1300;
   fs.mkdirSync(workRoot, { recursive: true });
   const statePath = path.join(workRoot, 'state.json');
@@ -90,7 +98,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       const summary = await compare(['--eval-bbox', ch.evalBbox.join(','), '--jsonl', jsonl, '--candidates', cand, '--candidates-source-version', a.release, '--gml-dir', gml, '--out-dir', outDir, '--declared-meshes', ch.fetchMeshes.join(','), '--max-mb', String(maxTotal)], { cwd: root });
       const ov = summary.recheck && summary.recheck.status === 'done' ? exportOverlay({ runDir: outDir, outDir: path.join(dir, 'overlay'), cwd }) : null;
       // 区ポリゴン内（かつ400m回帰bbox外）の件数だけで分類を数え直す。区外(隣接市区)の候補は区の件数に混ぜない。
-      const inW = inWardCandidateIds(JSON.parse(fs.readFileSync(cand, 'utf8')), rings, SUMIYOSHI.regressionBbox);
+      const inW = inWardCandidateIds(JSON.parse(fs.readFileSync(cand, 'utf8')), rings, regBbox);
       const rd = (f) => JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8'));
       const cnt = (items, keyOf) => { const o = {}; let n = 0; for (const it of items) if (inW.ids.has(String(it.sourceId))) { n++; const k = keyOf(it); o[k] = (o[k] || 0) + 1; } return { n, by: o }; };
       const holdW = cnt(rd('hold.json').buildings, (b) => b.decisionReason ?? b.reason ?? 'unknown');

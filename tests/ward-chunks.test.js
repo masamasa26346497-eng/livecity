@@ -51,3 +51,12 @@ test('inWardCandidateIds: 区外と回帰bbox内を分けて数える', () => {
   assert.deepEqual([...r.regIds], ['reg']);
   assert.equal(r.total, 3);
 });
+
+import { regressionBboxFor, defaultWorkRoot, SUMIYOSHI } from '../tools/supplement/run-ward-chunks.mjs';
+test('Issue #77: 区パラメータ化 — 回帰bboxは住吉のみ、他区へ流用しない/作業ディレクトリは区別', () => {
+  assert.deepEqual(regressionBboxFor('27120'), SUMIYOSHI.regressionBbox);
+  assert.equal(regressionBboxFor('27121'), null);
+  assert.deepEqual(regressionBboxFor('27121', '135.5,34.6,135.51,34.61'), [135.5, 34.6, 135.51, 34.61]);
+  assert.throws(() => regressionBboxFor('27121', '1,2,3'));
+  assert.notEqual(defaultWorkRoot('27120'), defaultWorkRoot('27121'));
+});

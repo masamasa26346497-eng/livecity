@@ -16,9 +16,34 @@ const out = opt('out'), NCLICK = +opt('clicks', 5), TMO = +opt('timeout-ms', 120
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export function pip(x, z, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
 export function localToLonLat(x, z, p = CITY_PROJECTION) { return { lon: p.clon + x / (Math.cos(p.clat * Math.PI / 180) * p.metersPerDegree), lat: p.clat - z / p.metersPerDegree }; }
-export function positionGate(desc, polys) { // 葉region中心が区ポリゴン内(穴は無視=保守的に外側のみ判定)
-  const cs = desc.leafRegions.map((r) => ({ x: (r.bbox.minX + r.bbox.maxX) / 2, z: (r.bbox.minZ + r.bbox.maxZ) / 2 }));
-  const inside = cs.filter((c) => polys.some((p) => pip(c.x, c.z, p.outer))).length; return { leaves: cs.length, inside, ratio: cs.length ? +(inside / cs.length).toFixed(3) : null, centers: cs }; }
+/** 線分交差(端点接触も交差扱い) */
+function segX(a, b, c, d) { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); const sg = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0); const d1 = sg(o(c, d, a)), d2 = sg(o(c, d, b)), d3 = sg(o(a, b, c)), d4 = sg(o(a, b, d)); if (d1 === 0 && d2 === 0 && d3 === 0 && d4 === 0) { const ov = (i) => Math.max(Math.min(a[i], b[i]), Math.min(c[i], d[i])) <= Math.min(Math.max(a[i], b[i]), Math.max(c[i], d[i])); return ov(0) && ov(1); } return d1 * d2 <= 0 && d3 * d4 <= 0; }
+/** 葉region bbox と区ポリゴン(外周)が交差するか: 角が内側 / ポリゴン頂点が bbox 内 / 辺が交差 のいずれか */
+export function bboxIntersectsRing(bb, ring) {
+  const corners = [[bb.minX, bb.minZ], [bb.maxX, bb.minZ], [bb.maxX, bb.maxZ], [bb.minX, bb.maxZ]];
+  if (corners.some(([x, z]) => pip(x, z, ring))) return true;
+  if (ring.some(([x, z]) => x >= bb.minX && x <= bb.maxX && z >= bb.minZ && z <= bb.maxZ)) return true;
+  for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; for (let k = 0; k < 4; k++) if (segX(a, b, corners[k], corners[(k + 1) % 4])) return true; }
+  return false;
+}
+/** 区ポリゴンまでの最短距離(m)。bbox が交差するなら 0。診断用(基準ではない) */
+export function bboxDistanceToRing(bb, ring) {
+  if (bboxIntersectsRing(bb, ring)) return 0; const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)); let best = Infinity;
+  for (let i = 0; i < ring.length; i++) { const [x, z] = ring[i]; best = Math.min(best, Math.hypot(x - cl(x, bb.minX, bb.maxX), z - cl(z, bb.minZ, bb.maxZ))); } return +best.toFixed(1);
+}
+/** 位置ゲート(Issue #77 改): 判定は「葉region bbox が区ポリゴンと交差する」。境界タイルは中心が区外でも bbox は区に掛かる。
+ *  旧基準(葉中心が区内)は centerInside/centerRatio として併記(緩和ではなく、境界タイルを正しく扱うための形状判定への置換)。
+ *  bbox が区ポリゴンと全く交差しない葉(=座標系ズレ疑い)が1つでもあれば pass=false。 */
+export function positionGate(desc, polys) {
+  const lv = desc.leafRegions.map((r) => ({ bbox: r.bbox, c: { x: (r.bbox.minX + r.bbox.maxX) / 2, z: (r.bbox.minZ + r.bbox.maxZ) / 2 } }));
+  const rings = polys.map((p) => p.outer);
+  const cIn = lv.filter((l) => rings.some((rg) => pip(l.c.x, l.c.z, rg))).length;
+  const isect = lv.filter((l) => rings.some((rg) => bboxIntersectsRing(l.bbox, rg))).length;
+  const disjoint = lv.filter((l) => !rings.some((rg) => bboxIntersectsRing(l.bbox, rg)));
+  const maxDisjointM = disjoint.length ? Math.max(...disjoint.map((l) => Math.min(...rings.map((rg) => bboxDistanceToRing(l.bbox, rg))))) : 0;
+  const n = lv.length;
+  return { leaves: n, inside: cIn, ratio: n ? +(cIn / n).toFixed(3) : null, centerInside: cIn, centerRatio: n ? +(cIn / n).toFixed(3) : null, bboxIntersect: isect, bboxIntersectRatio: n ? +(isect / n).toFixed(3) : null, disjointLeaves: disjoint.length, maxDisjointM, pass: n > 0 && isect === n, centers: lv.map((l) => l.c) };
+}
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (!out) { console.error('--out <new.json>'); process.exit(2); } if (fs.existsSync(out)) { console.error('refusing to overwrite ' + out); process.exit(2); }
   const reg = loadRegistry(ROOT), found = discoverTilesets(ROOT); const polys = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/map-data/osaka-city/boundaries/ward-classification-polygons.json'), 'utf8')).wards;
@@ -36,7 +61,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const { id, w } of wards) {
       lg('ward ' + id + ' start');
       const t = found[id][0], d = describeTileset(t, ROOT), pg = polys.find((p) => p.wardCode === w.code); const gate = pg ? positionGate(d, pg.polygons) : { leaves: d.leafRegions.length, inside: null, ratio: null, centers: [] };
-      const o = { ward: id, code: w.code, tilesetBuildings: d.tilesetBuildings, tilesetTiles: d.tilesetTiles, partial: !!t.partial, positionGate: { leaves: gate.leaves, inside: gate.inside, ratio: gate.ratio, pass: gate.ratio === 1 }, roadsRiversAlignment: 'not-measured(この区の roads/waterways は repo に無い)', clicks: { tried: 0, projected: 0, picked: 0, selectedId: 0, panelMatch: 0, occluded: 0 } };
+      const o = { ward: id, code: w.code, tilesetBuildings: d.tilesetBuildings, tilesetTiles: d.tilesetTiles, partial: !!t.partial, positionGate: { leaves: gate.leaves, inside: gate.inside, ratio: gate.ratio, bboxIntersect: gate.bboxIntersect, bboxIntersectRatio: gate.bboxIntersectRatio, disjointLeaves: gate.disjointLeaves, maxDisjointM: gate.maxDisjointM, pass: !!gate.pass }, roadsRiversAlignment: 'not-measured(この区の roads/waterways は repo に無い)', clicks: { tried: 0, projected: 0, picked: 0, selectedId: 0, panelMatch: 0, occluded: 0 } };
       const targets = gate.centers.length ? gate.centers : [{ x: (d.bbox.minX + d.bbox.maxX) / 2, z: (d.bbox.minZ + d.bbox.maxZ) / 2 }]; const ctr = targets[Math.floor(targets.length / 2)]; const ll = localToLonLat(ctr.x, ctr.z);
       await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.cancelFlight&&v.camera.cancelFlight();v.camera.setView({destination:C.Cartesian3.fromDegrees(${ll.lon},${ll.lat},450),orientation:{heading:0,pitch:-Math.PI/2,roll:0}});v.scene.requestRender();})()`);
       // 本体仕様: 既存建物は起動時に非表示。建物区セレクタで区を選ぶと、本体自身の経路でその区の tileset を読む

@@ -1,0 +1,1148 @@
+{
+ "schema": "livecity-ward24-manifest/1",
+ "anonymous": true,
+ "coordinateConvention": "znorth-neg-v1",
+ "wardCount": 24,
+ "totals": {
+  "wardsWithRepoTiles": 5,
+  "repoTileBuildings": 29359,
+  "wardsWithLocalPcAdopted": 0,
+  "wardsVerifiedComplete": 0,
+  "supplementChunksPlanned": 459,
+  "supplementChunksExecuted": 0
+ },
+ "note": "24区完成の判定は wardsVerifiedComplete(=全項目が実データで検証済みの区数)のみ。0は「未達」であり、未測定項目を成功扱いしない。",
+ "wards": [
+  {
+   "id": "kita",
+   "code": "27127",
+   "name": "北区",
+   "expectedBuildings": {
+    "value": 15779,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": true,
+    "sets": [
+     {
+      "tilesetBuildings": 2698,
+      "tiles": 13,
+      "partial": true,
+      "idSidecarEntries": 4053,
+      "positionGate": {
+       "leaves": 13,
+       "centerInside": 12,
+       "bboxIntersect": 13,
+       "disjointLeaves": 0,
+       "maxDisjointM": 0,
+       "pass": true
+      }
+     }
+    ],
+    "buildings": 2698,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 20,
+    "chunksMeshesFullyInLock": 20,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 36,
+    "fetchMeshesUnion": 36,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "miyakojima",
+   "code": "27102",
+   "name": "都島区",
+   "expectedBuildings": {
+    "value": 13199,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 14,
+    "chunksMeshesFullyInLock": 14,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 28,
+    "fetchMeshesUnion": 28,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "fukushima",
+   "code": "27103",
+   "name": "福島区",
+   "expectedBuildings": {
+    "value": 11159,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 13,
+    "chunksMeshesFullyInLock": 13,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 20,
+    "fetchMeshesUnion": 20,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "konohana",
+   "code": "27104",
+   "name": "此花区",
+   "expectedBuildings": {
+    "value": 13437,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 43,
+    "chunksMeshesFullyInLock": 26,
+    "chunksMeshesPartialInLock": 11,
+    "chunksNoMeshInLock": 6,
+    "requiredMeshesUnion": 82,
+    "fetchMeshesUnion": 55,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "chuo",
+   "code": "27128",
+   "name": "中央区",
+   "expectedBuildings": {
+    "value": 18279,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": true,
+    "sets": [
+     {
+      "tilesetBuildings": 5629,
+      "tiles": 15,
+      "partial": true,
+      "idSidecarEntries": 8671,
+      "positionGate": {
+       "leaves": 15,
+       "centerInside": 15,
+       "bboxIntersect": 15,
+       "disjointLeaves": 0,
+       "maxDisjointM": 0,
+       "pass": true
+      }
+     }
+    ],
+    "buildings": 5629,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 19,
+    "chunksMeshesFullyInLock": 19,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 25,
+    "fetchMeshesUnion": 25,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "nishi",
+   "code": "27106",
+   "name": "西区",
+   "expectedBuildings": {
+    "value": 12098,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": true,
+    "sets": [
+     {
+      "tilesetBuildings": 3893,
+      "tiles": 15,
+      "partial": true,
+      "idSidecarEntries": 6383,
+      "positionGate": {
+       "leaves": 15,
+       "centerInside": 15,
+       "bboxIntersect": 15,
+       "disjointLeaves": 0,
+       "maxDisjointM": 0,
+       "pass": true
+      }
+     }
+    ],
+    "buildings": 3893,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 10,
+    "chunksMeshesFullyInLock": 10,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 24,
+    "fetchMeshesUnion": 24,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "minato",
+   "code": "27107",
+   "name": "港区",
+   "expectedBuildings": {
+    "value": 15489,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 16,
+    "chunksMeshesFullyInLock": 16,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 29,
+    "fetchMeshesUnion": 29,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "taisho",
+   "code": "27108",
+   "name": "大正区",
+   "expectedBuildings": {
+    "value": 17363,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 20,
+    "chunksMeshesFullyInLock": 20,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 27,
+    "fetchMeshesUnion": 27,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "tennoji",
+   "code": "27109",
+   "name": "天王寺区",
+   "expectedBuildings": {
+    "value": 14244,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": true,
+    "sets": [
+     {
+      "tilesetBuildings": 6593,
+      "tiles": 12,
+      "partial": true,
+      "idSidecarEntries": 9325,
+      "positionGate": {
+       "leaves": 12,
+       "centerInside": 12,
+       "bboxIntersect": 12,
+       "disjointLeaves": 0,
+       "maxDisjointM": 0,
+       "pass": true
+      }
+     }
+    ],
+    "buildings": 6593,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 13,
+    "chunksMeshesFullyInLock": 13,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 15,
+    "fetchMeshesUnion": 15,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "naniwa",
+   "code": "27111",
+   "name": "浪速区",
+   "expectedBuildings": {
+    "value": 10133,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 10,
+    "chunksMeshesFullyInLock": 10,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 16,
+    "fetchMeshesUnion": 16,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "nishiyodogawa",
+   "code": "27113",
+   "name": "西淀川区",
+   "expectedBuildings": {
+    "value": 23242,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 25,
+    "chunksMeshesFullyInLock": 16,
+    "chunksMeshesPartialInLock": 9,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 43,
+    "fetchMeshesUnion": 37,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "yodogawa",
+   "code": "27123",
+   "name": "淀川区",
+   "expectedBuildings": {
+    "value": 34289,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 26,
+    "chunksMeshesFullyInLock": 16,
+    "chunksMeshesPartialInLock": 10,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 39,
+    "fetchMeshesUnion": 32,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "higashiyodogawa",
+   "code": "27114",
+   "name": "東淀川区",
+   "expectedBuildings": {
+    "value": 34685,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 25,
+    "chunksMeshesFullyInLock": 12,
+    "chunksMeshesPartialInLock": 13,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 45,
+    "fetchMeshesUnion": 33,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "higashinari",
+   "code": "27115",
+   "name": "東成区",
+   "expectedBuildings": {
+    "value": 21976,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 11,
+    "chunksMeshesFullyInLock": 11,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 16,
+    "fetchMeshesUnion": 16,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "ikuno",
+   "code": "27116",
+   "name": "生野区",
+   "expectedBuildings": {
+    "value": 46212,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 15,
+    "chunksMeshesFullyInLock": 11,
+    "chunksMeshesPartialInLock": 4,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 30,
+    "fetchMeshesUnion": 29,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "asahi",
+   "code": "27117",
+   "name": "旭区",
+   "expectedBuildings": {
+    "value": 22424,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 16,
+    "chunksMeshesFullyInLock": 10,
+    "chunksMeshesPartialInLock": 6,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 25,
+    "fetchMeshesUnion": 22,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "joto",
+   "code": "27118",
+   "name": "城東区",
+   "expectedBuildings": {
+    "value": 32447,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 16,
+    "chunksMeshesFullyInLock": 16,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 24,
+    "fetchMeshesUnion": 24,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "tsurumi",
+   "code": "27124",
+   "name": "鶴見区",
+   "expectedBuildings": {
+    "value": 22068,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 17,
+    "chunksMeshesFullyInLock": 9,
+    "chunksMeshesPartialInLock": 8,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 29,
+    "fetchMeshesUnion": 19,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "abeno",
+   "code": "27119",
+   "name": "阿倍野区",
+   "expectedBuildings": {
+    "value": 26924,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 14,
+    "chunksMeshesFullyInLock": 14,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 24,
+    "fetchMeshesUnion": 24,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "suminoe",
+   "code": "27125",
+   "name": "住之江区",
+   "expectedBuildings": {
+    "value": 21608,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 42,
+    "chunksMeshesFullyInLock": 27,
+    "chunksMeshesPartialInLock": 15,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 62,
+    "fetchMeshesUnion": 48,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "sumiyoshi",
+   "code": "27120",
+   "name": "住吉区",
+   "expectedBuildings": {
+    "value": 34930,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": true,
+    "sets": [
+     {
+      "tilesetBuildings": 10546,
+      "tiles": 9,
+      "partial": true,
+      "idSidecarEntries": 14419,
+      "positionGate": {
+       "leaves": 9,
+       "centerInside": 9,
+       "bboxIntersect": 9,
+       "disjointLeaves": 0,
+       "maxDisjointM": 0,
+       "pass": true
+      }
+     }
+    ],
+    "buildings": 10546,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 15,
+    "chunksMeshesFullyInLock": 10,
+    "chunksMeshesPartialInLock": 5,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 34,
+    "fetchMeshesUnion": 28,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "higashisumiyoshi",
+   "code": "27121",
+   "name": "東住吉区",
+   "expectedBuildings": {
+    "value": 38489,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 20,
+    "chunksMeshesFullyInLock": 17,
+    "chunksMeshesPartialInLock": 3,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 40,
+    "fetchMeshesUnion": 38,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "hirano",
+   "code": "27126",
+   "name": "平野区",
+   "expectedBuildings": {
+    "value": 44434,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 25,
+    "chunksMeshesFullyInLock": 12,
+    "chunksMeshesPartialInLock": 13,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 39,
+    "fetchMeshesUnion": 26,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  },
+  {
+   "id": "nishinari",
+   "code": "27122",
+   "name": "西成区",
+   "expectedBuildings": {
+    "value": 29204,
+    "provenance": "reported",
+    "note": "PLATEAU由来の区分類値(旧root574,112棟の分類。574,213とは別母集団)"
+   },
+   "repoTiles": {
+    "present": false,
+    "sets": [],
+    "buildings": 0,
+    "provenance": "measured"
+   },
+   "jsonPoc": null,
+   "localPc": {
+    "status": "not-checked-in-ci",
+    "provenance": "missing",
+    "note": "CIからユーザーPCは読めない。launcher実行時の logs/ward24-local-wards.json が唯一の実測"
+   },
+   "onScreen": "not-measured-except-ward5",
+   "click": "not-measured-except-ward5",
+   "roadsRivers": "not-measured",
+   "idDuplicates": "not-measured",
+   "windowsGpu": "not-measured",
+   "supplement": {
+    "boundary": "official-n03",
+    "chunksPlanned": 14,
+    "chunksMeshesFullyInLock": 14,
+    "chunksMeshesPartialInLock": 0,
+    "chunksNoMeshInLock": 0,
+    "requiredMeshesUnion": 24,
+    "fetchMeshesUnion": 24,
+    "executed": 0,
+    "candidates": "not-measured",
+    "held": "not-measured",
+    "rendered": "not-measured",
+    "clicked": "not-measured",
+    "adopted": 0,
+    "publishable": false,
+    "note": "lock外メッシュを含むチャンクは部分判定/判定不能(未判定を0棟と扱わない)"
+   }
+  }
+ ]
+}
