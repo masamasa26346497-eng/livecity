@@ -1,0 +1,679 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "ward": "higashisumiyoshi",
+ "wardCode": "27121",
+ "generatedAt": "2026-12-16T06:40:48.782Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (G空間情報センター CKAN, source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions, Chrome158 headless SwiftShader (not real GPU), loopback only",
+ "chunksTotal": 20,
+ "chunksDone": 20,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 0,
+ "fetchedMB": 1640.44,
+ "meshes": 38,
+ "seconds": 149,
+ "inWardUnique": {
+  "unique": 38427,
+  "matched": 14581,
+  "hold": 23202,
+  "new": 644,
+  "holdByReason": {
+   "no-existing-coverage": 8077,
+   "numerically-ambiguous-boundary": 14574,
+   "partial-overlap-unclear": 262,
+   "possible-offset-of-existing": 207,
+   "too-small": 17,
+   "threshold-borderline": 64,
+   "candidate-duplicate": 1
+  },
+  "idsInMultipleChunks": 910,
+  "classConflicts": 1
+ },
+ "mergedOverlay": {
+  "buildings": 643,
+  "outsideWardCentroid": 2183,
+  "duplicateIds": 15,
+  "publishable": false
+ },
+ "adopted": 0,
+ "publishable": false,
+ "browser": {
+  "chunksChecked": 20,
+  "chunksOk": 20,
+  "sampled": 60,
+  "projected": 60,
+  "picked": 60,
+  "canvasReachable": 60,
+  "panelOk": 60,
+  "idMismatch": 0,
+  "jsErrors": 0,
+  "tileRequests": 216,
+  "tileFailed": 0
+ },
+ "chunks": [
+  {
+   "mesh": "51357402",
+   "status": "done",
+   "byDecision": {
+    "NEW_CANDIDATE": 233,
+    "MATCH_EXISTING": 1,
+    "HOLD": 98
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 7,
+    "failed": 0,
+    "built": 23
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357411",
+   "status": "done",
+   "byDecision": {
+    "HOLD": 1863,
+    "MATCH_EXISTING": 768,
+    "NEW_CANDIDATE": 46
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 6,
+    "failed": 0,
+    "built": 16
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357412",
+   "status": "done",
+   "byDecision": {
+    "NEW_CANDIDATE": 1079,
+    "HOLD": 891,
+    "MATCH_EXISTING": 177
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 7,
+    "failed": 0,
+    "built": 23
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357413",
+   "status": "done",
+   "byDecision": {
+    "NEW_CANDIDATE": 464,
+    "HOLD": 622,
+    "MATCH_EXISTING": 82
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 41
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357421",
+   "status": "done",
+   "byDecision": {
+    "MATCH_EXISTING": 1635,
+    "HOLD": 1389,
+    "NEW_CANDIDATE": 56
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 45
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357422",
+   "status": "done",
+   "byDecision": {
+    "HOLD": 2697,
+    "MATCH_EXISTING": 1200,
+    "NEW_CANDIDATE": 84
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 33
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357423",
+   "status": "done",
+   "byDecision": {
+    "MATCH_EXISTING": 828,
+    "HOLD": 2025,
+    "NEW_CANDIDATE": 63
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 13,
+    "failed": 0,
+    "built": 39
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357431",
+   "status": "done",
+   "byDecision": {
+    "HOLD": 532,
+    "MATCH_EXISTING": 393,
+    "NEW_CANDIDATE": 60
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 49
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357432",
+   "status": "done",
+   "byDecision": {
+    "HOLD": 2470,
+    "MATCH_EXISTING": 2047,
+    "NEW_CANDIDATE": 74
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 38
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357433",
+   "status": "done",
+   "byDecision": {
+    "HOLD": 1603,
+    "MATCH_EXISTING": 548,
+    "NEW_CANDIDATE": 69
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 12,
+    "failed": 0,
+    "built": 40
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357441",
+   "status": "done",
+   "byDecision": {
+    "MATCH_EXISTING": 1985,
+    "NEW_CANDIDATE": 50,
+    "HOLD": 2221
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 40
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357442",
+   "status": "done",
+   "byDecision": {
+    "HOLD": 4081,
+    "MATCH_EXISTING": 1698,
+    "NEW_CANDIDATE": 34
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 13,
+    "failed": 0,
+    "built": 26
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357443",
+   "status": "done",
+   "byDecision": {
+    "HOLD": 2169,
+    "MATCH_EXISTING": 788,
+    "NEW_CANDIDATE": 68
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 15,
+    "failed": 0,
+    "built": 31
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357451",
+   "status": "done",
+   "byDecision": {
+    "MATCH_EXISTING": 2276,
+    "HOLD": 1839,
+    "NEW_CANDIDATE": 55
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 35
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357452",
+   "status": "done",
+   "byDecision": {
+    "HOLD": 4320,
+    "MATCH_EXISTING": 1422,
+    "NEW_CANDIDATE": 88
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 33
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357453",
+   "status": "done",
+   "byDecision": {
+    "NEW_CANDIDATE": 84,
+    "MATCH_EXISTING": 1430,
+    "HOLD": 1945
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 33
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357461",
+   "status": "done",
+   "byDecision": {
+    "MATCH_EXISTING": 1599,
+    "NEW_CANDIDATE": 44,
+    "HOLD": 1807
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 10,
+    "failed": 0,
+    "built": 32
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357462",
+   "status": "done",
+   "byDecision": {
+    "MATCH_EXISTING": 3458,
+    "HOLD": 2043,
+    "NEW_CANDIDATE": 79
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 45
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357463",
+   "status": "done",
+   "byDecision": {
+    "MATCH_EXISTING": 1591,
+    "HOLD": 665,
+    "NEW_CANDIDATE": 96
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 11,
+    "failed": 0,
+    "built": 47
+   },
+   "jsErrors": 0,
+   "ok": true
+  },
+  {
+   "mesh": "51357472",
+   "status": "done",
+   "byDecision": {
+    "MATCH_EXISTING": 731,
+    "HOLD": 925,
+    "NEW_CANDIDATE": 15
+   },
+   "click": {
+    "sampled": 3,
+    "projected": 3,
+    "picked": 3,
+    "canvasReachable": 3,
+    "panelOk": 3,
+    "idMismatch": 0,
+    "skipped": {
+     "offscreen": 0,
+     "occluded": 0,
+     "pickMiss": 0,
+     "timeout": 0,
+     "other": 0
+    }
+   },
+   "tiles": {
+    "requests": 12,
+    "failed": 0,
+    "built": 46
+   },
+   "jsErrors": 0,
+   "ok": true
+  }
+ ]
+}

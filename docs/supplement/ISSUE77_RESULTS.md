@@ -549,3 +549,29 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 2. 他区は `run-ward-chunks.mjs --ward-code <code> --release 2026-11-18.0` で区別に実行(lock外メッシュ区: 此花/淀川/東淀川/西淀川/生野/旭/鶴見/住之江/平野 などは部分判定)。
 3. 既存2024由来建物(PC23区)の `local-wards` 実PC実測、24区の道路河川整合、ID重複(区横断)、Windows GPU計測導線。
 4. `.github/workflows` は権限上変更不可のため、24区の一括実行は本 job 内の逐次実行に限られる。
+
+---
+
+## 2026-12-16 東住吉区(27121) 全20チャンク実処理(基点 2cf06af、ブランチ claude/issue-77-20261216-0600)
+
+**24区のうち実データで全項目検証が完了した区: 0**。東住吉は「補完候補の抽出・照合」を区全域で実測し、本体での描画/クリックは**チャンク別サンプル**のみ。既存2024タイル(PC23区)との重複計測・道路河川整合・実GPUは未実施。
+
+### 実測(実データ。PLATEAU 2025 + Overture 2026-11-18.0 + N03 2026-01-01。集計のみ: `docs/supplement/ward-27121-aggregate.json`)
+- チャンク 20/20 完了、失敗0、判定不能0、予算スキップ0。メッシュ 38 / 1640.44MB 取得(無償公開データ)、所要 149秒。CIは `uvx` を `pip install --user uv` で導入(無償)。
+- 区内一意(チャンク横断・区ポリゴン内): Overture **38,427** / 既存PLATEAU一致 14,581 / 保留 23,202 / 暫定新規 **644**。複数チャンクにまたがるID 910、分類衝突 1(保守側)。
+- 保留の内訳: 境界が数値的に曖昧 14,574 / 既存2025の被覆外(no-existing-coverage) 8,077 / 部分重なり不明 262 / 既存のずれ疑い 207 / 小さすぎ 17 / 閾値境界 64 / 候補重複 1。**保留は昇格していない**(特に no-existing-coverage 8,077 は「新規」ではなく未判定)。
+- マージ overlay: **643棟 / 175タイル**(区外重心 2,183 と id重複 15 を除外)。高さは不明のまま(確定値なし)。採用確定 **0**、`publishable=false`、license 未確認。manifest は schema `livecity-supplement-layer-v1` / `tileSize` 200 / `layer:supplement` / `znorth-neg-v1`。
+- 住吉の785棟は流用していない。回帰bboxは東住吉に無し(null)。
+
+### 本体HTML上の実Chrome(158、headless SwiftShader=**実GPUではない**、loopbackのみ、`verify-local-overlay-browser.mjs --fly`、チャンク別3棟サンプル)
+- 20/20 チャンクが ok。標本 **60**(643棟の9.3%。全件ではない): 投影 60/60、pick 60/60、canvas到達 60/60、本体パネル(補完建物・高さ不明・出典) 60/60、ID不一致 0、skipped(offscreen/occluded/pickMiss/timeout/other) 全0。
+- 補完タイル要求 延べ216・失敗0、描画に渡した棟数 延べ715(視点間重複を含む)、JSエラー 0。ON/OFF は各チャンクで ready を確認(再ON/OFFの個別判定は今回の集計には含めていない)。
+
+### launcher → local-wards → 本体サーバの統合(CI。fixtureであり実PCではない)
+- `tests/start-private-local-wards-e2e.test.js`(2件 pass): `autoAdoptLocalWards`(start-private が起動時に実行)に fixture の pc23 ネスト+区コード不整合区を渡し、匿名レポート `logs/ward24-local-wards.json`(絶対パス無し)出力 → `createMainServer` で採用区のみ `/ext-3dtiles/index.json`・tileset が 200、未採用は 404、ルート無しでも例外にならないことを確認。
+- 実PCの23区は CIから読めないため**未実測**(架空の実測はしていない)。
+
+### 未達・次工程
+- 東住吉: 既存2024タイルとの重複計測(repo に東住吉の3D Tiles 無し。PC側 local-wards 採用後に可能)、全643棟の表示網羅、道路・河川整合、wardgroups併用、実GPU、保留 8,077(被覆外)の別ソースによる再判定。
+- 他22区: `run-ward-chunks.mjs --ward-code <code> --release 2026-11-18.0 --max-total-mb 2000`(東住吉は約150秒で完走できた)。次候補は平野(lock外メッシュ有=部分判定)・阿倍野等。区ごとに実在元データ確認が必要。
+- 再現: `pip install --user uv; node tools/supplement/run-ward-chunks.mjs --ward-code 27121 --release 2026-11-18.0 --max-total-mb 2000`、チャンク別検証は state.json の evalBbox を `--eval-bbox ... --max-targets 3 --fly` へ。
