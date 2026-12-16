@@ -1,0 +1,89 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27114",
+ "generatedAt": "2026-12-16T21:34:05.309Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "東淀川区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 25,
+ "unionMeshes": 33,
+ "unionMB": 1028.08,
+ "chunksDone": 24,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 1,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 1028.08,
+ "cacheMeshes": 33,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 32362,
+  "matched": 20076,
+  "hold": 11547,
+  "new": 739,
+  "holdByReason": {
+   "numerically-ambiguous-boundary": 590,
+   "threshold-borderline": 92,
+   "possible-offset-of-existing": 259,
+   "partial-overlap-unclear": 552,
+   "no-existing-coverage": 9989,
+   "too-small": 64,
+   "candidate-duplicate": 1
+  },
+  "idsInMultipleChunks": 812,
+  "classConflicts": 3
+ },
+ "inWardTotals": {
+  "overtureInWard": 33174,
+  "hold": 11927,
+  "matchedExisting": 20491,
+  "provisionalNew": 756,
+  "heightUnknown": 576,
+  "holdByReason": {
+   "numerically-ambiguous-boundary": 607,
+   "threshold-borderline": 94,
+   "possible-offset-of-existing": 263,
+   "partial-overlap-unclear": 566,
+   "no-existing-coverage": 10332,
+   "too-small": 64,
+   "candidate-duplicate": 1
+  },
+  "matchedByReason": {
+   "existing-overlap": 16500,
+   "existing-contains-existing": 248,
+   "existing-split-or-merged": 2036,
+   "existing-contained-by-existing": 1707
+  }
+ },
+ "seconds": 134,
+ "mergedOverlayCounts": {
+  "buildings": 739,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0,
+  "heldByCrossChunkClass": 1
+ },
+ "chunkStatus": {
+  "done": 24,
+  "not-judgeable": 1
+ },
+ "notJudgeableReasons": [
+  "no-judgeable-area"
+ ],
+ "quarantineTotals": {
+  "buildings": 18,
+  "tiles": 3
+ },
+ "blockedSkipTotals": {},
+ "failures": []
+}

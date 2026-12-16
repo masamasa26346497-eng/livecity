@@ -1,0 +1,90 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27125",
+ "generatedAt": "2026-12-16T21:36:52.496Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "住之江区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 42,
+ "unionMeshes": 48,
+ "unionMB": 862.39,
+ "chunksDone": 40,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 2,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 862.39,
+ "cacheMeshes": 48,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 24207,
+  "matched": 9924,
+  "hold": 13119,
+  "new": 1164,
+  "holdByReason": {
+   "partial-overlap-unclear": 156,
+   "numerically-ambiguous-boundary": 3170,
+   "no-existing-coverage": 9674,
+   "possible-offset-of-existing": 86,
+   "threshold-borderline": 24,
+   "too-small": 8,
+   "candidate-duplicate": 1
+  },
+  "idsInMultipleChunks": 753,
+  "classConflicts": 16
+ },
+ "inWardTotals": {
+  "overtureInWard": 24960,
+  "hold": 13543,
+  "matchedExisting": 10213,
+  "provisionalNew": 1204,
+  "heightUnknown": 1202,
+  "holdByReason": {
+   "partial-overlap-unclear": 159,
+   "numerically-ambiguous-boundary": 3217,
+   "no-existing-coverage": 10047,
+   "possible-offset-of-existing": 87,
+   "threshold-borderline": 24,
+   "too-small": 8,
+   "candidate-duplicate": 1
+  },
+  "matchedByReason": {
+   "existing-overlap": 6825,
+   "existing-split-or-merged": 642,
+   "existing-contained-by-existing": 2712,
+   "existing-contains-existing": 34
+  }
+ },
+ "seconds": 161,
+ "mergedOverlayCounts": {
+  "buildings": 1164,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0,
+  "heldByCrossChunkClass": 0
+ },
+ "chunkStatus": {
+  "not-judgeable": 2,
+  "done": 40
+ },
+ "notJudgeableReasons": [
+  "no-judgeable-area",
+  "no-judgeable-area"
+ ],
+ "quarantineTotals": {
+  "buildings": 0,
+  "tiles": 0
+ },
+ "blockedSkipTotals": {},
+ "failures": []
+}
