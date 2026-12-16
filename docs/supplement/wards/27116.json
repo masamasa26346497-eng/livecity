@@ -1,0 +1,62 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27116",
+ "generatedAt": "2026-12-16T11:31:57.796Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "生野区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 15,
+ "unionMeshes": 29,
+ "unionMB": 1425.69,
+ "chunksDone": 0,
+ "chunksFailed": 1,
+ "chunksNotJudgeable": 0,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 14,
+ "cacheMB": 218.69,
+ "cacheMeshes": 6,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 0,
+  "matched": 0,
+  "hold": 0,
+  "new": 0,
+  "holdByReason": {},
+  "idsInMultipleChunks": 0,
+  "classConflicts": 0
+ },
+ "inWardTotals": {
+  "overtureInWard": 0,
+  "hold": 0,
+  "matchedExisting": 0,
+  "provisionalNew": 0,
+  "heightUnknown": 0,
+  "holdByReason": {},
+  "matchedByReason": {}
+ },
+ "seconds": 0,
+ "mergedOverlayCounts": {
+  "buildings": 0,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "failed": 1
+ },
+ "notJudgeableReasons": [],
+ "blockedSkipTotals": {},
+ "failures": [
+  "subprocess-failed: uvx overturemaps failed (exit 1); 再試行しない"
+ ]
+}
