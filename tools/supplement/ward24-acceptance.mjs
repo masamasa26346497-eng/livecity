@@ -24,7 +24,7 @@ export function browserOf(a, sep) {
 }
 const st = (ok, measured) => (!measured ? 'unmeasured' : ok ? 'pass' : 'fail');
 
-export function evalGates(w, a, b, e2e) {
+export function evalGates(w, a, b, e2e, ex = null, cov = null) {
   const g = {};
   const total = a && a.chunksTotal;
   const supOk = !!a && total > 0 && a.chunksDone === total && !a.chunksFailed && !a.chunksNotJudgeable && !a.chunksBlockedConverterSkip && !a.chunksSkippedBudget && !a.chunksNotRun;
@@ -37,7 +37,11 @@ export function evalGates(w, a, b, e2e) {
   const sets = (w.repoTiles && w.repoTiles.sets) || [], exp = w.expectedBuildings && num(w.expectedBuildings.value) ? w.expectedBuildings.value : null;
   const fullRepo = num(rt) && rt > 0 && sets.length > 0 && sets.every((x) => x.partial === false) && exp !== null && rt >= exp;
   const fullLocal = lp && w.localPc && num(w.localPc.buildings) && exp !== null && w.localPc.buildings >= exp;
-  g.existing3d = st(fullRepo || fullLocal, num(rt) || lp);
+  // 公式PLATEAU2025から区全域を再生成した実測(docs/supplement/existing3d/<code>.json)。合格条件: 変換で棟を落とさず(skipped=0)、canonicalId一意、
+  // 区を覆う3次メッシュが全て lock 内(欠落メッシュ0)。lock外メッシュを含む区は部分とみなし fail(0棟/完成とは扱わない)。
+  const exConv = ex && ex.conversion, exFull = !!exConv && exConv.skipped === 0 && exConv.buildingsBuilt > 0 && exConv.buildingsBuilt === exConv.inWardN03 && exConv.uniqueCanonicalIds === exConv.buildingsBuilt && !!cov && cov.fullyCoveredByLock === true;
+  g.existing3d = st(fullRepo || fullLocal || exFull, num(rt) || lp || !!exConv);
+  if (!e2e && ex && ex.mainE2E && typeof ex.mainE2E === 'object') e2e = { buildingState: ex.mainE2E.buildingState, clicks: ex.mainE2E.clicks, positionGate: ex.mainE2E.positionGate };
   const mcOk = g.existing3d === 'pass' && !!e2e && e2e.buildingState === 'ready' && e2e.clicks && e2e.clicks.tried > 0 && e2e.clicks.panelMatch === e2e.clicks.tried && (((w.repoTiles && w.repoTiles.sets && w.repoTiles.sets[0] && w.repoTiles.sets[0].positionGate) || e2e.positionGate) || {}).pass === true;
   g.mainConnection = st(mcOk, !!e2e);
   const rr = e2e && e2e.roadsRiversAlignment;
@@ -58,10 +62,10 @@ export function evalGates(w, a, b, e2e) {
   return g;
 }
 
-export function buildRows(manifest, wardAggs, browser = {}, e2eByCode = {}) {
+export function buildRows(manifest, wardAggs, browser = {}, e2eByCode = {}, exByCode = {}, covByCode = {}) {
   return manifest.wards.map((w) => {
     const a = wardAggs[w.code] || null, b = browserOf(a, browser[w.code]), e2e = e2eByCode[w.code] || null, u = uniqueOf(a);
-    const gates = evalGates(w, a, b, e2e);
+    const gates = evalGates(w, a, b, e2e, (exByCode || {})[w.code], (covByCode || {})[w.code]);
     const supp = a ? `${a.chunksDone}/${a.chunksTotal}完了` + (a.chunksNotJudgeable ? ` 判定不能${a.chunksNotJudgeable}` : '') + (a.chunksBlockedConverterSkip ? ` converter-skip${a.chunksBlockedConverterSkip}` : '') + (a.chunksFailed ? ` 失敗${a.chunksFailed}` : '') + (a.chunksSkippedBudget ? ` 予算skip${a.chunksSkippedBudget}` : '') : '未実行';
     const mo = a && (a.mergedOverlayCounts ? a.mergedOverlayCounts.buildings : a.mergedOverlay && a.mergedOverlay.buildings);
     return { code: w.code, name: w.name, repoTileBuildings: w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : '未確認',
@@ -84,12 +88,16 @@ export function loadAll(root = '.') {
   }
   const e2e = {}, p = `${root}/docs/supplement/ward5-main-e2e-aggregate.json`;
   if (fs.existsSync(p)) for (const w of rd(p).wards || []) e2e[w.code] = w;
-  return { wardAggs, browser, e2e };
+  const ex = {}, exd = `${root}/docs/supplement/existing3d`;
+  if (fs.existsSync(exd)) for (const f of fs.readdirSync(exd)) if (f.endsWith('.json')) ex[f.slice(0, -5)] = rd(`${exd}/${f}`);
+  const cov = {}, cp = `${root}/docs/supplement/ward-lock-coverage.json`;
+  if (fs.existsSync(cp)) for (const w of rd(cp).wards || []) cov[w.wardCode] = w;
+  return { wardAggs, browser, e2e, ex, cov };
 }
 if (isMainModule(import.meta.url)) {
   const a = process.argv.slice(2), out = a.includes('--out') ? a[a.indexOf('--out') + 1] : null;
-  const { wardAggs, browser, e2e } = loadAll();
-  const rows = buildRows(rd('docs/supplement/ward24-manifest.json'), wardAggs, browser, e2e);
+  const { wardAggs, browser, e2e, ex, cov } = loadAll();
+  const rows = buildRows(rd('docs/supplement/ward24-manifest.json'), wardAggs, browser, e2e, ex, cov);
   const md = toMarkdown(rows) + `\n完了 ${rows.filter((r) => r.complete).length}/24。\n`;
   if (out) fs.writeFileSync(out, '# 24区検収表(匿名・集計のみ。CI headless SwiftShader＝実GPUではない)\n\nゲートは独立: OK=合格 / NG=不合格 / 未測定(0扱いしない)。補完チャンクは判定不能・converter-skip・失敗・予算skipが1つでもあれば不合格。「区内一意」はチャンク横断で一意化した値(inWardTotals はチャンク重複を含むため別物)。住吉(27120)は400m回帰bbox外の値で、数値は過去報告(reported)であり今回再測定していない。\n\n' + md); else console.log(md);
 }

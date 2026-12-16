@@ -65,3 +65,15 @@ test('0チャンク処理(此花0/43・生野0/15相当)・部分処理は holdU
   const part = buildRows(man, { 2: { ...good, chunksDone: 2, chunksTotal: 3 } })[1].gates;
   assert.equal(part.holdUnknown, 'fail'); assert.equal(part.realEvidence, 'fail');
 });
+
+test('公式PLATEAU2025から区全域再生成した既存3D: lock全被覆かつ棟欠落0のときだけ existing3d/mainConnection を pass、lock外メッシュ有りは fail', () => {
+  const m = { wards: [{ code: '9', name: 'R', repoTiles: { present: false } }] };
+  const ex = { conversion: { skipped: 0, buildingsBuilt: 10, inWardN03: 10, uniqueCanonicalIds: 10 }, mainE2E: { buildingState: 'ready', clicks: { tried: 4, panelMatch: 4 }, positionGate: { pass: true } } };
+  const full = buildRows(m, {}, {}, {}, { 9: ex }, { 9: { fullyCoveredByLock: true } })[0];
+  assert.equal(full.gates.existing3d, 'pass'); assert.equal(full.gates.mainConnection, 'pass'); assert.equal(full.complete, false); // 他ゲートが未測定なので完了にはしない
+  const part = buildRows(m, {}, {}, {}, { 9: ex }, { 9: { fullyCoveredByLock: false } })[0];
+  assert.equal(part.gates.existing3d, 'fail'); assert.equal(part.gates.mainConnection, 'fail');
+  const drop = buildRows(m, {}, {}, {}, { 9: { ...ex, conversion: { ...ex.conversion, skipped: 2 } } }, { 9: { fullyCoveredByLock: true } })[0];
+  assert.equal(drop.gates.existing3d, 'fail');
+  assert.equal(buildRows(m, {}, {}, {}, {}, {})[0].gates.existing3d, 'unmeasured');
+});
