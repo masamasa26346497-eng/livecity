@@ -83,7 +83,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       if (need.length) run(process.execPath, [path.join(root, 'tools', 'mission79-plateau2025-fetch.mjs'), '--meshes', need.join(','), '--kinds', 'bldg', '--out', cache, '--max-mb', String(maxTotal)], root);
       for (const m of need) cacheMeshes.add(m); state.cacheMeshes = [...cacheMeshes]; save();
       fs.rmSync(dir, { recursive: true, force: true });
-      const gml = path.join(dir, 'gml'); fs.mkdirSync(gml, { recursive: true });
+      const gml = path.join(dir, 'gml'); fs.mkdirSync(gml, { recursive: true }); fs.mkdirSync(cache, { recursive: true });
       const names = fs.readdirSync(cache).filter((f) => f.endsWith('.gml') && ch.fetchMeshes.includes(f.slice(0, 8)));
       for (const f of names) linkOrCopy(path.join(cache, f), path.join(gml, f));
       rec.gmlFiles = names.length;
@@ -118,6 +118,8 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
         overlayBuildings: ov ? ov.buildings : null, overlayTiles: ov ? ov.tiles : null, droppedByRecheck: ov ? ov.droppedByRecheck : null, seconds: Math.round((Date.now() - t0) / 1000) });
     } catch (e) {
       // 判定可能タイル0（区の端でlock外メッシュに接する細片など）は「失敗」ではなく「判定不能(未判定)」として記録して続行する。0件=新規なし、とは解釈しない。
+      // 変換器が棟を落とした(自己交差等): 落ちた棟の近傍を「新規」にしない安全側ガード。受理せず(acceptしない)、このチャンクだけ blocked として記録し区の処理は続行する。0件=新規なし、とは解釈しない。
+      if (e instanceof SupplementInputError && e.code === 'converter-skipped') { Object.assign(rec, { status: 'blocked-converter-skip', skippedByReason: e.detail && e.detail.skipped, seconds: Math.round((Date.now() - t0) / 1000) }); save(); continue; }
       if (e instanceof SupplementInputError && e.code === 'no-judgeable-area') { Object.assign(rec, { status: 'not-judgeable', reason: e.code, seconds: Math.round((Date.now() - t0) / 1000) }); save(); continue; }
       Object.assign(rec, { status: 'failed', error: (e.code || 'error') + ': ' + String(e.message).slice(0, 200), seconds: Math.round((Date.now() - t0) / 1000) }); save();
       return { stoppedOnFailure: id, ...finalize() };
@@ -150,7 +152,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       const tiles = []; for (const [k, t] of m.tiles) { const f = `tile_${k}.json`; fs.writeFileSync(path.join(merged, f), JSON.stringify({ tx: t.tx, tz: t.tz, tileSize: base.tileSize, layer: 'supplement', count: t.buildings.length, buildings: t.buildings })); tiles.push({ tx: t.tx, tz: t.tz, file: f, count: t.buildings.length }); }
       fs.writeFileSync(path.join(merged, 'manifest.json'), JSON.stringify({ ...common, counts: { buildings: m.kept, tiles: tiles.length }, tiles, localPrivateOverlay: true, basis: 'after-citygml-recheck', publishable: false, note: '非公開ローカル専用（区ポリゴン重心・id重複排除後）。Git/Preview/公開へ置かない。' }, null, 1));
     }
-    const out = { ...planSummary, chunksDone: done.length, chunksFailed: Object.values(state.chunks).filter((c) => c.status === 'failed').length, chunksNotJudgeable: Object.values(state.chunks).filter((c) => c.status === 'not-judgeable').length, chunksSkippedBudget: Object.values(state.chunks).filter((c) => c.status === 'skipped-budget').length,
+    const out = { ...planSummary, chunksDone: done.length, chunksFailed: Object.values(state.chunks).filter((c) => c.status === 'failed').length, chunksBlockedConverterSkip: Object.values(state.chunks).filter((c) => c.status === 'blocked-converter-skip').length, chunksNotJudgeable: Object.values(state.chunks).filter((c) => c.status === 'not-judgeable').length, chunksSkippedBudget: Object.values(state.chunks).filter((c) => c.status === 'skipped-budget').length,
       chunksNotRun: plan.chunks.length - Object.keys(state.chunks).length, cacheMB: chunkSizeMB(lock, state.cacheMeshes || []), cacheMeshes: (state.cacheMeshes || []).length,
       uniqueInWardOutsideRegressionBbox: uniqueInWard, regressionBbox400m: regression,
       inWardTotals: (() => { const t = { overtureInWard: 0, hold: 0, matchedExisting: 0, provisionalNew: 0, heightUnknown: 0, holdByReason: {}, matchedByReason: {} }; for (const id of done) { const w = state.chunks[id].inWard; if (!w) continue; t.overtureInWard += w.overtureInWardOutsideRegression; t.hold += w.hold.n; t.matchedExisting += w.matchedExisting.n; t.provisionalNew += w.provisionalNewAfterRecheck; t.heightUnknown += w.provisionalNewHeightUnknown; for (const [k, v] of Object.entries(w.hold.by)) t.holdByReason[k] = (t.holdByReason[k] || 0) + v; for (const [k, v] of Object.entries(w.matchedExisting.by)) t.matchedByReason[k] = (t.matchedByReason[k] || 0) + v; } return t; })(),
