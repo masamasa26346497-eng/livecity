@@ -60,3 +60,14 @@ test('Issue #77: 区パラメータ化 — 回帰bboxは住吉のみ、他区へ
   assert.throws(() => regressionBboxFor('27121', '1,2,3'));
   assert.notEqual(defaultWorkRoot('27120'), defaultWorkRoot('27121'));
 });
+
+import { mergeBuildings as _mb, nonNewIds as _nn } from '../tools/lib/ward-chunks.js';
+test('mergeBuildings: 他チャンクで hold/matched の sourceId は暫定overlayから除外(保守側)', () => {
+  const rings = [[[-1e6, -1e6], [1e6, -1e6], [1e6, 1e6], [-1e6, 1e6]]];
+  const b = (id) => ({ id: 'supp:x:' + id, sourceId: id, fp: [[0, 0], [1, 0], [1, 1]] });
+  const files = [{ tx: 0, tz: 0, buildings: [b('A'), b('B')] }, { tx: 0, tz: 0, buildings: [b('A')] }];
+  const ex = _nn([{ A: 'new', B: 'new' }, { B: 'hold:x' }]);
+  assert.deepEqual([...ex], ['B']);
+  const m = _mb(files, rings, ex);
+  assert.equal(m.kept, 1); assert.equal(m.heldByUnion, 1); assert.equal(m.duplicates, 1);
+});

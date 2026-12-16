@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { isMainModule } from '../lib/paths.js';
 import { SupplementInputError } from '../lib/supplement-pipeline.js';
 import { exportOverlay, checkOverlayDir } from '../lib/local-overlay.js';
-import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidateIds, unionClasses } from '../lib/ward-chunks.js';
+import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidateIds, unionClasses, nonNewIds } from '../lib/ward-chunks.js';
 import { buildOvertureArgs, main as compare } from './run-local-compare.mjs';
 import { withBackoff } from '../lib/retry-backoff.js';
 
@@ -143,8 +143,8 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       const od = path.join(workRoot, 'chunk-' + id, 'overlay'); if (!fs.existsSync(path.join(od, 'manifest.json'))) continue;
       for (const t of JSON.parse(fs.readFileSync(path.join(od, 'manifest.json'), 'utf8')).tiles) files.push(JSON.parse(fs.readFileSync(path.join(od, t.file), 'utf8')));
     }
-    const m = mergeBuildings(files, rings);
     const cl = done.map((id) => { try { return JSON.parse(fs.readFileSync(path.join(workRoot, 'chunk-' + id, 'classes.json'), 'utf8')); } catch { return null; } }).filter(Boolean);
+    const m = mergeBuildings(files, rings, nonNewIds(cl.flatMap((c) => [c.cls, c.regCls])));
     const uniqueInWard = unionClasses(cl.map((c) => c.cls));
     const regression = unionClasses(cl.map((c) => c.regCls));
     const sum = (k) => done.reduce((n, id) => n + (state.chunks[id][k] || 0), 0);
@@ -165,7 +165,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       uniqueInWardOutsideRegressionBbox: uniqueInWard, regressionBbox400m: regression,
       inWardTotals: (() => { const t = { overtureInWard: 0, hold: 0, matchedExisting: 0, provisionalNew: 0, heightUnknown: 0, holdByReason: {}, matchedByReason: {} }; for (const id of done) { const w = state.chunks[id].inWard; if (!w) continue; t.overtureInWard += w.overtureInWardOutsideRegression; t.hold += w.hold.n; t.matchedExisting += w.matchedExisting.n; t.provisionalNew += w.provisionalNewAfterRecheck; t.heightUnknown += w.provisionalNewHeightUnknown; for (const [k, v] of Object.entries(w.hold.by)) t.holdByReason[k] = (t.holdByReason[k] || 0) + v; for (const [k, v] of Object.entries(w.matchedExisting.by)) t.matchedByReason[k] = (t.matchedByReason[k] || 0) + v; } return t; })(),
       totals: { existing2025ExtractedSumOverChunks: sum('existing2025Extracted'), overtureCandidatesSumOverChunks: sum('overtureCandidates'), byStatus, provisionalAfterRecheckSumOverChunks: sum('overlayBuildings') },
-      mergedOverlay: { buildings: m.kept, outsideWardCentroid: m.outsideWard, duplicateIds: m.duplicates, publishable: false }, seconds: sum('seconds') };
+      mergedOverlay: { buildings: m.kept, outsideWardCentroid: m.outsideWard, duplicateIds: m.duplicates, heldByCrossChunkClass: m.heldByUnion, publishable: false }, seconds: sum('seconds') };
     fs.writeFileSync(path.join(workRoot, 'ward-summary.json'), JSON.stringify(out, null, 1));
     return out;
   }

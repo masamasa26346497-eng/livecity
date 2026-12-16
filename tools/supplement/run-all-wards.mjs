@@ -27,7 +27,7 @@ export function anonymize(code, summary, state) {
   // 区bbox・入れ子の mergedOverlay(パス/タイル座標を含み得る) は出さず、件数のみをフラットに出す。boundary は出典と基準日のみ。
   if (o.boundary) o.boundary = { source: o.boundary.source, referenceDate: o.boundary.referenceDate, kind: o.boundary.kind };
   const mo = summary.mergedOverlay || {};
-  o.mergedOverlayCounts = { buildings: mo.buildings ?? 0, outsideWardCentroid: mo.outsideWard ?? 0, duplicateIds: mo.duplicates ?? 0 };
+  o.mergedOverlayCounts = { buildings: mo.buildings ?? 0, outsideWardCentroid: mo.outsideWard ?? 0, duplicateIds: mo.duplicates ?? 0, heldByCrossChunkClass: mo.heldByCrossChunkClass ?? 0 };
   const ch = Object.values(state?.chunks || {});
   o.chunkStatus = ch.reduce((a, c) => (a[c.status] = (a[c.status] || 0) + 1, a), {});
   o.notJudgeableReasons = ch.filter((c) => c.status === 'not-judgeable').map((c) => c.reason);
