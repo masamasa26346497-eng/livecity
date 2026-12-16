@@ -9,6 +9,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath }
 import { createMainServer } from './serve-main.mjs';
 import { launchBrowser } from '../lib/cdp-browser.js';
 import { discoverTilesets, describeTileset, loadRegistry, CITY_PROJECTION } from './ward24.mjs';
+import { discoverLocalWards, toServerWards } from './local-wards.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const only = opt('wards') ? opt('wards').split(',') : null, T0 = Date.now(), lg = (m) => console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${m}`); // 進捗は stderr(ID/座標なし)
@@ -46,9 +47,12 @@ export function positionGate(desc, polys) {
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (!out) { console.error('--out <new.json>'); process.exit(2); } if (fs.existsSync(out)) { console.error('refusing to overwrite ' + out); process.exit(2); }
-  const reg = loadRegistry(ROOT), found = discoverTilesets(ROOT); const polys = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/map-data/osaka-city/boundaries/ward-classification-polygons.json'), 'utf8')).wards;
+  const reg = loadRegistry(ROOT); let found = discoverTilesets(ROOT);
+  // --local-root <dir>: 公式元データから再生成した/PC由来の区別3D Tilesを local-wards の検証(読取専用)を通した区だけ、本体の /ext-3dtiles 経路で配信して同じE2Eにかける。
+  let localServer = []; const LR = opt('local-root', null);
+  if (LR) { const d = discoverLocalWards({ tilesRoot: path.resolve(LR), layersRoot: null, registry: reg }); localServer = toServerWards(d); found = {}; for (const w of d.wards) if (w.status === 'adopted') found[w.ward] = [{ dir: w.dir, layersDir: null, mission: 'local', partial: false }]; lg('local-wards adopted=' + localServer.length + ' rejected=' + d.rejected.length); } const polys = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/map-data/osaka-city/boundaries/ward-classification-polygons.json'), 'utf8')).wards;
   const wards = Object.keys(found).map((id) => ({ id, w: reg.wards.find((x) => x.id === id) })).filter((x) => x.w && (!only || only.includes(x.id)));
-  const log = []; const { srv } = createMainServer({ log, capture: true }); await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
+  const log = []; const { srv } = createMainServer({ log, capture: true, localWards: localServer }); await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
   const R = { schema: 'livecity.ward5-main-e2e/1', env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML既定フラグ', note: '集計のみ。fixtureではなく repo 実在の限定3D Tiles(実PLATEAU2024由来)。区全体のカバレッジではない', wards: [] };
   const b = await launchBrowser({ width: 1280, height: 800 }); const page = b.page, ev = (js) => page.evaluate(js).catch((e) => ({ __err: String(e.message).slice(0, 160) })); R.browser = b.version;
   let js = 0; page.on('Runtime.exceptionThrown', () => { js++; }); await page.send('Network.enable'); const bad = {};
