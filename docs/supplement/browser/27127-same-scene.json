@@ -1,0 +1,334 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "ward": "kita",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 606,
+  "tiles": 177,
+  "publishable": false,
+  "sampled": 25
+ },
+ "supplement": {
+  "sampled": 25,
+  "projected": 25,
+  "inView": 25,
+  "onCanvas": 25,
+  "pickedAsSupplement": 25,
+  "clicked": 25,
+  "idMatch": 25,
+  "panelLabelOk": 25,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 44,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 /mission#-data/stations-#.local.json": 1,
+  "404 /mission#-data/towns-#.local.json": 1,
+  "404 /mission#-data/towns-#.json": 1,
+  "404 /favicon.ico": 1,
+  "404 /ext-#dtiles/sumiyoshi": 1
+ },
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 3997,
+ "optionReadyMs": 36987,
+ "buildingReadyMs": 129,
+ "wardVecReadyMs": 1,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "no-layers",
+   "layers": {}
+  }
+ },
+ "supReadyMs": 1,
+ "perChunk": [
+  {
+   "chunk": 0,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 1,
+   "status": "done",
+   "candidates": 1,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 2,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 3,
+   "status": "done",
+   "candidates": 55,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 4,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 5,
+   "status": "done",
+   "candidates": 31,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 6,
+   "status": "done",
+   "candidates": 66,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 7,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 8,
+   "status": "done",
+   "candidates": 59,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 9,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 10,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 11,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 12,
+   "status": "done",
+   "candidates": 60,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 13,
+   "status": "done",
+   "candidates": 45,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 14,
+   "status": "done",
+   "candidates": 79,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 15,
+   "status": "done",
+   "candidates": 38,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 16,
+   "status": "done",
+   "candidates": 104,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 17,
+   "status": "done",
+   "candidates": 48,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 18,
+   "status": "done",
+   "candidates": 11,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 19,
+   "status": "done",
+   "candidates": 9,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  }
+ ],
+ "mismatchDiag": [],
+ "supPrimitives": {
+  "built": 678,
+  "loadedTiles": 7,
+  "state": "ready"
+ },
+ "toggle": {
+  "primitivesOn": 35,
+  "pickOn": true,
+  "primitivesOff": 21,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "primitivesRe": 35,
+  "pickRe": true,
+  "restored": true
+ },
+ "renderedVsAttrs": {
+  "sampled": 98,
+  "matched": 98,
+  "dx": {
+   "p10": -5.98,
+   "p50": -1.02,
+   "p90": 4.23
+  },
+  "dz": {
+   "p10": -5.96,
+   "p50": -0.69,
+   "p90": 4.88
+  },
+  "roofMinusAttrH": {
+   "n": 98,
+   "p10": -10.2,
+   "p50": 0,
+   "p90": 0
+  },
+  "note": "pickPosition は屋根/壁面の可視点。重心との定義差で p10〜p90 は散る。系統的な平行移動は p50 のずれで見る。補正は未実施。"
+ },
+ "ok": true
+}
