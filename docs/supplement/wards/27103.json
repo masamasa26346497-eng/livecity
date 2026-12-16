@@ -1,0 +1,87 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27103",
+ "generatedAt": "2026-12-16T09:28:22.488Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "福島区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 13,
+ "unionMeshes": 20,
+ "unionMB": 702.24,
+ "chunksDone": 6,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 3,
+ "chunksBlockedConverterSkip": 4,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 702.24,
+ "cacheMeshes": 20,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 6215,
+  "matched": 5432,
+  "hold": 615,
+  "new": 168,
+  "holdByReason": {
+   "possible-offset-of-existing": 86,
+   "numerically-ambiguous-boundary": 196,
+   "no-existing-coverage": 244,
+   "partial-overlap-unclear": 71,
+   "threshold-borderline": 8,
+   "too-small": 10
+  },
+  "idsInMultipleChunks": 108,
+  "classConflicts": 6
+ },
+ "inWardTotals": {
+  "overtureInWard": 6323,
+  "hold": 640,
+  "matchedExisting": 5514,
+  "provisionalNew": 169,
+  "heightUnknown": 169,
+  "holdByReason": {
+   "possible-offset-of-existing": 89,
+   "numerically-ambiguous-boundary": 206,
+   "no-existing-coverage": 256,
+   "partial-overlap-unclear": 71,
+   "threshold-borderline": 8,
+   "too-small": 10
+  },
+  "matchedByReason": {
+   "existing-overlap": 4476,
+   "existing-split-or-merged": 446,
+   "existing-contained-by-existing": 568,
+   "existing-contains-existing": 24
+  }
+ },
+ "seconds": 45,
+ "mergedOverlayCounts": {
+  "buildings": 168,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "done": 6,
+  "blocked-converter-skip": 4,
+  "not-judgeable": 3
+ },
+ "notJudgeableReasons": [
+  "no-judgeable-area",
+  "no-judgeable-area",
+  "no-judgeable-area"
+ ],
+ "blockedSkipTotals": {
+  "self-intersection": 4
+ },
+ "failures": []
+}
