@@ -1,0 +1,62 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27104",
+ "generatedAt": "2026-12-16T11:28:48.919Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "此花区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 43,
+ "unionMeshes": 55,
+ "unionMB": 802.37,
+ "chunksDone": 0,
+ "chunksFailed": 1,
+ "chunksNotJudgeable": 0,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 42,
+ "cacheMB": 0,
+ "cacheMeshes": 0,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 0,
+  "matched": 0,
+  "hold": 0,
+  "new": 0,
+  "holdByReason": {},
+  "idsInMultipleChunks": 0,
+  "classConflicts": 0
+ },
+ "inWardTotals": {
+  "overtureInWard": 0,
+  "hold": 0,
+  "matchedExisting": 0,
+  "provisionalNew": 0,
+  "heightUnknown": 0,
+  "holdByReason": {},
+  "matchedByReason": {}
+ },
+ "seconds": 0,
+ "mergedOverlayCounts": {
+  "buildings": 0,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "failed": 1
+ },
+ "notJudgeableReasons": [],
+ "blockedSkipTotals": {},
+ "failures": [
+  "subprocess-failed: node /home/runner/work/livecity/livecity/tools/mission36k-convert-citygml-runtime.mjs failed (exit 1); 再試行しない"
+ ]
+}

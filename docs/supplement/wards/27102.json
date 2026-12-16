@@ -1,0 +1,85 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27102",
+ "generatedAt": "2026-12-16T11:28:48.771Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "都島区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 14,
+ "unionMeshes": 28,
+ "unionMB": 1140.34,
+ "chunksDone": 11,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 1,
+ "chunksBlockedConverterSkip": 2,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 1140.34,
+ "cacheMeshes": 28,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 14818,
+  "matched": 9499,
+  "hold": 5079,
+  "new": 240,
+  "holdByReason": {
+   "no-existing-coverage": 4269,
+   "numerically-ambiguous-boundary": 469,
+   "possible-offset-of-existing": 137,
+   "partial-overlap-unclear": 127,
+   "too-small": 53,
+   "threshold-borderline": 24
+  },
+  "idsInMultipleChunks": 321,
+  "classConflicts": 0
+ },
+ "inWardTotals": {
+  "overtureInWard": 15139,
+  "hold": 5262,
+  "matchedExisting": 9635,
+  "provisionalNew": 242,
+  "heightUnknown": 223,
+  "holdByReason": {
+   "no-existing-coverage": 4434,
+   "numerically-ambiguous-boundary": 484,
+   "possible-offset-of-existing": 140,
+   "partial-overlap-unclear": 127,
+   "too-small": 53,
+   "threshold-borderline": 24
+  },
+  "matchedByReason": {
+   "existing-overlap": 8279,
+   "existing-split-or-merged": 724,
+   "existing-contains-existing": 77,
+   "existing-contained-by-existing": 555
+  }
+ },
+ "seconds": 82,
+ "mergedOverlayCounts": {
+  "buildings": 239,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "done": 11,
+  "blocked-converter-skip": 2,
+  "not-judgeable": 1
+ },
+ "notJudgeableReasons": [
+  "no-judgeable-area"
+ ],
+ "blockedSkipTotals": {
+  "self-intersection": 4
+ },
+ "failures": []
+}
