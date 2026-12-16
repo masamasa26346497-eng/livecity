@@ -8,12 +8,23 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { isMainModule } from '../lib/paths.js';
 
+/** 区の処理が「完了」か。失敗/予算スキップ/未実行が残る区は完了扱いにせず再開で再実行する。判定不能・converter-skipは記録済みの最終状態。 */
+export function isWardComplete(agg) {
+  if (!agg) return false;
+  const cs = agg.chunkStatus || {};
+  return (agg.chunksFailed || 0) === 0 && (agg.chunksSkippedBudget || 0) === 0 && (agg.chunksNotRun || 0) === 0 && !cs.failed && !cs['skipped-budget'] && !cs.running
+    && (agg.chunksDone || 0) + (agg.chunksNotJudgeable || 0) + (agg.chunksBlockedConverterSkip || 0) === agg.chunksTotal;
+}
 export const WARD_CODES = ['27102','27103','27104','27106','27107','27108','27109','27111','27113','27114','27115','27116','27117','27118','27119','27120','27121','27122','27123','27124','27125','27126','27127','27128'];
-const KEEP = ['ward','boundary','wardBbox','chunksTotal','unionMeshes','unionMB','chunksDone','chunksFailed','chunksNotJudgeable','chunksBlockedConverterSkip','chunksSkippedBudget','chunksNotRun','cacheMB','cacheMeshes','uniqueInWardOutsideRegressionBbox','inWardTotals','mergedOverlay','seconds'];
+const KEEP = ['ward','boundary','chunksTotal','unionMeshes','unionMB','chunksDone','chunksFailed','chunksNotJudgeable','chunksBlockedConverterSkip','chunksSkippedBudget','chunksNotRun','cacheMB','cacheMeshes','uniqueInWardOutsideRegressionBbox','inWardTotals','seconds'];
 /** ward-summary → 匿名集計(許可キーのみ。chunks配列はIDを含まない集計のみ)。 */
 export function anonymize(code, summary, state) {
   const o = { schema: 'ward-supplement-aggregate-v1', wardCode: code, generatedAt: new Date().toISOString(), inputs: { plateau: 'PLATEAU Osaka 2025 (source-lock)', overture: '2026-11-18.0', boundary: 'N03 2026-01-01' }, environment: 'GitHub Actions (CI). 実GPUではない', adopted: 0, publishable: false };
   for (const k of KEEP) if (k in summary) o[k] = summary[k];
+  // 区bbox・入れ子の mergedOverlay(パス/タイル座標を含み得る) は出さず、件数のみをフラットに出す。boundary は出典と基準日のみ。
+  if (o.boundary) o.boundary = { source: o.boundary.source, referenceDate: o.boundary.referenceDate, kind: o.boundary.kind };
+  const mo = summary.mergedOverlay || {};
+  o.mergedOverlayCounts = { buildings: mo.buildings ?? 0, outsideWardCentroid: mo.outsideWard ?? 0, duplicateIds: mo.duplicates ?? 0 };
   const ch = Object.values(state?.chunks || {});
   o.chunkStatus = ch.reduce((a, c) => (a[c.status] = (a[c.status] || 0) + 1, a), {});
   o.notJudgeableReasons = ch.filter((c) => c.status === 'not-judgeable').map((c) => c.reason);
@@ -27,7 +38,7 @@ if (isMainModule(import.meta.url)) {
   const outDir = 'docs/supplement/wards'; fs.mkdirSync(outDir, { recursive: true });
   for (const code of wards) {
     const f = path.join(outDir, code + '.json');
-    if (fs.existsSync(f) && JSON.parse(fs.readFileSync(f, 'utf8')).chunksNotRun === 0) { console.log(code, 'skip(done)'); continue; }
+    if (fs.existsSync(f) && isWardComplete(JSON.parse(fs.readFileSync(f, 'utf8')))) { console.log(code, 'skip(done)'); continue; }
     if (Date.now() - t0 > budgetMs) { console.log(code, 'skip(time budget)'); continue; }
     const r = spawnSync(process.execPath, ['tools/supplement/run-ward-chunks.mjs', '--ward-code', code, '--release', '2026-11-18.0', '--max-total-mb', maxMb], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });
     const work = path.join('temp', 'ward-run', 'ward-' + code);
