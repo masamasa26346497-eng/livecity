@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRows, toMarkdown, GATES, uniqueOf } from '../tools/supplement/ward24-acceptance.mjs';
 
-const man = { wards: [{ code: '1', name: 'A', repoTiles: { present: false } }, { code: '2', name: 'B', repoTiles: { present: true, buildings: 7 } }] };
-const good = { chunksDone: 3, chunksTotal: 3, adopted: 0, publishable: false, inputs: { x: 1 }, uniqueInWardOutsideRegressionBbox: { unique: 9, matched: 5, hold: 3, new: 1, holdByReason: { a: 3 } }, inWardTotals: { overtureInWard: 99 }, mergedOverlayCounts: { buildings: 1 },
+const man = { wards: [{ code: '1', name: 'A', repoTiles: { present: false } }, { code: '2', name: 'B', expectedBuildings: { value: 7 }, repoTiles: { present: true, buildings: 7, sets: [{ partial: false, positionGate: { pass: true } }] } }] };
+const good = { chunksDone: 3, chunksTotal: 3, adopted: 0, publishable: false, inputs: { x: 1 }, holdResolved: { excluded: 3 }, uniqueInWardOutsideRegressionBbox: { unique: 9, matched: 5, hold: 3, new: 1, holdByReason: { a: 3 } }, inWardTotals: { overtureInWard: 99 }, mergedOverlayCounts: { buildings: 1 },
   browser: { chunksVerified: 3, chunksOk: 3, attempted: 3, picked: 3, panelShown: 3 } };
 const e2e = { buildingState: 'ready', clicks: { tried: 5, panelMatch: 5 }, positionGate: { pass: true }, roadsRiversAlignment: { pass: true } };
 
@@ -39,4 +39,21 @@ test('reported(転記値)は realEvidence を合格にしない / unique は inW
   assert.equal(buildRows(man, { 2: { ...good, provenance: 'reported' } })[1].gates.realEvidence, 'unmeasured');
   assert.equal(uniqueOf(good).unique, 9);
   assert.equal(buildRows(man, { 2: good })[1].uniqueInWard, 9);
+});
+
+test('未解決の保留は合格にしない(根拠付き除外のみ差し引く)', () => {
+  const g = (a) => buildRows(man, { 2: a })[1].gates.holdUnknown;
+  assert.equal(g(good), 'pass');
+  assert.equal(g({ ...good, holdResolved: { excluded: 2 } }), 'fail');
+  assert.equal(g({ ...good, holdResolved: undefined }), 'fail');
+  assert.equal(g({ ...good, chunksNotJudgeable: 1 }), 'fail');
+});
+test('existing3d/mainConnection: 部分カバレッジ・期待棟数未満は合格にしない', () => {
+  const m2 = (rt) => ({ wards: [man.wards[0], { ...man.wards[1], repoTiles: rt }] });
+  const r = (rt) => buildRows(m2(rt), { 2: good }, {}, { 2: e2e })[1].gates;
+  assert.equal(r(man.wards[1].repoTiles).existing3d, 'pass');
+  assert.equal(r(man.wards[1].repoTiles).mainConnection, 'pass');
+  const part = { present: true, buildings: 7, sets: [{ partial: true }] };
+  assert.equal(r(part).existing3d, 'fail'); assert.equal(r(part).mainConnection, 'fail');
+  assert.equal(r({ present: true, buildings: 5, sets: [{ partial: false }] }).existing3d, 'fail');
 });

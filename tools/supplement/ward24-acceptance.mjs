@@ -33,15 +33,23 @@ export function evalGates(w, a, b, e2e) {
   g.browserAllChunks = st(bOk, !!b && b.attempted > 0);
   const rt = w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : null;
   const lp = w.localPc && w.localPc.status === 'measured';
-  g.existing3d = st(num(rt) && rt > 0 || lp, num(rt) || lp);
-  const mcOk = !!e2e && e2e.buildingState === 'ready' && e2e.clicks && e2e.clicks.tried > 0 && e2e.clicks.panelMatch === e2e.clicks.tried && (((w.repoTiles && w.repoTiles.sets && w.repoTiles.sets[0] && w.repoTiles.sets[0].positionGate) || e2e.positionGate) || {}).pass === true;
+  // 部分カバレッジ(partial)や期待棟数未満は合格にしない。PC実測(localPc measured)は区全体の棟数と期待値を満たす場合のみ。
+  const sets = (w.repoTiles && w.repoTiles.sets) || [], exp = w.expectedBuildings && num(w.expectedBuildings.value) ? w.expectedBuildings.value : null;
+  const fullRepo = num(rt) && rt > 0 && sets.length > 0 && sets.every((x) => x.partial === false) && exp !== null && rt >= exp;
+  const fullLocal = lp && w.localPc && num(w.localPc.buildings) && exp !== null && w.localPc.buildings >= exp;
+  g.existing3d = st(fullRepo || fullLocal, num(rt) || lp);
+  const mcOk = g.existing3d === 'pass' && !!e2e && e2e.buildingState === 'ready' && e2e.clicks && e2e.clicks.tried > 0 && e2e.clicks.panelMatch === e2e.clicks.tried && (((w.repoTiles && w.repoTiles.sets && w.repoTiles.sets[0] && w.repoTiles.sets[0].positionGate) || e2e.positionGate) || {}).pass === true;
   g.mainConnection = st(mcOk, !!e2e);
   const rr = e2e && e2e.roadsRiversAlignment;
   g.roadsRivers = st(rr && typeof rr === 'object' && rr.pass === true, rr && typeof rr === 'object');
   const ov = a && a.overlapExisting;
   g.overlapExisting = st(ov && ov.over50pct === 0, !!ov && num(ov.over50pct));
   const u = uniqueOf(a);
-  g.holdUnknown = st(!!u && num(u.hold) && !!u.holdByReason && a.adopted === 0 && a.publishable === false, !!u && !!u.holdByReason);
+  // 未解決の保留/判定不能を合格にしない。根拠付き除外(a.holdResolved.excluded: 件数)を差し引いた未解決が0で、判定不能・converter-skipも0のときだけ pass。
+  const resolved = a && a.holdResolved && num(a.holdResolved.excluded) ? a.holdResolved.excluded : 0;
+  const unresolved = u && num(u.hold) ? u.hold - resolved : null;
+  const unj = a ? (a.chunksNotJudgeable || 0) + (a.chunksBlockedConverterSkip || 0) : 0;
+  g.holdUnknown = st(!!u && unresolved === 0 && unj === 0 && a.adopted === 0 && a.publishable === false, !!u && !!u.holdByReason);
   g.realEvidence = st(!!a && !!a.inputs && true, !!a && !!a.inputs && a.provenance !== 'reported');
   g.windowsGpu = st(false, false); // CI から実GPUは測れない
   return g;
