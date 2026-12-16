@@ -622,3 +622,11 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - ゲート修正: holdUnknown は「保留−根拠付き除外(holdResolved.excluded)」が0、かつ判定不能/converter-skipが0のときだけ pass。大量保留・判定不能は fail。existing3d/mainConnection は partial でない tileset かつ期待棟数以上のときだけ pass(部分カバレッジは fail)。テスト 8/8。
 - 実データ(CI、集計のみ): 都島27102 11/14完了(判定不能1・converter-skip2、暫定新規240)、旭27117 15/16(判定不能1、新規468)、城東27118 12/16(失敗1・未実行3、新規412)、此花27104 0/43(失敗1: "No GML files found"、未調査)、生野27116 0/15(Overture STAC 429 Too Many Requests=外部レート制限、データ不備ではない)。城東の失敗も同種の可能性があるが未確認。
 - 完了は 0/24。自己交差による停止の扱いは変更していない(影響範囲を証明する実装は未着手＝停止維持)。lock外メッシュの正式無償ソース確認、鶴見・阿倍野の追加ブラウザ検証、道路河川/重複の導線は未着手。
+
+## 2026-12-16 12:26 追加（基点 6c15e55）
+- Overture 429: `tools/lib/retry-backoff.js`（Retry-After尊重・指数バックオフ上限120秒・429のみ最大4回・逐次1本のまま。回避/並列化なし）を `run-ward-chunks.mjs` に接続。同一release STACメタデータの再利用は overturemaps CLI 内部で行われ外から差し込めないため未実装（429継続時は `overture-rate-limited` で停止）。
+- 此花の `No GML files found`: 43チャンク中、lock内に覆う建物メッシュが0のチャンクで変換器が空ディレクトリを読んで失敗していた。「取得失敗」でも「建物0棟」でもなく lock外=未判定。`not-judgeable` として記録し継続するよう修正。公式無償ソース側の実在確認（lock外メッシュが別途配布されているか）は未実施。
+- 自己交差棟の近傍保留固定: 影響範囲を保守的に証明する実装ができていないため未実装。停止維持（変更なし）。
+- 検収ゲート: holdUnknown/realEvidence は全チャンク done(>0)が必須、0チャンク処理は未測定。回帰テスト追加。
+- 実データ再実行（匿名集計は docs/supplement/wards/<code>.json）: 生野 10/15（判定不能1・converter-skip4）、城東 16/16 完了、此花 35/43（判定不能8=lock外）。全て publishable=false・採用0。
+- 未実施: 既存3D生成・本体接続の実データ検証、ブラウザ検証（3区とも）、道路河川・重複、実GPU。完了 0/24。

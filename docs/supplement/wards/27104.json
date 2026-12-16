@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27104",
- "generatedAt": "2026-12-16T11:28:48.919Z",
+ "generatedAt": "2026-12-16T12:36:12.969Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -19,44 +19,73 @@
  "chunksTotal": 43,
  "unionMeshes": 55,
  "unionMB": 802.37,
- "chunksDone": 0,
- "chunksFailed": 1,
- "chunksNotJudgeable": 0,
+ "chunksDone": 35,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 8,
  "chunksBlockedConverterSkip": 0,
  "chunksSkippedBudget": 0,
- "chunksNotRun": 42,
- "cacheMB": 0,
- "cacheMeshes": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 802.37,
+ "cacheMeshes": 55,
  "uniqueInWardOutsideRegressionBbox": {
-  "unique": 0,
-  "matched": 0,
-  "hold": 0,
-  "new": 0,
-  "holdByReason": {},
-  "idsInMultipleChunks": 0,
-  "classConflicts": 0
+  "unique": 15418,
+  "matched": 11225,
+  "hold": 3396,
+  "new": 797,
+  "holdByReason": {
+   "no-existing-coverage": 2614,
+   "too-small": 22,
+   "candidate-duplicate": 3,
+   "numerically-ambiguous-boundary": 345,
+   "partial-overlap-unclear": 211,
+   "possible-offset-of-existing": 144,
+   "threshold-borderline": 57
+  },
+  "idsInMultipleChunks": 505,
+  "classConflicts": 11
  },
  "inWardTotals": {
-  "overtureInWard": 0,
-  "hold": 0,
-  "matchedExisting": 0,
-  "provisionalNew": 0,
-  "heightUnknown": 0,
-  "holdByReason": {},
-  "matchedByReason": {}
+  "overtureInWard": 15923,
+  "hold": 3568,
+  "matchedExisting": 11544,
+  "provisionalNew": 811,
+  "heightUnknown": 797,
+  "holdByReason": {
+   "no-existing-coverage": 2761,
+   "too-small": 22,
+   "candidate-duplicate": 3,
+   "numerically-ambiguous-boundary": 361,
+   "partial-overlap-unclear": 216,
+   "possible-offset-of-existing": 146,
+   "threshold-borderline": 59
+  },
+  "matchedByReason": {
+   "existing-split-or-merged": 1244,
+   "existing-contains-existing": 56,
+   "existing-overlap": 8953,
+   "existing-contained-by-existing": 1291
+  }
  },
- "seconds": 0,
+ "seconds": 193,
  "mergedOverlayCounts": {
-  "buildings": 0,
+  "buildings": 798,
   "outsideWardCentroid": 0,
   "duplicateIds": 0
  },
  "chunkStatus": {
-  "failed": 1
+  "not-judgeable": 8,
+  "done": 35
  },
- "notJudgeableReasons": [],
+ "notJudgeableReasons": [
+  "no-judgeable-area",
+  "no-judgeable-area",
+  "no-judgeable-area",
+  "no-judgeable-area",
+  "no-judgeable-area",
+  "no-judgeable-area",
+  "no-judgeable-area",
+  "no-judgeable-area"
+ ],
  "blockedSkipTotals": {},
- "failures": [
-  "subprocess-failed: node /home/runner/work/livecity/livecity/tools/mission36k-convert-citygml-runtime.mjs failed (exit 1); 再試行しない"
- ]
+ "failures": []
 }
