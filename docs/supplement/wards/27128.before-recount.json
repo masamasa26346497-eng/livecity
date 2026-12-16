@@ -1,0 +1,85 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27128",
+ "generatedAt": "2026-12-16T19:38:06.244Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "中央区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 19,
+ "unionMeshes": 25,
+ "unionMB": 1104.65,
+ "chunksDone": 19,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 0,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 1104.65,
+ "cacheMeshes": 25,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 18085,
+  "matched": 15513,
+  "hold": 2015,
+  "new": 557,
+  "holdByReason": {
+   "numerically-ambiguous-boundary": 717,
+   "possible-offset-of-existing": 319,
+   "threshold-borderline": 33,
+   "partial-overlap-unclear": 186,
+   "too-small": 36,
+   "too-elongated": 1,
+   "no-existing-coverage": 723
+  },
+  "idsInMultipleChunks": 443,
+  "classConflicts": 15
+ },
+ "inWardTotals": {
+  "overtureInWard": 18528,
+  "hold": 2075,
+  "matchedExisting": 15885,
+  "provisionalNew": 568,
+  "heightUnknown": 520,
+  "holdByReason": {
+   "numerically-ambiguous-boundary": 735,
+   "possible-offset-of-existing": 323,
+   "threshold-borderline": 33,
+   "partial-overlap-unclear": 189,
+   "too-small": 37,
+   "too-elongated": 1,
+   "no-existing-coverage": 757
+  },
+  "matchedByReason": {
+   "existing-overlap": 13808,
+   "existing-contained-by-existing": 844,
+   "existing-split-or-merged": 1059,
+   "existing-contains-existing": 174
+  }
+ },
+ "seconds": 114,
+ "mergedOverlayCounts": {
+  "buildings": 559,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "done": 19
+ },
+ "notJudgeableReasons": [],
+ "quarantineTotals": {
+  "buildings": 9,
+  "tiles": 1
+ },
+ "blockedSkipTotals": {},
+ "failures": []
+}

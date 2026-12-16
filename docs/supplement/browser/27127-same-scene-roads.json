@@ -1,0 +1,435 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "ward": "kita",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 605,
+  "tiles": 177,
+  "publishable": false,
+  "sampled": 25
+ },
+ "supplement": {
+  "sampled": 25,
+  "projected": 25,
+  "inView": 25,
+  "onCanvas": 25,
+  "pickedAsSupplement": 20,
+  "clicked": 25,
+  "idMatch": 21,
+  "panelLabelOk": 25,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 42,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 /mission#-data/stations-#.local.json": 1,
+  "404 /mission#-data/towns-#.local.json": 1,
+  "404 /mission#-data/towns-#.json": 1,
+  "404 /favicon.ico": 1,
+  "404 /ext-#dtiles/sumiyoshi": 1,
+  "404 /ext-#dtiles/kita": 15
+ },
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 2332,
+ "optionReadyMs": 20185,
+ "buildingReadyMs": 1372,
+ "wardVecReadyMs": 1229,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 16078
+   }
+  }
+ },
+ "supReadyMs": 23,
+ "perChunk": [
+  {
+   "chunk": 0,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 1,
+   "status": "done",
+   "candidates": 1,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 2,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 3,
+   "status": "done",
+   "candidates": 55,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 0,
+   "clicked": 2,
+   "idMatch": 1,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 4,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 5,
+   "status": "done",
+   "candidates": 31,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 6,
+   "status": "done",
+   "candidates": 66,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 7,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 8,
+   "status": "done",
+   "candidates": 58,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 9,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 10,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 11,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 12,
+   "status": "done",
+   "candidates": 60,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 13,
+   "status": "done",
+   "candidates": 45,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 14,
+   "status": "done",
+   "candidates": 79,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 1,
+   "clicked": 2,
+   "idMatch": 1,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 15,
+   "status": "done",
+   "candidates": 38,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 16,
+   "status": "done",
+   "candidates": 104,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 17,
+   "status": "done",
+   "candidates": 48,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 2,
+   "clicked": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 18,
+   "status": "done",
+   "candidates": 11,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 1,
+   "clicked": 2,
+   "idMatch": 1,
+   "panelLabelOk": 2
+  },
+  {
+   "chunk": 19,
+   "status": "done",
+   "candidates": 9,
+   "sampled": 2,
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 1,
+   "clicked": 2,
+   "idMatch": 1,
+   "panelLabelOk": 2
+  }
+ ],
+ "mismatchDiag": [
+  {
+   "chunk": 3,
+   "pickedKind": "existing",
+   "pickedSupIsSelf": false,
+   "clickedIsNearestCandidate": false,
+   "clickedOtherCandidate": false,
+   "clickedNone": false,
+   "drillKinds": [
+    "existing",
+    "sup"
+   ],
+   "drillContainsSelf": false,
+   "nearestCandidateM": 17.02,
+   "heightKnown": false,
+   "edgeProbe": null,
+   "cause": "unknown"
+  },
+  {
+   "chunk": 3,
+   "pickedKind": "other",
+   "pickedSupIsSelf": false,
+   "clickedIsNearestCandidate": false,
+   "clickedOtherCandidate": false,
+   "clickedNone": true,
+   "drillKinds": [
+    "other",
+    "sup"
+   ],
+   "drillContainsSelf": false,
+   "nearestCandidateM": 24.69,
+   "heightKnown": false,
+   "edgeProbe": {
+    "sup": false,
+    "self": false
+   },
+   "cause": "pick-miss"
+  },
+  {
+   "chunk": 14,
+   "pickedKind": "other",
+   "pickedSupIsSelf": false,
+   "clickedIsNearestCandidate": false,
+   "clickedOtherCandidate": false,
+   "clickedNone": true,
+   "drillKinds": [
+    "other",
+    "sup"
+   ],
+   "drillContainsSelf": false,
+   "nearestCandidateM": 14.96,
+   "heightKnown": false,
+   "edgeProbe": {
+    "sup": false,
+    "self": false
+   },
+   "cause": "pick-miss"
+  },
+  {
+   "chunk": 18,
+   "pickedKind": "other",
+   "pickedSupIsSelf": false,
+   "clickedIsNearestCandidate": false,
+   "clickedOtherCandidate": false,
+   "clickedNone": true,
+   "drillKinds": [
+    "other",
+    "sup"
+   ],
+   "drillContainsSelf": false,
+   "nearestCandidateM": 85.81,
+   "heightKnown": false,
+   "edgeProbe": {
+    "sup": false,
+    "self": false
+   },
+   "cause": "pick-miss"
+  },
+  {
+   "chunk": 19,
+   "pickedKind": "other",
+   "pickedSupIsSelf": false,
+   "clickedIsNearestCandidate": false,
+   "clickedOtherCandidate": false,
+   "clickedNone": true,
+   "drillKinds": [
+    "other",
+    "sup"
+   ],
+   "drillContainsSelf": false,
+   "nearestCandidateM": 32.37,
+   "heightKnown": false,
+   "edgeProbe": {
+    "sup": false,
+    "self": false
+   },
+   "cause": "pick-miss"
+  }
+ ],
+ "supPrimitives": {
+  "built": 940,
+  "loadedTiles": 7,
+  "state": "ready"
+ },
+ "toggle": {
+  "primitivesOn": 127,
+  "pickOn": true,
+  "primitivesOff": 128,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "primitivesRe": 142,
+  "pickRe": true,
+  "restored": false
+ },
+ "renderedVsAttrs": {
+  "sampled": 98,
+  "matched": 0,
+  "dx": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "dz": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "roofMinusAttrH": {
+   "n": 0,
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "note": "pickPosition は屋根/壁面の可視点。重心との定義差で p10〜p90 は散る。系統的な平行移動は p50 のずれで見る。補正は未実施。"
+ },
+ "ok": false
+}
