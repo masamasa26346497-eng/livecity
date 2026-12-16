@@ -1,0 +1,33 @@
+{
+ "schema": "livecity.road-layer-ward/1",
+ "ward": "taisho",
+ "wardCode": "27108",
+ "provenance": "measured-in-ci",
+ "source": "PLATEAU 大阪市 2025 CityGML v5 tran lod1MultiSurface(公式 source-lock)",
+ "roads": {
+  "status": "ok",
+  "features": 9803,
+  "gmlFiles": 28,
+  "tranRoads": 15074,
+  "extracted": 15050,
+  "rejected": {
+   "zero-area": 12,
+   "self-intersection": 12
+  },
+  "droppedOutside": 5246,
+  "subsurfaceSkipped": 1,
+  "duplicateIds": 0,
+  "holes": 105,
+  "vertices": 95657
+ },
+ "waterways": {
+  "status": "source-missing",
+  "reason": "PLATEAU 2025 大阪市 source-lock は bldg/tran のみ(水域の公式ソースなし)"
+ },
+ "alignment": {
+  "buildingPoints": 19459,
+  "insideRoad": 103,
+  "insideRoadPct": 0.53,
+  "note": "建物重心が道路面に入る率。低いほど整合(識別変換のまま・補正なし)。河川は未測定"
+ }
+}

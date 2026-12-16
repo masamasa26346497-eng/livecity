@@ -1,0 +1,33 @@
+{
+ "schema": "livecity.road-layer-ward/1",
+ "ward": "higashinari",
+ "wardCode": "27115",
+ "provenance": "measured-in-ci",
+ "source": "PLATEAU 大阪市 2025 CityGML v5 tran lod1MultiSurface(公式 source-lock)",
+ "roads": {
+  "status": "ok",
+  "features": 9252,
+  "gmlFiles": 12,
+  "tranRoads": 12665,
+  "extracted": 12619,
+  "rejected": {
+   "self-intersection": 15,
+   "zero-area": 31
+  },
+  "droppedOutside": 3367,
+  "subsurfaceSkipped": 0,
+  "duplicateIds": 0,
+  "holes": 11,
+  "vertices": 78893
+ },
+ "waterways": {
+  "status": "source-missing",
+  "reason": "PLATEAU 2025 大阪市 source-lock は bldg/tran のみ(水域の公式ソースなし)"
+ },
+ "alignment": {
+  "buildingPoints": 22631,
+  "insideRoad": 39,
+  "insideRoadPct": 0.17,
+  "note": "建物重心が道路面に入る率。低いほど整合(識別変換のまま・補正なし)。河川は未測定"
+ }
+}

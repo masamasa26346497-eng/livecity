@@ -1,0 +1,33 @@
+{
+ "schema": "livecity.road-layer-ward/1",
+ "ward": "tennoji",
+ "wardCode": "27109",
+ "provenance": "measured-in-ci",
+ "source": "PLATEAU 大阪市 2025 CityGML v5 tran lod1MultiSurface(公式 source-lock)",
+ "roads": {
+  "status": "ok",
+  "features": 10955,
+  "gmlFiles": 15,
+  "tranRoads": 15348,
+  "extracted": 15300,
+  "rejected": {
+   "zero-area": 33,
+   "self-intersection": 15
+  },
+  "droppedOutside": 4341,
+  "subsurfaceSkipped": 4,
+  "duplicateIds": 0,
+  "holes": 18,
+  "vertices": 103246
+ },
+ "waterways": {
+  "status": "source-missing",
+  "reason": "PLATEAU 2025 大阪市 source-lock は bldg/tran のみ(水域の公式ソースなし)"
+ },
+ "alignment": {
+  "buildingPoints": 14235,
+  "insideRoad": 71,
+  "insideRoadPct": 0.5,
+  "note": "建物重心が道路面に入る率。低いほど整合(識別変換のまま・補正なし)。河川は未測定"
+ }
+}

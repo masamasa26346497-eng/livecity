@@ -1,0 +1,33 @@
+{
+ "schema": "livecity.road-layer-ward/1",
+ "ward": "nishinari",
+ "wardCode": "27122",
+ "provenance": "measured-in-ci",
+ "source": "PLATEAU 大阪市 2025 CityGML v5 tran lod1MultiSurface(公式 source-lock)",
+ "roads": {
+  "status": "ok",
+  "features": 15735,
+  "gmlFiles": 20,
+  "tranRoads": 20479,
+  "extracted": 20426,
+  "rejected": {
+   "zero-area": 30,
+   "self-intersection": 23
+  },
+  "droppedOutside": 4688,
+  "subsurfaceSkipped": 3,
+  "duplicateIds": 0,
+  "holes": 44,
+  "vertices": 145822
+ },
+ "waterways": {
+  "status": "source-missing",
+  "reason": "PLATEAU 2025 大阪市 source-lock は bldg/tran のみ(水域の公式ソースなし)"
+ },
+ "alignment": {
+  "buildingPoints": 32032,
+  "insideRoad": 77,
+  "insideRoadPct": 0.24,
+  "note": "建物重心が道路面に入る率。低いほど整合(識別変換のまま・補正なし)。河川は未測定"
+ }
+}

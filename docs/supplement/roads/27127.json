@@ -1,0 +1,33 @@
+{
+ "schema": "livecity.road-layer-ward/1",
+ "ward": "kita",
+ "wardCode": "27127",
+ "provenance": "measured-in-ci",
+ "source": "PLATEAU 大阪市 2025 CityGML v5 tran lod1MultiSurface(公式 source-lock)",
+ "roads": {
+  "status": "ok",
+  "features": 16078,
+  "gmlFiles": 25,
+  "tranRoads": 21733,
+  "extracted": 21681,
+  "rejected": {
+   "self-intersection": 16,
+   "zero-area": 36
+  },
+  "droppedOutside": 5594,
+  "subsurfaceSkipped": 9,
+  "duplicateIds": 0,
+  "holes": 149,
+  "vertices": 165760
+ },
+ "waterways": {
+  "status": "source-missing",
+  "reason": "PLATEAU 2025 大阪市 source-lock は bldg/tran のみ(水域の公式ソースなし)"
+ },
+ "alignment": {
+  "buildingPoints": 19601,
+  "insideRoad": 121,
+  "insideRoadPct": 0.62,
+  "note": "建物重心が道路面に入る率。低いほど整合(識別変換のまま・補正なし)。河川は未測定"
+ }
+}

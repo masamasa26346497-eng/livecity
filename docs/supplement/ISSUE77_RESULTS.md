@@ -705,3 +705,9 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - **検収表**: 「旧repo内3D棟数(部分tileset)」「2025再生成棟数」「lock被覆」「道路層/河川」を別列に分離。lock外メッシュを含む6区は existing3d/mainConnection=NG のまま。完了 0/24。
 - 未達: 河川整合、他23区の道路層、城東の補完全候補のクリック(標本のみ)、実GPU/FPS、保留11,844、wardgroups併用。
 - 再現: `node tools/mission79-run.mjs --ward joto --max-mb 1200` → `build-ward-road-layer.mjs --ward joto --tran temp/mission79/joto-work/tran --ward-dir <joto-2025> --layers-out temp/layers-root/joto/layers` → `run-ward-chunks.mjs --ward-code 27118 --release 2026-11-18.0` → `verify-ward-same-scene.mjs`。
+
+### 道路層の他区展開(lock内で区全域を覆う17区を追加。CI実データ、本体ブラウザ検証は城東のみ)
+- 同じ手順(`mission79-run` → `build-ward-road-layer`)で都島・福島・西・港・大正・天王寺・浪速・東成・生野・阿倍野・住吉・東住吉・西成・鶴見・平野・北・中央を生成(各区 `docs/supplement/roads/<code>.json`、匿名集計のみ)。
+- 建物重心が道路面に入る率は 0.10〜0.68%(全区で1%未満=識別変換のまま整合の傾向)。**この17区は本体での描画・クリックは未検証**(生成と数値のみ)。城東のみ本体描画 15,238 面を実Chromeで確認。
+- lock外メッシュを含む6区(此花・西淀川・淀川・東淀川・旭・住之江)は道路層を作っていない(区の一部しか覆えないため。「未生成」と表示)。
+- 河川は全区で未測定(公式 source-lock に水域なし)。roadsRivers ゲートは全区で未測定のまま。
