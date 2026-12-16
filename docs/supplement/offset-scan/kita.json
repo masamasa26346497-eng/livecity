@@ -1,0 +1,40 @@
+{
+ "schema": "livecity.road-building-offset-scan/1",
+ "ward": "kita",
+ "coordinateConvention": "znorth-neg-v1",
+ "provenance": "measured-in-ci",
+ "points": 19601,
+ "range": 40,
+ "step": 4,
+ "atZero": {
+  "hit": 121,
+  "pct": 0.62
+ },
+ "best": {
+  "dx": 0,
+  "dz": 0,
+  "hit": 121,
+  "pct": 0.62,
+  "distM": 0
+ },
+ "maxHitPct": 31.61,
+ "zeroIsMinimum": true,
+ "zeroWithin10PctOfMin": true,
+ "lowest3": [
+  {
+   "dx": 0,
+   "dz": 0,
+   "pct": 0.62
+  },
+  {
+   "dx": 4,
+   "dz": 0,
+   "pct": 4.14
+  },
+  {
+   "dx": 0,
+   "dz": -4,
+   "pct": 4.48
+  }
+ ]
+}

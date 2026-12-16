@@ -1,0 +1,28 @@
+{
+ "schema": "livecity.rendered-vs-attrs/1",
+ "provenance": "measured-in-ci",
+ "ward": "hirano",
+ "leaves": 88,
+ "tilesChecked": 10,
+ "features": 5339,
+ "missingInAttrs": 0,
+ "centroidMinusRep": {
+  "medianDx": 0,
+  "medianDz": 0,
+  "distP50": 0.09,
+  "distP90": 2.3,
+  "distMax": 23.64
+ },
+ "sampledVertices": 51878,
+ "renderedVsRoads": {
+  "range": 24,
+  "step": 4,
+  "atZeroPct": 1.45,
+  "best": {
+   "dx": 0,
+   "dz": 0,
+   "pct": 1.45
+  },
+  "zeroIsMinimum": true
+ }
+}

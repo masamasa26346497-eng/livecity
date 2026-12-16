@@ -1,0 +1,40 @@
+{
+ "schema": "livecity.road-building-offset-scan/1",
+ "ward": "hirano",
+ "coordinateConvention": "znorth-neg-v1",
+ "provenance": "measured-in-ci",
+ "points": 46473,
+ "range": 40,
+ "step": 4,
+ "atZero": {
+  "hit": 53,
+  "pct": 0.11
+ },
+ "best": {
+  "dx": 0,
+  "dz": 0,
+  "hit": 53,
+  "pct": 0.11,
+  "distM": 0
+ },
+ "maxHitPct": 28.3,
+ "zeroIsMinimum": true,
+ "zeroWithin10PctOfMin": true,
+ "lowest3": [
+  {
+   "dx": 0,
+   "dz": 0,
+   "pct": 0.11
+  },
+  {
+   "dx": -4,
+   "dz": 0,
+   "pct": 4.4
+  },
+  {
+   "dx": 4,
+   "dz": 0,
+   "pct": 4.53
+  }
+ ]
+}

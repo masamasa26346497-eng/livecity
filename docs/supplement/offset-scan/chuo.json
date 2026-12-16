@@ -1,0 +1,40 @@
+{
+ "schema": "livecity.road-building-offset-scan/1",
+ "ward": "chuo",
+ "coordinateConvention": "znorth-neg-v1",
+ "provenance": "measured-in-ci",
+ "points": 18655,
+ "range": 40,
+ "step": 4,
+ "atZero": {
+  "hit": 106,
+  "pct": 0.57
+ },
+ "best": {
+  "dx": 0,
+  "dz": 0,
+  "hit": 106,
+  "pct": 0.57,
+  "distM": 0
+ },
+ "maxHitPct": 32.12,
+ "zeroIsMinimum": true,
+ "zeroWithin10PctOfMin": true,
+ "lowest3": [
+  {
+   "dx": 0,
+   "dz": 0,
+   "pct": 0.57
+  },
+  {
+   "dx": -4,
+   "dz": 0,
+   "pct": 3.28
+  },
+  {
+   "dx": 4,
+   "dz": 0,
+   "pct": 3.69
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "schema": "livecity.road-building-offset-scan/1",
+ "ward": "higashisumiyoshi",
+ "coordinateConvention": "znorth-neg-v1",
+ "provenance": "measured-in-ci",
+ "points": 38338,
+ "range": 40,
+ "step": 4,
+ "atZero": {
+  "hit": 66,
+  "pct": 0.17
+ },
+ "best": {
+  "dx": 0,
+  "dz": 0,
+  "hit": 66,
+  "pct": 0.17,
+  "distM": 0
+ },
+ "maxHitPct": 29.86,
+ "zeroIsMinimum": true,
+ "zeroWithin10PctOfMin": true,
+ "lowest3": [
+  {
+   "dx": 0,
+   "dz": 0,
+   "pct": 0.17
+  },
+  {
+   "dx": 0,
+   "dz": 4,
+   "pct": 3.89
+  },
+  {
+   "dx": 4,
+   "dz": 0,
+   "pct": 4.06
+  }
+ ]
+}

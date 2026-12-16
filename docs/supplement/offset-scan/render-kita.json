@@ -1,0 +1,28 @@
+{
+ "schema": "livecity.rendered-vs-attrs/1",
+ "provenance": "measured-in-ci",
+ "ward": "kita",
+ "leaves": 52,
+ "tilesChecked": 10,
+ "features": 3220,
+ "missingInAttrs": 0,
+ "centroidMinusRep": {
+  "medianDx": 0,
+  "medianDz": 0,
+  "distP50": 0.42,
+  "distP90": 3.34,
+  "distMax": 38.23
+ },
+ "sampledVertices": 35506,
+ "renderedVsRoads": {
+  "range": 24,
+  "step": 4,
+  "atZeroPct": 3.23,
+  "best": {
+   "dx": 0,
+   "dz": 0,
+   "pct": 3.23
+  },
+  "zeroIsMinimum": true
+ }
+}
