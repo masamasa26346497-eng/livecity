@@ -749,3 +749,21 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 検収表(`docs/supplement/ward24-acceptance.md`): 城東の同一シーン実測(補完クリック 12/12標本・パネル12、既存 5/5、overlay 587棟・157タイル、ON/OFF 未測定)を **ゲート外の別列「同一シーン標本」**として反映。標本であり全チャンク検証ではないため browserAllChunks 等のゲートや「完了」は変えていない(完了 0/24)。
 - テスト(fixture): `tests/diagnose-local-alignment.test.js` 7件(整合/道路上配置のずれ検出/x反転frame/規約ラベル不一致/region膨張/河川空/launcher匿名ログ・layers-missing・例外耐性)、`ward24-acceptance` 11件ほか関連 37/37 pass、fail 0、skip 0。
 - 未達: PC 実データでの診断結果、画面投影・高さ差(道路 1.4m vs 建物)・wardgroups 切替の自動診断、河川の同一シーン実測、実GPU、他23区。
+
+## 2026-12-16 城東: 描画後座標・ON/OFF・区グループ切替の旧選択残留・全16チャンク標本 — branch claude/issue-77-20261216-1726(親 a954794)
+
+環境: 実データ(PLATEAU 2025 を CI で再生成した城東 32,380棟 + tran 道路 15,238面 + 補完overlay 587棟)、実Chrome158 headless SwiftShader(**実GPUではない**)、loopback、本体HTML。補完は `publishable=false`・採用0のまま。集計のみ(ID/座標/形状は含まない)。
+- **欠陥を再現し修正**: 補完建物を選択してパネルを開いた後に区グループを選択/解除すると、パネルが閉じず旧選択が残った(`clearBuildingPick` は `selectedCanonicalId` のみを見るが、補完は null にするため)。
+  - 修正前(`docs/supplement/joto-wardgroups-switch-prefix.json`): グループ選択後 open=true、解除後も open=true(残留 2/2)。
+  - 修正後(`...-fixed.json`): グループ選択後 open=false、再選択→解除後も open=false(残留 0/2)。補完 primitive は切替後に再構築(472)。
+  - 変更は `public/mission37g-osaka-24ward-mvp.html` の3箇所(`stats.supplementPanelOpen` の追加と `clearBuildingPick` での解除)のみ。座標・投影は不変。
+  - 静的テスト `tests/supplement-panel-residual-wiring.test.js` 4/4 pass。実ブラウザの検証は上記。wardgroups下で既存建物の区別読込(`loadedWards`)までは検証していない(読込は本体の ext45 経路のみ)。
+- **描画後のワールド座標(pickPosition→局所座標)と attrs 代表点の差**(81棟標本、nadir 450m。`joto-same-scene-onoff-render.json`): dx p50 −1.36m(p10 −10.2 / p90 +4.4)、dz p50 −1.01m(p10 −9.2 / p90 +4.4)。屋根上端−attrs高さ p50 0m。重心と代表点の定義差による散らばりで、系統的な数十m級平行移動は検出されず。**CIの2025再生成データでの値で、ユーザーPCの2024由来タイルには当てはまらない**。補正はしていない。
+- **sentinel region 膨張**: 城東の tileset では再現せず(region 上端は 1000m 未満、東淀川のみの既知事象)。画面上のカメラ高度異常も無し。
+- **補完overlay ON/OFF**(adapter の `disable()/enable()`): ON primitive 168 → OFF 163、OFF中 pick 不可 → 再ON 168・pick 可。復元 true。(以前「未測定」だった項目)
+- **全16チャンク標本**(`joto-same-scene-perchunk.json`、各チャンクの評価bbox内から2棟、計32): 投影 32/32・canvas到達 32/32・実クリック 32/32・補完として pick 30/32・ID一致 30/32・パネル「補完建物」32/32。不一致は chunk 6 と 12 の各1棟。**失敗2件は未診断**(近接する別候補を拾った可能性があるが未確認)。既存建物クリック 3/3(補完誤発火0)。JSエラー0。標本は587棟の5.5%。ハーネス全体は ok=false(上記2件のため)。
+- 本体の 404(ext-3dtiles/joto サブパス3件、towns/stations *.local.json 等)は従来どおり。
+- **河川(確認のみ・取得なし)**: 国土地理院コンテンツ利用規約(gsi.go.jp/kikakuchousei/kikakuchousei40182.html)は、特段の記載が無い限り公共データ利用規約(PDL1.0)、出典記載必須、加工時は加工した旨を記載。**基盤地図情報(水域)の被覆と固有条件は同ページに記載なし=未確認**。国土数値情報 W05 は 2009年・非商用(前回記録)。城東の河川整合は未実施。
+- **PC固有で代替不能な部分**: PC の 2024由来23区タイル + OSM 由来 45I ベクタの相対位置。launcher 起動で出る `logs/ward24-alignment.json` の `totals`(frame不一致・相対ずれ検出・region膨張の数だけ)が唯一必要。
+- 再現: `run-ward-chunks.mjs --ward-code 27118` → `verify-ward-same-scene.mjs --ward joto --local-root <pc23/joto-a1 の実コピー(ハードリンク可。symlinkは不可)> --layers-root ... --overlay-dir .../overlay-merged --ward-dir <joto-2025> --chunk-state .../state.json --per-chunk 2 [--wardgroups 1]`。
+- 未達: 完了 0/24 のまま(城東も browserAllChunks・実GPU・河川・保留11,844 が未達)。未処理区の補完は今回は追加していない。

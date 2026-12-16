@@ -20,6 +20,15 @@ const tiles = {}, cands = [];
 for (const t of man.tiles) { const j = JSON.parse(fs.readFileSync(path.join(ovDir, t.file), 'utf8')); tiles[t.file] = j; for (const b of j.buildings) { const r = (Array.isArray(b.polys) ? b.polys[0][0] : b.fp); cands.push({ id: b.id, x: r.reduce((s, p) => s + p[0], 0) / r.length, z: r.reduce((s, p) => s + p[1], 0) / r.length, known: Number.isFinite(b.h) && b.heightSource !== 'unknown' && b.h > 0 }); } }
 cands.sort((p, q) => p.x - q.x || p.z - q.z);
 const step = Math.max(1, Math.floor(cands.length / NS)), sample = []; for (let i = Math.floor(step / 2); i < cands.length && sample.length < NS; i += step) sample.push(cands[i]);
+// --chunk-state <state.json> --per-chunk N: 各チャンクの評価bbox内の候補から N 棟ずつ標本にする(チャンク別の分母を出す)
+const chunkRows = [];
+if (opt('chunk-state')) {
+  const cs = JSON.parse(fs.readFileSync(path.resolve(opt('chunk-state')), 'utf8')), PN = +opt('per-chunk', 2); sample.length = 0;
+  Object.values(cs.chunks).forEach((c, ci) => { const bb = c.evalBbox; if (!bb) { chunkRows.push({ chunk: ci, status: c.status, candidates: 0, sampled: 0 }); return; }
+    const inb = cands.filter((k) => { const l = toLL(k.x, k.z); return l.lon >= bb[0] && l.lon < bb[2] && l.lat >= bb[1] && l.lat < bb[3] && !sample.includes(k); });
+    const pick = []; const st = Math.max(1, Math.floor(inb.length / PN)); for (let i = Math.floor(st / 2); i < inb.length && pick.length < PN; i += st) pick.push(inb[i]);
+    pick.forEach((k) => { k.chunk = ci; sample.push(k); }); chunkRows.push({ chunk: ci, status: c.status, candidates: inb.length, sampled: pick.length }); });
+}
 const R = { schema: 'livecity.ward-same-scene/1', ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信', overlay: { buildings: cands.length, tiles: man.tiles.length, publishable: man.publishable, sampled: sample.length }, supplement: {}, existing: {}, jsErrors: 0, bad: {} };
 const T0 = Date.now(), lg = (m) => console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${m}`);
 const reg = loadRegistry(ROOT), w = reg.wards.find((x) => x.id === wardId); if (!w) { console.error('unknown ward'); process.exit(2); }
@@ -49,13 +58,14 @@ try {
     const ll = toLL(s.x, s.z); await fly(ll.lon, ll.lat, 200); await sleep(2500);
     await ev('window.__mission37g.supplementClick=null;window.__mission37g.selectedCanonicalId=null');
     const pj = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${s.known ? 3 : 0.5}));if(!p)return null;const pk=sc.pick(p);const el=document.elementFromPoint(rc.left+p.x,rc.top+p.y);return {x:rc.left+p.x,y:rc.top+p.y,inView:p.x>0&&p.y>0&&p.x<cv.clientWidth&&p.y<cv.clientHeight,pickedSup:!!(pk&&pk.id&&pk.id.layer==='supplement'),onCanvas:el===cv}})()`);
-    const row = { projected: !!pj && !pj.__err, inView: !!(pj && pj.inView), pickedSup: !!(pj && pj.pickedSup), onCanvas: !!(pj && pj.onCanvas), clicked: false, idMatch: false, panelLabel: false };
+    const row = { chunk: s.chunk ?? null, projected: !!pj && !pj.__err, inView: !!(pj && pj.inView), pickedSup: !!(pj && pj.pickedSup), onCanvas: !!(pj && pj.onCanvas), clicked: false, idMatch: false, panelLabel: false };
     if (pj && pj.inView && pj.onCanvas) { await click(pj.x, pj.y); await sleep(1500); row.clicked = true;
       const c = await ev('(()=>{const sc=window.__mission37g.supplementClick;return {id:sc&&sc.id||null,text:["lc-usage","lb-ward","lb-h","lb-note","lc-photo-slot"].map((k)=>(document.getElementById(k)||{}).textContent||"").join(" | "),real:window.__mission37g.selectedCanonicalId||null}})()');
       row.idMatch = c.id === s.id; row.panelLabel = /補完建物/.test(c.text || ''); row.realMisfire = !!c.real; }
     rows.push(row);
   }
   const n = (f) => rows.filter(f).length;
+  if (chunkRows.length) R.perChunk = chunkRows.map((c) => { const rs = rows.filter((r) => r.chunk === c.chunk); return { ...c, projected: rs.filter((r) => r.projected).length, onCanvas: rs.filter((r) => r.onCanvas).length, pickedAsSupplement: rs.filter((r) => r.pickedSup).length, clicked: rs.filter((r) => r.clicked).length, idMatch: rs.filter((r) => r.idMatch).length, panelLabelOk: rs.filter((r) => r.panelLabel).length }; });
   R.supplement = { sampled: rows.length, projected: n((r) => r.projected), inView: n((r) => r.inView), onCanvas: n((r) => r.onCanvas), pickedAsSupplement: n((r) => r.pickedSup), clicked: n((r) => r.clicked), idMatch: n((r) => r.idMatch), panelLabelOk: n((r) => r.panelLabel), realMisfire: n((r) => r.realMisfire), note: '標本のみ。全候補のクリックではない' };
   R.supPrimitives = await ev('(()=>{const s=window.__lcSup;return s&&s.layer.stats?{built:s.layer.stats.built,loadedTiles:s.layer.stats.loadedTiles??null,state:s.layer.state}:null})()');
   // ON/OFF 復元(adapter の disable()/enable() を使う。標本の1棟の真上で、OFF→プリミティブ減・pick不能、再ON→復元・pick可能を測る)
