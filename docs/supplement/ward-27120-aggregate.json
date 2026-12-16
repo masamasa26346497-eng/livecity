@@ -1,0 +1,14 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27120",
+ "provenance": "reported",
+ "provenanceNote": "Issue #77 の過去報告値(8e2a5e9/1d488f8/42/42)の転記。今回の再測定ではない。400m回帰bbox(新規12)は別枠で、下の unique は回帰bbox外。",
+ "inputs": { "plateau": "PLATEAU Osaka 2025 (source-lock)", "overture": "2026-11-18.0", "boundary": "N03 2026-01-01" },
+ "environment": "GitHub Actions (CI) headless SwiftShader (実GPUではない)",
+ "adopted": 0,
+ "publishable": false,
+ "chunksTotal": 15, "chunksDone": 14, "chunksNotJudgeable": 1, "chunksFailed": 0, "chunksSkippedBudget": 0, "chunksNotRun": 0, "chunksBlockedConverterSkip": 0,
+ "uniqueInWardOutsideRegressionBbox": { "unique": 32897, "matched": 20924, "hold": 11200, "new": 773 },
+ "mergedOverlayCounts": { "buildings": 785, "tiles": 208 },
+ "browser": { "chunksVerified": 14, "chunksOk": 14, "attempted": 42, "picked": 42, "panelShown": 42, "idMismatch": 0, "jsErrors": 0, "failedTiles": 0 }
+}

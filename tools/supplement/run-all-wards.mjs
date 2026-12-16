@@ -9,11 +9,14 @@ import { spawnSync } from 'node:child_process';
 import { isMainModule } from '../lib/paths.js';
 
 /** 区の処理が「完了」か。失敗/予算スキップ/未実行が残る区は完了扱いにせず再開で再実行する。判定不能・converter-skipは記録済みの最終状態。 */
+/** 完了=全チャンクが done。判定不能(lock外)・converter-skip停止・失敗・予算スキップ・未実行・実行中が1つでもあれば完了扱いにしない(=再開時に再評価対象)。 */
 export function isWardComplete(agg) {
-  if (!agg) return false;
+  if (!agg || !(agg.chunksTotal > 0)) return false;
   const cs = agg.chunkStatus || {};
-  return (agg.chunksFailed || 0) === 0 && (agg.chunksSkippedBudget || 0) === 0 && (agg.chunksNotRun || 0) === 0 && !cs.failed && !cs['skipped-budget'] && !cs.running
-    && (agg.chunksDone || 0) + (agg.chunksNotJudgeable || 0) + (agg.chunksBlockedConverterSkip || 0) === agg.chunksTotal;
+  return (agg.chunksFailed || 0) === 0 && (agg.chunksSkippedBudget || 0) === 0 && (agg.chunksNotRun || 0) === 0
+    && (agg.chunksNotJudgeable || 0) === 0 && (agg.chunksBlockedConverterSkip || 0) === 0
+    && !cs.failed && !cs['skipped-budget'] && !cs.running && !cs['not-judgeable'] && !cs['blocked-converter-skip']
+    && agg.chunksDone === agg.chunksTotal;
 }
 export const WARD_CODES = ['27102','27103','27104','27106','27107','27108','27109','27111','27113','27114','27115','27116','27117','27118','27119','27120','27121','27122','27123','27124','27125','27126','27127','27128'];
 const KEEP = ['ward','boundary','chunksTotal','unionMeshes','unionMB','chunksDone','chunksFailed','chunksNotJudgeable','chunksBlockedConverterSkip','chunksSkippedBudget','chunksNotRun','cacheMB','cacheMeshes','uniqueInWardOutsideRegressionBbox','inWardTotals','seconds'];

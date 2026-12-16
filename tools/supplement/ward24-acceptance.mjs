@@ -1,31 +1,84 @@
 #!/usr/bin/env node
-// 24区検収表(匿名・集計のみ)を docs/supplement/ward24-manifest.json と docs/supplement/wards/*.json から生成する。
+// 24区検収表(匿名・集計のみ)。docs/supplement/ward24-manifest.json と各区の匿名集計から生成する。
 //   node tools/supplement/ward24-acceptance.mjs --out docs/supplement/ward24-acceptance.md
-// 未測定は「未測定」と表示し 0 とは書かない。完了(complete)は「補完チャンク全完了 かつ 本体Chrome検証済み」の区のみで、現時点では保守的に全区 未達とする。
+// 独立ゲート(各 pass/fail/unmeasured)。未測定は「未測定」であり 0 ではない。分母0(0/0)は pass にしない。
+// complete は全ゲート pass の区のみ。CI(headless SwiftShader)は実GPUではないため windowsGpu ゲートは CI では pass にならない。
+// 注意: inWardTotals はチャンク間で同一Overture候補を重複計上し得る。表にはチャンク横断で一意化した unique 値を使い、inWardTotals とは区別する。
 import fs from 'node:fs';
 import { isMainModule } from '../lib/paths.js';
 
 const rd = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
-export function buildRows(manifest, wardAggs, browser = {}) {
+export const GATES = ['supplementChunks', 'browserAllChunks', 'existing3d', 'mainConnection', 'roadsRivers', 'overlapExisting', 'holdUnknown', 'realEvidence', 'windowsGpu'];
+const num = (v) => typeof v === 'number' && Number.isFinite(v);
+
+/** 区別集計の差異(wards/*.json の uniqueInWardOutsideRegressionBbox / 旧 inWardUnique)を { unique, matched, hold, new, holdByReason } に正規化。 */
+export function uniqueOf(a) {
+  if (!a) return null;
+  const u = a.uniqueInWardOutsideRegressionBbox || a.inWardUnique || null;
+  return u && num(u.unique) ? u : null;
+}
+export function browserOf(a, sep) {
+  const b = sep || (a && a.browser) || null;
+  if (!b) return null;
+  return { chunksVerified: b.chunksVerified ?? b.chunksChecked, chunksOk: b.chunksOk, attempted: b.attempted ?? b.sampled, picked: b.picked, panelShown: b.panelShown ?? b.panelOk, idMismatch: b.idMismatch ?? 0, jsErrors: b.jsErrors ?? 0, failedTiles: b.failedTiles ?? b.tileFailed ?? 0 };
+}
+const st = (ok, measured) => (!measured ? 'unmeasured' : ok ? 'pass' : 'fail');
+
+export function evalGates(w, a, b, e2e) {
+  const g = {};
+  const total = a && a.chunksTotal;
+  const supOk = !!a && total > 0 && a.chunksDone === total && !a.chunksFailed && !a.chunksNotJudgeable && !a.chunksBlockedConverterSkip && !a.chunksSkippedBudget && !a.chunksNotRun;
+  g.supplementChunks = st(supOk, !!a && total > 0);
+  const bOk = !!b && total > 0 && b.chunksVerified === total && b.chunksOk === b.chunksVerified && b.attempted > 0 && b.picked === b.attempted && b.panelShown === b.attempted && !b.idMismatch && !b.jsErrors && !b.failedTiles;
+  g.browserAllChunks = st(bOk, !!b && b.attempted > 0);
+  const rt = w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : null;
+  const lp = w.localPc && w.localPc.status === 'measured';
+  g.existing3d = st(num(rt) && rt > 0 || lp, num(rt) || lp);
+  const mcOk = !!e2e && e2e.buildingState === 'ready' && e2e.clicks && e2e.clicks.tried > 0 && e2e.clicks.panelMatch === e2e.clicks.tried && (((w.repoTiles && w.repoTiles.sets && w.repoTiles.sets[0] && w.repoTiles.sets[0].positionGate) || e2e.positionGate) || {}).pass === true;
+  g.mainConnection = st(mcOk, !!e2e);
+  const rr = e2e && e2e.roadsRiversAlignment;
+  g.roadsRivers = st(rr && typeof rr === 'object' && rr.pass === true, rr && typeof rr === 'object');
+  const ov = a && a.overlapExisting;
+  g.overlapExisting = st(ov && ov.over50pct === 0, !!ov && num(ov.over50pct));
+  const u = uniqueOf(a);
+  g.holdUnknown = st(!!u && num(u.hold) && !!u.holdByReason && a.adopted === 0 && a.publishable === false, !!u && !!u.holdByReason);
+  g.realEvidence = st(!!a && !!a.inputs && true, !!a && !!a.inputs && a.provenance !== 'reported');
+  g.windowsGpu = st(false, false); // CI から実GPUは測れない
+  return g;
+}
+
+export function buildRows(manifest, wardAggs, browser = {}, e2eByCode = {}) {
   return manifest.wards.map((w) => {
-    const a = wardAggs[w.code] || null, b = browser[w.code] || null;
-    const supp = a ? `${a.chunksDone}/${a.chunksTotal}完了` + (a.chunksNotJudgeable ? ` 判定不能${a.chunksNotJudgeable}` : '') + (a.chunksBlockedConverterSkip ? ` converter-skip停止${a.chunksBlockedConverterSkip}` : '') + (a.chunksFailed ? ` 失敗${a.chunksFailed}` : '') + (a.chunksSkippedBudget ? ` 予算skip${a.chunksSkippedBudget}` : '') : '未実行';
-    const t = a && a.inWardTotals;
-    const complete = !!a && a.chunksDone === a.chunksTotal && !!b && b.ok === true;
-    return { code: w.code, name: w.name, repoTileBuildings: w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : '未確認', supplementChunks: supp,
-      overtureInWard: t ? t.overtureInWard : '未測定', matched: t ? t.matchedExisting : '未測定', hold: t ? t.hold : '未測定', provisionalNew: t ? t.provisionalNew : '未測定',
-      mergedOverlay: a && a.mergedOverlayCounts ? a.mergedOverlayCounts.buildings : '未測定', browser: b ? `${b.clicked}/${b.attempted}` + (b.ok ? ' ok' : ' NG') : '未検証', complete };
+    const a = wardAggs[w.code] || null, b = browserOf(a, browser[w.code]), e2e = e2eByCode[w.code] || null, u = uniqueOf(a);
+    const gates = evalGates(w, a, b, e2e);
+    const supp = a ? `${a.chunksDone}/${a.chunksTotal}完了` + (a.chunksNotJudgeable ? ` 判定不能${a.chunksNotJudgeable}` : '') + (a.chunksBlockedConverterSkip ? ` converter-skip${a.chunksBlockedConverterSkip}` : '') + (a.chunksFailed ? ` 失敗${a.chunksFailed}` : '') + (a.chunksSkippedBudget ? ` 予算skip${a.chunksSkippedBudget}` : '') : '未実行';
+    const mo = a && (a.mergedOverlayCounts ? a.mergedOverlayCounts.buildings : a.mergedOverlay && a.mergedOverlay.buildings);
+    return { code: w.code, name: w.name, repoTileBuildings: w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : '未確認',
+      supplementChunks: supp, uniqueInWard: u ? u.unique : '未測定', matched: u ? u.matched : '未測定', hold: u ? u.hold : '未測定', provisionalNew: u ? u.new : '未測定',
+      mergedOverlay: num(mo) ? mo : '未測定', browser: b && b.attempted > 0 ? `${b.picked}/${b.attempted}(チャンク${b.chunksOk}/${b.chunksVerified}検査, 全${a ? a.chunksTotal : '?'})` : '未検証',
+      gates, complete: GATES.every((k) => gates[k] === 'pass') };
   });
 }
+const sym = { pass: 'OK', fail: 'NG', unmeasured: '未測定' };
 export function toMarkdown(rows) {
-  const h = '| 区コード | 区 | repo内3D棟数 | 補完チャンク | Overture区内 | 既存一致 | 保留 | 暫定新規 | 統合overlay棟 | 本体Chromeクリック(標本) | 完了判定 |\n|---|---|---|---|---|---|---|---|---|---|---|\n';
-  return h + rows.map((r) => `| ${r.code} | ${r.name} | ${r.repoTileBuildings} | ${r.supplementChunks} | ${r.overtureInWard} | ${r.matched} | ${r.hold} | ${r.provisionalNew} | ${r.mergedOverlay} | ${r.browser} | ${r.complete ? '検証済' : '**未達**'} |`).join('\n') + '\n';
+  const h = '| 区コード | 区 | repo内3D棟数 | 補完チャンク | 区内一意(チャンク横断) | 既存一致 | 保留 | 暫定新規 | 統合overlay棟 | 本体Chromeクリック | ' + GATES.join(' | ') + ' | 完了 |\n|' + '---|'.repeat(11 + GATES.length) + '\n';
+  return h + rows.map((r) => `| ${r.code} | ${r.name} | ${r.repoTileBuildings} | ${r.supplementChunks} | ${r.uniqueInWard} | ${r.matched} | ${r.hold} | ${r.provisionalNew} | ${r.mergedOverlay} | ${r.browser} | ${GATES.map((k) => sym[r.gates[k]]).join(' | ')} | ${r.complete ? '**完了**' : '未達'} |`).join('\n') + '\n';
+}
+export function loadAll(root = '.') {
+  const wardAggs = {}, browser = {}, dir = `${root}/docs/supplement/wards`;
+  if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) wardAggs[f.slice(0, -5)] = rd(`${dir}/${f}`);
+  for (const f of fs.readdirSync(`${root}/docs/supplement`)) {
+    let m = f.match(/^ward-(\d{5})-aggregate\.json$/); if (m && !wardAggs[m[1]]) wardAggs[m[1]] = rd(`${root}/docs/supplement/${f}`);
+    m = f.match(/^ward-(\d{5})-browser-aggregate\.json$/); if (m) browser[m[1]] = rd(`${root}/docs/supplement/${f}`);
+  }
+  const e2e = {}, p = `${root}/docs/supplement/ward5-main-e2e-aggregate.json`;
+  if (fs.existsSync(p)) for (const w of rd(p).wards || []) e2e[w.code] = w;
+  return { wardAggs, browser, e2e };
 }
 if (isMainModule(import.meta.url)) {
-  const a = process.argv.slice(2), out = a[a.indexOf('--out') + 1];
-  const wardAggs = {}; const dir = 'docs/supplement/wards';
-  if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) wardAggs[f.slice(0, -5)] = rd(`${dir}/${f}`);
-  const browser = fs.existsSync('docs/supplement/wards-browser.json') ? rd('docs/supplement/wards-browser.json') : {};
-  const md = toMarkdown(buildRows(rd('docs/supplement/ward24-manifest.json'), wardAggs, browser));
-  if (out) fs.writeFileSync(out, '# 24区検収表(匿名・集計のみ。CI headless SwiftShader＝実GPUではない。住吉/東住吉は別集計のため手動参照)\n\n' + md); else console.log(md);
+  const a = process.argv.slice(2), out = a.includes('--out') ? a[a.indexOf('--out') + 1] : null;
+  const { wardAggs, browser, e2e } = loadAll();
+  const rows = buildRows(rd('docs/supplement/ward24-manifest.json'), wardAggs, browser, e2e);
+  const md = toMarkdown(rows) + `\n完了 ${rows.filter((r) => r.complete).length}/24。\n`;
+  if (out) fs.writeFileSync(out, '# 24区検収表(匿名・集計のみ。CI headless SwiftShader＝実GPUではない)\n\nゲートは独立: OK=合格 / NG=不合格 / 未測定(0扱いしない)。補完チャンクは判定不能・converter-skip・失敗・予算skipが1つでもあれば不合格。「区内一意」はチャンク横断で一意化した値(inWardTotals はチャンク重複を含むため別物)。住吉(27120)は400m回帰bbox外の値で、数値は過去報告(reported)であり今回再測定していない。\n\n' + md); else console.log(md);
 }
