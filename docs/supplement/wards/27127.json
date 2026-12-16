@@ -1,0 +1,85 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27127",
+ "generatedAt": "2026-12-16T19:36:11.984Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "北区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 20,
+ "unionMeshes": 36,
+ "unionMB": 1342.9,
+ "chunksDone": 20,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 0,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 1342.9,
+ "cacheMeshes": 36,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 18170,
+  "matched": 15038,
+  "hold": 2527,
+  "new": 605,
+  "holdByReason": {
+   "no-existing-coverage": 1269,
+   "numerically-ambiguous-boundary": 577,
+   "possible-offset-of-existing": 236,
+   "threshold-borderline": 73,
+   "too-small": 48,
+   "partial-overlap-unclear": 323,
+   "candidate-duplicate": 1
+  },
+  "idsInMultipleChunks": 533,
+  "classConflicts": 4
+ },
+ "inWardTotals": {
+  "overtureInWard": 18703,
+  "hold": 2617,
+  "matchedExisting": 15467,
+  "provisionalNew": 619,
+  "heightUnknown": 567,
+  "holdByReason": {
+   "no-existing-coverage": 1324,
+   "numerically-ambiguous-boundary": 600,
+   "possible-offset-of-existing": 239,
+   "threshold-borderline": 77,
+   "too-small": 48,
+   "partial-overlap-unclear": 328,
+   "candidate-duplicate": 1
+  },
+  "matchedByReason": {
+   "existing-overlap": 12694,
+   "existing-split-or-merged": 1860,
+   "existing-contains-existing": 135,
+   "existing-contained-by-existing": 778
+  }
+ },
+ "seconds": 117,
+ "mergedOverlayCounts": {
+  "buildings": 606,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "done": 20
+ },
+ "notJudgeableReasons": [],
+ "quarantineTotals": {
+  "buildings": 9,
+  "tiles": 2
+ },
+ "blockedSkipTotals": {},
+ "failures": []
+}

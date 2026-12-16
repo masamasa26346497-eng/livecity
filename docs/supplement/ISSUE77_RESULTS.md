@@ -779,3 +779,23 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 検収表の城東列を最新(63標本・ID一致62・既存5/5・ON/OFF復元OK・ハーネスNG)に更新。ゲート・完了判定は不変(完了 0/24)。集計: `docs/supplement/ward-27118-same-scene.json`、`joto-mismatch-diag.json`。
 - テスト 18/18 pass(fixture)。
 - 未達(今回未着手): 自己交差 converter-skip の安全な隔離継続、未実行区の追加補完処理、lock外の出典・条件確認、道路・河川再計測、実GPU、保留11,844。
+
+## 自己交差converter-skipの隔離(Issue #77 / 親 5db5f1b)
+
+- 実装: `mission36k-convert-citygml-runtime.mjs` が自己交差で落とした棟の**外接矩形のみ**(形状・IDなし)を `<jsonl>.quarantine.json` に出力。`extractPlateau2025Existing({quarantineSelfIntersections:true})` は「skipが自己交差のみ」かつ「sidecar件数=skip件数」のときだけ受理し、矩形に触れるタイルを未被覆にする(=その近傍の候補は `no-existing-coverage` で保留。新規・欠損確定にしない)。他理由混在・件数不一致・sidecar不在は従来どおり停止。既定はOFF(`--quarantine-self-intersections` 指定時のみ)。
+- 影響範囲の限界: 外接矩形は落とした棟自体の範囲で、隣接棟への影響は 3×3近傍ルール(各タイル+8近傍)で保守的に吸収。rectがスキャン範囲外ならタイル影響0(都島はtiles 0)。
+- 実データ(PLATEAU2025 / Overture 2026-11-18.0 / N03、CI、集計のみ。旧集計は `*.before-quarantine.json` に保存):
+
+| 区 | 前 | 後 | 隔離棟/タイル | 暫定新規(前→後) |
+|---|---|---|---|---|
+| 都島 27102 | 11/14 (skip2,判定不能1) | 13/14 (判定不能1) | 4/0 | 240→254 |
+| 福島 27103 | 6/13 (skip4,判定不能3) | 10/13 (判定不能3) | 4/1 | 168→281 |
+| 西 27106 | 未実行 | 9/10 (判定不能1) | 5/2 | 236 |
+| 北 27127 | 未実行(旧repo部分tilesetのみ) | 20/20 | 9/2 | 605 |
+| 中央 27128 | 未実行 | 19/19 | 9/1 | 557 |
+
+- 前後の差は「完了チャンクが増えた分」を含み、隔離そのものの効果ではない(判定件数の増加=区全域に近づいた分)。重複: 統合overlayの id重複 0、区外重心 0。福島の classConflicts 8 は保守側(保留)に倒している。
+- 全候補 `publishable=false`、採用確定0、高さ不明は不明のまま。保留は昇格していない。
+- 北・中央は補完チャンク全完了だが、ブラウザ全チャンク検証・河川・実GPU・保留解決が未達のため**検収は完了でない**(24区完了 0/24)。
+- 未実施: 城東 chunk15 の輪郭辺 自己ID確認(ブラウザ実測が必要)。旧失敗記録(`ISSUE77_RESULTS.md` 上の記述)は消していない。
+- テスト: `tests/plateau2025-jsonl-extract.test.js` に隔離4件追加(fixture・合成)。
