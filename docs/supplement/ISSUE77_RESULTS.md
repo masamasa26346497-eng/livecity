@@ -512,3 +512,40 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 
 ### 401(コメント更新失敗)について
 `GET /issues/comments/... 401 Bad credentials` は GitHub 側の Claude Code app トークンの認証失敗で、Webアプリ/本パイプラインのバグではない。Secrets・workflow・権限は変更していない。成果は先に commit/push して保持し、コメント更新は再試行ループにしない。
+
+---
+
+## 2026-12-16 24区完成に向けた第1回(基点 7b583d5、ブランチ claude/issue-77-20261216-0503)
+
+**24区のうち実データで全項目検証が完了した区: 0**(`wardsVerifiedComplete=0`)。以下は部分実測であり、24区完成ではない。
+
+### (b) 位置ゲートの形状判定化(基準の緩和ではなく置換)
+- 旧: 葉region**中心**が区ポリゴン内。境界を跨ぐタイルは中心が区外になり得る(北区 12/13、境界から約26m)。
+- 新: 葉region**bbox が区ポリゴンと交差**(角が内側/ポリゴン頂点がbbox内/辺が交差)。交差しない葉が1枚でもあれば fail。旧指標は `centerInside/centerRatio` として併記し、離れている場合は `disjointLeaves/maxDisjointM`(m)で記録する。
+- 実リポジトリの5区(住吉/西/北/中央/天王寺)に新ゲートを静的適用(ブラウザ不要): **5区すべて pass**(`docs/supplement/ward24-manifest.json` の `repoTiles.sets[].positionGate`)。北区の「外れ」葉は bbox が区に掛かっていた。座標ズレの検出能力は維持(離れた bbox は fail。fixture テスト `tests/ward-position-gate.test.js` 5件)。
+- これは「タイルが区の範囲に置かれている」ことの確認で、道路・河川との位置整合ではない(5区の roads/waterways は住吉以外 repo に無く、未測定)。
+
+### (c) 24区の匿名 manifest
+`node tools/shared-city/ward24-manifest.mjs --out <新規.json> [--local-wards logs/ward24-local-wards.json]` → `docs/supplement/ward24-manifest.json`。区ID/区コード/件数/状態コード/チャンク・メッシュ数のみ。座標・形状・ID・絶対パスなし。値は measured / reported / missing / not-measured を区別。
+- repo に3D Tilesがある区: 5(計 29,359棟、測定)。ユーザーPCの区: CIでは `not-checked-in-ci`(launcher の `logs/ward24-local-wards.json` をマージして初めて実測になる。ここが唯一の人手が必要な検査)。
+- 補完チャンク計画(オフライン, N03公式境界, PLATEAU2025 lock照合): 24区合計 459チャンク。lock外メッシュを含むチャンクは `chunksMeshesPartialInLock` / `chunksNoMeshInLock` に分離(未判定を0棟と扱わない)。**実行済み 住吉14+東住吉3(下記)のみ**。
+
+### (a) 23区ローカル資産の自動配信
+`start-private.mjs` が既に起動時に `local-wards`(検証→採用→loopback配信、読取専用)を自動実行する(前回 94515f5)。今回は変更なし。実PCでの実測は未実施(fixture 3/3のみ)。
+
+### (d) 隣接区(東住吉区 27121)への補完パイプライン汎用化と実測
+- `run-ward-chunks.mjs`: 回帰bboxは住吉のみに適用(`regressionBboxFor`)、他区は null。作業ディレクトリは区コード別(`temp/ward-run/ward-<code>`)。`--regression-bbox w,s,e,n` で明示指定可。住吉 dry-run は従来と同値(15チャンク/28メッシュ/1187.92MiB)。住吉の785棟や回帰bboxは流用していない。
+- 東住吉 dry-run: 20チャンク/38メッシュ/約1640MiB(既定上限1300MiBを超えるため全域は分割実行が必要)。
+- **実測(実データ。PLATEAU 2025 + Overture 2026-11-18.0、CI、集計のみ)**: 20チャンク中 **3チャンク**(51357402/411/412)を実行、メッシュ取得 272MB。失敗0、未判定0。
+  - 区内一意(チャンク横断): Overture 1,029 / 既存一致 160 / 保留 847 / 暫定新規 **22**(高さ不明が大半)。
+  - 保留の内訳: no-existing-coverage 710(既存2025の抽出が及ばない範囲。新規へ昇格しない)、numerically-ambiguous-boundary 112、partial-overlap-unclear 14、possible-offset-of-existing 4、too-small 7。
+  - 51357402 は区南端の幅約90mの細片で、区内候補1。Overture候補の大半(331/332)は区外(隣接堺市側)で、区の件数に混ぜていない。
+  - 採用確定 0、`publishable=false`、license 未確認、高さ不明は不明のまま。
+- **本体HTML上の実Chrome(158, ソフトウェアGL, loopback, `verify-local-overlay-browser.mjs --fly`)**: overlay 22棟のうち標本8棟で、投影8/8・pick 8/8・canvas到達8/8・本体パネル(補完建物・出典)8/8・ID一致8/8・写真/住所非紐付け8/8。ON/OFF/再ON 正常(OFF時 Primitive 20 に戻る)、JSエラー 0。標本は22棟の36%で全件ではない。実GPU未確認。4xxは既知の未配置(towns-24等)のみ。
+- 東住吉の残り17チャンク、他22区は未実行。
+
+### 未達(次のコード作業)
+1. 東住吉の残り17チャンク(分割実行、`--max-total-mb`、再開可)。ward-summary のマージ overlay を全域化。
+2. 他区は `run-ward-chunks.mjs --ward-code <code> --release 2026-11-18.0` で区別に実行(lock外メッシュ区: 此花/淀川/東淀川/西淀川/生野/旭/鶴見/住之江/平野 などは部分判定)。
+3. 既存2024由来建物(PC23区)の `local-wards` 実PC実測、24区の道路河川整合、ID重複(区横断)、Windows GPU計測導線。
+4. `.github/workflows` は権限上変更不可のため、24区の一括実行は本 job 内の逐次実行に限られる。
