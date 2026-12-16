@@ -575,3 +575,22 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 東住吉: 既存2024タイルとの重複計測(repo に東住吉の3D Tiles 無し。PC側 local-wards 採用後に可能)、全643棟の表示網羅、道路・河川整合、wardgroups併用、実GPU、保留 8,077(被覆外)の別ソースによる再判定。
 - 他22区: `run-ward-chunks.mjs --ward-code <code> --release 2026-11-18.0 --max-total-mb 2000`(東住吉は約150秒で完走できた)。次候補は平野(lock外メッシュ有=部分判定)・阿倍野等。区ごとに実在元データ確認が必要。
 - 再現: `pip install --user uv; node tools/supplement/run-ward-chunks.mjs --ward-code 27121 --release 2026-11-18.0 --max-total-mb 2000`、チャンク別検証は state.json の evalBbox を `--eval-bbox ... --max-targets 3 --fly` へ。
+
+## 2026-12-16 福島(27103)・阿倍野(27119) 実データ処理と匿名化修正（親 888aed1）
+
+**匿名化/再開の修正（`tools/supplement/run-all-wards.mjs`）**: `wardBbox`（区座標）と入れ子 `mergedOverlay`（パス等を含み得る）を出力から除去し、`mergedOverlayCounts`（件数のみ）に置換、`boundary` は出典・基準日・kind のみ。再開判定を `isWardComplete` に変更し、失敗/予算スキップ/未実行が残る区を「完了」としてスキップしない（従来は `chunksNotRun===0` のみで、失敗・skipped-budget も完了扱いになっていた）。テスト `tests/run-all-wards-anonymize.test.js`（2件）。
+
+**実データ（PLATEAU 2025 + Overture 2026-11-18.0 + N03 2026-01-01、CI、集計のみ。`docs/supplement/wards/<code>.json`）**
+
+| 区 | チャンク | 取得 | Overture区内 | 既存一致 | 保留 | 暫定新規 | 統合overlay |
+|---|---|---|---|---|---|---|---|
+| 阿倍野 27119 | 14/14完了 | 1400.71MB | 25,114 | 15,569 | 9,128 | 417 | 404棟 |
+| 福島 27103 | 6/13完了、判定不能3、converter-skip停止4（self-intersection 4棟）、失敗0 | 702.24MB | 6,323 | 5,514 | 640 | 169 | 168棟 |
+
+- 福島は 7チャンクが未判定（判定不能3=lock外メッシュ、converter-skip 4=変換器が自己交差で棟を落としたため安全側で停止）。**福島の「新規169」は完了チャンク6/13の値で、区全域ではない。**
+- 全候補 `publishable=false`、採用確定0、高さは不明のまま。保留は昇格していない。
+- 阿倍野の本体Chrome検証（チャンク別3棟、`--fly`、headless SwiftShader=実GPUではない）は下記の完了分のみ。
+
+**回帰2件の原因**: `tests/ward-tile-coverage.test.js` の実データ検証は、`buildings/manifest.json` の先頭4区の区別manifestを読むが、このチェックアウトには `osaka-sumiyoshi` しか配置が無く `checked=0` で `assert` 失敗（環境依存）。コードの不具合ではなく配置不足。全区を走査し、検証対象0なら skip 相当に修正。もう1件（validator の生成済みデータ前提）は 888aed1 では再現しなかった（`ward-building-datasets` は 13 pass）。
+
+**検収表**: `tools/supplement/ward24-acceptance.mjs`（`docs/supplement/ward24-acceptance.md` を生成。未測定は「未測定」、ブラウザ未検証の区は完了にしない）。テスト `tests/ward24-acceptance.test.js`。**24区のうち完了は 0。**
