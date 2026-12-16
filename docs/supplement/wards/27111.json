@@ -1,0 +1,83 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27111",
+ "generatedAt": "2026-12-16T10:28:15.555Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "浪速区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 10,
+ "unionMeshes": 16,
+ "unionMB": 641.71,
+ "chunksDone": 8,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 2,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 641.71,
+ "cacheMeshes": 16,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 9285,
+  "matched": 5716,
+  "hold": 3405,
+  "new": 164,
+  "holdByReason": {
+   "no-existing-coverage": 2939,
+   "numerically-ambiguous-boundary": 257,
+   "partial-overlap-unclear": 58,
+   "possible-offset-of-existing": 126,
+   "threshold-borderline": 17,
+   "too-small": 8
+  },
+  "idsInMultipleChunks": 217,
+  "classConflicts": 0
+ },
+ "inWardTotals": {
+  "overtureInWard": 9502,
+  "hold": 3492,
+  "matchedExisting": 5845,
+  "provisionalNew": 165,
+  "heightUnknown": 153,
+  "holdByReason": {
+   "no-existing-coverage": 3015,
+   "numerically-ambiguous-boundary": 265,
+   "partial-overlap-unclear": 60,
+   "possible-offset-of-existing": 127,
+   "threshold-borderline": 17,
+   "too-small": 8
+  },
+  "matchedByReason": {
+   "existing-split-or-merged": 417,
+   "existing-overlap": 5044,
+   "existing-contained-by-existing": 343,
+   "existing-contains-existing": 41
+  }
+ },
+ "seconds": 62,
+ "mergedOverlayCounts": {
+  "buildings": 164,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "not-judgeable": 2,
+  "done": 8
+ },
+ "notJudgeableReasons": [
+  "no-judgeable-area",
+  "no-judgeable-area"
+ ],
+ "blockedSkipTotals": {},
+ "failures": []
+}

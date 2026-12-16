@@ -596,3 +596,24 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 **検収表**: `tools/supplement/ward24-acceptance.mjs`（`docs/supplement/ward24-acceptance.md` を生成。未測定は「未測定」、ブラウザ未検証の区は完了にしない）。テスト `tests/ward24-acceptance.test.js`。**24区のうち完了は 0。**
 
 **阿倍野 本体Chrome（実データ・headless SwiftShader＝実GPUではない・loopback、`verify-local-overlay-browser.mjs --fly`）**: 14チャンク中 **6チャンク**のみ検証（時間予算で中断。残り8チャンクは未検証）。標本18棟（404棟の4.5%）で投影18/18・pick 18/18・canvas到達18/18・本体パネル（補完建物・高さ不明・出典）18/18・ID不一致0・JSエラー0・タイル失敗0・ON/OFF/再ON 6/6。集計: `docs/supplement/ward-27119-browser-aggregate.json`。**阿倍野は処理14/14完了だが、ブラウザ検証が部分のため「完了」ではない。**
+
+
+## 2026-12-16 検収ゲート独立化と追加4区の実データ処理(branch claude/issue-77-20261216-1026、親 c9bbd28)
+
+### コード
+- `ward24-acceptance.mjs`: ゲートを独立化(supplementChunks / browserAllChunks / existing3d / mainConnection / roadsRivers / overlapExisting / holdUnknown / realEvidence / windowsGpu)。各 pass/fail/unmeasured。未測定は未達、分母0(0/0)は pass にしない。ブラウザ検査はチャンク全数(chunksVerified===chunksTotal)かつ全標本 pick/panel 成功が必須。過去報告の転記値(provenance=reported)は realEvidence を pass にしない。表の件数は `uniqueInWardOutsideRegressionBbox`(チャンク横断一意)を使い、チャンク重複を含む `inWardTotals` とは区別。
+- `run-all-wards.mjs` `isWardComplete`: 判定不能(lock外)・converter-skip停止・失敗・予算skip・未実行・0チャンクは完了扱いにしない(=再開時に再評価)。テスト追加。
+- 住吉(27120)・東住吉(27121)・阿倍野(27119 browser)の既存集計を取り込み、24行の検収表 `docs/supplement/ward24-acceptance.md` を生成。**完了 0/24**(全区が windowsGpu 未測定、roadsRivers・overlapExisting も未測定のため)。27120 の数値は過去報告の転記(reported)で今回再測定していない。
+
+### 追加4区の実データ処理(CI、PLATEAU2025/Overture 2026-11-18.0/N03、集計のみ。全 publishable=false、採用0、保留の昇格なし)
+| 区 | チャンク done/total | 未完内訳 | 取得 | 区内一意 | 既存一致 | 保留 | 暫定新規 | overlay棟 |
+|---|---|---|---|---|---|---|---|---|
+| 27111 | 8/10 | 判定不能2 / converter-skip0 / 失敗0 | 641.71MB | 9285 | 5716 | 3405 | 164 | 164 |
+| 27115 | 7/11 | 判定不能0 / converter-skip4 / 失敗0 | 711.04MB | 12630 | 7113 | 5234 | 283 | 293 |
+| 27109 | 7/13 | 判定不能0 / converter-skip6 / 失敗0 | 743.74MB | 2162 | 650 | 1481 | 31 | 31 |
+| 27124 | 17/17 | 判定不能0 / converter-skip0 / 失敗0 | 593.2MB | 23356 | 16906 | 5609 | 841 | 842 |
+
+- 完了(全チャンク done)は鶴見 27124 のみ。ブラウザ検証は未実施のため検収は未達。
+- 浪速(27111)の判定不能2は `no-judgeable-area`(lock外メッシュに接する細片)。0棟とは解釈しない。
+- 福島(27103)・東成(27115)・天王寺(27109)のconverter-skip停止は全て `self-intersection`(PLATEAU輪郭の自己交差を `mission36k-convert-citygml-runtime.mjs` が skip)。落ちた棟の近傍を「新規」にしない安全側ガードで停止している。修復(buffer等)は輪郭形状を変えるため今回は未実施。次工程: 自己交差棟だけ別扱い(既存側に存在するものとして近傍を保留に固定)にしてチャンクを継続する案を検討。
+- 阿倍野の残り8チャンクのChrome検証は未実施(時間配分のため。6/14のまま)。
