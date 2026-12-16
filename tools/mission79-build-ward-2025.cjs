@@ -18,6 +18,8 @@ const { build } = require('./mission37b-build-3dtiles.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const TILE = 500;
+const HEIGHT_SENTINELS = [29997, 29999, 30000];
+const DISPLAY_FALLBACK_H = 3;
 const r1 = (v) => Math.round(v * 10) / 10;
 
 function pointInRing(x, z, ring) {
@@ -222,7 +224,11 @@ function main() {
   const mt = [];
   for (const t of [...tiles.values()].sort((a, b) => a.tx - b.tx || a.tz - b.tz)) {
     const file = `tile_${t.tx}_${t.tz}.json`;
-    fs.writeFileSync(path.join(src, file), JSON.stringify({ tx: t.tx, tz: t.tz, tileSize: TILE, lod: 1, count: t.buildings.length, buildings: t.buildings }));
+    // Issue #77: PLATEAU の高さ欠損マーカー(29997/29999/30000 = メートルではない)で tileset の region が数万mに膨らみ本体カメラが飛ぶ(東淀川で再現)。
+    // 40E 方針と同じ: attrs(下で b.h を書く)は原値のまま、描画(押出し)だけ固定の仮高さ 3m。他の異常値は触らない。
+    const rb = t.buildings.map((b) => (HEIGHT_SENTINELS.includes(b.h) || HEIGHT_SENTINELS.includes(b.dz)) ? { ...b, h: DISPLAY_FALLBACK_H, dz: DISPLAY_FALLBACK_H, z0: b.z0 || 0 } : b);
+    stat.heightSentinelDisplayFallback = (stat.heightSentinelDisplayFallback || 0) + rb.filter((b, i) => b !== t.buildings[i]).length;
+    fs.writeFileSync(path.join(src, file), JSON.stringify({ tx: t.tx, tz: t.tz, tileSize: TILE, lod: 1, count: t.buildings.length, buildings: rb }));
     mt.push({ tx: t.tx, tz: t.tz, file, count: t.buildings.length });
   }
   fs.writeFileSync(path.join(src, 'manifest.json'), JSON.stringify({ coordinateConvention: 'znorth-neg-v1', tiles: mt }));
@@ -267,7 +273,7 @@ function main() {
     ward: ward.wardName, wardId, wardCode: ward.wardCode, generatedAt: new Date().toISOString(),
     source: lock.resource.url, sourceEtag: lock.http.etag, sourceBytes: lock.http.contentLength,
     attribution: lock.attribution, license: lock.license,
-    sourceMeshes: [...stat.meshes].sort(), counts: { read: stat.read, inWard: stat.inWard, outsideWard: stat.outsideWard, duplicate: stat.duplicate, excludedForLod2: stat.excluded },
+    sourceMeshes: [...stat.meshes].sort(), counts: { read: stat.read, inWard: stat.inWard, outsideWard: stat.outsideWard, duplicate: stat.duplicate, excludedForLod2: stat.excluded, heightSentinelDisplayFallback: stat.heightSentinelDisplayFallback || 0 },
     heightSources, idPolicy: 'gml:id verbatim; no renumbering; 2022/2024 IDs untouched (see crosswalk.*)',
     coordinateConvention: 'znorth-neg-v1', coarseMinArea: 0,
     note: 'Partial unless sourceMeshes covers the ward. Not 27999 (Expo site) data.',

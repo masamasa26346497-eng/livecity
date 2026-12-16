@@ -9,3 +9,12 @@ test('aggregate は匿名(パス・ID無し)で 2024差を補完候補と区別�
   assert.equal(r.mainE2E, 'not-measured'); assert.equal(r.roadAlignment, 'not-measured');
   assert.ok(!JSON.stringify(r).includes(d));
 });
+
+import { readFileSync } from 'node:fs';
+test('mission79 ビルダは PLATEAU 高さ欠損マーカー(29997/29999/30000)を描画だけ3mに差し替え、attrs の原値は保つ(東淀川で region が 29997m に膨らみ本体カメラが飛んだ回帰)', () => {
+  const s = readFileSync(new URL('../tools/mission79-build-ward-2025.cjs', import.meta.url), 'utf8');
+  assert.match(s, /HEIGHT_SENTINELS = \[29997, 29999, 30000\]/);
+  assert.match(s, /h: DISPLAY_FALLBACK_H, dz: DISPLAY_FALLBACK_H/);
+  assert.match(s, /byId\[b\.id\] = \[b\.h,/); // attrs は t.buildings(原値)から書く
+  assert.match(s, /heightSentinelDisplayFallback/);
+});

@@ -630,3 +630,52 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 検収ゲート: holdUnknown/realEvidence は全チャンク done(>0)が必須、0チャンク処理は未測定。回帰テスト追加。
 - 実データ再実行（匿名集計は docs/supplement/wards/<code>.json）: 生野 10/15（判定不能1・converter-skip4）、城東 16/16 完了、此花 35/43（判定不能8=lock外）。全て publishable=false・採用0。
 - 未実施: 既存3D生成・本体接続の実データ検証、ブラウザ検証（3区とも）、道路河川・重複、実GPU。完了 0/24。
+
+
+## 2026-12-16 24区の既存3Dを公式PLATEAU2025から区全域で再生成し、本体で実測(基点 90ff6c4)
+
+**方針**: CIからユーザーPCは読めないため、PC資産に依存せず、リポジトリ既存の再現可能経路 `tools/mission79-run.mjs`(PLATEAU 大阪市2025 CityGML v5、公式 source-lock、HTTP Range取得 → `mission36k-convert-citygml-runtime` → N03区ポリゴンで分類 → 500m tile + 3D Tiles、gml:id 無改変)を24区すべてに実行した。座標は znorth-neg-v1 のまま。生成物(`temp/`)は gitignore のためコミットしない。ここに載せるのは匿名集計のみ(`docs/supplement/existing3d/<区コード>.json`)。
+
+**本体接続**: `ward5-main-e2e.mjs --local-root <dir>` を追加。`local-wards.mjs` の検証(区コード・件数一致・skipped=0・glb有り)を通した区だけを、本体の `/ext-3dtiles/<ward>/`(`?ext45=1`)経路で loopback 配信し、実Chrome(headless SwiftShader=**実GPUではない**)で本体の区セレクタ→読込→pick→実マウスクリック→パネルID一致まで測る。本体HTMLは無変更。
+
+**結果(実データ・CI)**: 24区すべて local-wards 採用(rejected 0)、本体 buildingState=ready、葉region bbox と N03区ポリゴンの交差 全区 100%、JSエラー 0、クリック(区あたり3、パネルID一致) **72/72**(東淀川は修正後に再測定)。合計 **615,234棟**(2024旧root 574,213棟との差 +41,021は 2024→2025 の版差で、補完候補ではない)。skipped 0、canonicalId 一意(全区 buildings=uniqueCanonicalIds)。
+
+| 区コード | 区 | 2025再生成棟数 | 2024 manifest | 差 | 500m tile | 区を覆うメッシュが lock 内 | skipped | 道路内率(identity) | 本体 | 葉bbox∩区 | クリック一致 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 27102 | miyakojima | 17651 | 13199 | 4452 | 35 | 14/14 | 0 | 0.36% | ready | 35/35 | 3/3 |
+| 27103 | fukushima | 13412 | 11159 | 2253 | 27 | 13/13 | 0 | 0.4% | ready | 27/27 | 3/3 |
+| 27104 | konohana | 17615 | 13437 | 4178 | 88 | 35/43 | 0 | 0.86% | ready | 88/88 | 3/3 |
+| 27106 | nishi | 12603 | 12098 | 505 | 30 | 10/10 | 0 | 0.61% | ready | 30/30 | 3/3 |
+| 27107 | minato | 17200 | 15489 | 1711 | 44 | 16/16 | 0 | 0.77% | ready | 44/44 | 3/3 |
+| 27108 | taisho | 19459 | 17363 | 2096 | 52 | 20/20 | 0 | 0.59% | ready | 52/52 | 3/3 |
+| 27109 | tennoji | 14235 | 14244 | -9 | 29 | 13/13 | 0 | 0.51% | ready | 29/29 | 3/3 |
+| 27111 | naniwa | 10283 | 10133 | 150 | 29 | 10/10 | 0 | 0.55% | ready | 29/29 | 3/3 |
+| 27113 | nishiyodogawa | 27381 | 23242 | 4139 | 67 | 24/25 | 0 | 0.27% | ready | 67/67 | 3/3 |
+| 27114 | higashiyodogawa | 35336 | 34685 | 651 | 64 | 24/25 | 0 | 0.21% | ready | 64/64 | 3/3 |
+| 27115 | higashinari | 22631 | 21976 | 655 | 28 | 11/11 | 0 | 0.17% | ready | 28/28 | 3/3 |
+| 27116 | ikuno | 45427 | 46212 | -785 | 51 | 15/15 | 0 | 0.1% | ready | 51/51 | 3/3 |
+| 27117 | asahi | 24962 | 22424 | 2538 | 40 | 15/16 | 0 | 0.14% | ready | 40/40 | 3/3 |
+| 27118 | joto | 32380 | 32447 | -67 | 48 | 16/16 | 0 | 0.16% | ready | 48/48 | 3/3 |
+| 27119 | abeno | 26498 | 26924 | -426 | 37 | 14/14 | 0 | 0.26% | ready | 37/37 | 3/3 |
+| 27120 | sumiyoshi | 35032 | 35031 | 1 | 52 | 15/15 | 0 | 0.2% | ready | 52/52 | 3/3 |
+| 27121 | higashisumiyoshi | 38338 | 38489 | -151 | 60 | 20/20 | 0 | 0.22% | ready | 60/60 | 3/3 |
+| 27122 | nishinari | 32032 | 29204 | 2828 | 42 | 14/14 | 0 | 0.24% | ready | 42/42 | 3/3 |
+| 27123 | yodogawa | 35296 | 34289 | 1007 | 66 | 25/26 | 0 | 0.24% | ready | 66/66 | 3/3 |
+| 27124 | tsurumi | 25309 | 22068 | 3241 | 51 | 17/17 | 0 | 0.4% | ready | 51/51 | 3/3 |
+| 27125 | suminoe | 27425 | 21608 | 5817 | 116 | 40/42 | 0 | 0.69% | ready | 116/116 | 3/3 |
+| 27126 | hirano | 46473 | 44434 | 2039 | 88 | 25/25 | 0 | 0.12% | ready | 88/88 | 3/3 |
+| 27127 | kita | 19601 | 15779 | 3822 | 52 | 20/20 | 0 | 0.65% | ready | 52/52 | 3/3 |
+| 27128 | chuo | 18655 | 18279 | 376 | 52 | 19/19 | 0 | 0.86% | ready | 52/52 | 3/3 |
+
+- 「区を覆うメッシュが lock 内」は `tools/supplement/ward-lock-coverage.mjs`(`docs/supplement/ward-lock-coverage.json`)。**lock外メッシュを含む区(此花27104=35/43、西淀川27113、淀川27123、東淀川27114、旭27117、住之江27125)は区の一部しか生成できておらず、全域とは主張しない**(検収 existing3d は fail)。lock外メッシュの公式無償ソースでの有無は未確認。
+- 「道路内率」は建物重心が PLATEAU 道路ポリゴンに入る率(identity 変換が他の反転/回転候補より十分低い=向き整合)。**河川は未計測**。道路ベクタ層(`layers-report.json`)は再生成していないため、本体の道路/河川レイヤー共存は未検証(各区 `/ext-3dtiles/<ward>/layers-report.json` が1件ずつ404)。
+- 東住吉・平野など PC版(2024由来)との棟数突合は、PCを読めないため未実施。
+
+**本体E2Eで見つけた欠陥と修正(東淀川 27114)**: PLATEAU の高さ欠損マーカー(29997)を持つ建物2棟で tileset の region 上端が 29997m になり、本体が区選択後にカメラを高度46kmへ飛ばして可視タイル0・pick候補0(クリック不能)になった。`mission79-build-ward-2025.cjs` に 40E と同じ方針を追加(attrs は原値のまま、描画押出しのみ固定仮高さ3m、件数は `source.json counts.heightSentinelDisplayFallback`)。再生成後 region 上端128m、本体で候補33・クリック3/3。他23区は region 上端 < 1000m で影響なし。回帰テスト `tests/existing3d-aggregate.test.js`(静的配線)。
+
+**検収表**(`docs/supplement/ward24-acceptance.md` 再生成): existing3d / mainConnection は lock 全被覆の18区で pass、他ゲート(補完・holdUnknown・realEvidence・roadsRivers・overlapExisting・windowsGpu)が未達または未測定のため **完了 0/24**。
+
+### 未達・次工程
+- 実GPU/FPS(Windows)、河川整合、道路ベクタ層の区別再生成(tran GML は取得済み。`mission45i-build-layers-24.cjs` 系を区別に適用)、wardgroups併用、補完overlayと再生成tileの同一シーン重なり。
+- 補完(Overture照合)の未了区: 前回までの集計のとおり(福島・東成・天王寺・生野・都島・旭・城東・此花は一部チャンク未了)。今回は既存3D生成を優先したため補完の追加実行はしていない。
+- lock外メッシュの6区。自己交差による補完チャンク停止は従来どおり停止維持(根拠なく解消扱いにしていない)。
