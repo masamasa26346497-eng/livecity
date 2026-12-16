@@ -153,7 +153,9 @@ export async function extractPlateau2025Existing(o) {
     if (reasons.length === 1 && reasons[0] === 'self-intersection') {
       try {
         const q = JSON.parse(fs.readFileSync(jsonlPath.replace(/\.jsonl$/i, '') + '.quarantine.json', 'utf-8'));
-        const ok = q && Array.isArray(q.items) && q.items.length === skipped && q.items.every((i) => Array.isArray(i.bbox) && i.bbox.length === 4 && i.bbox.every(fin));
+        // 有効性: 座標規約が znorth-neg-v1、全値が有限、min<=max、局所座標の妥当範囲(±60km)内、2km四方以下。
+        const sane = (b) => b.every((v) => Math.abs(v) <= 60000) && b[0] <= b[2] && b[1] <= b[3] && (b[2] - b[0]) <= 2000 && (b[3] - b[1]) <= 2000;
+        const ok = q && q.coordinateConvention === 'znorth-neg-v1' && Array.isArray(q.items) && q.items.length === skipped && q.items.every((i) => Array.isArray(i.bbox) && i.bbox.length === 4 && i.bbox.every(fin) && sane(i.bbox));
         if (ok) quarantineRects = q.items.map((i) => ({ minX: i.bbox[0], minZ: i.bbox[1], maxX: i.bbox[2], maxZ: i.bbox[3] }));
       } catch { /* sidecar 不在/不正 → 従来どおり受理しない */ }
     }

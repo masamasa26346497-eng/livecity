@@ -198,7 +198,7 @@ import { planScanFromEval, meshCodeOf } from '../tools/lib/plateau2025-jsonl-ext
 // --- 自己交差の隔離(quarantine): fixture(合成)。実データではない ---
 function setupQ(recs, skipped, qItems, writeSidecar = true) {
   const o = setup(recs, { skipped });
-  if (writeSidecar) fs.writeFileSync(o.jsonlPath.replace(/\.jsonl$/, '') + '.quarantine.json', JSON.stringify({ kind: 'self-intersection-quarantine', count: qItems.length, items: qItems }));
+  if (writeSidecar) fs.writeFileSync(o.jsonlPath.replace(/\.jsonl$/, '') + '.quarantine.json', JSON.stringify({ kind: 'self-intersection-quarantine', coordinateConvention: 'znorth-neg-v1', count: qItems.length, items: qItems }));
   return o;
 }
 test('quarantine: 既定では自己交差skipは従来どおり受理しない', async () => {
@@ -231,4 +231,21 @@ test('quarantine: 隔離タイルの近傍候補は no-existing-coverage で保�
   const rec1 = JSON.stringify(res);
   assert.match(rec1, /no-existing-coverage/);
   assert.doesNotMatch(rec1, /"decision":"new"/);
+});
+
+test('quarantine: 非有限・min>max・範囲外・巨大・規約不一致の矩形は受理しない', async () => {
+  const bad = [
+    [cx + 20, cz, cx, cz + 20],          // min>max
+    [cx, cz, 1e9, cz + 20],              // 範囲外
+    [cx, cz, cx + 5000, cz + 20],        // 2km超
+    [cx, cz, cx + 20, null],             // 非有限
+  ];
+  for (const bb of bad) {
+    const o = setupQ([rec('a', sq(cx, cz, 20))], { 'self-intersection': 1 }, [{ mesh: MESH, bbox: bb }]);
+    await assert.rejects(() => extractPlateau2025Existing({ ...o, quarantineSelfIntersections: true }), (e) => e.code === 'converter-skipped');
+  }
+  const o = setupQ([rec('a', sq(cx, cz, 20))], { 'self-intersection': 1 }, [{ mesh: MESH, bbox: [cx, cz, cx + 20, cz + 20] }]);
+  const f = o.jsonlPath.replace(/\.jsonl$/, '') + '.quarantine.json';
+  const j = JSON.parse(fs.readFileSync(f, 'utf8')); j.coordinateConvention = 'other'; fs.writeFileSync(f, JSON.stringify(j));
+  await assert.rejects(() => extractPlateau2025Existing({ ...o, quarantineSelfIntersections: true }), (e) => e.code === 'converter-skipped');
 });
