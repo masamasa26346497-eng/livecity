@@ -1,0 +1,149 @@
+{
+ "schema": "livecity.local-alignment-diagnosis/1",
+ "readOnly": true,
+ "ward": "sumiyoshi",
+ "expectedConvention": "znorth-neg-v1",
+ "provenance": "measured-in-ci-repo-legacy-tiles",
+ "notes": [],
+ "buildings": {
+  "points": 35031,
+  "tileFiles": 52,
+  "heightsSeen": 35031,
+  "sentinelHeights": 0,
+  "maxRealHeightM": 63.5
+ },
+ "tilesetRegion": {
+  "present": false
+ },
+ "frame": {
+  "roads": {
+   "conventionOk": true,
+   "measured": true,
+   "inLayerBBoxPct": {
+    "identity": 68.2,
+    "flipX": 0,
+    "flipZ": 50.3,
+    "swapXZ": 10.4,
+    "flipXZ": 0
+   },
+   "bestHypothesis": "identity",
+   "sameFrame": true
+  },
+  "waterways": {
+   "conventionOk": true,
+   "measured": true,
+   "inLayerBBoxPct": {
+    "identity": 40.8,
+    "flipX": 0,
+    "flipZ": 25.7,
+    "swapXZ": 4.4,
+    "flipXZ": 0
+   },
+   "bestHypothesis": "identity",
+   "sameFrame": true
+  },
+  "railways": {
+   "conventionOk": true,
+   "measured": true,
+   "inLayerBBoxPct": {
+    "identity": 69.3,
+    "flipX": 0,
+    "flipZ": 49.8,
+    "swapXZ": 10,
+    "flipXZ": 0
+   },
+   "bestHypothesis": "identity",
+   "sameFrame": true
+  }
+ },
+ "roadFrame": {
+  "within20mPct": {
+   "identity": 48.3,
+   "flipX": 0,
+   "flipZ": 35.1,
+   "swapXZ": 3.4,
+   "flipXZ": 0
+  },
+  "bestHypothesis": "identity",
+  "sameFrame": true
+ },
+ "offsetRoads": {
+  "sampled": 3000,
+  "range": 40,
+  "step": 4,
+  "halfW": 6,
+  "atZeroPct": 5.3,
+  "best": {
+   "dx": 0,
+   "dz": 0,
+   "pct": 5.3,
+   "distM": 0
+  },
+  "zeroIsMinimum": true,
+  "zeroWithin10PctOfMin": true
+ },
+ "distRoads": {
+  "sampled": 4000,
+  "withinR": 2521,
+  "beyondR": 1479,
+  "R": 150,
+  "p50": 11.9,
+  "p90": 44.7,
+  "within3m": 4,
+  "within20m": 1953
+ },
+ "distWaterways": {
+  "sampled": 4000,
+  "withinR": 417,
+  "beyondR": 3583,
+  "R": 150,
+  "p50": 76.9,
+  "p90": 136.7,
+  "within3m": 0,
+  "within20m": 34
+ },
+ "distRailways": {
+  "sampled": 4000,
+  "withinR": 705,
+  "beyondR": 3295,
+  "R": 150,
+  "p50": 77.2,
+  "p90": 138.4,
+  "within3m": 0,
+  "within20m": 79
+ },
+ "layers": {
+  "roads": {
+   "present": true,
+   "convention": "znorth-neg-v1",
+   "conventionOk": true,
+   "features": 969,
+   "vertices": 4995
+  },
+  "waterways": {
+   "present": true,
+   "convention": "znorth-neg-v1",
+   "conventionOk": true,
+   "features": 20,
+   "vertices": 380
+  },
+  "railways": {
+   "present": true,
+   "convention": "znorth-neg-v1",
+   "conventionOk": true,
+   "features": 67,
+   "vertices": 311
+  }
+ },
+ "buildingsBBoxSpanM": [
+  3310.8,
+  4160.6
+ ],
+ "verdict": {
+  "frameConsistent": true,
+  "roadOffsetNone": true,
+  "regionInflated": false,
+  "riverMeasured": true,
+  "note": "平面の相対ずれ・frame不一致・region膨張の機械判定。高さ(道路 ellipsoid 高 vs 建物)・描画投影・wardgroups 切替は本体ブラウザ側(ward5-main-e2e)で別途測定。"
+ }
+}

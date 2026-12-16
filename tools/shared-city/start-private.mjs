@@ -5,6 +5,7 @@
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import readline from 'node:readline'; import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { preflight } from './local-preview.mjs'; import { inventoryRoots, defaultRoots } from './inventory-local.mjs'; import { createMainServer } from './serve-main.mjs';
 import { discoverLocalWards, anonymize, toServerWards } from './local-wards.mjs';
+import { diagnose } from '../supplement/diagnose-local-alignment.mjs';
 
 export const DEFAULT_OVERLAY = path.join('temp', 'ward-run', 'sumiyoshi', 'overlay-merged');
 export function checkPrereqs({ needUvx = true, nodeVersion = process.versions.node, has = (cmd) => !spawnSync(cmd, ['--version'], { stdio: 'ignore' }).error } = {}) {
@@ -96,6 +97,26 @@ export function autoAdoptLocalWards(repoRoot, roots = defaultRoots()) {
     return { d, localWards: toServerWards(d) };
   } catch (e) { logLine('[local-wards] スキップ: ' + e.message, { stream: 'err' }); return { d: null, localWards: [] }; }
 }
+// Issue #77 P0: 採用した区ごとに、PC の建物タイルと 45I 道路/河川/鉄道の相対位置・frame・region高さを読み取り専用で自動診断する。
+// 匿名集計のみ logs/ward24-alignment.json(ローカル。自動送信なし)。失敗しても起動は止めない。補正・書換えはしない。層が無い区は layers-missing(合格にしない)。
+export function autoDiagnoseAlignment(repoRoot, d, { diag = diagnose } = {}) {
+  try {
+    if (!d || !Array.isArray(d.wards)) return null;
+    const rows = [];
+    for (const w of d.wards) {
+      if (w.status !== 'adopted') { rows.push({ ward: w.ward, status: 'not-adopted' }); continue; }
+      if (!w.layersDir) { rows.push({ ward: w.ward, status: 'layers-missing' }); continue; }
+      try { const r = diag({ wardDir: w.dir, layersDir: w.layersDir, ward: w.ward }); rows.push({ ward: w.ward, status: 'measured', ...r }); } catch (e) { rows.push({ ward: w.ward, status: 'error', error: String(e.message).slice(0, 120) }); }
+    }
+    const m = rows.filter((r) => r.status === 'measured');
+    const summary = { schema: 'livecity.ward24-alignment/1', readOnly: true, noUpload: true, wards: rows,
+      totals: { measured: m.length, layersMissing: rows.filter((r) => r.status === 'layers-missing').length, notAdopted: rows.filter((r) => r.status === 'not-adopted').length,
+        frameInconsistent: m.filter((r) => r.verdict.frameConsistent === false).length, roadOffsetDetected: m.filter((r) => r.verdict.roadOffsetNone === false).length, regionInflated: m.filter((r) => r.verdict.regionInflated).length } };
+    fs.mkdirSync(path.join(repoRoot, 'logs'), { recursive: true }); fs.writeFileSync(path.join(repoRoot, 'logs', 'ward24-alignment.json'), JSON.stringify(summary, null, 1) + '\n');
+    const t = summary.totals; logLine(`[alignment] 診断 ${t.measured}区 / 道路層なし ${t.layersMissing}区 / frame不一致 ${t.frameInconsistent} / 道路との相対ずれ検出 ${t.roadOffsetDetected} / region膨張 ${t.regionInflated} (読取専用・logs/ward24-alignment.json・補正なし)`);
+    return summary;
+  } catch (e) { logLine('[alignment] スキップ: ' + e.message, { stream: 'err' }); return null; }
+}
 // Issue #77: 既定ポートが使用中(EADDRINUSE)なら 127.0.0.1 の次のポートを有限個だけ試す。他プロセスは停止しない。
 // EADDRINUSE 以外のエラーは隠さず即座に投げる。strict(明示 --port)のときは自動変更しない。host は常に 127.0.0.1(loopback限定)。
 export const DEFAULT_PORT = 8790, PORT_FALLBACK_TRIES = 10;
@@ -125,7 +146,8 @@ export async function main(argv, repoRoot = path.resolve(path.dirname(fileURLToP
   process.chdir(repoRoot); initLog(repoRoot);
   logLine(`[start] node ${process.version} / ${process.platform}`);
   autoInventory(repoRoot);
-  const { localWards } = autoAdoptLocalWards(repoRoot);
+  const { d: lwd, localWards } = autoAdoptLocalWards(repoRoot);
+  autoDiagnoseAlignment(repoRoot, lwd);
   let pf = preflight(DEFAULT_OVERLAY);
   const pre = checkPrereqs({ needUvx: !pf.info.schema }); if (pre.length) return fail('前提が足りません', pre.map((m) => '[NG] ' + m));
   if (!pf.info.schema) {
