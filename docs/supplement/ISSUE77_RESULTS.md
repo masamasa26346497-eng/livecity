@@ -594,3 +594,5 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 **回帰2件の原因**: `tests/ward-tile-coverage.test.js` の実データ検証は、`buildings/manifest.json` の先頭4区の区別manifestを読むが、このチェックアウトには `osaka-sumiyoshi` しか配置が無く `checked=0` で `assert` 失敗（環境依存）。コードの不具合ではなく配置不足。全区を走査し、検証対象0なら skip 相当に修正。もう1件（validator の生成済みデータ前提）は 888aed1 では再現しなかった（`ward-building-datasets` は 13 pass）。
 
 **検収表**: `tools/supplement/ward24-acceptance.mjs`（`docs/supplement/ward24-acceptance.md` を生成。未測定は「未測定」、ブラウザ未検証の区は完了にしない）。テスト `tests/ward24-acceptance.test.js`。**24区のうち完了は 0。**
+
+**阿倍野 本体Chrome（実データ・headless SwiftShader＝実GPUではない・loopback、`verify-local-overlay-browser.mjs --fly`）**: 14チャンク中 **6チャンク**のみ検証（時間予算で中断。残り8チャンクは未検証）。標本18棟（404棟の4.5%）で投影18/18・pick 18/18・canvas到達18/18・本体パネル（補完建物・高さ不明・出典）18/18・ID不一致0・JSエラー0・タイル失敗0・ON/OFF/再ON 6/6。集計: `docs/supplement/ward-27119-browser-aggregate.json`。**阿倍野は処理14/14完了だが、ブラウザ検証が部分のため「完了」ではない。**
