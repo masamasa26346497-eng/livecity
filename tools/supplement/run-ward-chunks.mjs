@@ -13,6 +13,7 @@ import { SupplementInputError } from '../lib/supplement-pipeline.js';
 import { exportOverlay, checkOverlayDir } from '../lib/local-overlay.js';
 import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidateIds, unionClasses } from '../lib/ward-chunks.js';
 import { buildOvertureArgs, main as compare } from './run-local-compare.mjs';
+import { withBackoff } from '../lib/retry-backoff.js';
 
 export const SUMIYOSHI = { code: '27120', regressionBbox: [135.4928, 34.6047, 135.4972, 34.6083] };
 /** 区ごとの回帰bbox(400m評価範囲)。実測で確立済みの区のみ。他区は null(=区全域チャンクのみ。住吉の値や候補を流用しない)。--regression-bbox w,s,e,n で明示指定も可。 */
@@ -92,7 +93,11 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       const cand = path.join(dir, 'overture.geojson');
       if (!a['no-overture']) {
         const help = run('uvx', ['overturemaps', 'download', '--help'], root, { capture: true });
-        run('uvx', buildOvertureArgs({ helpText: help, release: a.release, bbox: ch.evalBbox, out: cand }), root);
+        // 429(Overture STAC のレート制限)のみ Retry-After 尊重の有限バックオフ(既定4回・上限120秒)。逐次1本のまま(並列化や回避はしない)。他の失敗は再試行しない。
+        const oa = buildOvertureArgs({ helpText: help, release: a.release, bbox: ch.evalBbox, out: cand });
+        const ov = await withBackoff(async () => { const r = spawnSync('uvx', oa, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 }); return { ok: !r.error && r.status === 0, output: String(r.stderr || '') + String(r.stdout || '') }; }, { maxRetries: Number(a['overture-retries'] ?? 4) });
+        rec.overtureAttempts = ov.attempts; rec.overtureWaitsSec = ov.waits.map((w) => Math.round(w / 1000));
+        if (!ov.ok) throw new SupplementInputError(ov.rateLimited ? 'overture-rate-limited' : 'subprocess-failed', `uvx overturemaps failed${ov.rateLimited ? ' (HTTP 429 継続: ' + ov.attempts + '試行後に停止)' : ''}`);
       } else if (!fs.existsSync(cand)) throw new SupplementInputError('no-candidates', '--no-overture には事前配置の候補が必要');
       const outDir = path.join(dir, 'compare');
       const summary = await compare(['--eval-bbox', ch.evalBbox.join(','), '--jsonl', jsonl, '--candidates', cand, '--candidates-source-version', a.release, '--gml-dir', gml, '--out-dir', outDir, '--declared-meshes', ch.fetchMeshes.join(','), '--max-mb', String(maxTotal)], { cwd: root });

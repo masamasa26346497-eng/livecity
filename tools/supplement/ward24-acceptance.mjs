@@ -49,8 +49,11 @@ export function evalGates(w, a, b, e2e) {
   const resolved = a && a.holdResolved && num(a.holdResolved.excluded) ? a.holdResolved.excluded : 0;
   const unresolved = u && num(u.hold) ? u.hold - resolved : null;
   const unj = a ? (a.chunksNotJudgeable || 0) + (a.chunksBlockedConverterSkip || 0) : 0;
-  g.holdUnknown = st(!!u && unresolved === 0 && unj === 0 && a.adopted === 0 && a.publishable === false, !!u && !!u.holdByReason);
-  g.realEvidence = st(!!a && !!a.inputs && true, !!a && !!a.inputs && a.provenance !== 'reported');
+  // 実処理分母必須: 全チャンクが done(chunksDone===chunksTotal>0)でなければ保留/unknownの完全性を主張できない(未処理チャンクの0件を「保留0」と読まない)。
+  const allDone = !!a && total > 0 && a.chunksDone === total;
+  g.holdUnknown = st(allDone && !!u && unresolved === 0 && unj === 0 && a.adopted === 0 && a.publishable === false, !!u && !!u.holdByReason && !!a && a.chunksDone > 0);
+  // 実データ証拠: 全チャンク実処理済み(done===total>0)・実測値(provenance!=='reported')が必要。部分処理は fail、0チャンク処理は未測定。
+  g.realEvidence = st(!!a && !!a.inputs && total > 0 && a.chunksDone === total, !!a && !!a.inputs && a.provenance !== 'reported' && a.chunksDone > 0);
   g.windowsGpu = st(false, false); // CI から実GPUは測れない
   return g;
 }

@@ -57,3 +57,11 @@ test('existing3d/mainConnection: 部分カバレッジ・期待棟数未満は�
   assert.equal(r(part).existing3d, 'fail'); assert.equal(r(part).mainConnection, 'fail');
   assert.equal(r({ present: true, buildings: 5, sets: [{ partial: false }] }).existing3d, 'fail');
 });
+
+test('0チャンク処理(此花0/43・生野0/15相当)・部分処理は holdUnknown/realEvidence を OK にしない', () => {
+  const zero = { ...good, chunksDone: 0, chunksTotal: 43, chunksFailed: 1, chunksNotRun: 42, uniqueInWardOutsideRegressionBbox: { unique: 0, matched: 0, hold: 0, new: 0, holdByReason: {} } };
+  const g = buildRows(man, { 2: zero })[1].gates;
+  assert.notEqual(g.holdUnknown, 'pass'); assert.notEqual(g.realEvidence, 'pass'); assert.equal(g.supplementChunks, 'fail');
+  const part = buildRows(man, { 2: { ...good, chunksDone: 2, chunksTotal: 3 } })[1].gates;
+  assert.equal(part.holdUnknown, 'fail'); assert.equal(part.realEvidence, 'fail');
+});
