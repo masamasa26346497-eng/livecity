@@ -1,0 +1,60 @@
+{
+ "schema": "livecity.road-layer-ward/1",
+ "ward": "joto",
+ "wardCode": "27118",
+ "provenance": "measured-in-ci",
+ "source": "PLATEAU 大阪市 2025 CityGML v5 tran lod1MultiSurface(公式 source-lock)",
+ "roads": {
+  "status": "ok",
+  "features": 15238,
+  "gmlFiles": 20,
+  "tranRoads": 20678,
+  "extracted": 20638,
+  "rejected": {
+   "zero-area": 21,
+   "self-intersection": 19
+  },
+  "droppedOutside": 5394,
+  "subsurfaceSkipped": 6,
+  "duplicateIds": 0,
+  "holes": 104,
+  "vertices": 141996
+ },
+ "waterways": {
+  "status": "source-missing",
+  "reason": "PLATEAU 2025 大阪市 source-lock は bldg/tran のみ(水域の公式ソースなし)"
+ },
+ "alignment": {
+  "buildingPoints": 32380,
+  "insideRoad": 50,
+  "insideRoadPct": 0.15,
+  "note": "建物重心が道路面に入る率。低いほど整合(識別変換のまま・補正なし)。河川は未測定"
+ },
+ "mainE2E": {
+  "env": "headless Chromium+SwiftShader(実GPUではない)/loopback/?ext45=1/local-wards+layersRoot",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 15238
+   },
+   "clip": "ward-polygon"
+  },
+  "buildingState": "ready",
+  "visibleBuildings": 32380,
+  "clicks": {
+   "tried": 3,
+   "projected": 3,
+   "picked": 3,
+   "selectedId": 3,
+   "panelMatch": 3,
+   "occluded": 0
+  },
+  "positionGate": {
+   "pass": true,
+   "bboxIntersect": 48,
+   "leaves": 48
+  },
+  "jsErrors": 0,
+  "layersReport404": "解消(layers-report.json は 200。残る 404 は waterways/parks/railways.json=元データ無し)"
+ }
+}
