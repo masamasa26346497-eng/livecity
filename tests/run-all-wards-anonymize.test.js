@@ -9,7 +9,7 @@ test('anonymize: bbox/絶対パス/入れ子overlayを出さず件数のみ', ()
   const j = JSON.stringify(o);
   assert.ok(!('wardBbox' in o) && !('mergedOverlay' in o));
   assert.ok(!j.includes('135.1') && !j.includes('/abs/'));
-  assert.deepEqual(o.mergedOverlayCounts, { buildings: 5, outsideWardCentroid: 2, duplicateIds: 1, heldByCrossChunkClass: 0, notClassifiedExcluded: 0 });
+  assert.deepEqual(o.mergedOverlayCounts, { buildings: 5, outsideWardCentroid: 2, duplicateIds: 1, heldByCrossChunkClass: 0, notClassifiedExcluded: 0, reconcile: null, measuredWithFixedKeys: false });
   assert.equal(o.publishable, false);
 });
 test('isWardComplete: 失敗/予算スキップ/未実行は完了扱いにしない', () => {
