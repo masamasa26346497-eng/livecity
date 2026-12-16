@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27118",
- "generatedAt": "2026-12-16T11:31:46.346Z",
+ "generatedAt": "2026-12-16T12:31:23.078Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -19,64 +19,61 @@
  "chunksTotal": 16,
  "unionMeshes": 24,
  "unionMB": 1100.99,
- "chunksDone": 12,
- "chunksFailed": 1,
+ "chunksDone": 16,
+ "chunksFailed": 0,
  "chunksNotJudgeable": 0,
  "chunksBlockedConverterSkip": 0,
  "chunksSkippedBudget": 0,
- "chunksNotRun": 3,
- "cacheMB": 882.66,
- "cacheMeshes": 19,
+ "chunksNotRun": 0,
+ "cacheMB": 1100.99,
+ "cacheMeshes": 24,
  "uniqueInWardOutsideRegressionBbox": {
-  "unique": 17941,
-  "matched": 10454,
-  "hold": 7078,
-  "new": 409,
+  "unique": 28120,
+  "matched": 15690,
+  "hold": 11844,
+  "new": 586,
   "holdByReason": {
-   "too-small": 24,
-   "possible-offset-of-existing": 214,
-   "numerically-ambiguous-boundary": 1151,
-   "threshold-borderline": 18,
-   "partial-overlap-unclear": 131,
-   "no-existing-coverage": 5540
+   "too-small": 29,
+   "possible-offset-of-existing": 293,
+   "numerically-ambiguous-boundary": 1816,
+   "threshold-borderline": 49,
+   "partial-overlap-unclear": 209,
+   "no-existing-coverage": 9448
   },
-  "idsInMultipleChunks": 442,
-  "classConflicts": 1
+  "idsInMultipleChunks": 732,
+  "classConflicts": 3
  },
  "inWardTotals": {
-  "overtureInWard": 18383,
-  "hold": 7284,
-  "matchedExisting": 10687,
-  "provisionalNew": 412,
-  "heightUnknown": 389,
+  "overtureInWard": 28852,
+  "hold": 12186,
+  "matchedExisting": 16070,
+  "provisionalNew": 596,
+  "heightUnknown": 573,
   "holdByReason": {
-   "too-small": 24,
-   "possible-offset-of-existing": 217,
-   "numerically-ambiguous-boundary": 1169,
-   "threshold-borderline": 22,
-   "partial-overlap-unclear": 133,
-   "no-existing-coverage": 5719
+   "too-small": 29,
+   "possible-offset-of-existing": 297,
+   "numerically-ambiguous-boundary": 1844,
+   "threshold-borderline": 53,
+   "partial-overlap-unclear": 211,
+   "no-existing-coverage": 9752
   },
   "matchedByReason": {
-   "existing-overlap": 8383,
-   "existing-contained-by-existing": 1146,
-   "existing-split-or-merged": 1101,
-   "existing-contains-existing": 57
+   "existing-overlap": 12581,
+   "existing-contained-by-existing": 1649,
+   "existing-split-or-merged": 1756,
+   "existing-contains-existing": 84
   }
  },
- "seconds": 73,
+ "seconds": 119,
  "mergedOverlayCounts": {
-  "buildings": 409,
+  "buildings": 587,
   "outsideWardCentroid": 0,
   "duplicateIds": 0
  },
  "chunkStatus": {
-  "done": 12,
-  "failed": 1
+  "done": 16
  },
  "notJudgeableReasons": [],
  "blockedSkipTotals": {},
- "failures": [
-  "subprocess-failed: uvx overturemaps failed (exit 1); 再試行しない"
- ]
+ "failures": []
 }

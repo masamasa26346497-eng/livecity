@@ -86,6 +86,9 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       fs.rmSync(dir, { recursive: true, force: true });
       const gml = path.join(dir, 'gml'); fs.mkdirSync(gml, { recursive: true }); fs.mkdirSync(cache, { recursive: true });
       const names = fs.readdirSync(cache).filter((f) => f.endsWith('.gml') && ch.fetchMeshes.includes(f.slice(0, 8)));
+      // lock内にこのチャンクを覆う建物メッシュが1つも無い(fetchMeshes=0 等)場合、変換器は 'No GML files found' で失敗していた。
+      // これは「取得失敗」ではなく「PLATEAU 2025 lock が覆っていない=未判定」。建物なし(0棟)とも解釈せず not-judgeable として記録し続行する。
+      if (!names.length) throw new SupplementInputError('no-judgeable-area', 'lock内に当該チャンクを覆う建物メッシュが無い(判定不能・建物なしとは解釈しない)', { fetchMeshes: ch.fetchMeshes.length });
       for (const f of names) linkOrCopy(path.join(cache, f), path.join(gml, f));
       rec.gmlFiles = names.length;
       const jsonl = path.join(dir, 'existing-2025.jsonl');
