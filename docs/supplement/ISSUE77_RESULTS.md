@@ -727,3 +727,25 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 「なんばパークス」パネル: `wgSelect` は `clearBuildingPick()` を呼ぶが `clearSelection()` は呼ばないため、施設(POI)選択パネルは区グループ切替後も残る。POI は施設データの緯度経度から開く別系統で、建物タイルの位置とは無関係(座標ずれの証拠ではない)。挙動は変更していない。
 - 再現: `node tools/mission79-run.mjs --ward <id> --max-mb 1500` → `build-ward-road-layer.mjs` → `scan-road-building-offset.mjs --ward-dir temp/mission79/<id>-2025 --roads .../layers/roads.json` / `verify-rendered-vs-attrs.mjs --tileset ...`。
 - 未達: PC 実データでの測定、OSM 由来ベクタの位置差、河川・鉄道、実GPU、本体ブラウザ上の画面投影での再確認。
+
+## 2026-12-16 位置診断の自動化(PC 2024タイル × 45I OSM 道路/河川/鉄道)と河川ソース確認 — ブランチ claude/issue-77-20261216-1626(親 15f6da2)
+
+- **実機のずれは未再現・未修正**。ここで追加したのは「診断」のみで、座標補正・一律平行移動は入れていない(znorth-neg-v1 不変)。
+- 新規 `tools/supplement/diagnose-local-alignment.mjs`(読取専用・匿名集計・外部送信なし)。読むのは attrs/ か tile_*.json、tileset.json、layers/{roads,waterways,railways}.json のみ。
+  - frame: 座標規約ラベルと、恒等/x反転/z反転/x,z入替/両反転の各仮説での「建物重心が道路20m以内に入る率」(恒等が最大かつ2位の1.3倍以上で同一frame)。別 world frame を検出する。
+  - offset: 道路を ±40m(4m刻み)動かして、建物重心が中心線±6m に入る率の最小位置を探索(最小が (0,0) 付近なら相対ずれ無し)。河川・鉄道は最寄り距離の分位。
+  - height: tileset root region 上端が 1000m 超なら sentinel(29997 等)による膨張として検出(東淀川で本体カメラが高高度へ飛ぶ原因として既出)。道路 ellipsoid 高と建物高の差、描画投影、wardgroups 切替は本体ブラウザ側で別測定(この診断では未測定)。
+- launcher(`start-private.mjs`)が採用区ごとに自動実行し、`logs/ward24-alignment.json`(ローカルのみ・匿名)と1行サマリを出す。道路層が無い区は `layers-missing`(合格にしない)。失敗しても起動は止めない。ユーザー操作は不要(既存の起動のダブルクリック1回のまま)。
+- **CIで再現できる実データ**(リポジトリ内の旧住吉タイル=2024由来 35,031棟 × OSM 由来 `mission37c-layers/osaka-sumiyoshi-9tile` の道路969・河川20・鉄道67。PC の 2024タイル×45I に最も近い組合せ。集計 `docs/supplement/alignment-diag/sumiyoshi-legacy.json`):
+  - 座標規約はすべて znorth-neg-v1。道路frame: 恒等 48.3% / z反転 35.1% / 入替 3.4% / x反転・両反転 0% → 恒等が最大で同一 frame。
+  - 道路オフセット走査(3,000標本): (0,0) が最小(5.3%)で相対ずれ検出なし。重心→最寄り道路 p50 11.9m / p90 44.7m。
+  - 河川(4,000標本, R=150m): 3m以内 0、20m以内 34、p50 76.9m。鉄道: 3m以内 0、20m以内 79。建物が河川・鉄道に乗る兆候なし。
+  - この範囲は道路層が覆うのは住吉の9tile(約2.1km四方)のみ。区全域ではない。
+  - 限界: **PC の実 45I と 2024タイルは CI から読めない**。このCI結果は PC の実機症状の原因を確定しない。実機の数値は launcher の `logs/ward24-alignment.json` が出す(匿名)。
+- **河川の公式無償ソース確認**(PLATEAU 2025 大阪市の source-lock は bldg/tran のみで水域なし):
+  - 国土数値情報 河川データ W05(nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-W05.html): 大阪府(27)あり(`W05-09_27_GML.zip`, 1.56MB)、近畿は **2009年度**、JGD2000 緯度経度、**使用許諾は「非商用」**。→ 古く、商用/公開に使えない。ローカル非公開の整合測定にのみ使える候補(取得・利用はまだしていない。範囲・約款の原文確認が先)。
+  - 国土地理院 基盤地図情報(水域)の被覆・利用規約は、今回の確認ページに記載が無く **未確認**。
+  - よって城東の河川を含む同一シーン実測は **未実施**(河川=ソース無/未測定のまま)。
+- 検収表(`docs/supplement/ward24-acceptance.md`): 城東の同一シーン実測(補完クリック 12/12標本・パネル12、既存 5/5、overlay 587棟・157タイル、ON/OFF 未測定)を **ゲート外の別列「同一シーン標本」**として反映。標本であり全チャンク検証ではないため browserAllChunks 等のゲートや「完了」は変えていない(完了 0/24)。
+- テスト(fixture): `tests/diagnose-local-alignment.test.js` 7件(整合/道路上配置のずれ検出/x反転frame/規約ラベル不一致/region膨張/河川空/launcher匿名ログ・layers-missing・例外耐性)、`ward24-acceptance` 11件ほか関連 37/37 pass、fail 0、skip 0。
+- 未達: PC 実データでの診断結果、画面投影・高さ差(道路 1.4m vs 建物)・wardgroups 切替の自動診断、河川の同一シーン実測、実GPU、他23区。

@@ -77,3 +77,13 @@ test('公式PLATEAU2025から区全域再生成した既存3D: lock全被覆か�
   assert.equal(drop.gates.existing3d, 'fail');
   assert.equal(buildRows(m, {}, {}, {}, {}, {})[0].gates.existing3d, 'unmeasured');
 });
+
+test('同一シーン標本は別列に出すだけで、ゲートや完了を合格にしない(全チャンク検証の代わりにならない)', async () => {
+  const { buildRows, toMarkdown } = await import('../tools/supplement/ward24-acceptance.mjs');
+  const man = { wards: [{ code: '27118', name: '城東区' }] };
+  const ss = { '27118': { overlay: { buildings: 587 }, supplement: { sampled: 12, clicked: 12, panelLabelOk: 12 }, existing: { tried: 5, panelMatch: 5 }, toggle: '未測定' } };
+  const rows = buildRows(man, {}, {}, {}, {}, {}, {}, ss);
+  assert.match(rows[0].sameScene, /標本のみ/); assert.match(rows[0].sameScene, /12\/12標本/); assert.equal(rows[0].complete, false);
+  assert.notEqual(rows[0].gates.browserAllChunks, 'pass'); assert.match(toMarkdown(rows), /同一シーン標本\(ゲート外\)/);
+  assert.equal(buildRows(man, {}, {}, {}, {}, {}, {}, {})[0].sameScene, '未測定');
+});

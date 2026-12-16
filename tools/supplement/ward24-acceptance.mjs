@@ -62,7 +62,7 @@ export function evalGates(w, a, b, e2e, ex = null, cov = null) {
   return g;
 }
 
-export function buildRows(manifest, wardAggs, browser = {}, e2eByCode = {}, exByCode = {}, covByCode = {}, roadsByCode = {}) {
+export function buildRows(manifest, wardAggs, browser = {}, e2eByCode = {}, exByCode = {}, covByCode = {}, roadsByCode = {}, sameSceneByCode = {}) {
   return manifest.wards.map((w) => {
     const a = wardAggs[w.code] || null, b = browserOf(a, browser[w.code]), e2e = e2eByCode[w.code] || null, u = uniqueOf(a);
     const gates = evalGates(w, a, b, e2e, (exByCode || {})[w.code], (covByCode || {})[w.code]);
@@ -71,7 +71,9 @@ export function buildRows(manifest, wardAggs, browser = {}, e2eByCode = {}, exBy
     const exr = (exByCode || {})[w.code], cv = (covByCode || {})[w.code];
     const regen = exr && exr.conversion && num(exr.conversion.buildingsBuilt) ? exr.conversion.buildingsBuilt : '未測定';
     const lockCov = cv ? (cv.fullyCoveredByLock === true ? '全域(lock内)' : cv.fullyCoveredByLock === false ? '部分(lock外あり)' : '未測定') : '未測定';
-    return { code: w.code, name: w.name, repoTileBuildings: w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : '未確認', regen2025: regen, roadLayer: roadText((roadsByCode || {})[w.code]), lockCoverage: lockCov,
+    const ss = (sameSceneByCode || {})[w.code];
+    const sameScene = ss && ss.supplement && ss.existing ? `標本のみ(全候補ではない): 補完クリック ${ss.supplement.clicked}/${ss.supplement.sampled}標本(overlay ${ss.overlay.buildings}棟)・パネル${ss.supplement.panelLabelOk} / 既存 ${ss.existing.panelMatch}/${ss.existing.tried}` + (ss.toggle ? ' / ON-OFF未測定' : '') : '未測定';
+    return { code: w.code, name: w.name, sameScene, repoTileBuildings: w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : '未確認', regen2025: regen, roadLayer: roadText((roadsByCode || {})[w.code]), lockCoverage: lockCov,
       supplementChunks: supp, uniqueInWard: u ? u.unique : '未測定', matched: u ? u.matched : '未測定', hold: u ? u.hold : '未測定', provisionalNew: u ? u.new : '未測定',
       mergedOverlay: num(mo) ? mo : '未測定', browser: b && b.attempted > 0 ? `${b.picked}/${b.attempted}(チャンク${b.chunksOk}/${b.chunksVerified}検査, 全${a ? a.chunksTotal : '?'})` : '未検証',
       gates, complete: GATES.every((k) => gates[k] === 'pass') };
@@ -86,8 +88,8 @@ export function roadText(r) {
 }
 const sym = { pass: 'OK', fail: 'NG', unmeasured: '未測定' };
 export function toMarkdown(rows) {
-  const h = '| 区コード | 区 | 旧repo内3D棟数(部分tileset) | 2025再生成棟数 | lock被覆 | 道路層/河川 | 補完チャンク | 区内一意(チャンク横断) | 既存一致 | 保留 | 暫定新規 | 統合overlay棟 | 本体Chromeクリック | ' + GATES.join(' | ') + ' | 完了 |\n|' + '---|'.repeat(14 + GATES.length) + '\n';
-  return h + rows.map((r) => `| ${r.code} | ${r.name} | ${r.repoTileBuildings} | ${r.regen2025} | ${r.lockCoverage} | ${r.roadLayer} | ${r.supplementChunks} | ${r.uniqueInWard} | ${r.matched} | ${r.hold} | ${r.provisionalNew} | ${r.mergedOverlay} | ${r.browser} | ${GATES.map((k) => sym[r.gates[k]]).join(' | ')} | ${r.complete ? '**完了**' : '未達'} |`).join('\n') + '\n';
+  const h = '| 区コード | 区 | 旧repo内3D棟数(部分tileset) | 2025再生成棟数 | lock被覆 | 道路層/河川 | 補完チャンク | 区内一意(チャンク横断) | 既存一致 | 保留 | 暫定新規 | 統合overlay棟 | 本体Chromeクリック | 同一シーン標本(ゲート外) | ' + GATES.join(' | ') + ' | 完了 |\n|' + '---|'.repeat(15 + GATES.length) + '\n';
+  return h + rows.map((r) => `| ${r.code} | ${r.name} | ${r.repoTileBuildings} | ${r.regen2025} | ${r.lockCoverage} | ${r.roadLayer} | ${r.supplementChunks} | ${r.uniqueInWard} | ${r.matched} | ${r.hold} | ${r.provisionalNew} | ${r.mergedOverlay} | ${r.browser} | ${r.sameScene} | ${GATES.map((k) => sym[r.gates[k]]).join(' | ')} | ${r.complete ? '**完了**' : '未達'} |`).join('\n') + '\n';
 }
 export function loadAll(root = '.') {
   const roads = {}, rd0 = `${root}/docs/supplement/roads`;
@@ -104,12 +106,14 @@ export function loadAll(root = '.') {
   if (fs.existsSync(exd)) for (const f of fs.readdirSync(exd)) if (f.endsWith('.json')) ex[f.slice(0, -5)] = rd(`${exd}/${f}`);
   const cov = {}, cp = `${root}/docs/supplement/ward-lock-coverage.json`;
   if (fs.existsSync(cp)) for (const w of rd(cp).wards || []) cov[w.wardCode] = w;
-  return { wardAggs, browser, e2e, ex, cov, roads };
+  const sameScene = {};
+  for (const f of fs.readdirSync(`${root}/docs/supplement`)) { const m = f.match(/^ward-(\d{5})-same-scene\.json$/); if (m) sameScene[m[1]] = rd(`${root}/docs/supplement/${f}`); }
+  return { wardAggs, browser, e2e, ex, cov, roads, sameScene };
 }
 if (isMainModule(import.meta.url)) {
   const a = process.argv.slice(2), out = a.includes('--out') ? a[a.indexOf('--out') + 1] : null;
-  const { wardAggs, browser, e2e, ex, cov, roads } = loadAll();
-  const rows = buildRows(rd('docs/supplement/ward24-manifest.json'), wardAggs, browser, e2e, ex, cov, roads);
+  const { wardAggs, browser, e2e, ex, cov, roads, sameScene } = loadAll();
+  const rows = buildRows(rd('docs/supplement/ward24-manifest.json'), wardAggs, browser, e2e, ex, cov, roads, sameScene);
   const md = toMarkdown(rows) + `\n完了 ${rows.filter((r) => r.complete).length}/24。\n`;
   if (out) fs.writeFileSync(out, '# 24区検収表(匿名・集計のみ。CI headless SwiftShader＝実GPUではない)\n\nゲートは独立: OK=合格 / NG=不合格 / 未測定(0扱いしない)。補完チャンクは判定不能・converter-skip・失敗・予算skipが1つでもあれば不合格。「区内一意」はチャンク横断で一意化した値(inWardTotals はチャンク重複を含むため別物)。住吉(27120)は400m回帰bbox外の値で、数値は過去報告(reported)であり今回再測定していない。\n\n' + md); else console.log(md);
 }
