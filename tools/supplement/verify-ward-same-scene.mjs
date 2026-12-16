@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// Issue #77: 本体 mission37g HTML 上で「区の既存3D(公式PLATEAU2025再生成, local-wards経由) + 道路層 + 補完overlay(非公開)」を同一シーンに出し、
+// 補完候補の標本を実マウスでクリックし、既存建物のクリックも同シーンで回帰する。loopback のみ・headless SwiftShader(実GPUではない)。
+//   node tools/supplement/verify-ward-same-scene.mjs --ward joto --local-root <dir> --layers-root <dir> --overlay-dir <merged overlay> --out <新規json> [--samples 12] [--existing-clicks 5]
+// 出力は集計のみ(ID/座標/形状/画像は保存しない)。overlay はメモリ配信(/__lc_data/)で、ディスク・Git・artifact へ出さない。publishable=false のまま。
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { createMainServer } from '../shared-city/serve-main.mjs';
+import { launchBrowser } from '../lib/cdp-browser.js';
+import { discoverLocalWards, toServerWards } from '../shared-city/local-wards.mjs';
+import { loadRegistry, CITY_PROJECTION } from '../shared-city/ward24.mjs';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const a = process.argv.slice(2), opt = (k, d = null) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
+const wardId = opt('ward'), out = opt('out'), NS = +opt('samples', 12), NE = +opt('existing-clicks', 5), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+if (!wardId || !opt('local-root') || !opt('overlay-dir') || !out) { console.error('usage: --ward --local-root --layers-root --overlay-dir --out'); process.exit(2); }
+if (fs.existsSync(out)) { console.error('refusing to overwrite ' + out); process.exit(2); }
+const P = CITY_PROJECTION, cos = Math.cos(P.clat * Math.PI / 180);
+const toLL = (x, z) => ({ lon: P.clon + x / (cos * P.metersPerDegree), lat: P.clat - z / P.metersPerDegree });
+const ovDir = path.resolve(opt('overlay-dir')), man = JSON.parse(fs.readFileSync(path.join(ovDir, 'manifest.json'), 'utf8'));
+const tiles = {}, cands = [];
+for (const t of man.tiles) { const j = JSON.parse(fs.readFileSync(path.join(ovDir, t.file), 'utf8')); tiles[t.file] = j; for (const b of j.buildings) { const r = (Array.isArray(b.polys) ? b.polys[0][0] : b.fp); cands.push({ id: b.id, x: r.reduce((s, p) => s + p[0], 0) / r.length, z: r.reduce((s, p) => s + p[1], 0) / r.length, known: Number.isFinite(b.h) && b.heightSource !== 'unknown' && b.h > 0 }); } }
+cands.sort((p, q) => p.x - q.x || p.z - q.z);
+const step = Math.max(1, Math.floor(cands.length / NS)), sample = []; for (let i = Math.floor(step / 2); i < cands.length && sample.length < NS; i += step) sample.push(cands[i]);
+const R = { schema: 'livecity.ward-same-scene/1', ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信', overlay: { buildings: cands.length, tiles: man.tiles.length, publishable: man.publishable, sampled: sample.length }, supplement: {}, existing: {}, jsErrors: 0, bad: {} };
+const T0 = Date.now(), lg = (m) => console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${m}`);
+const reg = loadRegistry(ROOT), w = reg.wards.find((x) => x.id === wardId); if (!w) { console.error('unknown ward'); process.exit(2); }
+const d = discoverLocalWards({ tilesRoot: path.resolve(opt('local-root')), layersRoot: opt('layers-root') ? path.resolve(opt('layers-root')) : null, registry: reg }), lwards = toServerWards(d);
+R.localWards = { adopted: lwards.length, rejected: d.rejected.length };
+const log = [], { srv } = createMainServer({ log, capture: true, localWards: lwards, overlay: { manifest: man, tiles } });
+await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+const b = await launchBrowser({ width: 1280, height: 800 }), page = b.page, ev = (js) => page.evaluate(js).catch((e) => ({ __err: String(e.message).slice(0, 160) }));
+page.on('Runtime.exceptionThrown', () => { R.jsErrors++; }); await page.send('Network.enable');
+page.on('Network.responseReceived', (p) => { if (p.response.status >= 400) { let u; try { u = new URL(p.response.url); } catch { return; } if (u.hostname !== '127.0.0.1') return; const k = p.response.status + ' ' + u.pathname.replace(/[0-9]+/g, '#').split('/').slice(0, 3).join('/'); R.bad[k] = (R.bad[k] || 0) + 1; } });
+const until = async (e, ms = 90000) => { const s = Date.now(); while (Date.now() - s < ms) { if ((await ev(e)) === true) return Date.now() - s; await sleep(500); } return null; };
+const click = async (x, y) => { for (const ty of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: ty, x, y, button: 'left', clickCount: 1, buttons: ty === 'mousePressed' ? 1 : 0 }); };
+const fly = (lon, lat, h) => ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.cancelFlight&&v.camera.cancelFlight();v.camera.setView({destination:C.Cartesian3.fromDegrees(${lon},${lat},${h}),orientation:{heading:0,pitch:-Math.PI/2,roll:0}});v.scene.requestRender();})()`);
+try {
+  await page.send('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/mission37g-osaka-24ward-mvp.html?ext45=1&supplement=1` });
+  R.viewerReadyMs = await until('!!window.__lcViewer && !!window.__mission37g', 90000);
+  R.optionReadyMs = await until(`!!document.querySelector('#sel-bldg-ward option[value="${w.code}"]')`, 90000);
+  await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='${w.code}';s.dispatchEvent(new Event('change'));})()`);
+  R.buildingReadyMs = await until('window.__mission37g.buildingState==="ready"', 120000);
+  R.wardVecReadyMs = await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
+  R.scene = await ev('JSON.stringify({buildingState:window.__mission37g.buildingState,wardVec:window.__mission37g.wardVec&&{state:window.__mission37g.wardVec.state,layers:window.__mission37g.wardVec.layers}})').then((x) => { try { return JSON.parse(x); } catch { return null; } });
+  R.supReadyMs = await until('(()=>{const s=window.__lcSup;return !!s&&s.layer.state==="ready"})()', 90000);
+  lg('scene ready bld=' + R.scene?.buildingState + ' sup=' + R.supReadyMs);
+  // 補完標本: 各候補の真上200mへ移動 → 投影 → pick(layer=supplement) → 実クリック → パネルに補完建物表記
+  const rows = [];
+  for (const s of sample) {
+    const ll = toLL(s.x, s.z); await fly(ll.lon, ll.lat, 200); await sleep(2500);
+    await ev('window.__mission37g.supplementClick=null;window.__mission37g.selectedCanonicalId=null');
+    const pj = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${s.known ? 3 : 0.5}));if(!p)return null;const pk=sc.pick(p);const el=document.elementFromPoint(rc.left+p.x,rc.top+p.y);return {x:rc.left+p.x,y:rc.top+p.y,inView:p.x>0&&p.y>0&&p.x<cv.clientWidth&&p.y<cv.clientHeight,pickedSup:!!(pk&&pk.id&&pk.id.layer==='supplement'),onCanvas:el===cv}})()`);
+    const row = { projected: !!pj && !pj.__err, inView: !!(pj && pj.inView), pickedSup: !!(pj && pj.pickedSup), onCanvas: !!(pj && pj.onCanvas), clicked: false, idMatch: false, panelLabel: false };
+    if (pj && pj.inView && pj.onCanvas) { await click(pj.x, pj.y); await sleep(1500); row.clicked = true;
+      const c = await ev('(()=>{const sc=window.__mission37g.supplementClick;return {id:sc&&sc.id||null,text:["lc-usage","lb-ward","lb-h","lb-note","lc-photo-slot"].map((k)=>(document.getElementById(k)||{}).textContent||"").join(" | "),real:window.__mission37g.selectedCanonicalId||null}})()');
+      row.idMatch = c.id === s.id; row.panelLabel = /補完建物/.test(c.text || ''); row.realMisfire = !!c.real; }
+    rows.push(row);
+  }
+  const n = (f) => rows.filter(f).length;
+  R.supplement = { sampled: rows.length, projected: n((r) => r.projected), inView: n((r) => r.inView), onCanvas: n((r) => r.onCanvas), pickedAsSupplement: n((r) => r.pickedSup), clicked: n((r) => r.clicked), idMatch: n((r) => r.idMatch), panelLabelOk: n((r) => r.panelLabel), realMisfire: n((r) => r.realMisfire), note: '標本のみ。全候補のクリックではない' };
+  R.supPrimitives = await ev('(()=>{const s=window.__lcSup;return s&&s.layer.stats?{built:s.layer.stats.built,loadedTiles:s.layer.stats.loadedTiles??null,state:s.layer.state}:null})()');
+  // ON/OFF 復元
+  const prim = () => ev('window.__lcViewer.scene.primitives.length');
+  const p1 = await prim(); await ev('(()=>{const s=window.__lcSup;s&&s.layer.setVisible&&s.layer.setVisible(false);window.__lcViewer.scene.requestRender();})()'); await sleep(800);
+  R.toggle = { primitivesOn: p1, hasSetVisible: await ev('!!(window.__lcSup&&window.__lcSup.layer.setVisible)') };
+  await ev('(()=>{const s=window.__lcSup;s&&s.layer.setVisible&&s.layer.setVisible(true);})()');
+  // 既存建物クリック(同シーン): 区の中心へ戻り pick 走査
+  const ll0 = toLL(cands[Math.floor(cands.length / 2)].x, cands[Math.floor(cands.length / 2)].z); await fly(ll0.lon, ll0.lat, 450); await sleep(5000);
+  const scan = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,cv=v.scene.canvas,rc=cv.getBoundingClientRect(),out=[],seen=new Set();let occ=0;for(let y=60;y<rc.height-60;y+=72)for(let x=60;x<rc.width-60;x+=72){const el=document.elementFromPoint(rc.left+x,rc.top+y);if(el!==cv){occ++;continue;}const p=v.scene.pick(new C.Cartesian2(x,y));if(!p||typeof p.getProperty!=='function')continue;const id=p.getProperty('canonicalId');if(!id||seen.has(id))continue;seen.add(id);out.push({x:rc.left+x,y:rc.top+y,id});}return {out,occ}})()`);
+  const cl = (scan && scan.out) || [], st2 = Math.max(1, Math.floor(cl.length / NE)), ex = { candidates: cl.length, tried: 0, selectedId: 0, panelMatch: 0, supplementMisfire: 0 };
+  for (let i = 0; i < cl.length && ex.tried < NE; i += st2) { const t = cl[i]; ex.tried++; await ev('window.__mission37g.selectedCanonicalId=null;window.__mission37g.supplementClick=null;document.getElementById("lc-cid").textContent=""'); await click(t.x, t.y); await sleep(1500);
+    const g = await ev('JSON.stringify({sel:window.__mission37g.selectedCanonicalId,cid:document.getElementById("lc-cid").textContent,sup:!!window.__mission37g.supplementClick})').then((x) => { try { return JSON.parse(x); } catch { return null; } });
+    if (g && g.sel === t.id) ex.selectedId++; if (g && g.sel === t.id && g.cid.indexOf(t.id) >= 0) ex.panelMatch++; if (g && g.sup) ex.supplementMisfire++; }
+  R.existing = ex; R.ok = R.scene && R.scene.buildingState === 'ready' && R.supplement.clicked > 0 && R.supplement.idMatch === R.supplement.clicked && R.supplement.panelLabelOk === R.supplement.clicked && ex.tried > 0 && ex.panelMatch === ex.tried && !R.jsErrors;
+} catch (e) { R.fatal = String(e.message).slice(0, 200); } finally { await b.close(); srv.close(); }
+fs.writeFileSync(out, JSON.stringify(R, null, 1), { flag: 'wx' }); console.log(JSON.stringify(R, null, 1));

@@ -47,7 +47,7 @@ export function evalGates(w, a, b, e2e, ex = null, cov = null) {
   const rr = e2e && e2e.roadsRiversAlignment;
   g.roadsRivers = st(rr && typeof rr === 'object' && rr.pass === true, rr && typeof rr === 'object');
   const ov = a && a.overlapExisting;
-  g.overlapExisting = st(ov && ov.over50pct === 0, !!ov && num(ov.over50pct));
+  g.overlapExisting = st(ov && ov.over50pct === 0 && (ov.over5pct === undefined || ov.over5pct === 0), !!ov && num(ov.over50pct));
   const u = uniqueOf(a);
   // 未解決の保留/判定不能を合格にしない。根拠付き除外(a.holdResolved.excluded: 件数)を差し引いた未解決が0で、判定不能・converter-skipも0のときだけ pass。
   const resolved = a && a.holdResolved && num(a.holdResolved.excluded) ? a.holdResolved.excluded : 0;

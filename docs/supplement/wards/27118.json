@@ -75,5 +75,20 @@
  },
  "notJudgeableReasons": [],
  "blockedSkipTotals": {},
- "failures": []
+ "failures": [],
+ "overlapExisting": {
+  "candidates": 587,
+  "existingBuildingsCompared": 68002,
+  "over50pct": 0,
+  "over5pct": 0,
+  "zeroOverlap": 565,
+  "overlapUpTo5pct": 22,
+  "nearestUnder1m": 170,
+  "noExistingNearby": 2,
+  "nearestExistingM": {
+   "min": 0.018203597898362876,
+   "max": 40.349634446918444
+  },
+  "basis": "補完overlay全候補 vs 2025再生成の既存建物フットプリント(40x40格子近似・分棟合棟は未判定)"
+ }
 }

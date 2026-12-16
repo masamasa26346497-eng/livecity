@@ -1,0 +1,64 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "ward": "joto",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 587,
+  "tiles": 157,
+  "publishable": false,
+  "sampled": 12
+ },
+ "supplement": {
+  "sampled": 12,
+  "projected": 12,
+  "inView": 12,
+  "onCanvas": 12,
+  "pickedAsSupplement": 12,
+  "clicked": 12,
+  "idMatch": 12,
+  "panelLabelOk": 12,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 38,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 /mission#-data/stations-#.local.json": 1,
+  "404 /mission#-data/towns-#.local.json": 1,
+  "404 /mission#-data/towns-#.json": 1,
+  "404 /favicon.ico": 1,
+  "404 /ext-#dtiles/sumiyoshi": 1,
+  "404 /ext-#dtiles/joto": 3
+ },
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 1800,
+ "optionReadyMs": 20701,
+ "buildingReadyMs": 93,
+ "wardVecReadyMs": 512,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 15238
+   }
+  }
+ },
+ "supReadyMs": 23,
+ "supPrimitives": {
+  "built": 389,
+  "loadedTiles": 13,
+  "state": "ready"
+ },
+ "ok": true,
+ "toggle": "未測定(layer に setVisible が無くハーネスで検証できず)"
+}

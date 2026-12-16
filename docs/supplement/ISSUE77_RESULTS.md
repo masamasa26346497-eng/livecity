@@ -686,3 +686,22 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - `--port N` を明示した場合は利用者指定を尊重し、自動変更せず明示エラー。EADDRINUSE 以外のエラーは隠さず即失敗。
 - テスト: tests/start-private-port-fallback.test.js(5件, fixture: 占有→フォールバック→HTTP接続、連続占有、全占有、strict、非EADDRINUSE)。実PCでの実行は未確認。
 - 住吉の tileset 探索: inventory-local は root 直下 `sumiyoshi-a1` を探索済みで、tileset.json が無ければ空スタブ/別構成として gaps に出し、local-wards は `unconfirmed`(未確認)として配信しない。実PCの住吉所在はCIから確認できないため未確認のまま(消失とは断定しない)。探索ロジックは変更していない。
+
+## 2026-12-16 15:xx UTC 城東(27118): 道路層生成・本体接続・同一シーン検証(branch claude/issue-77-20261216-1526、基点 6142349)
+
+- 起動ポート修正(6142349)は変更していない。`.github/workflows`・Secrets・権限は未変更。形状/ID/座標は未コミット(`temp/` は gitignore)。
+- **道路層**: `tools/supplement/build-ward-road-layer.mjs` が公式 PLATEAU 2025 tran GML(lod1MultiSurface)から区の道路面を生成(znorth-neg-v1・補正なし)。
+  城東: tran Road 20,678 → 面 15,238(区bbox+150m外 5,394 を除外、自己交差19・零面積21は棄却、地下6除外、穴104)。
+  `layers/layers-report.json` を出力 → 本体の `layers-report.json` の 404 が解消し、本体の `wardVec.state=ready`・roads 15,238 を描画(実Chrome)。
+  残る 404 は `waterways/parks/railways.json`(元データ無し=空扱い)。
+- **位置整合(道路のみ)**: 建物重心が道路面に入る率 0.15%(32,380点中50。前回 0.16% と一致。低いほど整合)。**河川は未測定**: PLATEAU 2025 大阪市の source-lock は bldg/tran のみで水域の公式ソースが無い。他の無償ソース(国土数値情報・GSI等)の被覆確認は未実施。
+- **同一シーン(実Chrome158 headless SwiftShader=実GPUではない、本体HTML `?ext45=1&supplement=1`、overlayはメモリ配信)**
+  - 既存3D(2025再生成 32,380棟)+道路層+補完overlay(587棟/157タイル)が同一シーンで ready、JSエラー0。
+  - 補完標本12/587(2%): 投影12・canvas到達12・pick(supplement)12・実クリック12・ID一致12・パネル「補完建物」12・既存への誤発火0。
+  - 既存建物クリック(同シーン)5/5(ID・パネル一致、補完誤発火0、候補38)。
+  - ON/OFF復元は layer に setVisible が無くこのハーネスでは未測定。
+- **既存との重複(全587候補)**: 2025再生成の既存建物フットプリント68,002(区外メッシュ分を含む=保守側)と40x40格子近似で比較。重なり>50% 0・>5% 0・0<重なり≤5% 22・重なり0 565。最近傍<1m 170棟(接触/隣接。分棟合棟かは判定していない)、近傍に既存なし2。
+- 補完チャンク再現: 16/16 完了、区内一意 28,120 / 既存一致 15,690 / 保留 11,844 / 暫定新規 586(前回と同値)。採用確定0・publishable=false。
+- **検収表**: 「旧repo内3D棟数(部分tileset)」「2025再生成棟数」「lock被覆」「道路層/河川」を別列に分離。lock外メッシュを含む6区は existing3d/mainConnection=NG のまま。完了 0/24。
+- 未達: 河川整合、他23区の道路層、城東の補完全候補のクリック(標本のみ)、実GPU/FPS、保留11,844、wardgroups併用。
+- 再現: `node tools/mission79-run.mjs --ward joto --max-mb 1200` → `build-ward-road-layer.mjs --ward joto --tran temp/mission79/joto-work/tran --ward-dir <joto-2025> --layers-out temp/layers-root/joto/layers` → `run-ward-chunks.mjs --ward-code 27118 --release 2026-11-18.0` → `verify-ward-same-scene.mjs`。
