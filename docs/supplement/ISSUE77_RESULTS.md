@@ -867,3 +867,44 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 6区とも補完標本のみ(全候補ではない)。実GPU/FPS、河川、保留(各区)、既存建物との重複計測(今回は城東のみ既実施)、wardgroups併用は未実施。
 - 生野の lock外1チャンクは未判定のまま。検収表は**完了 0/24**。
 - 再現: `mission79-run --ward <id>` → `build-ward-road-layer --layers-out temp/layers-root/<id>/layers` → `run-ward-chunks --ward-code <code> --quarantine-self-intersections --max-total-mb 2500` → `verify-ward-same-scene --layers-root temp/layers-root --local-root <ハードリンクdir> --chunk-state ... --per-chunk 1|2` → `aggregate-ward-run.mjs`。
+
+## ID不一致の原因分類・平野の差13・anonymize誤キーの再計測(2026-12-16 run 49931373317 / 親 5f33387)
+環境: CI、PLATEAU2025(lock内)、Overture 2026-11-18.0、N03。ブラウザ検証は**今回未実行**(下記)。全候補 `publishable=false`・採用確定0。集計のみ(ID・座標・形状は非保存)。
+
+### 平野(27126)の差13: 分類済み(実データ再実行 25/25)
+`reconcileOverlay` を追加(`tools/lib/ward-chunks.js`)。一意新規 1,181 と overlay 1,168 の差 13 は **全件「変換後フットプリントの重心が区ポリゴン外」(outsideCentroidOnly=13)**。再照合での脱落(notEmittedByRecheck)=0、その他理由=0、overlay側の逆方向差=0。保守側(overlayが少ない)の差で、候補が増える方向の不整合ではない。区外重心 17・ID重複 17(いずれも匿名化修正後の実測値)。
+
+### anonymize 誤キーの影響区
+旧集計(`notClassifiedExcluded` キー無し)は「重複/区外=0」が常に出力されていた。検収表は該当区を **「未検証(旧anonymize誤キー)」** とし、`realEvidence` ゲートも合格にしない(`overlayIntegrity`)。再計測できた区(同一lock内・隔離つきで再実行):
+| 区 | チャンク | 旧集計(誤) 重複/区外 | 再計測 重複/区外 | overlay | 一意新規 |
+|---|---|---|---|---|---|
+| 都島 27102 | 13/14 | 0/0 | **2/1** | 253 | 254 |
+| 平野 27126 | 25/25 | (修正後値のみ) | 17/17 | 1,168 | 1,181 |
+| 鶴見 27124 | 17/17 | 0/0 | **15/2**(別チャンク保留で除外2) | 839 | 841(旧集計の858はチャンク和側の値で一意値ではない) |
+都島は「0/0」が誤りだったことを実測で確認(旧overlay 253/254 の差1は区外重心)。旧集計の残りの区(約11区: 福島・此花・西・天王寺・浪速・西淀川・東淀川・淀川・住之江・旭・城東・阿倍野)は**未再計測=未検証のまま**(元データは破棄済み、再実行が必要)。分類なしID除外・保留ID除外は `mergeBuildings` の現行ロジックで再実行時に自動適用される。
+
+### 実測時 overlay 数と再集計値の区別(中央・北・平野)
+検収表の「統合overlay棟」は**再集計値**(最新の統合ロジック)。本体Chromeの標本を測った時点の overlay 数は別:
+| 区 | 本体標本測定時 overlay | 再集計値 | 差の理由 |
+|---|---|---|---|
+| 中央 27128 | 559(21:26前のマージ) | 557 | 未分類ID除外の適用後に2棟減(保守側) |
+| 北 27127 | 606 | 605 | 同上(1棟) |
+| 平野 27126 | 1,168 | 1,168 | 一致。ただし一意新規 1,181 との差13は区外重心 |
+標本クリックの結果は**測定時 overlay** に対するもので、再集計後の overlay への再測定ではない。
+
+### 未実施(成功扱いしない)
+- **6区のID不一致16件(城東1件含む)の同一標本での原因再分類**: ハーネスは今回、原因分類を拡張した(`cause`: lazy-load-in-flight / id-mapping(same sourceId) / occluded-by-existing(self under) / pick-miss / adjacent-candidate-selected / projection-offscreen / ui-occluded。集計 `mismatchCauses`)が、前回の元データ・標本は破棄済みで、**今回は本体Chromeを起動していない**。したがって16件の原因は依然「未診断」。再現: `mission79-run` → `build-ward-road-layer` → `run-ward-chunks` → `verify-ward-same-scene --layers-root ...`(1区約10〜50分)。
+- 最小修正と道路同時表示での再検査: 原因未確定のため未実施。
+- 旧anonymize区の再計測は上表の3区のみ。残りは「未検証」。
+
+### 404 の URL別分類(ハーネス実装のみ。今回の実測は未実施)
+`tools/lib/url-class.js` で loopback/外部を分け、種別(ward-layers-report / ward-vector-layer:waterways|parks|railways|roads / ext3dtiles-shared-index / ext3dtiles-sidecar / towns-data / stations-data / favicon / external-map-tile)別に `R.bad` へ集計する。前回の「12〜21件」の内訳は推定のまま(実測再集計は次回の本体実行時)。
+
+### 河川: 既存資産の棚卸し(取得なし)
+- リポジトリ内の河川実データは `public/mission37c-layers/osaka-sumiyoshi-9tile/waterways.json`(OSM由来・住吉の9タイルのみ・1.1MB)だけ。
+- PLATEAU 2025 source-lock は bldg/tran のみ(`MISSION210_ROADS_WATER.md`)。wtr 未取得。OSM(ODbL)は帰属・share-alike のレビュー前で本体へ載せていない。
+- 24区のOSM変換済み(45I)はユーザーPCのみで、CIから読めない。
+- よって **河川整合は全区で未測定**。`roadsRivers` ゲートは合格にしない。
+
+### 検収表
+`docs/supplement/ward24-acceptance.md` を再生成(列「overlay重複/区外」追加)。旧誤キー集計の13区は「未検証」と表示。**完了 0/24**。実GPU・保留・全域・正式採用は未達のまま。
