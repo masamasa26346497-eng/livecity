@@ -23,7 +23,7 @@ export function regressionBboxFor(wardCode, arg = null) {
 }
 /** 区別の既定作業ディレクトリ(区間で state/cache/overlay が混ざらない) */
 export const defaultWorkRoot = (wardCode) => path.join('temp', 'ward-run', wardCode === SUMIYOSHI.code ? 'sumiyoshi' : 'ward-' + wardCode);
-const BOOL = new Set(['include-regression', 'dry-run', 'no-overture']);
+const BOOL = new Set(['include-regression', 'dry-run', 'no-overture', 'quarantine-self-intersections']);
 export function parseArgs(argv) { const a = {}; for (let i = 0; i < argv.length; i++) { const k = argv[i].replace(/^--/, ''); if (BOOL.has(k)) a[k] = true; else a[k] = argv[++i]; } return a; }
 
 const run = (cmd, args, cwd, opt = {}) => {
@@ -103,7 +103,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
         if (!ov.ok) throw new SupplementInputError(ov.rateLimited ? 'overture-rate-limited' : 'subprocess-failed', `uvx overturemaps failed${ov.rateLimited ? ' (HTTP 429 継続: ' + ov.attempts + '試行後に停止)' : ''}`);
       } else if (!fs.existsSync(cand)) throw new SupplementInputError('no-candidates', '--no-overture には事前配置の候補が必要');
       const outDir = path.join(dir, 'compare');
-      const summary = await compare(['--eval-bbox', ch.evalBbox.join(','), '--jsonl', jsonl, '--candidates', cand, '--candidates-source-version', a.release, '--gml-dir', gml, '--out-dir', outDir, '--declared-meshes', ch.fetchMeshes.join(','), '--max-mb', String(maxTotal)], { cwd: root });
+      const summary = await compare(['--eval-bbox', ch.evalBbox.join(','), '--jsonl', jsonl, '--candidates', cand, '--candidates-source-version', a.release, '--gml-dir', gml, '--out-dir', outDir, '--declared-meshes', ch.fetchMeshes.join(','), '--max-mb', String(maxTotal), ...(a['quarantine-self-intersections'] ? ['--quarantine-self-intersections'] : [])], { cwd: root });
       const ov = summary.recheck && summary.recheck.status === 'done' ? exportOverlay({ runDir: outDir, outDir: path.join(dir, 'overlay'), cwd }) : null;
       // 区ポリゴン内（かつ400m回帰bbox外）の件数だけで分類を数え直す。区外(隣接市区)の候補は区の件数に混ぜない。
       const inW = inWardCandidateIds(JSON.parse(fs.readFileSync(cand, 'utf8')), rings, regBbox);
@@ -121,7 +121,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       fs.writeFileSync(path.join(dir, 'classes.json'), JSON.stringify({ cls, regCls }));
       rec.inWard = { overtureInWardOutsideRegression: inW.ids.size, overtureInRegressionBboxExcluded: inW.excludedRegression, overtureOutsideWard: inW.total - inW.ids.size - inW.excludedRegression, hold: holdW, matchedExisting: matchW, provisionalNewAfterRecheck: newW, provisionalNewHeightUnknown: newHeightUnknown };
       Object.assign(rec, { status: 'done', counts: summary.counts, byStatus: summary.byStatus, holdByReason: summary.holdByReason, matchedByReason: summary.matchedByReason,
-        existing2025Extracted: summary.inputs.existing2025.extractedBuildings, overtureCandidates: summary.inputs.candidates.count,
+        existing2025Extracted: summary.inputs.existing2025.extractedBuildings, quarantine: { buildings: (summary.inputs.existing2025.stats || {}).quarantinedBuildings || 0, tiles: (summary.inputs.existing2025.stats || {}).quarantinedTiles || 0 }, overtureCandidates: summary.inputs.candidates.count,
         recheck: { status: summary.recheck.status, provisional: summary.recheck.provisional, afterByDecision: summary.recheck.afterSummary && summary.recheck.afterSummary.byDecision, gmlScan: summary.recheck.gmlScan },
         overlayBuildings: ov ? ov.buildings : null, overlayTiles: ov ? ov.tiles : null, droppedByRecheck: ov ? ov.droppedByRecheck : null, seconds: Math.round((Date.now() - t0) / 1000) });
     } catch (e) {

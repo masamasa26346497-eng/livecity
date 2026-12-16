@@ -194,3 +194,41 @@ import { planScanFromEval, meshCodeOf } from '../tools/lib/plateau2025-jsonl-ext
     assert.match(L.meta.adoption, /provisional/); assert.equal(L.meta.partsAvailable, false);
   });
 }
+
+// --- 自己交差の隔離(quarantine): fixture(合成)。実データではない ---
+function setupQ(recs, skipped, qItems, writeSidecar = true) {
+  const o = setup(recs, { skipped });
+  if (writeSidecar) fs.writeFileSync(o.jsonlPath.replace(/\.jsonl$/, '') + '.quarantine.json', JSON.stringify({ kind: 'self-intersection-quarantine', count: qItems.length, items: qItems }));
+  return o;
+}
+test('quarantine: 既定では自己交差skipは従来どおり受理しない', async () => {
+  const o = setupQ([rec('a', sq(cx, cz, 20))], { 'self-intersection': 1 }, [{ mesh: MESH, bbox: [cx + 200, cz + 200, cx + 220, cz + 220] }]);
+  await assert.rejects(() => extractPlateau2025Existing(o), (e) => e.code === 'converter-skipped');
+});
+test('quarantine: 自己交差のみ+sidecar件数一致なら受理し、触れるタイルだけ未被覆にする', async () => {
+  const q = { mesh: MESH, bbox: [cx, cz, cx + 20, cz + 20] };
+  const base = await extractPlateau2025Existing({ ...setup([rec('a', sq(cx + 150, cz, 20))]), acceptConverterSkips: true });
+  const o = setupQ([rec('a', sq(cx + 150, cz, 20))], { 'self-intersection': 1 }, [q]);
+  const r = await extractPlateau2025Existing({ ...o, quarantineSelfIntersections: true });
+  assert.equal(r.stats.quarantinedBuildings, 1);
+  assert.ok(r.stats.quarantinedTiles >= 1);
+  assert.ok(r.coveredTiles.size < base.coveredTiles.size);
+  assert.ok(!r.coveredTiles.has(`${Math.floor(cx / 100)},${Math.floor(cz / 100)}`));
+});
+test('quarantine: 他理由の混在・件数不一致・sidecar不在は受理しない', async () => {
+  const q = [{ mesh: MESH, bbox: [cx, cz, cx + 20, cz + 20] }];
+  for (const [sk, items, side] of [[{ 'self-intersection': 1, 'no-footprint': 1 }, q, true], [{ 'self-intersection': 2 }, q, true], [{ 'self-intersection': 1 }, q, false]]) {
+    const o = setupQ([rec('a', sq(cx, cz, 20))], sk, items, side);
+    await assert.rejects(() => extractPlateau2025Existing({ ...o, quarantineSelfIntersections: true }), (e) => e.code === 'converter-skipped');
+  }
+});
+test('quarantine: 隔離タイルの近傍候補は no-existing-coverage で保留になり新規にならない', async () => {
+  const q = { mesh: MESH, bbox: [cx, cz, cx + 20, cz + 20] };
+  const o = setupQ([rec('a', sq(cx + 250, cz + 250, 20))], { 'self-intersection': 1 }, [q]);
+  const ex = await extractPlateau2025Existing({ ...o, quarantineSelfIntersections: true });
+  const cand = { id: 'c1', polys: [[sq(cx + 60, cz + 60, 15)]] };
+  const res = buildSupplement({ existing: ex, ctx: {}, candidates: [cand] });
+  const rec1 = JSON.stringify(res);
+  assert.match(rec1, /no-existing-coverage/);
+  assert.doesNotMatch(rec1, /"decision":"new"/);
+});

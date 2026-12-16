@@ -126,7 +126,7 @@ export const REQUIRED_JSONL_SPEC = {
  * @returns {Promise<{items, tileSize, coveredTiles:Set<string>, missingTiles:[], degradedTiles:object[], meta:object, stats:object, manifestRef:object}>}
  */
 export async function extractPlateau2025Existing(o) {
-  const { jsonlPath, reportPath, evalBbox, scanMeshes, tileSize = 200, acceptConverterSkips = false } = o || {};
+  const { jsonlPath, reportPath, evalBbox, scanMeshes, tileSize = 200, acceptConverterSkips = false, quarantineSelfIntersections = false } = o || {};
   let scanBbox = o && o.scanBbox, plan = null;
   if (evalBbox) {
     if (!(tileSize > 0)) throw new SupplementInputError('bad-tile-size', 'tileSize must be > 0');
@@ -145,7 +145,20 @@ export async function extractPlateau2025Existing(o) {
   const st = report && report.stats;
   if (!st || !fin(st.converted) || !fin(st.files)) throw new SupplementInputError('report-shape', 'report.stats.{files,converted} が無い', REQUIRED_JSONL_SPEC);
   const skipped = Object.values(st.skipped || {}).reduce((n, v) => n + (Number(v) || 0), 0);
-  if (skipped > 0 && !acceptConverterSkips) throw new SupplementInputError('converter-skipped', `変換器が ${skipped} 棟を位置情報なしで落としている(${JSON.stringify(st.skipped)})。落ちた棟の近傍を「新規」にしないため受理しない。承知の上なら acceptConverterSkips`, { skipped: st.skipped });
+  // 自己交差のみで落ちた場合に限り、sidecar の外接矩形が件数と一致するなら受理し、その矩形に触れるタイルを未被覆にする(周辺候補は保留。新規とは判定しない)。
+  // 他の理由(no-footprint/invalid-footprint)や件数不一致・sidecar不在は従来どおり受理しない。
+  let quarantineRects = null;
+  if (skipped > 0 && !acceptConverterSkips && quarantineSelfIntersections) {
+    const reasons = Object.keys(st.skipped || {}).filter((k) => Number(st.skipped[k]) > 0);
+    if (reasons.length === 1 && reasons[0] === 'self-intersection') {
+      try {
+        const q = JSON.parse(fs.readFileSync(jsonlPath.replace(/\.jsonl$/i, '') + '.quarantine.json', 'utf-8'));
+        const ok = q && Array.isArray(q.items) && q.items.length === skipped && q.items.every((i) => Array.isArray(i.bbox) && i.bbox.length === 4 && i.bbox.every(fin));
+        if (ok) quarantineRects = q.items.map((i) => ({ minX: i.bbox[0], minZ: i.bbox[1], maxX: i.bbox[2], maxZ: i.bbox[3] }));
+      } catch { /* sidecar 不在/不正 → 従来どおり受理しない */ }
+    }
+  }
+  if (skipped > 0 && !acceptConverterSkips && !quarantineRects) throw new SupplementInputError('converter-skipped', `変換器が ${skipped} 棟を位置情報なしで落としている(${JSON.stringify(st.skipped)})。落ちた棟の近傍を「新規」にしないため受理しない。承知の上なら acceptConverterSkips`, { skipped: st.skipped });
 
   let rs;
   try { rs = fs.createReadStream(jsonlPath, { encoding: 'utf8' }); await new Promise((res, rej) => { rs.once('open', res); rs.once('error', rej); }); }
@@ -183,11 +196,15 @@ export async function extractPlateau2025Existing(o) {
   const items = [...byId.values()].filter((b) => !conflictIds.has(b.id)).map((b) => ({ id: b.id, polys: [b.rings], height: b.heightSource === 'measuredHeight' ? b.h : null, heightSource: b.heightSource, sourceMesh: b.mesh }));
   const usable = [...meshRect.entries()].filter(([m]) => !degradeMeshes.has(m)).map(([, r]) => r);
   const coveredTiles = new Set();
+  let quarantinedTiles = 0;
   const tx0 = Math.floor(bbox.minX / tileSize), tx1 = Math.floor(bbox.maxX / tileSize), tz0 = Math.floor(bbox.minZ / tileSize), tz1 = Math.floor(bbox.maxZ / tileSize);
   for (let tx = tx0; tx <= tx1; tx++) for (let tz = tz0; tz <= tz1; tz++) {
     const t = { minX: tx * tileSize, maxX: (tx + 1) * tileSize, minZ: tz * tileSize, maxZ: (tz + 1) * tileSize };
     const E = 1e-6, inside = t.minX >= bbox.minX - E && t.maxX <= bbox.maxX + E && t.minZ >= bbox.minZ - E && t.maxZ <= bbox.maxZ + E;
-    if (inside && usable.length && rectInUnion(t, usable)) coveredTiles.add(`${tx},${tz}`);
+    if (inside && usable.length && rectInUnion(t, usable)) {
+      if (quarantineRects && quarantineRects.some((q) => q.minX < t.maxX && q.maxX > t.minX && q.minZ < t.maxZ && q.maxZ > t.minZ)) { quarantinedTiles++; continue; }
+      coveredTiles.add(`${tx},${tz}`);
+    }
   }
   // 判定可能タイル = 評価範囲が触れるタイルのうち 3×3 近傍が全て covered のもの（buildSupplement と同じ規則）
   let judgeableTiles = 0, evalTiles = 0;
@@ -203,7 +220,7 @@ export async function extractPlateau2025Existing(o) {
   const manifestRef = { kind: 'plateau2025-jsonl', jsonl: jsonlPath.split(/[\\/]/).pop(), scanBboxWgs84: scanBbox, scanMeshes: [...meshRect.keys()], tileSize, converterReport: { files: st.files, converted: st.converted, duplicateIds: st.duplicateIds ?? null, skipped: st.skipped ?? {} } };
   return {
     items, tileSize, coveredTiles, missingTiles: [], degradedTiles, manifestRef,
-    stats: { ...stats, extracted: items.length, coveredTileCount: coveredTiles.size, degradedMeshes: degradeMeshes.size, converterSkipped: skipped, holesAvailable: stats.anyHoles, evalTiles, judgeableTiles },
+    stats: { ...stats, extracted: items.length, coveredTileCount: coveredTiles.size, degradedMeshes: degradeMeshes.size, converterSkipped: skipped, quarantinedBuildings: quarantineRects ? quarantineRects.length : 0, quarantinedTiles, holesAvailable: stats.anyHoles, evalTiles, judgeableTiles },
     plan,
     meta: { scope: 'bbox-limited', evalBbox: evalBbox ?? null, scanBboxWgs84: scanBbox, requiredMeshes: plan ? plan.requiredMeshes : null,
       adoption: 'provisional-until-source-geometry-check（JSONL は分棟・内周を持たない。元 GML 形状との照合が済むまで candidate は採用確定にしない）', note: 'bbox 外・宣言外メッシュ・不良メッシュ・bbox 辺縁の tile は covered ではない。区全体件数(source.json counts.inWard)との照合は別（bbox 限定入力では行わない）。', holesAvailable: stats.anyHoles, partsAvailable: false },

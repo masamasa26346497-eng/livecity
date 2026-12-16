@@ -24,7 +24,7 @@ import { diagnoseHolds, listGmlFiles, scanGmlGeometries, recheckWithSourceGeomet
 
 const FORBIDDEN_OUT = ['public', 'docs', 'tools', 'tests', 'config', 'data', '.github'];
 export const DEFAULT_MAX_MB = 256;
-const BOOL = new Set(['offline', 'fetch-candidates', 'dry-run', 'accept-converter-skips', 'no-recheck']);
+const BOOL = new Set(['offline', 'fetch-candidates', 'dry-run', 'accept-converter-skips', 'quarantine-self-intersections', 'no-recheck']);
 
 export function parseArgs(argv) {
   const a = {};
@@ -162,6 +162,7 @@ export async function main(argv,{ cwd = process.cwd() } = {}) {
   if (verified) args.push('--license-verified', 'true');
   if (a.attribution) args.push('--attribution', a.attribution);
   if (a['accept-converter-skips']) args.push('--accept-converter-skips', 'true');
+  if (a['quarantine-self-intersections']) args.push('--quarantine-self-intersections', 'true');
   let captured = null;
   const manifest = await runBuild(args, { onResult: (c) => { captured = c; } });
 

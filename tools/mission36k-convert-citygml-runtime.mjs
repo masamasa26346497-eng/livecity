@@ -153,7 +153,11 @@ function convertBuildingXml(id, xml, projection, meta) {
   let fp = ring.map((p) => [p[0], p[1]]);
   if (fp.length >= 2 && fp[0][0] === fp[fp.length-1][0] && fp[0][1] === fp[fp.length-1][1]) fp = fp.slice(0, -1);
   if (fp.length < 3 || fp.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) return { skip: 'invalid-footprint' };
-  if (selfIntersects(fp)) return { skip: 'self-intersection' };
+  if (selfIntersects(fp)) {
+    // 隔離用: 落とす棟の外接矩形(世界座標)だけを返す。形状は持たない。呼び出し側が sidecar に記録し、近傍を保守的に保留へ倒すために使う。
+    const xs = fp.map((p) => p[0]), zs = fp.map((p) => p[1]);
+    return { skip: 'self-intersection', bboxWorld: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], mesh: meta.mesh || null };
+  }
 
   const measured = Number(firstMatch(xml, /<bldg:measuredHeight[^>]*>([\d.]+)<\/bldg:measuredHeight>/));
   const storeys = Number(firstMatch(xml, /<bldg:storeysAboveGround>(\d+)<\/bldg:storeysAboveGround>/));
@@ -239,6 +243,7 @@ const output = path.resolve(ROOT, args.output);
 fs.mkdirSync(path.dirname(output), { recursive: true });
 const ws = fs.createWriteStream(output, { encoding: 'utf8' });
 const seen = new Set();
+const quarantine = [];
 const stats = { files: files.length, buildingElements: 0, converted: 0, duplicateIds: 0, skipped: {}, footprintSources: {}, heightSources: {} };
 
 for (const file of files) {
@@ -248,7 +253,7 @@ for (const file of files) {
     if (seen.has(id)) { stats.duplicateIds++; return; }
     seen.add(id);
     const r = convertBuildingXml(id, xml, projection, { wardHint: args.wardHint, mesh, sourceFile: path.basename(file) });
-    if (!r.rec) { stats.skipped[r.skip] = (stats.skipped[r.skip] || 0) + 1; return; }
+    if (!r.rec) { stats.skipped[r.skip] = (stats.skipped[r.skip] || 0) + 1; if (r.bboxWorld) quarantine.push({ mesh: r.mesh, bbox: r.bboxWorld.map((v) => Math.round(v * 100) / 100) }); return; }
     stats.converted++;
     stats.footprintSources[r.rec.footprintSource] = (stats.footprintSources[r.rec.footprintSource] || 0) + 1;
     stats.heightSources[r.rec.heightSource] = (stats.heightSources[r.rec.heightSource] || 0) + 1;
@@ -259,6 +264,8 @@ for (const file of files) {
 await new Promise((resolve, reject) => ws.end((err) => err ? reject(err) : resolve()));
 
 const reportPath = output.replace(/\.jsonl$/i, '') + '.report.json';
+// 自己交差で落とした棟の外接矩形のみ(形状・IDなし)。取り込み側が「近傍タイルを未被覆=保留」にするために読む。0件でも書く(不在=未対応との区別)。
+fs.writeFileSync(output.replace(/\.jsonl$/i, '') + '.quarantine.json', JSON.stringify({ kind: 'self-intersection-quarantine', coordinateConvention: 'znorth-neg-v1', count: quarantine.length, items: quarantine }) + '\n');
 fs.writeFileSync(reportPath, JSON.stringify({
   mission: '36K-citygml-runtime-conversion',
   generatedAt: new Date().toISOString(),

@@ -29,7 +29,7 @@ export async function run(argv, hooks = {}) {
   for (const k of ['candidates', 'source', 'source-version', 'out-dir', ...(useJsonl ? ['converter-report', 'scan-meshes'] : ['existing-dir'])]) if (!a[k]) throw new SupplementInputError('missing-arg', `--${k} required`);
   const fmt = a['candidates-format'] || 'geojson';
   const existing = useJsonl
-    ? await extractPlateau2025Existing({ jsonlPath: a['existing-jsonl'], reportPath: a['converter-report'], evalBbox: a['eval-bbox'] ? a['eval-bbox'].split(',').map(Number) : undefined, scanBbox: a['scan-bbox'] ? a['scan-bbox'].split(',').map(Number) : undefined, scanMeshes: a['scan-meshes'].split(',').filter(Boolean), tileSize: a['tile-size'] ? Number(a['tile-size']) : 200, acceptConverterSkips: a['accept-converter-skips'] === 'true' })
+    ? await extractPlateau2025Existing({ jsonlPath: a['existing-jsonl'], reportPath: a['converter-report'], evalBbox: a['eval-bbox'] ? a['eval-bbox'].split(',').map(Number) : undefined, scanBbox: a['scan-bbox'] ? a['scan-bbox'].split(',').map(Number) : undefined, scanMeshes: a['scan-meshes'].split(',').filter(Boolean), tileSize: a['tile-size'] ? Number(a['tile-size']) : 200, acceptConverterSkips: a['accept-converter-skips'] === 'true', quarantineSelfIntersections: a['quarantine-self-intersections'] === 'true' })
     : loadExistingTiles(a['existing-dir']);
   if (useJsonl && a['eval-bbox'] && existing.stats.judgeableTiles === 0) throw new SupplementInputError('no-judgeable-area', `評価範囲内に判定可能タイル(3×3 近傍が全て走査済み)が 0。--scan-meshes に必要メッシュが不足、または不良メッシュあり。全件 no-existing-coverage になるため中断`, { requiredMeshes: existing.meta.requiredMeshes, declared: a['scan-meshes'], degraded: existing.degradedTiles });
 

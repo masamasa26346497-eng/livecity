@@ -31,6 +31,7 @@ export function anonymize(code, summary, state) {
   const ch = Object.values(state?.chunks || {});
   o.chunkStatus = ch.reduce((a, c) => (a[c.status] = (a[c.status] || 0) + 1, a), {});
   o.notJudgeableReasons = ch.filter((c) => c.status === 'not-judgeable').map((c) => c.reason);
+  o.quarantineTotals = ch.reduce((a, c) => { if (c.quarantine) { a.buildings += c.quarantine.buildings || 0; a.tiles += c.quarantine.tiles || 0; } return a; }, { buildings: 0, tiles: 0 });
   o.blockedSkipTotals = ch.filter((c) => c.status === 'blocked-converter-skip').reduce((a, c) => { for (const [k, v] of Object.entries(c.skippedByReason || {})) a[k] = (a[k] || 0) + v; return a; }, {});
   o.failures = ch.filter((c) => c.status === 'failed').map((c) => String(c.error).replace(/\d{8}/g, '<mesh>'));
   return o;
@@ -43,7 +44,7 @@ if (isMainModule(import.meta.url)) {
     const f = path.join(outDir, code + '.json');
     if (fs.existsSync(f) && isWardComplete(JSON.parse(fs.readFileSync(f, 'utf8')))) { console.log(code, 'skip(done)'); continue; }
     if (Date.now() - t0 > budgetMs) { console.log(code, 'skip(time budget)'); continue; }
-    const r = spawnSync(process.execPath, ['tools/supplement/run-ward-chunks.mjs', '--ward-code', code, '--release', '2026-11-18.0', '--max-total-mb', maxMb], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });
+    const r = spawnSync(process.execPath, ['tools/supplement/run-ward-chunks.mjs', '--ward-code', code, '--release', '2026-11-18.0', '--max-total-mb', maxMb, ...(process.argv.includes('--quarantine-self-intersections') ? ['--quarantine-self-intersections'] : [])], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });
     const work = path.join('temp', 'ward-run', 'ward-' + code);
     try {
       const sum = JSON.parse(fs.readFileSync(path.join(work, 'ward-summary.json'), 'utf8')), st = JSON.parse(fs.readFileSync(path.join(work, 'state.json'), 'utf8'));
