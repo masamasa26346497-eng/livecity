@@ -1,0 +1,96 @@
+{
+ "schema": "livecity.existing3d-ward/1",
+ "ward": "ikuno",
+ "wardCode": "27116",
+ "provenance": "measured-in-ci",
+ "input": {
+  "source": "PLATEAU 大阪市 2025 CityGML v5 (公式 source-lock)",
+  "meshesWithBuildings": 15
+ },
+ "conversion": {
+  "read": 98223,
+  "inWardN03": 45427,
+  "outsideWard": 52796,
+  "duplicate": 0,
+  "buildingsBuilt": 45427,
+  "skipped": 0,
+  "fallbacks": 0,
+  "uniqueCanonicalIds": 45427,
+  "tiles500m": 51,
+  "glbBytes": 59297468,
+  "heightSources": {
+   "measuredHeight": 43131,
+   "lod1-zRange": 2296
+  }
+ },
+ "vs2024Manifest": {
+  "buildings2024": 46212,
+  "delta": -785,
+  "note": "2024(旧root)と2025の差は補完候補ではない"
+ },
+ "roadAlignment": {
+  "roadPolygons": 26641,
+  "buildingPoints": 45427,
+  "bestTransform": "identity",
+  "orientationOk": true,
+  "identityHitRatePct": 0.1,
+  "note": "建物重心が道路ポリゴン内に入る率(低いほど整合)。河川は未計測"
+ },
+ "mainE2E": {
+  "env": "headless Chromium+SwiftShader(実GPUではない)/loopback/?ext45=1/local-wards検証経由",
+  "buildingState": "ready",
+  "visibleBuildings": 45427,
+  "positionGate": {
+   "leaves": 51,
+   "bboxIntersect": 51,
+   "pass": true
+  },
+  "pickCandidates": 47,
+  "clicks": {
+   "tried": 3,
+   "projected": 3,
+   "picked": 3,
+   "selectedId": 3,
+   "panelMatch": 3,
+   "occluded": 0
+  },
+  "ok": true,
+  "jsErrors": 0,
+  "badRequests": {
+   "404 /mission#-data/stations-#.local.json": 1,
+   "404 /mission#-data/towns-#.local.json": 1,
+   "404 /mission#-data/towns-#.json": 1,
+   "404 /favicon.ico": 1,
+   "404 /ext-#dtiles/kita": 1,
+   "404 /ext-#dtiles/miyakojima": 1,
+   "404 /ext-#dtiles/fukushima": 1,
+   "404 /ext-#dtiles/konohana": 1,
+   "404 /ext-#dtiles/chuo": 1,
+   "404 /ext-#dtiles/nishi": 1,
+   "404 /ext-#dtiles/minato": 1,
+   "404 /ext-#dtiles/taisho": 1,
+   "404 /ext-#dtiles/tennoji": 1,
+   "404 /ext-#dtiles/naniwa": 1,
+   "404 /ext-#dtiles/nishiyodogawa": 1,
+   "404 /ext-#dtiles/yodogawa": 1,
+   "404 /ext-#dtiles/higashiyodogawa": 1,
+   "404 /ext-#dtiles/higashinari": 1,
+   "404 /ext-#dtiles/ikuno": 1,
+   "404 /ext-#dtiles/asahi": 1,
+   "404 /ext-#dtiles/joto": 1,
+   "404 /ext-#dtiles/tsurumi": 1,
+   "404 /ext-#dtiles/abeno": 1,
+   "404 /ext-#dtiles/suminoe": 1,
+   "404 /ext-#dtiles/sumiyoshi": 1,
+   "404 /ext-#dtiles/higashisumiyoshi": 1,
+   "404 /ext-#dtiles/hirano": 1,
+   "404 /ext-#dtiles/nishinari": 1
+  }
+ },
+ "unmeasured": [
+  "実GPU/FPS",
+  "河川整合",
+  "補完overlayとの同一シーン重なり",
+  "wardgroups併用"
+ ]
+}
