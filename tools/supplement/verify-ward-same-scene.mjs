@@ -34,7 +34,7 @@ const until = async (e, ms = 90000) => { const s = Date.now(); while (Date.now()
 const click = async (x, y) => { for (const ty of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: ty, x, y, button: 'left', clickCount: 1, buttons: ty === 'mousePressed' ? 1 : 0 }); };
 const fly = (lon, lat, h) => ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.cancelFlight&&v.camera.cancelFlight();v.camera.setView({destination:C.Cartesian3.fromDegrees(${lon},${lat},${h}),orientation:{heading:0,pitch:-Math.PI/2,roll:0}});v.scene.requestRender();})()`);
 try {
-  await page.send('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/mission37g-osaka-24ward-mvp.html?ext45=1&supplement=1` });
+  await page.send('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/mission37g-osaka-24ward-mvp.html?ext45=1&supplement=1${opt('wardgroups') ? '&wardgroups=1&wgdebug=1' : ''}` });
   R.viewerReadyMs = await until('!!window.__lcViewer && !!window.__mission37g', 90000);
   R.optionReadyMs = await until(`!!document.querySelector('#sel-bldg-ward option[value="${w.code}"]')`, 90000);
   await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='${w.code}';s.dispatchEvent(new Event('change'));})()`);
@@ -58,11 +58,17 @@ try {
   const n = (f) => rows.filter(f).length;
   R.supplement = { sampled: rows.length, projected: n((r) => r.projected), inView: n((r) => r.inView), onCanvas: n((r) => r.onCanvas), pickedAsSupplement: n((r) => r.pickedSup), clicked: n((r) => r.clicked), idMatch: n((r) => r.idMatch), panelLabelOk: n((r) => r.panelLabel), realMisfire: n((r) => r.realMisfire), note: '標本のみ。全候補のクリックではない' };
   R.supPrimitives = await ev('(()=>{const s=window.__lcSup;return s&&s.layer.stats?{built:s.layer.stats.built,loadedTiles:s.layer.stats.loadedTiles??null,state:s.layer.state}:null})()');
-  // ON/OFF 復元
+  // ON/OFF 復元(adapter の disable()/enable() を使う。標本の1棟の真上で、OFF→プリミティブ減・pick不能、再ON→復元・pick可能を測る)
   const prim = () => ev('window.__lcViewer.scene.primitives.length');
-  const p1 = await prim(); await ev('(()=>{const s=window.__lcSup;s&&s.layer.setVisible&&s.layer.setVisible(false);window.__lcViewer.scene.requestRender();})()'); await sleep(800);
-  R.toggle = { primitivesOn: p1, hasSetVisible: await ev('!!(window.__lcSup&&window.__lcSup.layer.setVisible)') };
-  await ev('(()=>{const s=window.__lcSup;s&&s.layer.setVisible&&s.layer.setVisible(true);})()');
+  const s0 = sample[Math.floor(sample.length / 2)], l0 = toLL(s0.x, s0.z); await fly(l0.lon, l0.lat, 200); await sleep(2500);
+  const pickAt = () => ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${l0.lon},${l0.lat},${s0.known ? 3 : 0.5}));if(!p)return false;const pk=sc.pick(p);return !!(pk&&pk.id&&pk.id.layer==='supplement')})()`);
+  const tg = { primitivesOn: await prim(), pickOn: await pickAt() };
+  await ev('(()=>{window.__lcSup.disable();window.__lcViewer.scene.requestRender();})()'); await sleep(1500);
+  tg.primitivesOff = await prim(); tg.pickOff = await pickAt();
+  const st = await ev('window.__lcSup.enable().then((x)=>x)'); await sleep(3500); await fly(l0.lon, l0.lat, 200); await sleep(2500);
+  tg.reEnableState = st; tg.primitivesRe = await prim(); tg.pickRe = await pickAt();
+  tg.restored = tg.primitivesOff < tg.primitivesOn && tg.primitivesRe > tg.primitivesOff && tg.pickRe === true && tg.pickOff === false; // 件数は読込中に±1揺れるため厳密一致にしない
+  R.toggle = tg;
   // 既存建物クリック(同シーン): 区の中心へ戻り pick 走査
   const ll0 = toLL(cands[Math.floor(cands.length / 2)].x, cands[Math.floor(cands.length / 2)].z); await fly(ll0.lon, ll0.lat, 450); await sleep(5000);
   const scan = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,cv=v.scene.canvas,rc=cv.getBoundingClientRect(),out=[],seen=new Set();let occ=0;for(let y=60;y<rc.height-60;y+=72)for(let x=60;x<rc.width-60;x+=72){const el=document.elementFromPoint(rc.left+x,rc.top+y);if(el!==cv){occ++;continue;}const p=v.scene.pick(new C.Cartesian2(x,y));if(!p||typeof p.getProperty!=='function')continue;const id=p.getProperty('canonicalId');if(!id||seen.has(id))continue;seen.add(id);out.push({x:rc.left+x,y:rc.top+y,id});}return {out,occ}})()`);
@@ -70,6 +76,34 @@ try {
   for (let i = 0; i < cl.length && ex.tried < NE; i += st2) { const t = cl[i]; ex.tried++; await ev('window.__mission37g.selectedCanonicalId=null;window.__mission37g.supplementClick=null;document.getElementById("lc-cid").textContent=""'); await click(t.x, t.y); await sleep(1500);
     const g = await ev('JSON.stringify({sel:window.__mission37g.selectedCanonicalId,cid:document.getElementById("lc-cid").textContent,sup:!!window.__mission37g.supplementClick})').then((x) => { try { return JSON.parse(x); } catch { return null; } });
     if (g && g.sel === t.id) ex.selectedId++; if (g && g.sel === t.id && g.cid.indexOf(t.id) >= 0) ex.panelMatch++; if (g && g.sup) ex.supplementMisfire++; }
+  // 描画後ワールド座標(pickPosition→局所座標)と attrs 代表点の差(区の中心 nadir 視点・実描画)。系統的な平行移動の検出用。補正はしない。
+  try {
+    const wd = path.resolve(opt('ward-dir') || ''), ix = {}; if (opt('ward-dir')) { for (const f of fs.readdirSync(path.join(wd, 'attrs'))) { const j = JSON.parse(fs.readFileSync(path.join(wd, 'attrs', f), 'utf8')), a = j.fields.indexOf('repX'), c = j.fields.indexOf('repZ'), hh = j.fields.indexOf('h'); for (const [id, v] of Object.entries(j.byId)) ix[id] = [v[a], v[c], hh >= 0 ? v[hh] : null]; } }
+    const proj = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect(),out=[],seen=new Set();for(let y=60;y<rc.height-60;y+=48)for(let x=60;x<rc.width-60;x+=48){const el=document.elementFromPoint(rc.left+x,rc.top+y);if(el!==cv)continue;const p=sc.pick(new C.Cartesian2(x,y));if(!p||typeof p.getProperty!=='function')continue;const id=p.getProperty('canonicalId');if(!id||seen.has(id))continue;const w=sc.pickPosition(new C.Cartesian2(x,y));if(!w)continue;const g=C.Cartographic.fromCartesian(w);seen.add(id);out.push({id,lon:C.Math.toDegrees(g.longitude),lat:C.Math.toDegrees(g.latitude),h:g.height});}return out})()`);
+    const rows = [], q = (a, f) => { const v = a.slice().sort((m, n) => m - n); return v.length ? +v[Math.min(v.length - 1, Math.floor(v.length * f))].toFixed(2) : null; };
+    for (const r of (Array.isArray(proj) ? proj : [])) { const t = ix[r.id]; if (!t) continue; const x = (r.lon - P.clon) * cos * P.metersPerDegree, z = (P.clat - r.lat) * P.metersPerDegree; rows.push({ dx: x - t[0], dz: z - t[1], dh: t[2] != null && t[2] < 1000 ? r.h - t[2] : null }); }
+    const dxs = rows.map((r) => r.dx), dzs = rows.map((r) => r.dz), dhs = rows.filter((r) => r.dh != null).map((r) => r.dh);
+    R.renderedVsAttrs = { sampled: Array.isArray(proj) ? proj.length : 0, matched: rows.length, dx: { p10: q(dxs, 0.1), p50: q(dxs, 0.5), p90: q(dxs, 0.9) }, dz: { p10: q(dzs, 0.1), p50: q(dzs, 0.5), p90: q(dzs, 0.9) }, roofMinusAttrH: { n: dhs.length, p10: q(dhs, 0.1), p50: q(dhs, 0.5), p90: q(dhs, 0.9) }, note: 'pickPosition は屋根/壁面の可視点。重心との定義差で p10〜p90 は散る。系統的な平行移動は p50 のずれで見る。補正は未実施。' };
+  } catch (e) { R.renderedVsAttrs = { error: String(e.message).slice(0, 120) }; }
+  // 区グループ切替での旧選択残留: 補完建物を選択してパネルを開いた後、wardgroups の選択/解除でパネルが閉じるか(?wardgroups=1 のときのみ)
+  if (opt('wardgroups')) {
+    const sw = { hasDebugApi: await ev('!!window.__lcWG') };
+    try {
+      const sm = sample[0], ls = toLL(sm.x, sm.z); await fly(ls.lon, ls.lat, 200); await sleep(2500);
+      const pj = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${ls.lon},${ls.lat},${sm.known ? 3 : 0.5}));return p?{x:rc.left+p.x,y:rc.top+p.y,onCanvas:document.elementFromPoint(rc.left+p.x,rc.top+p.y)===cv}:null})()`);
+      if (pj && pj.onCanvas) { await click(pj.x, pj.y); await sleep(1500); }
+      const panel = () => ev(`(()=>({open:document.getElementById('lc-bldg-body').classList.contains('on'),label:/補完建物/.test((document.getElementById('lc-usage')||{}).textContent||''),flag:!!window.__mission37g.supplementPanelOpen}))()`);
+      sw.afterClick = await panel();
+      const gid = await ev("(()=>{const b=document.querySelector('button[data-group]');return b?b.dataset.group:null})()");
+      sw.groupResolved = !!gid;
+      if (gid) { await ev(`window.__lcWG.select(${JSON.stringify(gid)})`); await sleep(2500); sw.afterGroupSelect = await panel(); sw.supPrimitivesAfterSelect = await ev('window.__lcSup.layer.stats&&window.__lcSup.layer.stats.built'); }
+      // 解除も確認: 再度補完を選んでから clear
+      if (pj && pj.onCanvas) { await fly(ls.lon, ls.lat, 200); await sleep(3000); const q2 = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${ls.lon},${ls.lat},${sm.known ? 3 : 0.5}));return p?{x:rc.left+p.x,y:rc.top+p.y}:null})()`); if (q2) { await click(q2.x, q2.y); await sleep(1500); sw.reopened = await panel(); await ev('window.__lcWG.clear()'); await sleep(2000); sw.afterClear = await panel(); } }
+      sw.residualAfterSelect = !!(sw.afterGroupSelect && sw.afterGroupSelect.open && sw.afterGroupSelect.label);
+      sw.residualAfterClear = !!(sw.afterClear && sw.afterClear.open && sw.afterClear.label);
+    } catch (e) { sw.error = String(e.message).slice(0, 120); }
+    R.groupSwitch = sw;
+  }
   R.existing = ex; R.ok = R.scene && R.scene.buildingState === 'ready' && R.supplement.clicked > 0 && R.supplement.idMatch === R.supplement.clicked && R.supplement.panelLabelOk === R.supplement.clicked && ex.tried > 0 && ex.panelMatch === ex.tried && !R.jsErrors;
 } catch (e) { R.fatal = String(e.message).slice(0, 200); } finally { await b.close(); srv.close(); }
 fs.writeFileSync(out, JSON.stringify(R, null, 1), { flag: 'wx' }); console.log(JSON.stringify(R, null, 1));

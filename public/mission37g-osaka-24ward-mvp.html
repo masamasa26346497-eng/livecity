@@ -3676,8 +3676,9 @@
     if (lastFeature) { try { lastFeature.color = Cesium.Color.WHITE; } catch (e) { /* tile 破棄済み */ } }
     lastFeature = null;
     if (silhouette) silhouette.selected = [];
-    if (stats.selectedCanonicalId) {
+    if (stats.selectedCanonicalId || stats.supplementPanelOpen) {   // Issue #77: 補完建物パネルも区グループ切替で残さない
       $('lc-bldg-body').classList.remove('on'); $('lc-bldg-empty').style.display = '';
+      stats.supplementPanelOpen = false; stats.supplementClick = null;
       stats.selectedCanonicalId = null; stats.selectedKey = null; selSeq++;
       window.dispatchEvent(new CustomEvent('livecity:37d-building-selected', { detail: { canonicalId: null } }));
     }
@@ -3694,7 +3695,7 @@
     WardUI.clear();
     $('lc-bldg-empty').style.display = '';
     flyTarget = null;
-    stats.selectedCanonicalId = null; stats.selectedKey = null;
+    stats.selectedCanonicalId = null; stats.selectedKey = null; stats.supplementPanelOpen = false;
     window.dispatchEvent(new CustomEvent('livecity:37d-building-selected', { detail: { canonicalId: null } }));
     stats.selectedPoi = null;
     selSeq++; // 取得中の非同期結果を捨てる
@@ -4216,6 +4217,7 @@
     $('bs-name').textContent = $('bs-addr').textContent = $('bs-misc').textContent = '—';
     $('lc-photo-slot').textContent = '補完建物には写真・住所を紐付けません。';
     stats.selectedCanonicalId = null; stats.selectedKey = null; selSeq++;
+    stats.supplementPanelOpen = true;
   }
   function selectFootprintBuilding(id) {
     clearSelection();

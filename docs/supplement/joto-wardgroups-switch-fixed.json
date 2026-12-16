@@ -1,0 +1,117 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "ward": "joto",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 587,
+  "tiles": 157,
+  "publishable": false,
+  "sampled": 4
+ },
+ "supplement": {
+  "sampled": 4,
+  "projected": 4,
+  "inView": 4,
+  "onCanvas": 4,
+  "pickedAsSupplement": 4,
+  "clicked": 4,
+  "idMatch": 4,
+  "panelLabelOk": 4,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 0,
+  "tried": 0,
+  "selectedId": 0,
+  "panelMatch": 0,
+  "supplementMisfire": 0
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 /mission#-data/stations-#.local.json": 1,
+  "404 /mission#-data/towns-#.local.json": 1,
+  "404 /mission#-data/towns-#.json": 1,
+  "404 /favicon.ico": 1
+ },
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 2077,
+ "optionReadyMs": 32145,
+ "buildingReadyMs": 40,
+ "wardVecReadyMs": null,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "none",
+   "layers": {}
+  }
+ },
+ "supReadyMs": 1,
+ "supPrimitives": {
+  "built": 202,
+  "loadedTiles": 14,
+  "state": "ready"
+ },
+ "toggle": {
+  "primitivesOn": 31,
+  "pickOn": true,
+  "primitivesOff": 22,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "primitivesRe": 30,
+  "pickRe": true,
+  "restored": false
+ },
+ "renderedVsAttrs": {
+  "sampled": 0,
+  "matched": 0,
+  "dx": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "dz": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "roofMinusAttrH": {
+   "n": 0,
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "note": "pickPosition は屋根/壁面の可視点。重心との定義差で p10〜p90 は散る。系統的な平行移動は p50 のずれで見る。補正は未実施。"
+ },
+ "groupSwitch": {
+  "hasDebugApi": true,
+  "afterClick": {
+   "open": true,
+   "label": true,
+   "flag": true
+  },
+  "groupResolved": true,
+  "afterGroupSelect": {
+   "open": false,
+   "label": true,
+   "flag": false
+  },
+  "supPrimitivesAfterSelect": 472,
+  "reopened": {
+   "open": true,
+   "label": true,
+   "flag": true
+  },
+  "afterClear": {
+   "open": false,
+   "label": true,
+   "flag": false
+  },
+  "residualAfterSelect": false,
+  "residualAfterClear": false
+ },
+ "ok": false
+}
