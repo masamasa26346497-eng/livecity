@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildRows, toMarkdown, GATES, uniqueOf } from '../tools/supplement/ward24-acceptance.mjs';
 
 const man = { wards: [{ code: '1', name: 'A', repoTiles: { present: false } }, { code: '2', name: 'B', expectedBuildings: { value: 7 }, repoTiles: { present: true, buildings: 7, sets: [{ partial: false, positionGate: { pass: true } }] } }] };
-const good = { chunksDone: 3, chunksTotal: 3, adopted: 0, publishable: false, inputs: { x: 1 }, holdResolved: { excluded: 3 }, uniqueInWardOutsideRegressionBbox: { unique: 9, matched: 5, hold: 3, new: 1, holdByReason: { a: 3 } }, inWardTotals: { overtureInWard: 99 }, mergedOverlayCounts: { buildings: 1 },
+const good = { chunksDone: 3, chunksTotal: 3, adopted: 0, publishable: false, inputs: { x: 1 }, holdResolved: { excluded: 3 }, uniqueInWardOutsideRegressionBbox: { unique: 9, matched: 5, hold: 3, new: 1, holdByReason: { a: 3 } }, inWardTotals: { overtureInWard: 99 }, mergedOverlayCounts: { buildings: 1, duplicateIds: 0, outsideWardCentroid: 0, notClassifiedExcluded: 0 },
   browser: { chunksVerified: 3, chunksOk: 3, attempted: 3, picked: 3, panelShown: 3 } };
 const e2e = { buildingState: 'ready', clicks: { tried: 5, panelMatch: 5 }, positionGate: { pass: true }, roadsRiversAlignment: { pass: true } };
 
@@ -93,4 +93,12 @@ test('同一シーン標本列は最新のID一致・ON/OFF・ハーネスNGを�
   const r = buildRows(man, { 2: good }, {}, {}, {}, {}, {}, ss)[1];
   assert.match(r.sameScene, /ID一致 62\/63/); assert.match(r.sameScene, /ON-OFF復元OK/); assert.match(r.sameScene, /ハーネスNG/);
   assert.equal(r.complete, false);
+});
+
+test('旧anonymize誤キーの集計(notClassifiedExcluded無し)は重複/区外0を未検証にし realEvidence を合格にしない', () => {
+  const stale = { ...good, mergedOverlayCounts: { buildings: 1, outsideWardCentroid: 0, duplicateIds: 0 } };
+  const r = buildRows(man, { 2: stale }, {}, {})[1];
+  assert.match(r.overlayIntegrity, /未検証/); assert.equal(r.gates.realEvidence, 'fail');
+  const fixed = buildRows(man, { 2: good }, {}, {})[1];
+  assert.match(fixed.overlayIntegrity, /重複0\/区外0/); assert.equal(fixed.gates.realEvidence, 'pass');
 });

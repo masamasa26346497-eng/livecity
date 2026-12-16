@@ -73,8 +73,10 @@ export function chunkSizeMB(lock, meshes) {
  */
 export function mergeBuildings(chunkTileFiles, rings, excludeSourceIds = null, allowedSourceIds = null) {
   const seen = new Set(), tiles = new Map(); let outside = 0, dup = 0, kept = 0, heldByUnion = 0, notClassified = 0;
+  const keptSids = new Set(), outsideSids = new Set(), emittedSids = new Set();
   for (const t of chunkTileFiles) for (const b of t.buildings) {
     const id = String(b.id ?? b.sourceId);
+    emittedSids.add(String(b.sourceId ?? ''));
     // 他チャンクで matched/hold と判定された sourceId は暫定表示から除外（保守側。unionClasses と同じ規則）
     if (excludeSourceIds && excludeSourceIds.has(String(b.sourceId ?? ''))) { heldByUnion++; continue; }
     // 一意集計(unionClasses)に含まれない sourceId(Overture側の重心判定では区外/未分類)は、変換後fpの重心だけが区内でも暫定表示に出さない(保守側)。
@@ -82,12 +84,12 @@ export function mergeBuildings(chunkTileFiles, rings, excludeSourceIds = null, a
     if (seen.has(id)) { dup++; continue; }
     const pts = (b.fp && b.fp.length) ? b.fp : null; if (!pts) continue;
     const c = [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
-    if (!pointInWard(c, rings)) { outside++; continue; }
-    seen.add(id); kept++;
+    if (!pointInWard(c, rings)) { outside++; outsideSids.add(String(b.sourceId ?? '')); continue; }
+    seen.add(id); kept++; keptSids.add(String(b.sourceId ?? ''));
     const k = `${t.tx}_${t.tz}`;
     (tiles.get(k) || tiles.set(k, { tx: t.tx, tz: t.tz, buildings: [] }).get(k)).buildings.push(b);
   }
-  return { tiles, kept, outsideWard: outside, duplicates: dup, heldByUnion, notClassified };
+  return { tiles, kept, outsideWard: outside, duplicates: dup, heldByUnion, notClassified, keptSids, outsideSids, emittedSids };
 }
 
 /** チャンク横断で『new 以外』に解決された sourceId の集合（matched/hold が1チャンクでもあれば new にしない）。 */
@@ -131,4 +133,23 @@ export function unionClasses(perChunk) {
   const by = { matched: 0, hold: 0, new: 0 }, holdBy = {};
   for (const c of all.values()) { if (c === 'matched') by.matched++; else if (c === 'new') by.new++; else { by.hold++; const r = c.slice(5); holdBy[r] = (holdBy[r] || 0) + 1; } }
   return { unique: all.size, ...by, holdByReason: holdBy, idsInMultipleChunks: seenMulti, classConflicts: conflicts };
+}
+
+/**
+ * overlay棟数と一意「暫定新規」数の差の内訳(匿名・件数のみ)。一意新規 = 全チャンクで new のみの sourceId。
+ * 内訳: overlayに載った / 区外重心(変換後fp)で除外 / overlayファイルに一度も出ていない(再照合で脱落など) / overlayにあるが一意新規でない(逆方向の差)。
+ */
+export function reconcileOverlay(perChunk, m) {
+  const all = new Set(); for (const c of perChunk) for (const id of Object.keys(c)) all.add(id);
+  const nonNew = nonNewIds(perChunk);
+  const uniqueNew = [...all].filter((id) => !nonNew.has(id));
+  let inOverlay = 0, outsideOnly = 0, notEmitted = 0, emittedOtherReason = 0;
+  for (const id of uniqueNew) {
+    if (m.keptSids.has(id)) inOverlay++;
+    else if (!m.emittedSids.has(id)) notEmitted++;
+    else if (m.outsideSids.has(id)) outsideOnly++;
+    else emittedOtherReason++;
+  }
+  let keptNotUniqueNew = 0; for (const id of m.keptSids) if (nonNew.has(id) || !all.has(id)) keptNotUniqueNew++;
+  return { uniqueNew: uniqueNew.length, inOverlay, outsideCentroidOnly: outsideOnly, notEmittedByRecheck: notEmitted, emittedOtherReason, keptNotUniqueNew, overlayBuildings: m.kept, overlaySourceIds: m.keptSids.size, overlayMinusUniqueSourceIds: m.keptSids.size - uniqueNew.length };
 }

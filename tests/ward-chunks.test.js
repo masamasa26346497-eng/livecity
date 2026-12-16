@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { wardRings, planWardChunks, pointInWard, inWardCandidateIds, mergeBuildings, unionClasses } from '../tools/lib/ward-chunks.js';
+import { wardRings, planWardChunks, pointInWard, inWardCandidateIds, mergeBuildings, unionClasses, nonNewIds } from '../tools/lib/ward-chunks.js';
 import { toWorld } from '../tools/lib/plateau2025-jsonl-extract.js';
 
 const boundary = JSON.parse(fs.readFileSync(new URL('../data/processed/osaka-city/boundaries/administrative-boundaries.json', import.meta.url), 'utf8'));
@@ -79,4 +79,14 @@ test('mergeBuildings: 一意集計に無い(未分類)sourceId は、変換後fp
   assert.deepEqual([m.kept, m.notClassified], [1, 1]);
   const n = mergeBuildings([{ tx: 0, tz: 0, buildings: [mk('a', 's1', 10, 10)] }], [sq]);
   assert.equal(n.kept, 1);
+});
+
+import { reconcileOverlay } from '../tools/lib/ward-chunks.js';
+test('reconcileOverlay: overlayと一意新規の差を内訳(区外重心/未出力/逆方向)に分ける', () => {
+  const sq = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const mk = (id, sid, x, z) => ({ id, sourceId: sid, fp: [[x, z], [x + 2, z], [x + 2, z + 2], [x, z + 2]] });
+  const per = [{ a: 'new', b: 'new', c: 'new', d: 'hold:x' }];
+  const m = mergeBuildings([{ tx: 0, tz: 0, buildings: [mk('1', 'a', 10, 10), mk('2', 'b', 500, 500)] }], [sq], nonNewIds(per), new Set(['a', 'b', 'c', 'd']));
+  const r = reconcileOverlay(per, m);
+  assert.deepEqual([r.uniqueNew, r.inOverlay, r.outsideCentroidOnly, r.notEmittedByRecheck, r.overlayMinusUniqueSourceIds], [3, 1, 1, 1, -2]);
 });

@@ -8,6 +8,13 @@ import fs from 'node:fs';
 import { isMainModule } from '../lib/paths.js';
 
 const rd = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+/** 統合overlayの重複/区外重心が信頼できる集計か。anonymize の誤キー修正前の集計(notClassifiedExcluded キー無し)は 0 が常に出力されていたため『未検証』。 */
+export function overlayIntegrity(a) {
+  const c = a && a.mergedOverlayCounts;
+  if (!c) return { verified: false, text: '未測定' };
+  if (!('notClassifiedExcluded' in c)) return { verified: false, text: '未検証(旧anonymize誤キー: 重複/区外0は無効)' };
+  return { verified: true, text: `重複${c.duplicateIds}/区外${c.outsideWardCentroid}/未分類除外${c.notClassifiedExcluded}` };
+}
 export const GATES = ['supplementChunks', 'browserAllChunks', 'existing3d', 'mainConnection', 'roadsRivers', 'overlapExisting', 'holdUnknown', 'realEvidence', 'windowsGpu'];
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -57,7 +64,7 @@ export function evalGates(w, a, b, e2e, ex = null, cov = null) {
   const allDone = !!a && total > 0 && a.chunksDone === total;
   g.holdUnknown = st(allDone && !!u && unresolved === 0 && unj === 0 && a.adopted === 0 && a.publishable === false, !!u && !!u.holdByReason && !!a && a.chunksDone > 0);
   // 実データ証拠: 全チャンク実処理済み(done===total>0)・実測値(provenance!=='reported')が必要。部分処理は fail、0チャンク処理は未測定。
-  g.realEvidence = st(!!a && !!a.inputs && total > 0 && a.chunksDone === total, !!a && !!a.inputs && a.provenance !== 'reported' && a.chunksDone > 0);
+  g.realEvidence = st(!!a && !!a.inputs && total > 0 && a.chunksDone === total && overlayIntegrity(a).verified, !!a && !!a.inputs && a.provenance !== 'reported' && a.chunksDone > 0);
   g.windowsGpu = st(false, false); // CI から実GPUは測れない
   return g;
 }
@@ -75,7 +82,7 @@ export function buildRows(manifest, wardAggs, browser = {}, e2eByCode = {}, exBy
     const sameScene = ss && ss.supplement && ss.existing ? `標本のみ(全候補ではない): 補完 ID一致 ${ss.supplement.idMatch ?? ss.supplement.clicked}/${ss.supplement.sampled}標本(pick ${ss.supplement.pickedAsSupplement ?? '?'}・パネル${ss.supplement.panelLabelOk}・overlay ${ss.overlay.buildings}棟) / 既存 ${ss.existing.panelMatch}/${ss.existing.tried}` + (ss.toggle ? (ss.toggle.pickOn === true && ss.toggle.pickOff === false && ss.toggle.pickRe === true ? ' / ON-OFF pick切替OK(prim数一致=' + (ss.toggle.restored ? '一致' : '不一致:遅延読込で変動') + ')' : (ss.toggle.restored ? ' / ON-OFF復元OK' : ' / ON-OFF復元NG')) : ' / ON-OFF未測定') + (ss.ok === false ? ' / ハーネスNG(不一致あり)' : '') : '未測定';
     return { code: w.code, name: w.name, sameScene, repoTileBuildings: w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : '未確認', regen2025: regen, roadLayer: roadText((roadsByCode || {})[w.code]), lockCoverage: lockCov,
       supplementChunks: supp, uniqueInWard: u ? u.unique : '未測定', matched: u ? u.matched : '未測定', hold: u ? u.hold : '未測定', provisionalNew: u ? u.new : '未測定',
-      mergedOverlay: num(mo) ? mo : '未測定', browser: b && b.attempted > 0 ? `${b.picked}/${b.attempted}(チャンク${b.chunksOk}/${b.chunksVerified}検査, 全${a ? a.chunksTotal : '?'})` : '未検証',
+      mergedOverlay: num(mo) ? mo : '未測定', overlayIntegrity: overlayIntegrity(a).text, browser: b && b.attempted > 0 ? `${b.picked}/${b.attempted}(チャンク${b.chunksOk}/${b.chunksVerified}検査, 全${a ? a.chunksTotal : '?'})` : '未検証',
       gates, complete: GATES.every((k) => gates[k] === 'pass') };
   });
 }
@@ -88,8 +95,8 @@ export function roadText(r) {
 }
 const sym = { pass: 'OK', fail: 'NG', unmeasured: '未測定' };
 export function toMarkdown(rows) {
-  const h = '| 区コード | 区 | 旧repo内3D棟数(部分tileset) | 2025再生成棟数 | lock被覆 | 道路層/河川 | 補完チャンク | 区内一意(チャンク横断) | 既存一致 | 保留 | 暫定新規 | 統合overlay棟 | 本体Chromeクリック | 同一シーン標本(ゲート外) | ' + GATES.join(' | ') + ' | 完了 |\n|' + '---|'.repeat(15 + GATES.length) + '\n';
-  return h + rows.map((r) => `| ${r.code} | ${r.name} | ${r.repoTileBuildings} | ${r.regen2025} | ${r.lockCoverage} | ${r.roadLayer} | ${r.supplementChunks} | ${r.uniqueInWard} | ${r.matched} | ${r.hold} | ${r.provisionalNew} | ${r.mergedOverlay} | ${r.browser} | ${r.sameScene} | ${GATES.map((k) => sym[r.gates[k]]).join(' | ')} | ${r.complete ? '**完了**' : '未達'} |`).join('\n') + '\n';
+  const h = '| 区コード | 区 | 旧repo内3D棟数(部分tileset) | 2025再生成棟数 | lock被覆 | 道路層/河川 | 補完チャンク | 区内一意(チャンク横断) | 既存一致 | 保留 | 暫定新規 | 統合overlay棟 | overlay重複/区外 | 本体Chromeクリック | 同一シーン標本(ゲート外) | ' + GATES.join(' | ') + ' | 完了 |\n|' + '---|'.repeat(16 + GATES.length) + '\n';
+  return h + rows.map((r) => `| ${r.code} | ${r.name} | ${r.repoTileBuildings} | ${r.regen2025} | ${r.lockCoverage} | ${r.roadLayer} | ${r.supplementChunks} | ${r.uniqueInWard} | ${r.matched} | ${r.hold} | ${r.provisionalNew} | ${r.mergedOverlay} | ${r.overlayIntegrity} | ${r.browser} | ${r.sameScene} | ${GATES.map((k) => sym[r.gates[k]]).join(' | ')} | ${r.complete ? '**完了**' : '未達'} |`).join('\n') + '\n';
 }
 export function loadAll(root = '.') {
   const roads = {}, rd0 = `${root}/docs/supplement/roads`;
