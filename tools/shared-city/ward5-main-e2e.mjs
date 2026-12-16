@@ -49,7 +49,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!out) { console.error('--out <new.json>'); process.exit(2); } if (fs.existsSync(out)) { console.error('refusing to overwrite ' + out); process.exit(2); }
   const reg = loadRegistry(ROOT); let found = discoverTilesets(ROOT);
   // --local-root <dir>: 公式元データから再生成した/PC由来の区別3D Tilesを local-wards の検証(読取専用)を通した区だけ、本体の /ext-3dtiles 経路で配信して同じE2Eにかける。
-  let localServer = []; const LR = opt('local-root', null);
+  let localServer = []; var LR = opt('local-root', null);
   if (LR) { const d = discoverLocalWards({ tilesRoot: path.resolve(LR), layersRoot: null, registry: reg }); localServer = toServerWards(d); found = {}; for (const w of d.wards) if (w.status === 'adopted') found[w.ward] = [{ dir: w.dir, layersDir: null, mission: 'local', partial: false }]; lg('local-wards adopted=' + localServer.length + ' rejected=' + d.rejected.length); } const polys = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/map-data/osaka-city/boundaries/ward-classification-polygons.json'), 'utf8')).wards;
   const wards = Object.keys(found).map((id) => ({ id, w: reg.wards.find((x) => x.id === id) })).filter((x) => x.w && (!only || only.includes(x.id)));
   const log = []; const { srv } = createMainServer({ log, capture: true, localWards: localServer }); await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
@@ -58,7 +58,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   let js = 0; page.on('Runtime.exceptionThrown', () => { js++; }); await page.send('Network.enable'); const bad = {};
   page.on('Network.responseReceived', (p) => { if (p.response.status >= 400) { let u; try { u = new URL(p.response.url); } catch { return; } if (u.hostname !== '127.0.0.1') return; const k = p.response.status + ' ' + u.pathname.replace(/[0-9]+/g, '#').split('/').slice(0, 3).join('/'); bad[k] = (bad[k] || 0) + 1; } });
   try {
-    await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/mission37g-osaka-24ward-mvp.html` });
+    await page.send('Page.navigate', { url: `http://127.0.0.1:${port}/mission37g-osaka-24ward-mvp.html${LR ? '?ext45=1' : ''}` });
     const until = async (e, ms = TMO) => { const s = Date.now(); while (Date.now() - s < ms) { if ((await ev(e)) === true) return Date.now() - s; await sleep(500); } return null; };
     R.viewerReadyMs = await until('!!window.__lcViewer && !!window.__mission37g');
     lg('viewer ready ' + R.viewerReadyMs);

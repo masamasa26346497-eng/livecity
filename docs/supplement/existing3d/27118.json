@@ -1,0 +1,74 @@
+{
+ "schema": "livecity.existing3d-ward/1",
+ "ward": "joto",
+ "wardCode": "27118",
+ "provenance": "measured-in-ci",
+ "input": {
+  "source": "PLATEAU 大阪市 2025 CityGML v5 (G空間情報センター/PLATEAU公式, source-lock)",
+  "meshesFetched": 16,
+  "gmlInflatedMB": 49.2,
+  "note": "plan: 20 meshes(bboxで選択)、うち建物GMLのあるメッシュ16"
+ },
+ "conversion": {
+  "read": 68002,
+  "inWardN03": 32380,
+  "outsideWard": 35622,
+  "duplicate": 0,
+  "buildingsBuilt": 32380,
+  "skipped": 0,
+  "fallbacks": 0,
+  "uniqueCanonicalIds": 32380,
+  "tiles500m": 48,
+  "glbBytes": 43850536,
+  "heightSources": {
+   "measuredHeight": 29483,
+   "lod1-zRange": 2897
+  }
+ },
+ "vs2024Manifest": {
+  "buildings2024": 32447,
+  "delta": -67,
+  "note": "2024(旧root)と2025の差は補完候補ではない"
+ },
+ "roadAlignment": {
+  "roadPolygons": 20678,
+  "buildingPoints": 32380,
+  "bestTransform": "identity",
+  "orientationOk": true,
+  "identityHitRatePct": 0.16,
+  "note": "建物重心が道路ポリゴン内に入る率(低いほど整合)。河川は未計測"
+ },
+ "mainE2E": {
+  "env": "headless Chromium+SwiftShader(実GPUではない)/loopback/?ext45=1/local-wards検証経由",
+  "buildingState": "ready",
+  "visibleBuildings": 32380,
+  "positionGate": {
+   "leaves": 48,
+   "bboxIntersect": 48,
+   "pass": true
+  },
+  "pickCandidates": 39,
+  "clicks": {
+   "tried": 5,
+   "projected": 5,
+   "picked": 5,
+   "selectedId": 5,
+   "panelMatch": 5,
+   "occluded": 0
+  },
+  "jsErrors": 0,
+  "badRequests": {
+   "404 /mission#-data/stations-#.local.json": 1,
+   "404 /mission#-data/towns-#.local.json": 1,
+   "404 /favicon.ico": 1,
+   "404 /mission#-data/towns-#.json": 1,
+   "404 /ext-#dtiles/sumiyoshi": 1
+  }
+ },
+ "unmeasured": [
+  "実GPU/FPS",
+  "河川整合",
+  "補完overlayとの同一シーン重なり",
+  "wardgroups併用"
+ ]
+}
