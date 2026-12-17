@@ -1,0 +1,87 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27113",
+ "generatedAt": "2026-12-16T21:29:08.045Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "西淀川区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 25,
+ "unionMeshes": 37,
+ "unionMB": 1056.54,
+ "chunksDone": 24,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 1,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 1056.54,
+ "cacheMeshes": 37,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 22776,
+  "matched": 16040,
+  "hold": 6029,
+  "new": 707,
+  "holdByReason": {
+   "threshold-borderline": 118,
+   "numerically-ambiguous-boundary": 274,
+   "partial-overlap-unclear": 437,
+   "no-existing-coverage": 4965,
+   "possible-offset-of-existing": 226,
+   "too-small": 9
+  },
+  "idsInMultipleChunks": 620,
+  "classConflicts": 10
+ },
+ "inWardTotals": {
+  "overtureInWard": 23396,
+  "hold": 6280,
+  "matchedExisting": 16394,
+  "provisionalNew": 722,
+  "heightUnknown": 706,
+  "holdByReason": {
+   "threshold-borderline": 125,
+   "numerically-ambiguous-boundary": 281,
+   "partial-overlap-unclear": 446,
+   "no-existing-coverage": 5188,
+   "possible-offset-of-existing": 231,
+   "too-small": 9
+  },
+  "matchedByReason": {
+   "existing-overlap": 12515,
+   "existing-split-or-merged": 2553,
+   "existing-contained-by-existing": 1263,
+   "existing-contains-existing": 63
+  }
+ },
+ "seconds": 110,
+ "mergedOverlayCounts": {
+  "buildings": 707,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0,
+  "heldByCrossChunkClass": 0
+ },
+ "chunkStatus": {
+  "done": 24,
+  "not-judgeable": 1
+ },
+ "notJudgeableReasons": [
+  "no-judgeable-area"
+ ],
+ "quarantineTotals": {
+  "buildings": 3,
+  "tiles": 1
+ },
+ "blockedSkipTotals": {},
+ "failures": []
+}

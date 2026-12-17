@@ -1,0 +1,104 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27125",
+ "generatedAt": "2026-12-17T00:45:40.981Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "住之江区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 42,
+ "unionMeshes": 48,
+ "unionMB": 862.39,
+ "chunksDone": 12,
+ "chunksFailed": 1,
+ "chunksNotJudgeable": 2,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 27,
+ "cacheMB": 522.12,
+ "cacheMeshes": 23,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 9391,
+  "matched": 3882,
+  "hold": 5250,
+  "new": 259,
+  "holdByReason": {
+   "partial-overlap-unclear": 84,
+   "numerically-ambiguous-boundary": 667,
+   "no-existing-coverage": 4454,
+   "possible-offset-of-existing": 29,
+   "threshold-borderline": 12,
+   "too-small": 4
+  },
+  "idsInMultipleChunks": 236,
+  "classConflicts": 0
+ },
+ "inWardTotals": {
+  "overtureInWard": 9627,
+  "hold": 5428,
+  "matchedExisting": 3938,
+  "provisionalNew": 261,
+  "heightUnknown": 261,
+  "holdByReason": {
+   "partial-overlap-unclear": 85,
+   "numerically-ambiguous-boundary": 674,
+   "no-existing-coverage": 4624,
+   "possible-offset-of-existing": 29,
+   "threshold-borderline": 12,
+   "too-small": 4
+  },
+  "matchedByReason": {
+   "existing-overlap": 2813,
+   "existing-split-or-merged": 284,
+   "existing-contained-by-existing": 827,
+   "existing-contains-existing": 14
+  }
+ },
+ "seconds": 60,
+ "mergedOverlayCounts": {
+  "buildings": 259,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 2,
+  "heldByCrossChunkClass": 0,
+  "notClassifiedExcluded": 72,
+  "reconcile": {
+   "uniqueNew": 259,
+   "inOverlay": 259,
+   "outsideCentroidOnly": 0,
+   "notEmittedByRecheck": 0,
+   "emittedOtherReason": 0,
+   "keptNotUniqueNew": 0,
+   "overlayBuildings": 259,
+   "overlaySourceIds": 259,
+   "overlayMinusUniqueSourceIds": 0
+  },
+  "measuredWithFixedKeys": true
+ },
+ "chunkStatus": {
+  "not-judgeable": 2,
+  "done": 12,
+  "failed": 1
+ },
+ "notJudgeableReasons": [
+  "no-judgeable-area",
+  "no-judgeable-area"
+ ],
+ "quarantineTotals": {
+  "buildings": 0,
+  "tiles": 0
+ },
+ "blockedSkipTotals": {},
+ "failures": [
+  "overture-rate-limited: uvx overturemaps failed (HTTP 429 継続: 5試行後に停止)"
+ ]
+}

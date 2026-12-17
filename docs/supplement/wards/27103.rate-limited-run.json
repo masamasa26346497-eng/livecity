@@ -1,0 +1,92 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27103",
+ "generatedAt": "2026-12-17T00:27:59.684Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "福島区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 13,
+ "unionMeshes": 20,
+ "unionMB": 702.24,
+ "chunksDone": 1,
+ "chunksFailed": 1,
+ "chunksNotJudgeable": 0,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 11,
+ "cacheMB": 299.7,
+ "cacheMeshes": 8,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 55,
+  "matched": 49,
+  "hold": 4,
+  "new": 2,
+  "holdByReason": {
+   "possible-offset-of-existing": 2,
+   "numerically-ambiguous-boundary": 2
+  },
+  "idsInMultipleChunks": 0,
+  "classConflicts": 0
+ },
+ "inWardTotals": {
+  "overtureInWard": 55,
+  "hold": 4,
+  "matchedExisting": 49,
+  "provisionalNew": 2,
+  "heightUnknown": 2,
+  "holdByReason": {
+   "possible-offset-of-existing": 2,
+   "numerically-ambiguous-boundary": 2
+  },
+  "matchedByReason": {
+   "existing-overlap": 37,
+   "existing-split-or-merged": 8,
+   "existing-contained-by-existing": 3,
+   "existing-contains-existing": 1
+  }
+ },
+ "seconds": 13,
+ "mergedOverlayCounts": {
+  "buildings": 2,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0,
+  "heldByCrossChunkClass": 0,
+  "notClassifiedExcluded": 16,
+  "reconcile": {
+   "uniqueNew": 2,
+   "inOverlay": 2,
+   "outsideCentroidOnly": 0,
+   "notEmittedByRecheck": 0,
+   "emittedOtherReason": 0,
+   "keptNotUniqueNew": 0,
+   "overlayBuildings": 2,
+   "overlaySourceIds": 2,
+   "overlayMinusUniqueSourceIds": 0
+  },
+  "measuredWithFixedKeys": true
+ },
+ "chunkStatus": {
+  "done": 1,
+  "failed": 1
+ },
+ "notJudgeableReasons": [],
+ "quarantineTotals": {
+  "buildings": 0,
+  "tiles": 0
+ },
+ "blockedSkipTotals": {},
+ "failures": [
+  "overture-rate-limited: uvx overturemaps failed (HTTP 429 継続: 5試行後に停止)"
+ ]
+}
