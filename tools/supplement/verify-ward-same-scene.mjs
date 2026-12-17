@@ -34,11 +34,12 @@ const step = Math.max(1, Math.floor(cands.length / NS)), sample = []; for (let i
 const chunkRows = [];
 if (opt('chunk-state')) {
   const cs = JSON.parse(fs.readFileSync(path.resolve(opt('chunk-state')), 'utf8')), PN = +opt('per-chunk', 2); sample.length = 0;
-  Object.values(cs.chunks).forEach((c, ci) => { const bb = c.evalBbox; if (!bb) { chunkRows.push({ chunk: ci, status: c.status, candidates: 0, sampled: 0 }); return; }
+  Object.entries(cs.chunks).forEach(([cid, c], ci) => { const bb = c.evalBbox; if (!bb) { chunkRows.push({ chunk: ci, chunkId: cid, status: c.status, candidates: 0, sampled: 0 }); return; }
     const inb = cands.filter((k) => { const l = toLL(k.x, k.z); return l.lon >= bb[0] && l.lon < bb[2] && l.lat >= bb[1] && l.lat < bb[3] && !sample.includes(k); });
     const pick = []; const st = Math.max(1, Math.floor(inb.length / PN)); for (let i = Math.floor(st / 2); i < inb.length && pick.length < PN; i += st) pick.push(inb[i]);
-    pick.forEach((k) => { k.chunk = ci; sample.push(k); }); chunkRows.push({ chunk: ci, status: c.status, candidates: inb.length, sampled: pick.length }); });
+    pick.forEach((k) => { k.chunk = ci; k.chunkId = cid; sample.push(k); }); chunkRows.push({ chunk: ci, chunkId: cid, status: c.status, candidates: inb.length, sampled: pick.length }); });
 }
+if (opt('only-chunk-ids')) { const keepId = new Set(opt('only-chunk-ids').split(',')); for (let i = sample.length - 1; i >= 0; i--) if (!keepId.has(String(sample[i].chunkId))) sample.splice(i, 1); }
 if (opt('only-chunks')) { const keep = new Set(opt('only-chunks').split(',').map(Number)); for (let i = sample.length - 1; i >= 0; i--) if (!keep.has(sample[i].chunk)) sample.splice(i, 1); }
 const R = { schema: 'livecity.ward-same-scene/1', ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信', overlay: { buildings: cands.length, tiles: man.tiles.length, publishable: man.publishable, sampled: sample.length }, supplement: {}, existing: {}, jsErrors: 0, bad: {} };
 const T0 = Date.now(), lg = (m) => console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${m}`);
@@ -82,11 +83,20 @@ try {
         let interiorProbe = null; if (!ip.inside && usePt.x === s.x) { const e2 = toLL(ip.x, ip.z); interiorProbe = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${e2.lon},${e2.lat},${s.known ? 3 : 0.5}));if(!p)return null;const pk=sc.pick(p);return {sup:!!(pk&&pk.id&&pk.id.layer==='supplement'),self:!!(pk&&pk.id&&pk.id.layer==='supplement'&&pk.id.featureId===${JSON.stringify(s.id)})}})()`); }
         row.diag = { pickedKind: pj.pickedKind, pickedSupIsSelf: pj.pickedSupId === s.id, clickedIsNearestCandidate: !!c.id && c.id === nid, clickedOtherCandidate: other, clickedNone: !c.id, drillKinds: (pj.drill || []).map((q) => q.k), drillContainsSelf: (pj.drill || []).some((q) => q.id === s.id), nearestCandidateM: +nd.toFixed(2), heightKnown: s.known, edgeProbe, centroidInsideFootprint: ip.inside, centroidInRoadArea: inRoadArea(s.x, s.z), roadAreasLoaded: roadAreas.length, clickPoint: opt('point') === 'interior' ? 'interior' : 'centroid', interiorProbe, retryProbe, inflightTiles: c.inflight || 0, sameSourceIdDifferentId: other && !!s.sid && c.sid === s.sid, cause: c.inflight > 0 ? 'lazy-load-in-flight' : (other && !!s.sid && c.sid === s.sid) ? 'id-mapping(same sourceId)' : !c.id ? (pj.pickedKind === 'existing' ? (pj.drill || []).some((q) => q.id === s.id) ? 'occluded-by-existing(self under)' : 'occluded-by-existing' : 'pick-miss(centroid-outside-outline-or-height-unknown)') : (other ? (nd < 8 ? 'adjacent-candidate-selected' : 'other-candidate-selected') : 'unknown') }; } }
     else { row.diag = { cause: !pj || !pj.inView ? 'projection-offscreen' : 'ui-occluded(not-on-canvas)', pickedKind: pj ? pj.pickedKind : null }; }
+    // 失敗行のローカル診断(ID/座標を含むため temp 等の非公開パスにのみ書く。コミット対象外)。真上と斜め(pitch -45°, 南から北向き)で同一点を pick し比較する
+    if (opt('diag-local') && (!row.idMatch || !pj || !pj.pickedSup)) {
+      const T = `Cesium.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${s.known ? 3 : 0.5})`;
+      const probe = `(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene;const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,${T});if(!p)return null;const pk=sc.pick(p);let dr=[];try{dr=sc.drillPick(p,8).map((q)=>q&&q.id&&q.id.layer==='supplement'?'sup:'+(q.id.featureId||''):(q&&typeof q.getProperty==='function'?'existing':'other'))}catch(e){}return {pickKind:!pk?'none':(pk.id&&pk.id.layer==='supplement'?'sup':(typeof pk.getProperty==='function'?'existing':'other')),pickId:(pk&&pk.id&&pk.id.featureId)||null,drill:dr,heading:v.camera.heading,pitch:v.camera.pitch,height:v.camera.positionCartographic.height}})()`;
+      const nadir = await ev(probe);
+      const dLat = 200 / 111320; await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.setView({destination:C.Cartesian3.fromDegrees(${ll.lon},${ll.lat - dLat},200),orientation:{heading:0,pitch:-Math.PI/4,roll:0}});v.scene.requestRender();})()`); await sleep(3500);
+      const oblique = await ev(probe);
+      (R.__localDiag = R.__localDiag || []).push({ chunk: s.chunk ?? null, chunkId: s.chunkId ?? null, expectedId: s.id, sourceId: s.sid || null, heightKnown: s.known, clickedId: row.diag && row.diag.clickedOtherCandidate ? 'other' : null, nadir, oblique });
+    }
     rows.push(row);
   }
   const n = (f) => rows.filter(f).length;
   if (chunkRows.length) R.perChunk = chunkRows.map((c) => { const rs = rows.filter((r) => r.chunk === c.chunk); return { ...c, projected: rs.filter((r) => r.projected).length, onCanvas: rs.filter((r) => r.onCanvas).length, pickedAsSupplement: rs.filter((r) => r.pickedSup).length, clicked: rs.filter((r) => r.clicked).length, idMatch: rs.filter((r) => r.idMatch).length, panelLabelOk: rs.filter((r) => r.panelLabel).length }; });
-  R.mismatchDiag = rows.filter((r) => r.diag).map((r) => ({ chunk: r.chunk, ...r.diag })); R.mismatchCauses = R.mismatchDiag.reduce((a, d) => (a[d.cause] = (a[d.cause] || 0) + 1, a), {}); R.sampleOutcome = { sampled: rows.length, idMatchAndPickedSup: rows.filter((r) => r.idMatch && r.pickedSup).length, idMatchOnly: rows.filter((r) => r.idMatch && !r.pickedSup).length }; R.supplement = { sampled: rows.length, projected: n((r) => r.projected), inView: n((r) => r.inView), onCanvas: n((r) => r.onCanvas), pickedAsSupplement: n((r) => r.pickedSup), clicked: n((r) => r.clicked), idMatch: n((r) => r.idMatch), panelLabelOk: n((r) => r.panelLabel), realMisfire: n((r) => r.realMisfire), note: '標本のみ。全候補のクリックではない' };
+  R.mismatchDiag = rows.filter((r) => r.diag).map((r) => ({ chunk: r.chunk, chunkId: (sample.find((q) => q.chunk === r.chunk) || {}).chunkId ?? null, ...r.diag })); R.mismatchCauses = R.mismatchDiag.reduce((a, d) => (a[d.cause] = (a[d.cause] || 0) + 1, a), {}); R.sampleOutcome = { sampled: rows.length, idMatchAndPickedSup: rows.filter((r) => r.idMatch && r.pickedSup).length, idMatchOnly: rows.filter((r) => r.idMatch && !r.pickedSup).length }; R.supplement = { sampled: rows.length, projected: n((r) => r.projected), inView: n((r) => r.inView), onCanvas: n((r) => r.onCanvas), pickedAsSupplement: n((r) => r.pickedSup), clicked: n((r) => r.clicked), idMatch: n((r) => r.idMatch), panelLabelOk: n((r) => r.panelLabel), realMisfire: n((r) => r.realMisfire), note: '標本のみ。全候補のクリックではない' };
   R.supPrimitives = await ev('(()=>{const s=window.__lcSup;return s&&s.layer.stats?{built:s.layer.stats.built,loadedTiles:s.layer.stats.loadedTiles??null,state:s.layer.state}:null})()');
   // ON/OFF 復元(adapter の disable()/enable() を使う。標本の1棟の真上で、OFF→プリミティブ減・pick不能、再ON→復元・pick可能を測る)
   const prim = () => ev('window.__lcViewer.scene.primitives.length');
@@ -147,4 +157,5 @@ try {
   }
   R.existing = ex; R.ok = R.scene && R.scene.buildingState === 'ready' && R.supplement.clicked > 0 && R.supplement.idMatch === R.supplement.clicked && R.supplement.panelLabelOk === R.supplement.clicked && ex.tried > 0 && ex.panelMatch === ex.tried && !R.jsErrors;
 } catch (e) { R.fatal = String(e.message).slice(0, 200); } finally { await b.close(); srv.close(); }
+if (R.__localDiag) { if (opt('diag-local')) fs.writeFileSync(opt('diag-local'), JSON.stringify(R.__localDiag, null, 1), { flag: 'wx' }); R.localDiagRows = R.__localDiag.length; delete R.__localDiag; }
 fs.writeFileSync(out, JSON.stringify(R, null, 1), { flag: 'wx' }); console.log(JSON.stringify(R, null, 1));
