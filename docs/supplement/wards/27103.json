@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27103",
- "generatedAt": "2026-12-16T19:33:02.962Z",
+ "generatedAt": "2026-12-17T02:36:31.783Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -25,8 +25,8 @@
  "chunksBlockedConverterSkip": 0,
  "chunksSkippedBudget": 0,
  "chunksNotRun": 0,
- "cacheMB": 702.24,
- "cacheMeshes": 20,
+ "cacheMB": 402.54,
+ "cacheMeshes": 12,
  "uniqueInWardOutsideRegressionBbox": {
   "unique": 12186,
   "matched": 9662,
@@ -64,11 +64,25 @@
    "existing-contains-existing": 42
   }
  },
- "seconds": 60,
+ "seconds": 85,
  "mergedOverlayCounts": {
   "buildings": 281,
   "outsideWardCentroid": 0,
-  "duplicateIds": 0
+  "duplicateIds": 5,
+  "heldByCrossChunkClass": 0,
+  "notClassifiedExcluded": 73,
+  "reconcile": {
+   "uniqueNew": 281,
+   "inOverlay": 281,
+   "outsideCentroidOnly": 0,
+   "notEmittedByRecheck": 0,
+   "emittedOtherReason": 0,
+   "keptNotUniqueNew": 0,
+   "overlayBuildings": 281,
+   "overlaySourceIds": 281,
+   "overlayMinusUniqueSourceIds": 0
+  },
+  "measuredWithFixedKeys": true
  },
  "chunkStatus": {
   "done": 10,
