@@ -111,7 +111,8 @@ export function autoDiagnoseAlignment(repoRoot, d, { diag = diagnose } = {}) {
     const m = rows.filter((r) => r.status === 'measured');
     const summary = { schema: 'livecity.ward24-alignment/1', readOnly: true, noUpload: true, wards: rows,
       totals: { measured: m.length, layersMissing: rows.filter((r) => r.status === 'layers-missing').length, notAdopted: rows.filter((r) => r.status === 'not-adopted').length,
-        frameInconsistent: m.filter((r) => r.verdict.frameConsistent === false).length, roadOffsetDetected: m.filter((r) => r.verdict.roadOffsetNone === false).length, regionInflated: m.filter((r) => r.verdict.regionInflated).length } };
+        frameInconsistent: m.filter((r) => r.verdict.frameConsistent === false).length, roadOffsetDetected: m.filter((r) => r.verdict.roadOffsetNone === false).length, regionInflated: m.filter((r) => r.verdict.regionInflated).length,
+        fingerprint: m.reduce((o, r) => { const c = r.zoneFingerprint && r.zoneFingerprint.classification; const k = c ? c.split('(')[0] : 'no-roads'; o[k] = (o[k] || 0) + 1; return o; }, {}) } };
     fs.mkdirSync(path.join(repoRoot, 'logs'), { recursive: true }); fs.writeFileSync(path.join(repoRoot, 'logs', 'ward24-alignment.json'), JSON.stringify(summary, null, 1) + '\n');
     const t = summary.totals; logLine(`[alignment] 診断 ${t.measured}区 / 道路層なし ${t.layersMissing}区 / frame不一致 ${t.frameInconsistent} / 道路との相対ずれ検出 ${t.roadOffsetDetected} / region膨張 ${t.regionInflated} (読取専用・logs/ward24-alignment.json・補正なし)`);
     return summary;

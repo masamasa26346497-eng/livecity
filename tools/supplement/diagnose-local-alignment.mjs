@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isMainModule } from '../lib/paths.js';
+import { zoneOffsets, classifyFingerprint } from './alignment-fingerprint.mjs';
 
 const EXPECT = 'znorth-neg-v1';
 const rj = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
@@ -122,7 +123,7 @@ export function diagnose({ wardDir, layersDir, ward = null }) {
   const bb = (() => { let a = 1e18, c = 1e18, d = -1e18, e = -1e18; for (const [x, z] of b.pts) { a = Math.min(a, x); d = Math.max(d, x); c = Math.min(c, z); e = Math.max(e, z); } return [a, c, d, e]; })();
   out.frame = {};
   for (const l of Object.keys(layers)) if (layers[l].present) out.frame[l] = { conventionOk: layers[l].conventionOk, ...frameCheck(b.pts, layers[l].bbox) };
-  if (layers.roads.present) { out.roadFrame = roadFrameCheck(b.pts, layers.roads._idx); out.offsetRoads = offsetScan(b.pts, layers.roads._idx); out.distRoads = distStats(b.pts, layers.roads._idx); }
+  if (layers.roads.present) { out.roadFrame = roadFrameCheck(b.pts, layers.roads._idx); out.offsetRoads = offsetScan(b.pts, layers.roads._idx); out.distRoads = distStats(b.pts, layers.roads._idx); out.zoneFingerprint = classifyFingerprint(zoneOffsets(b.pts, layers.roads._idx)); }
   for (const l of ['waterways', 'railways']) if (layers[l].present) out['dist' + l[0].toUpperCase() + l.slice(1)] = distStats(b.pts, layers[l]._idx);
   out.layers = Object.fromEntries(Object.entries(layers).map(([k, v]) => { const { _idx, bbox, ...rest } = v; return [k, rest]; }));
   out.buildingsBBoxSpanM = [r1(bb[2] - bb[0]), r1(bb[3] - bb[1])];

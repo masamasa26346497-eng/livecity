@@ -964,3 +964,24 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 読み方: PC の `logs/ward24-alignment.json` で相対ずれが出た場合、ずれが区内で一定なら原点違い、原点から遠い区ほど大きければ縮尺違いの疑い。これは仮説であり、実機の原因は未確定。
 
 **未実施/限界**: 2024旧タイルは住吉以外がCIに無く(住吉は除外指示)、45Iの福島・西データも無いため、旧経路の実データでの再現は不可。原因は再現しなかったので修正はしていない(修正前後の比較なし)。残り19区はこの代替試験で全て同結果だが、実データ検証ではない。実GPUの斜め描画は未測定。
+
+## 位置ずれ: ゾーン別指紋診断と PC ログ採取手順(2026-12-18 JST)
+
+基点: 位置系 `a62c89a`(親 `4566b1f`)。`2edf483` の親は `afbb01b`(補完本線側)。補完 HEAD `a28414f`(親 `7bcc7de`)は `claude/issue-77-20261217-1414` に実在。
+
+追加: `tools/supplement/alignment-fingerprint.mjs`。区内を1.5km四方のゾーンに分け、ゾーンごとに道路の相対オフセット(高原の重心)を求め、
+`none` / `constant-offset(origin-like)` / `scale-like` / `unmeasured` に機械分類する(福島 27103・西 27106 優先、住吉は対象・対照から除外)。
+`diagnose-local-alignment.mjs` が `zoneFingerprint` を出し、launcher の `logs/ward24-alignment.json` の `totals.fingerprint` に区数で集計する。補正はしない。
+照合: `constant` なら原点違い仮説(経度1.83m/緯度0.89m一定)、`scale-like` なら縮尺仮説(4.6〜20m、原点から遠いほど増加)と `docs/supplement/legacy-path-trace/trace.json` を見比べる。
+OSM 側の元データ精度差とは区別できない。
+
+テスト(fixture のみ): `tests/alignment-fingerprint.test.js` 4件 + `diagnose-local-alignment` 7件 = 11/11 pass。**PC 実データでは未実行・未確定。**
+2024 PC 実資産と 2025 代替は別物: CI で測れるのは 2025 tran 同士のみ(既存結果: 福島・西とも 0 ずれ)。
+
+### PC ログの最短・読み取り専用採取手順
+1. このブランチを別 worktree に取得し `start-livecity-private.cmd` をダブルクリック(既存資産は読むだけ。移動・上書き・送信なし)。
+2. 起動後、`logs\ward24-alignment.json` の `totals`(`fingerprint` を含む)と、福島・西の行の `zoneFingerprint` だけを貼る(座標・ID・パスは含まれない)。
+
+### 今回未実施(成功扱いしない)
+- 補完側(城東の残りチャンク再開、検収表 87/88 反映): 本ブランチは位置系のため未着手。実Chrome・PLATEAU 取得は行っていない。別ブランチ(`a28414f` 起点)で競合確認後に実施する。
+- 正式採用 0、canonicalId・高さ・河川・権利・実GPU は未達のまま。
