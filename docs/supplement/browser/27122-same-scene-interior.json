@@ -1,0 +1,296 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "ward": "nishinari",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 398,
+  "tiles": 107,
+  "publishable": false,
+  "sampled": 37
+ },
+ "supplement": {
+  "sampled": 37,
+  "projected": 37,
+  "inView": 37,
+  "onCanvas": 37,
+  "pickedAsSupplement": 37,
+  "clicked": 37,
+  "idMatch": 37,
+  "panelLabelOk": 37,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 48,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 15,
+  "404 ward-vector-layer:waterways": 1,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 1972,
+ "optionReadyMs": 23193,
+ "buildingReadyMs": 1335,
+ "wardVecReadyMs": 1242,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 15735
+   }
+  }
+ },
+ "supReadyMs": 13,
+ "perChunk": [
+  {
+   "chunk": 0,
+   "status": "done",
+   "candidates": 3,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 1,
+   "status": "done",
+   "candidates": 7,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 2,
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 3,
+   "status": "done",
+   "candidates": 72,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 4,
+   "status": "done",
+   "candidates": 52,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 5,
+   "status": "done",
+   "candidates": 30,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 6,
+   "status": "done",
+   "candidates": 47,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 7,
+   "status": "done",
+   "candidates": 19,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 8,
+   "status": "done",
+   "candidates": 60,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 9,
+   "status": "done",
+   "candidates": 53,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 10,
+   "status": "done",
+   "candidates": 3,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 11,
+   "status": "done",
+   "candidates": 1,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 12,
+   "status": "done",
+   "candidates": 20,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 13,
+   "status": "done",
+   "candidates": 31,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  }
+ ],
+ "mismatchDiag": [],
+ "mismatchCauses": {},
+ "sampleOutcome": {
+  "sampled": 37,
+  "idMatchAndPickedSup": 37,
+  "idMatchOnly": 0
+ },
+ "supPrimitives": {
+  "built": 787,
+  "loadedTiles": 13,
+  "state": "ready"
+ },
+ "toggle": {
+  "settleOn": {
+   "settled": true,
+   "count": 183,
+   "polls": 3
+  },
+  "primitivesOn": 183,
+  "pickOn": true,
+  "primitivesOff": 178,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "settleOff": null,
+  "settleRe": {
+   "settled": true,
+   "count": 183,
+   "polls": 3
+  },
+  "primitivesRe": 183,
+  "pickRe": true,
+  "reEqualsOn": true,
+  "restored": true
+ },
+ "fillAlignment": {
+  "tried": 12,
+  "picked": 12,
+  "dxAbsMax": 0,
+  "dzAbsMax": 0,
+  "heightOutlineOnly": {
+   "n": 12,
+   "p50": 2.2
+  },
+  "note": "nadir視点・内部代表点。持上げ+2.2mは水平位置を変えない(斜め視点では視差<=2.2m*tan(傾き)。未測定)。補正なし。"
+ },
+ "renderedVsAttrs": {
+  "sampled": 116,
+  "matched": 0,
+  "dx": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "dz": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "roofMinusAttrH": {
+   "n": 0,
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "note": "pickPosition は屋根/壁面の可視点。重心との定義差で p10〜p90 は散る。系統的な平行移動は p50 のずれで見る。補正は未実施。"
+ },
+ "ok": true
+}
