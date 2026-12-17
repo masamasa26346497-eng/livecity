@@ -1146,3 +1146,19 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 位置系 1ad1d75 は触れず補正なし(福島・西のPC旧資産実測待ち)、住吉は位置対象/対照から除外。canonicalId・高さ・河川・権利・実GPU・正式採用は未達。#75統合は後続。
 ### 再開
 `node tools/supplement/run-click-batches.mjs --ward joto --ward-code 27118 --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27118/overlay-merged --chunk-state temp/ward-run/ward-27118/state.json --batch-dir docs/supplement/browser/batches --agg-out <新規json> --only-chunk-ids 52350443,52350453,52350454 --slice 20 --point interior --budget-min 20`(1スライスはCIで約3〜4分)。
+
+## 2026-12-18 城東 残り99棟の再開(親 ad16d38、ブランチ claude/issue-77-20261217-2126、run 50161415106)
+環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML(`?ext45=1&supplement=1`)+道路層、Chrome158 headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0・保留/高さ不明/canonicalId未照合の昇格なし。集計のみ(`browser/27118-allcandidates-resume-1218-0640.json`、`browser/batches/`。ID/座標なし)。開始前に実HEAD ad16d38、他の稼働中Actionsが無いこと(自分のrunのみ)を確認。
+### 再現・入力整合
+再生成(mission79-run→道路層15,238面→`run-ward-chunks` 16/16・126秒)は overlay **584棟**・overlayMinusUniqueSourceIds=-2 で前回と同値。割当候補584・チャンク未割当0。入力が変わっていれば range の和集合が [0,候補数) を覆わず pending になるが、今回その兆候なし(チャンク別候補数が既存証跡と一致)。
+### 結果(`--slice 20`、実Chrome・実データ。失敗は消していない)
+- 52350443(70): r40・r60 を再検査し完了。通常 pick 68・ID一致 69・パネル 69/70。**過去の r20/r40 の batch-failed(タイムアウト)記録は残し**、同一区間の成功行のみ採用(二重計上なし)。
+- 52350453(42): r0/r20/r40 完了。pick 41・ID一致 42/42。
+- 52350454(27): r0(20棟)のみ完了(20/20)。残り r20(7棟)は未検査。
+- 全候補検査済み **15/16チャンク(+454の20棟)、577/584棟**。クリック577、補完pick 571、ID一致 **573/577**、パネル 574、失敗: pickMiss 6・idMismatch 4。未検査 **7棟**(52350454 の r20)。52350454 r0 の一部に ETIMEDOUT の記録あり(再実行で成功)。
+- 52350415/423/432 の既存失敗、および非遮蔽の不一致は、今回**再診断していない**(失敗として維持)。
+### ゲート・範囲
+- 検収表を同期(城東の全候補検査列のみ。ゲートは不変)。**完了 0/24**。標本/全候補検査の成功は合格ではない。
+- 位置系(福島・西はPC旧資産の実測待ち)は触れず補正なし、住吉は位置対象/対照から除外。canonicalId・高さ・河川・権利・実GPU・正式採用は未達。
+### 再開
+`node tools/supplement/run-click-batches.mjs --ward joto --ward-code 27118 --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27118/overlay-merged --chunk-state temp/ward-run/ward-27118/state.json --batch-dir docs/supplement/browser/batches --agg-out <新規json> --only-chunk-ids 52350454 --slice 20 --point interior --budget-min 8`(pending=1、r20 から)。
