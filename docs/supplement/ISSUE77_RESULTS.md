@@ -933,3 +933,19 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 次の最小工程: 最新 launcher の `logs/ward24-alignment.json` の `totals` で、PC側の frame / offset / height 判定を確認。
 
 集計: `docs/supplement/pipeline-trace/*.json`。
+
+## 2026-12-17 区内ゾーン別の「平行移動 / 回転」切り分け(住吉は対象外。福島・西・北・中央。CI実データ)
+ブランチ `claude/issue-77-20261217-0104-regional`、親 `34f8370`(住吉追跡の 0059 ブランチ)。並行の 0017(補完再集計)には触れていない。
+- 方法: `mission79-run`(PLATEAU 2025 → 区3D Tiles)→ `build-ward-road-layer`(tran 道路面)→ 新規 `scan-road-building-regional.mjs`。建物重心を1.5km四方ゾーンに分け、ゾーンごとに道路の平行移動 ±24m/4m刻みと、ゾーン中心まわりの回転 ±3°/0.5°刻みで「重心が道路面に入る率」を比較(同率は原点優先)。座標は znorth-neg-v1 のまま、補正なし。
+- 結果(**2025年版・別年度**。PC版2024タイル×45I ではない):
+| 区 | ゾーン数 | 全ゾーンで最小が (0,0)/0° | 判定 |
+|---|---|---|---|
+| 福島 27103 | 5 | 5/5 | aligned 5 |
+| 西 27106 | 7 | 7/7 | aligned 7 |
+| 北 27127 | 7 | 7/7 | aligned 7 |
+| 中央 27128 | 7 | 7/7 | aligned 7 |
+平行移動・回転とも検出されず、**修正対象となる不具合は特定できなかった**(コードは無修正。修正前後の誤差比較は不要=前後とも0)。集計: `docs/supplement/regional-scan/*.json`(ID・座標なし)。
+- **未達・限界**: ①PC版2024タイル×45I(OSM)経路は CI に無く、2024旧タイルがリポジトリにあるのは住吉のみ(今回除外)のため**再現していない**。福島・西の「以前の報告」の実体はPC側で、CIで同条件を作れない。②道路は PLATEAU tran で、OSM(45I)ではない。③判定は重心が道路面に入る率(分解能約4m、約0.5°)。④河川・鉄道は未測定。⑤実GPU・斜め視点の見え方は未確認。
+- PCでのみ確認できる点: launcher の `logs/ward24-alignment.json` の `totals`(福島・西の frame/offset/height 判定)。
+- 検証済み区: 福島・西・北・中央(2025経路のみ)。他の19区(住吉除く)は今回未検証。
+- テスト: `tests/scan-road-building-regional.test.js` 3/3 pass(fixture)。
