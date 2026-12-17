@@ -1,0 +1,1421 @@
+{
+  "schema": "livecity.legacy-path-trace/1",
+  "convention": "znorth-neg-v1",
+  "origin": {
+    "clat": 34.604208,
+    "clon": 135.52502,
+    "mpd": 111320
+  },
+  "excluded": [
+    "27120"
+  ],
+  "note": "CI synthetic trace (no PC data). Same local (x,z,h) through the 37B building path and the viewer layer path; no correction applied.",
+  "wards": {
+    "27102": {
+      "wardName": "都島区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 10.07,
+        "max": 13.99
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 13.96,
+          "p90": 15.72,
+          "max": 15.72
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.06,
+          "p90": 0.06,
+          "max": 0.06
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 0.5,
+          "p90": 1.05,
+          "max": 1.05
+        }
+      }
+    },
+    "27103": {
+      "wardName": "福島区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 10.56,
+        "max": 12.06
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 12.24,
+          "p90": 13.56,
+          "max": 13.56
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.05,
+          "p90": 0.06,
+          "max": 0.06
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 5.12,
+          "p90": 6.45,
+          "max": 6.45
+        }
+      }
+    },
+    "27104": {
+      "wardName": "此花区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 10.35,
+        "max": 14.67
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 14.44,
+          "p90": 16.48,
+          "max": 16.48
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.06,
+          "p90": 0.07,
+          "max": 0.07
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 7.04,
+          "p90": 8.64,
+          "max": 8.64
+        }
+      }
+    },
+    "27106": {
+      "wardName": "西区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 8.45,
+        "max": 9.86
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 10.74,
+          "p90": 11.08,
+          "max": 11.08
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.04,
+          "p90": 0.05,
+          "max": 0.05
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 3.45,
+          "p90": 4.88,
+          "max": 4.88
+        }
+      }
+    },
+    "27107": {
+      "wardName": "港区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 8.47,
+        "max": 10.29
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 10.6,
+          "p90": 11.56,
+          "max": 11.56
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.04,
+          "p90": 0.05,
+          "max": 0.05
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 4.73,
+          "p90": 5.12,
+          "max": 5.12
+        }
+      }
+    },
+    "27108": {
+      "wardName": "大正区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 6.39,
+        "max": 8.22
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 8.24,
+          "p90": 9.23,
+          "max": 9.23
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.03,
+          "p90": 0.04,
+          "max": 0.04
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 2.59,
+          "p90": 3.44,
+          "max": 3.44
+        }
+      }
+    },
+    "27109": {
+      "wardName": "天王寺区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 5.42,
+        "max": 7.14
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 6.84,
+          "p90": 8.03,
+          "max": 8.03
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.03,
+          "p90": 0.03,
+          "max": 0.03
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 0.43,
+          "p90": 0.87,
+          "max": 0.87
+        }
+      }
+    },
+    "27111": {
+      "wardName": "浪速区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 5.46,
+        "max": 8.09
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 8.65,
+          "p90": 9.09,
+          "max": 9.09
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.04,
+          "p90": 0.04,
+          "max": 0.04
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 2.25,
+          "p90": 2.96,
+          "max": 2.96
+        }
+      }
+    },
+    "27113": {
+      "wardName": "西淀川区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 12.37,
+        "max": 14.54
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 15.35,
+          "p90": 16.33,
+          "max": 16.33
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.06,
+          "p90": 0.07,
+          "max": 0.07
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 9.87,
+          "p90": 11.18,
+          "max": 11.18
+        }
+      }
+    },
+    "27114": {
+      "wardName": "東淀川区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 13.39,
+        "max": 17.97
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 17.12,
+          "p90": 20.19,
+          "max": 20.19
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.07,
+          "p90": 0.08,
+          "max": 0.08
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 2.72,
+          "p90": 3.71,
+          "max": 3.71
+        }
+      }
+    },
+    "27115": {
+      "wardName": "東成区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 6.98,
+        "max": 8.72
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 9.26,
+          "p90": 9.8,
+          "max": 9.8
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.04,
+          "p90": 0.04,
+          "max": 0.04
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 1.45,
+          "p90": 2.48,
+          "max": 2.48
+        }
+      }
+    },
+    "27116": {
+      "wardName": "生野区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 4.61,
+        "max": 6.86
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 6.1,
+          "p90": 7.71,
+          "max": 7.71
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.02,
+          "p90": 0.03,
+          "max": 0.03
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 0.94,
+          "p90": 1.46,
+          "max": 1.46
+        }
+      }
+    },
+    "27117": {
+      "wardName": "旭区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 12.37,
+        "max": 15.12
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 15.33,
+          "p90": 16.99,
+          "max": 16.99
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.06,
+          "p90": 0.07,
+          "max": 0.07
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 2.45,
+          "p90": 4.74,
+          "max": 4.74
+        }
+      }
+    },
+    "27118": {
+      "wardName": "城東区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 9.39,
+        "max": 12.13
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 12.79,
+          "p90": 13.62,
+          "max": 13.62
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.05,
+          "p90": 0.06,
+          "max": 0.06
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 2.05,
+          "p90": 3.68,
+          "max": 3.68
+        }
+      }
+    },
+    "27119": {
+      "wardName": "阿倍野区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 1.85,
+        "max": 4.83
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 4.4,
+          "p90": 5.43,
+          "max": 5.43
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.02,
+          "p90": 0.02,
+          "max": 0.02
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 0.38,
+          "p90": 0.71,
+          "max": 0.71
+        }
+      }
+    },
+    "27121": {
+      "wardName": "東住吉区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 1.04,
+        "max": 4.06
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 3.67,
+          "p90": 4.56,
+          "max": 4.56
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.01,
+          "p90": 0.02,
+          "max": 0.02
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 0.12,
+          "p90": 0.42,
+          "max": 0.42
+        }
+      }
+    },
+    "27122": {
+      "wardName": "西成区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 4.07,
+        "max": 5.95
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 5.97,
+          "p90": 6.68,
+          "max": 6.68
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.02,
+          "p90": 0.03,
+          "max": 0.03
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 1.41,
+          "p90": 1.79,
+          "max": 1.79
+        }
+      }
+    },
+    "27123": {
+      "wardName": "淀川区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 12.82,
+        "max": 15.85
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 17.01,
+          "p90": 17.81,
+          "max": 17.81
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.07,
+          "p90": 0.07,
+          "max": 0.07
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 6.33,
+          "p90": 10.57,
+          "max": 10.57
+        }
+      }
+    },
+    "27124": {
+      "wardName": "鶴見区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 10.78,
+        "max": 13.33
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 13.32,
+          "p90": 14.98,
+          "max": 14.98
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.05,
+          "p90": 0.06,
+          "max": 0.06
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 5.49,
+          "p90": 6.99,
+          "max": 6.99
+        }
+      }
+    },
+    "27125": {
+      "wardName": "住之江区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 3.97,
+        "max": 10.84
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 9.85,
+          "p90": 12.18,
+          "max": 12.18
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.04,
+          "p90": 0.05,
+          "max": 0.05
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 1.47,
+          "p90": 4.43,
+          "max": 4.43
+        }
+      }
+    },
+    "27126": {
+      "wardName": "平野区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 1.83,
+        "max": 4.3
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 3.79,
+          "p90": 4.83,
+          "max": 4.83
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.02,
+          "p90": 0.02,
+          "max": 0.02
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 0.2,
+          "p90": 0.99,
+          "max": 0.99
+        }
+      }
+    },
+    "27127": {
+      "wardName": "北区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 9.93,
+        "max": 12.63
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 13.51,
+          "p90": 14.19,
+          "max": 14.19
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.06,
+          "p90": 0.06,
+          "max": 0.06
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 3.2,
+          "p90": 5.21,
+          "max": 5.21
+        }
+      }
+    },
+    "27128": {
+      "wardName": "中央区",
+      "sampledPoints": 6,
+      "distFromOriginKm": {
+        "min": 7.75,
+        "max": 10.12
+      },
+      "buildingPathVsLayerPath": {
+        "horizontalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "verticalM": {
+          "n": 24,
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        }
+      },
+      "hypotheses": {
+        "origin-lon-rounded-135.525": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "origin-lat-rounded-34.6042": {
+          "n": 6,
+          "p50": 0.89,
+          "p90": 0.89,
+          "max": 0.89
+        },
+        "origin-lon-135.52502-vs-135.5250": {
+          "n": 6,
+          "p50": 1.83,
+          "p90": 1.83,
+          "max": 1.83
+        },
+        "mpd-spherical-111194.93": {
+          "n": 6,
+          "p50": 9.09,
+          "p90": 11.37,
+          "max": 11.37
+        },
+        "mpd-111319.49": {
+          "n": 6,
+          "p50": 0.04,
+          "p90": 0.05,
+          "max": 0.05
+        },
+        "cos-at-point-latitude": {
+          "n": 6,
+          "p50": 1.47,
+          "p90": 2.45,
+          "max": 2.45
+        }
+      }
+    }
+  },
+  "parallaxLateralM": {
+    "pitch90": {
+      "roof1.4m-vs-ground": 0,
+      "roof30m": 0,
+      "roof100m": 0,
+      "sentinel29997m": 0
+    },
+    "pitch60": {
+      "roof1.4m-vs-ground": 0.7,
+      "roof30m": 15,
+      "roof100m": 50,
+      "sentinel29997m": 14998.5
+    },
+    "pitch45": {
+      "roof1.4m-vs-ground": 0.99,
+      "roof30m": 21.21,
+      "roof100m": 70.71,
+      "sentinel29997m": 21211.08
+    },
+    "pitch30": {
+      "roof1.4m-vs-ground": 1.21,
+      "roof30m": 25.98,
+      "roof100m": 86.6,
+      "sentinel29997m": 25978.16
+    }
+  }
+}
