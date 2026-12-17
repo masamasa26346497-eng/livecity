@@ -1120,3 +1120,11 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - **完了 0/24**。
 ### 再開
 `node tools/supplement/run-click-batches.mjs --ward joto --ward-code 27118 --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27118/overlay-merged --chunk-state temp/ward-run/ward-27118/state.json --batch-dir docs/supplement/browser/batches --agg-out <新規json> --point interior --budget-min 22`(pending=9、先頭 52350425 から。25分上限を超える場合は `--only-chunk-ids` で分割)。
+
+## 2026-12-17 城東 未検査チャンクの追加検査(親 ece007a、ブランチ claude/issue-77-20261217-1726、run 50113601261)
+環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML(`?ext45=1&supplement=1`)+道路層、Chrome158 headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0・保留/高さ不明/canonicalId未照合の昇格なし。集計のみ(`browser/27118-allcandidates-resume-1217-1726.json`、`browser/batches/`)。稼働中ジョブは自分のみと開始前に確認。
+- 再生成(mission79-run→build-ward-road-layer 15,238面→run-ward-chunks 100秒、overlay 584棟)は前回と同値。`run-click-batches` に `--skip-chunk-ids` を追加し、タイムアウトした 52350425 を後回しにして他の未検査チャンクを先に検査(17分予算)。既存の完了チャンクは同 batch-dir を再利用し**重複計上なし**。
+- 結果(集計): 全候補検査済み **11/16チャンク、377/584棟**、クリック377、補完pick 374、ID一致 **374/377**、失敗3(pickMiss 3・idMismatch 3: 52350415 の1件、52350423 の1件(既存証跡)、**今回新規の 52350432 の1件**)。52350432 は前回 chunkId 付き再検査では 7/7 一致だったが今回 6/7 で、**実行間で結果が揺れる(原因未特定、標本差替えなし)**。未検査はチャンク割当済み候補を除き 207棟(うち 5チャンク pending: 52350425, 443, 444, 453, 454。443 は ETIMEDOUT で、合否ではなく未検査。batch に fatal を記録し再開時に再実行)。
+- 52350415 の非遮蔽クリック不一致の再現・原因特定は**未実施**(予算22分を未検査チャンクの検査に使い切った)。標本の差替えなし、コード修正なし。
+- 52350425 は分割・再開用の小分け化は未着手(`--skip-chunk-ids` で後回しにできるのみ)。再開: 同コマンド(完了チャンクはスキップ)。
+- 未達: 実GPU、河川、canonicalId/高さ照合、保留11,844、lock外、正式採用。位置系 1ad1d75 は触れず補正なし、住吉は対象外。**完了 0/24**。

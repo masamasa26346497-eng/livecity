@@ -2,7 +2,7 @@
 // Issue #77: 区の補完候補を「全件」クリック検査する再開可能バッチランナー。チャンク(メッシュ)単位の短いバッチで verify-ward-same-scene を子プロセス起動し、
 // バッチ結果(匿名集計JSON)を --batch-dir に1ファイルずつ保存する。完了済みチャンクは再実行しない(--force で除く)。--budget-min で打切り、次回再開点(pending)を出力する。
 //   node tools/supplement/run-click-batches.mjs --ward joto --ward-code 27118 --local-root temp/localroot --layers-root temp/layers-root \
-//     --overlay-dir temp/ward-run/ward-27118/overlay-merged --chunk-state temp/ward-run/ward-27118/state.json --batch-dir <dir> --agg-out <新規json> [--batch-size 1] [--budget-min 40] [--point interior]
+//     --overlay-dir temp/ward-run/ward-27118/overlay-merged --chunk-state temp/ward-run/ward-27118/state.json --batch-dir <dir> --agg-out <新規json> [--batch-size 1] [--budget-min 40] [--point interior] [--skip-chunk-ids a,b (大きいチャンクを後回し。skipは未検査のまま残る)]
 // 出力・保存は集計のみ(ID/座標/形状なし)。--diag-local を渡した場合のみ、失敗行のID入り診断を非公開パスへ書く(コミット禁止)。
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { aggregateBatches } from '../lib/click-batches.js';
@@ -15,7 +15,8 @@ const man = JSON.parse(fs.readFileSync(path.join(opt('overlay-dir'), 'manifest.j
 const load = () => fs.readdirSync(opt('batch-dir')).filter((f) => f.endsWith('.json')).sort().map((f) => { try { return JSON.parse(fs.readFileSync(path.join(opt('batch-dir'), f), 'utf8')); } catch { return null; } }).filter(Boolean);
 const BS = +opt('batch-size', 1), budget = Date.now() + (+opt('budget-min', 40)) * 60000, force = a.includes('--force');
 const doneIds = () => new Set(aggregateBatches(load(), { population, chunkIds: ids }).perChunk.filter((r) => r.full).map((r) => r.chunkId));
-let todo = ids.filter((id) => force || !doneIds().has(id)), ran = 0, timeouts = [];
+const skipIds = new Set((opt('skip-chunk-ids', '') || '').split(',').filter(Boolean));
+let todo = ids.filter((id) => !skipIds.has(id) && (force || !doneIds().has(id))), ran = 0, timeouts = [];
 while (todo.length && Date.now() < budget) {
   const group = todo.splice(0, BS), name = `batch-${Date.now()}-${group.join('_')}.json`, out = path.join(opt('batch-dir'), name);
   const args = [path.join(HERE, 'verify-ward-same-scene.mjs'), '--ward', opt('ward'), '--local-root', opt('local-root'), '--overlay-dir', opt('overlay-dir'), '--chunk-state', opt('chunk-state'), '--per-chunk', '100000', '--only-chunk-ids', group.join(','), '--supplement-only', '--point', opt('point', 'interior'), '--out', out];
