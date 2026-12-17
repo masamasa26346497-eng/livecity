@@ -1,0 +1,94 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27118",
+ "generatedAt": "2026-12-16T12:31:23.078Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "城東区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 16,
+ "unionMeshes": 24,
+ "unionMB": 1100.99,
+ "chunksDone": 16,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 0,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 1100.99,
+ "cacheMeshes": 24,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 28120,
+  "matched": 15690,
+  "hold": 11844,
+  "new": 586,
+  "holdByReason": {
+   "too-small": 29,
+   "possible-offset-of-existing": 293,
+   "numerically-ambiguous-boundary": 1816,
+   "threshold-borderline": 49,
+   "partial-overlap-unclear": 209,
+   "no-existing-coverage": 9448
+  },
+  "idsInMultipleChunks": 732,
+  "classConflicts": 3
+ },
+ "inWardTotals": {
+  "overtureInWard": 28852,
+  "hold": 12186,
+  "matchedExisting": 16070,
+  "provisionalNew": 596,
+  "heightUnknown": 573,
+  "holdByReason": {
+   "too-small": 29,
+   "possible-offset-of-existing": 297,
+   "numerically-ambiguous-boundary": 1844,
+   "threshold-borderline": 53,
+   "partial-overlap-unclear": 211,
+   "no-existing-coverage": 9752
+  },
+  "matchedByReason": {
+   "existing-overlap": 12581,
+   "existing-contained-by-existing": 1649,
+   "existing-split-or-merged": 1756,
+   "existing-contains-existing": 84
+  }
+ },
+ "seconds": 119,
+ "mergedOverlayCounts": {
+  "buildings": 587,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 0
+ },
+ "chunkStatus": {
+  "done": 16
+ },
+ "notJudgeableReasons": [],
+ "blockedSkipTotals": {},
+ "failures": [],
+ "overlapExisting": {
+  "candidates": 587,
+  "existingBuildingsCompared": 68002,
+  "over50pct": 0,
+  "over5pct": 0,
+  "zeroOverlap": 565,
+  "overlapUpTo5pct": 22,
+  "nearestUnder1m": 170,
+  "noExistingNearby": 2,
+  "nearestExistingM": {
+   "min": 0.018203597898362876,
+   "max": 40.349634446918444
+  },
+  "basis": "補完overlay全候補 vs 2025再生成の既存建物フットプリント(40x40格子近似・分棟合棟は未判定)"
+ }
+}

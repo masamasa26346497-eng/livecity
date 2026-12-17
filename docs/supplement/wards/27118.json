@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27118",
- "generatedAt": "2026-12-16T12:31:23.078Z",
+ "generatedAt": "2026-12-17T00:20:19.301Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -64,31 +64,34 @@
    "existing-contains-existing": 84
   }
  },
- "seconds": 119,
+ "seconds": 135,
  "mergedOverlayCounts": {
-  "buildings": 587,
-  "outsideWardCentroid": 0,
-  "duplicateIds": 0
+  "buildings": 584,
+  "outsideWardCentroid": 2,
+  "duplicateIds": 10,
+  "heldByCrossChunkClass": 0,
+  "notClassifiedExcluded": 692,
+  "reconcile": {
+   "uniqueNew": 586,
+   "inOverlay": 584,
+   "outsideCentroidOnly": 2,
+   "notEmittedByRecheck": 0,
+   "emittedOtherReason": 0,
+   "keptNotUniqueNew": 0,
+   "overlayBuildings": 584,
+   "overlaySourceIds": 584,
+   "overlayMinusUniqueSourceIds": -2
+  },
+  "measuredWithFixedKeys": true
  },
  "chunkStatus": {
   "done": 16
  },
  "notJudgeableReasons": [],
+ "quarantineTotals": {
+  "buildings": 0,
+  "tiles": 0
+ },
  "blockedSkipTotals": {},
- "failures": [],
- "overlapExisting": {
-  "candidates": 587,
-  "existingBuildingsCompared": 68002,
-  "over50pct": 0,
-  "over5pct": 0,
-  "zeroOverlap": 565,
-  "overlapUpTo5pct": 22,
-  "nearestUnder1m": 170,
-  "noExistingNearby": 2,
-  "nearestExistingM": {
-   "min": 0.018203597898362876,
-   "max": 40.349634446918444
-  },
-  "basis": "補完overlay全候補 vs 2025再生成の既存建物フットプリント(40x40格子近似・分棟合棟は未判定)"
- }
+ "failures": []
 }

@@ -42,7 +42,13 @@ if (isMainModule(import.meta.url)) {
   const outDir = 'docs/supplement/wards'; fs.mkdirSync(outDir, { recursive: true });
   for (const code of wards) {
     const f = path.join(outDir, code + '.json');
-    if (fs.existsSync(f) && isWardComplete(JSON.parse(fs.readFileSync(f, 'utf8')))) { console.log(code, 'skip(done)'); continue; }
+    if (fs.existsSync(f)) {
+      const prev = JSON.parse(fs.readFileSync(f, 'utf8'));
+      // --recount-unfixed: 旧anonymize誤キー集計(measuredWithFixedKeys無し)は無効なので、完了済みでも再実行する。
+      const stale = process.argv.includes('--recount-unfixed') && !('notClassifiedExcluded' in (prev.mergedOverlayCounts || {}));
+      if (!stale && isWardComplete(prev)) { console.log(code, 'skip(done)'); continue; }
+      if (stale) fs.copyFileSync(f, path.join(outDir, code + '.before-recount2.json'));
+    }
     if (Date.now() - t0 > budgetMs) { console.log(code, 'skip(time budget)'); continue; }
     const r = spawnSync(process.execPath, ['tools/supplement/run-ward-chunks.mjs', '--ward-code', code, '--release', '2026-11-18.0', '--max-total-mb', maxMb, ...(process.argv.includes('--quarantine-self-intersections') ? ['--quarantine-self-intersections'] : [])], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });
     const work = path.join('temp', 'ward-run', 'ward-' + code);

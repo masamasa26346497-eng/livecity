@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27117",
- "generatedAt": "2026-12-16T11:30:27.637Z",
+ "generatedAt": "2026-12-17T00:26:27.341Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -64,11 +64,25 @@
    "existing-contains-existing": 29
   }
  },
- "seconds": 90,
+ "seconds": 119,
  "mergedOverlayCounts": {
-  "buildings": 466,
-  "outsideWardCentroid": 0,
-  "duplicateIds": 0
+  "buildings": 461,
+  "outsideWardCentroid": 2,
+  "duplicateIds": 5,
+  "heldByCrossChunkClass": 0,
+  "notClassifiedExcluded": 2101,
+  "reconcile": {
+   "uniqueNew": 463,
+   "inOverlay": 461,
+   "outsideCentroidOnly": 2,
+   "notEmittedByRecheck": 0,
+   "emittedOtherReason": 0,
+   "keptNotUniqueNew": 0,
+   "overlayBuildings": 461,
+   "overlaySourceIds": 461,
+   "overlayMinusUniqueSourceIds": -2
+  },
+  "measuredWithFixedKeys": true
  },
  "chunkStatus": {
   "done": 15,
@@ -77,6 +91,10 @@
  "notJudgeableReasons": [
   "no-judgeable-area"
  ],
+ "quarantineTotals": {
+  "buildings": 0,
+  "tiles": 0
+ },
  "blockedSkipTotals": {},
  "failures": []
 }
