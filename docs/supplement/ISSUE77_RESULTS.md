@@ -1029,3 +1029,20 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 城東 chunk8 の本体ブラウザ再現(該当チャンクのみの再生成+検証)、中央14/平野2・17 の原因確定、既存建物高さ・canonicalId 突合、実GPU、河川、lock外、保留、正式採用。完了 0/24。
 ### 再現
 `node tools/supplement/run-ward-chunks.mjs --ward-code 27118 --release 2026-11-18.0 --chunks 52350432 --quarantine-self-intersections --max-total-mb 800` → `node tools/supplement/analyze-chunk-overlay-vs-existing.mjs --chunk-dir temp/ward-run/ward-27118/chunk-52350432 --out <新規.json>`
+
+## 2026-12-17 中央 chunk「14」の実メッシュID対応と本体Chrome再検査(親 4d07a9d、ブランチ claude/issue-77-20261217-0826)
+環境: CI、PLATEAU2025(lock内)、Overture 2026-11-18.0、隔離あり、本体HTML(`?ext45=1&supplement=1`)、Chrome158 headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0・保留昇格なし。集計のみ(`browser/27128-chunk52350421-chunkid-recheck.json`、ID/座標なし)。
+### chunk番号と実メッシュIDの対応(実証)
+- 従来ハーネスの「chunk N」は `state.json` の `chunks` の**挿入順の添字**で、メッシュIDを記録していなかった。`run-ward-chunks --dry-run` の計画順は昇順IDで、中央(19)では 14=52350421、平野(25)では 2=51357414・17=51357453、城東(16)では 8=52350432。**全チャンクを1回で計画順に実行した state ならこの対応が成り立つ**が、`--chunks` 指定や再実行を含む state では成り立たない(今回の単一チャンク再実行では添字0=52350421)。
+- 修正: ハーネスが `state.chunks` のキーを `chunkId` として標本・`perChunk`・`mismatchDiag` に記録(`--only-chunk-ids` 追加)。テスト `tests/same-scene-chunkid-wiring.test.js`(fixture、静的)。前回の「14→52350421」は計画順での仮定で、**過去の run の state での対応は事後には検証不能**(state 破棄済み)。今回は chunkId を実記録。
+### 中央 52350421 のみ再生成・再検査(既存3D 2025再生成 18,655棟+道路11,008面+補完39棟/16タイル)
+- 標本は**チャンク内の全39候補**(`--per-chunk 39 --point interior`)。投影 39/39、canvas 39/39、実クリック 39/39、パネル「補完建物」39/39、**補完pick 37/39、ID一致 37/39**。既存建物クリック 5/5(補完誤発火0)、JSエラー0、`ok=false`(失敗2件を残す)。同条件で2回実行し、**同じ2件が再現**(失敗は差し替えず)。
+- 失敗2件はどちらも高さ不明(輪郭のみ)候補。ローカル診断(ID入り、非コミット)の結果:
+  - 真上(pitch -90°): `drillPick` の順序が [other(layer=`poi`), 自己候補]。**自己候補は drillPick に含まれる(=描画・pick可能)が、最前面を施設POI(layer=poi)のマーカーが覆っている**。実クリックは何も選択せず(`clickedNone`、realMisfire 0)。1件は輪郭辺では自己pickが成功(edgeProbe self)。
+  - 斜め(pitch -45°、南から北向き、高度200m): 最前面は既存建物(`existing`)で、自己候補は背面側(drill の最後)。つまり斜めでは既存建物に隠れる。
+- 結論: この2件は**遮蔽(POIマーカーが真上で、既存建物が斜めで手前)であり、候補のID対応・座標ずれ・クリック処理の欠陥ではない**。最小修正の対象は実証できなかったため**コード修正なし**(POIを補完より後ろへ回すとPOI選択を壊す)。「POI由来」は pick 対象の `id.layer==='poi'` による判定で、POIの実体(どの施設か)は未確認。
+- 重複: 前回の GML 照合(39候補、重心が既存輪郭内0・重なり>5% 0)と整合。canonicalId・既存高さとの突合は未実施(候補は高さ不明のままで、保留維持)。
+### 範囲・未達
+- 標本は中央**1チャンク**(39棟)のみ。平野 chunk2/17 と城東 chunk8 の再検査は**未実施**(平野は約25チャンクで再生成と検証に時間を要する)。城東 chunk8(「既存遮蔽」型)が同じPOI型かどうかは**未確認**。
+- 検収表(`ward24-acceptance.md`)は変更していない(今回は中央の単一チャンク再検査で、全チャンク標本の置換ではない)。実GPU、河川、lock外、保留、正式採用は未達。**完了 0/24**。
+- 再現: `mission79-run --ward chuo` → `build-ward-road-layer ... --layers-out temp/layers-root/chuo/layers` → `run-ward-chunks --ward-code 27128 --chunks 52350421 --quarantine-self-intersections` → `cp -al temp/mission79/chuo-2025 temp/localroot/pc23/chuo-a1` → `verify-ward-same-scene --ward chuo --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27128/overlay-merged --chunk-state .../state.json --per-chunk 39 --point interior --diag-local <非公開パス> --out <新規.json>`(約7分)。
