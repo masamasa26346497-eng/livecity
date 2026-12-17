@@ -6,6 +6,16 @@ export function aggregateBatches(batches, { population, chunkIds }) {
   batches.forEach((b, order) => { if (b && b.fatal) return; const only = b && b.batch && Array.isArray(b.batch.onlyChunkIds) ? new Set(b.batch.onlyChunkIds) : null; for (const c of pickPerChunk(b)) { if (!c.chunkId) continue; if (only && !only.has(String(c.chunkId))) continue; if (!(c.sampled > 0) && !(c.candidates > 0)) { if (!latest.has(c.chunkId)) latest.set(c.chunkId, { ...c, order, completeBatch: false }); continue; }
     // 全候補検査(sampled===candidates)のバッチのみ「完了」。部分標本は後続の完了バッチで置換される。
     const complete = c.sampled === c.candidates; const prev = latest.get(c.chunkId); if (!prev || order >= prev.order) latest.set(c.chunkId, { ...c, order, completeBatch: complete }); } });
+  // 候補区間バッチ(range=[from,to))は同一チャンクで和集合を取り、全区間が [0,candidates) を覆ったときだけ完了にする(重複区間は二重計上しない)。
+  const rangedBy = new Map();
+  batches.forEach((b, order) => { if (b && b.fatal) return; for (const c of pickPerChunk(b)) { if (!c.chunkId || !Array.isArray(c.range)) continue; const m = rangedBy.get(c.chunkId) || new Map(); m.set(c.range.join('-'), { ...c, order }); rangedBy.set(c.chunkId, m); } });
+  for (const [cid, m] of rangedBy) {
+    const parts = [...m.values()].sort((x, y) => x.range[0] - y.range[0]); const total = parts[0].candidates; let cover = 0, ok = true; const used = [];
+    for (const p of parts) { if (p.range[0] > cover) { ok = false; } if (p.range[1] > cover) { used.push(p); cover = p.range[1]; } }
+    const plain = latest.get(cid); if (plain && plain.completeBatch && !plain.range) continue; // 通常の全件バッチが完了済みならそちらを優先
+    const sumU = (f) => used.reduce((s, r) => s + (r[f] || 0), 0); const done = ok && cover >= total;
+    latest.set(cid, { chunkId: cid, candidates: total, sampled: Math.min(cover, sumU('sampled')), clicked: sumU('clicked'), pickedAsSupplement: sumU('pickedAsSupplement'), idMatch: sumU('idMatch'), panelLabelOk: sumU('panelLabelOk'), order: 0, completeBatch: done && used.reduce((s, r) => s + r.sampled, 0) === total });
+  }
   const rows = [...latest.values()];
   const sum = (f) => rows.reduce((s, r) => s + f(r), 0);
   const tested = sum((r) => r.clicked || 0), idMatch = sum((r) => r.idMatch || 0), pick = sum((r) => r.pickedAsSupplement || 0), panel = sum((r) => r.panelLabelOk || 0);

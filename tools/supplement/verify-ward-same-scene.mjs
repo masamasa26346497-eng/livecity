@@ -38,7 +38,10 @@ if (opt('chunk-state')) {
   Object.entries(cs.chunks).forEach(([cid, c], ci) => { const bb = c.evalBbox; if (!bb) { chunkRows.push({ chunk: ci, chunkId: cid, status: c.status, candidates: 0, sampled: 0 }); return; }
     const inb = cands.filter((k) => { const l = toLL(k.x, k.z); return l.lon >= bb[0] && l.lon < bb[2] && l.lat >= bb[1] && l.lat < bb[3] && !sample.includes(k); });
     const pick = []; const st = Math.max(1, Math.floor(inb.length / PN)); for (let i = Math.floor(st / 2); i < inb.length && pick.length < PN; i += st) pick.push(inb[i]);
-    pick.forEach((k) => { k.chunk = ci; k.chunkId = cid; sample.push(k); }); chunkRows.push({ chunk: ci, chunkId: cid, status: c.status, candidates: inb.length, sampled: pick.length }); });
+    // 候補単位の小分け: --candidate-offset/--candidate-limit は候補順(決定的)の連続区間だけを検査する。区間は chunkRows.range に記録し、集計側で和集合を取る。
+    const off = opt('candidate-offset') != null ? Math.max(0, +opt('candidate-offset')) : null, lim = opt('candidate-limit') != null ? Math.max(1, +opt('candidate-limit')) : null;
+    const ranged = (off != null || lim != null) ? pick.slice(off || 0, (off || 0) + (lim || pick.length)) : pick;
+    ranged.forEach((k) => { k.chunk = ci; k.chunkId = cid; sample.push(k); }); chunkRows.push({ chunk: ci, chunkId: cid, status: c.status, candidates: inb.length, sampled: ranged.length, ...((off != null || lim != null) ? { range: [off || 0, (off || 0) + ranged.length] } : {}) }); });
 }
 if (opt('chunk-state')) { const assigned = new Set(sample); R_assignedCount = assigned.size; }
 if (opt('only-chunk-ids')) { const keepId = new Set(opt('only-chunk-ids').split(',')); for (let i = sample.length - 1; i >= 0; i--) if (!keepId.has(String(sample[i].chunkId))) sample.splice(i, 1); for (let i = chunkRows.length - 1; i >= 0; i--) if (!keepId.has(String(chunkRows[i].chunkId))) chunkRows.splice(i, 1); }
