@@ -1,0 +1,18 @@
+{
+ "schema": "livecity.building-vs-rail-park/1",
+ "buildingsInLayerBBox": 18134,
+ "parkPolygons": 26,
+ "railLines": 67,
+ "atZeroShift": {
+  "rail3m": 0,
+  "inPark": 24
+ },
+ "minOverShift": {
+  "rail3m": 0,
+  "inPark": 24,
+  "dx": 0,
+  "dz": 0
+ },
+ "coordinateShiftApplied": false,
+ "note": "建物重心が鉄道線3m以内/公園面内。±16m の走査で最小が(0,0)でなければずれの兆候。集計のみ"
+}
