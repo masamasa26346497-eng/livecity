@@ -63,15 +63,18 @@ else {
   h.setInputAction((e) => {
     diag.clicks++;
     let r = { handled: false, lines: [] };
+    diag.lastHandledId = null; diag.lastClickPos = [e.position.x, e.position.y];
+    // handlePick を通し、採用した pick から建物IDを記録（検証側が「狙った建物か」を照合する。別建物への誤反応を検出するため）。
+    const tryP = (q) => { const r2 = handlePick(sup, q); if (r2.handled) { const rec = q && sup.pickRecord ? sup.pickRecord(q) : null; diag.lastHandledId = rec && rec.id || null; } return r2; };
     try {
       const p = viewer.scene.pick(e.position);
       if (p) diag.clickPicked++;
       diag.lastPickKind = p ? (p.id && p.id.layer) || (p.id ? 'other-id' : p.primitive ? 'primitive-no-id' : p.constructor && p.constructor.name || 'other') : 'none';
-      r = handlePick(sup, p);
-      // 実クリックの座標は pick 走査の座標と 1px 前後ずれ得る（輪郭のみ建物の当たり判定は薄い）ため、外れたら近傍 ±3px も探す。
-      if (!r.handled) { const C = window.Cesium; for (const [dx, dy] of [[0, 3], [0, -3], [3, 0], [-3, 0], [2, 2], [-2, -2], [2, -2], [-2, 2]]) { const q = viewer.scene.pick(new C.Cartesian2(e.position.x + dx, e.position.y + dy)); r = handlePick(sup, q); if (r.handled) { diag.clickNeighborHit = (diag.clickNeighborHit || 0) + 1; break; } } }
-      // 補完建物の上に既存要素(PR74の建物等)が重なって最前面で拾われた場合に備え、重なりも走査して補完を探す。
-      if (!r.handled && viewer.scene.drillPick) for (const q of viewer.scene.drillPick(e.position, 8)) { r = handlePick(sup, q); if (r.handled) break; }
+      r = tryP(p);
+      // 実クリック座標は pick 走査と 1px 程度ずれ得る。外れたら近傍 ±1〜2px のみ再 pick（広げると隣の建物に誤反応するため）。
+      if (!r.handled) { const C = window.Cesium; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const q = viewer.scene.pick(new C.Cartesian2(e.position.x + dx, e.position.y + dy)); r = tryP(q); if (r.handled) { diag.clickNeighborHit = (diag.clickNeighborHit || 0) + 1; break; } } }
+      // 補完建物の上に既存要素(PR74の建物等)が最前面で拾われた場合に備え、重なりも走査して補完を探す。
+      if (!r.handled && viewer.scene.drillPick) for (const q of viewer.scene.drillPick(e.position, 8)) { r = tryP(q); if (r.handled) break; }
     } catch (err) { diag.clickError = String(err && err.message || err).slice(0, 120); }
     if (r.handled) { diag.clickHandled++; pn.textContent = r.lines.join('\n'); }
   }, window.Cesium.ScreenSpaceEventType.LEFT_CLICK);
