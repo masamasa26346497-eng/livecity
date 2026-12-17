@@ -1,0 +1,88 @@
+{
+ "schema": "livecity.resume-equivalence/1",
+ "ward": "27125",
+ "note": "run1=中断なし, run2=3チャンクをfailed扱い+キャッシュ全削除→再開(3チャンク再評価。他37チャンクは保存済み結果を使用)。匿名集計のみ。",
+ "run1": {
+  "chunksDone": 40,
+  "chunksTotal": 42,
+  "chunksNotJudgeable": 2,
+  "uniqueInWardOutsideRegressionBbox": {
+   "unique": 24207,
+   "matched": 9924,
+   "hold": 13119,
+   "new": 1164,
+   "holdByReason": {
+    "partial-overlap-unclear": 156,
+    "numerically-ambiguous-boundary": 3170,
+    "no-existing-coverage": 9674,
+    "possible-offset-of-existing": 86,
+    "threshold-borderline": 24,
+    "too-small": 8,
+    "candidate-duplicate": 1
+   },
+   "idsInMultipleChunks": 753,
+   "classConflicts": 16
+  },
+  "mergedOverlayCounts": {
+   "buildings": 1164,
+   "outsideWardCentroid": 0,
+   "duplicateIds": 40,
+   "heldByCrossChunkClass": 0,
+   "notClassifiedExcluded": 225,
+   "reconcile": {
+    "uniqueNew": 1164,
+    "inOverlay": 1164,
+    "outsideCentroidOnly": 0,
+    "notEmittedByRecheck": 0,
+    "emittedOtherReason": 0,
+    "keptNotUniqueNew": 0,
+    "overlayBuildings": 1164,
+    "overlaySourceIds": 1164,
+    "overlayMinusUniqueSourceIds": 0
+   },
+   "measuredWithFixedKeys": true
+  }
+ },
+ "run2": {
+  "chunksDone": 40,
+  "chunksTotal": 42,
+  "chunksNotJudgeable": 2,
+  "uniqueInWardOutsideRegressionBbox": {
+   "unique": 24207,
+   "matched": 9924,
+   "hold": 13119,
+   "new": 1164,
+   "holdByReason": {
+    "partial-overlap-unclear": 156,
+    "numerically-ambiguous-boundary": 3170,
+    "no-existing-coverage": 9674,
+    "possible-offset-of-existing": 86,
+    "threshold-borderline": 24,
+    "too-small": 8,
+    "candidate-duplicate": 1
+   },
+   "idsInMultipleChunks": 753,
+   "classConflicts": 16
+  },
+  "mergedOverlayCounts": {
+   "buildings": 1164,
+   "outsideWardCentroid": 0,
+   "duplicateIds": 40,
+   "heldByCrossChunkClass": 0,
+   "notClassifiedExcluded": 225,
+   "reconcile": {
+    "uniqueNew": 1164,
+    "inOverlay": 1164,
+    "outsideCentroidOnly": 0,
+    "notEmittedByRecheck": 0,
+    "emittedOtherReason": 0,
+    "keptNotUniqueNew": 0,
+    "overlayBuildings": 1164,
+    "overlaySourceIds": 1164,
+    "overlayMinusUniqueSourceIds": 0
+   },
+   "measuredWithFixedKeys": true
+  }
+ },
+ "equal": true
+}

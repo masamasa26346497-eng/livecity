@@ -978,3 +978,16 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 城東以外(北・中央・港・大正・平野・西成)の再現・再検査は未実施(今回は城東のみ。他区の16件は未診断のまま)。上記原因は他区で同種かの確認が必要。
 - 住之江のキャッシュ全削除→再開同等性、全チャンク(標本以外)クリック、実GPU、河川、保留、全域、正式採用は未達。検収表は更新せず**完了 0/24**。
 - 再現: `mission79-run --ward joto --max-mb 1500` → `build-ward-road-layer --layers-out temp/layers-root/joto/layers` → `run-ward-chunks --ward-code 27118 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2500` → `cp -al temp/mission79/joto-2025 temp/localroot/pc23/joto-a1` → `verify-ward-same-scene --ward joto --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27118/overlay-merged --chunk-state .../state.json --per-chunk 4 [--only-chunks 8,15] [--point interior]`。
+
+## 2026-12-17 北・中央・港…の再検査工程(親 453d497、ブランチ claude/issue-77-20261217-0426)
+環境: CI、PLATEAU 2025(lock内)、Overture 2026-11-18.0、N03、隔離あり、本体HTML、Chrome158 headless SwiftShader(**実GPUではない**)、loopback。全候補 `publishable=false`、採用0、保留昇格なし。集計のみ(ID/座標/形状/画像なし)。HTTP 429 は発生せず。
+- **ハーネス変更**(`verify-ward-same-scene.mjs`): (1) ON/OFF復元を遅延ロード安定待ち(primitive数が2秒間隔で3回同値、最大40秒)の後に判定し、`reEqualsOn` と `settled` を記録。(2) fill持上げ(+2.2m)の位置整合 `fillAlignment`(nadir・内部代表点で pickPosition を局所座標へ戻す)を追加。テスト `tests/same-scene-settle-wiring.test.js`。
+- **城東(27118) 全16チャンク×各4棟=63標本(同一手順・再生成)**: 補完 pick 61/63、ID一致 61/63、パネル62/63、投影/canvas 63/63、既存クリック5/5(補完への誤発火0)、JSエラー0、`ok=false`(失敗は失敗のまま)。不一致2件は前回と同じ chunk 8(既存建物に遮蔽: `occluded-by-existing`)と chunk 15(重心が凹形状の輪郭外)。
+- **城東 chunk 8/15 を内部代表点(`--point interior`)で再検査**(`browser/27118-chunk8-15-interior-probe.json`): 標本8、pick 7/8、ID一致 7/8。**chunk 15 は解消**(重心が輪郭外だったことが原因で、クリック機能の欠陥ではない)。**chunk 8 は残存**: 候補が既存建物の下に入り、既存側が選択される(`realMisfire=1`)。既存建物と重なる位置にある可能性があるため、**重複疑いとして保留側で扱う**(昇格・削除はしていない。別途の重複精査が必要)。
+- **fill持上げの影響**: nadir 視点で pick 12/12(城東)・12/12(港)、水平差 |dx|,|dz| 最大 0m(測定分解能内)、輪郭のみ候補の pick 高さ中央値 2.2m(= +2.2m。道路1.4m/鉄道2.0mより上)。持上げは水平位置を変えない。**斜め視点の視差(最大 2.2m×tan(傾き))と見た目(alpha 0.12 の極薄色)は未測定**。座標の補正は一切していない。最小修正の必要は今回の測定では見つからず、コード変更なし。
+- **ON/OFF**: 城東全体run: ON=158→OFF=150→再ON=158(安定後に厳密一致、pick 可/不可/可)。城東 chunk8/15 再検査run: 146→136→144(安定済みだが2差、pick 可/不可/可)。港: 150→138→150(厳密一致)。**primitive 数の厳密一致はカメラ位置に依存して揺れる**ため、pick 切替を主判定、厳密一致は参考とする。
+- **港(27107) 本体同一シーン(再生成: 既存3D 17,200棟・道路9,178面・補完16/16チャンク、一意14,521/一致9,468/保留4,780/暫定新規273/overlay273)**: `--point interior` で 34標本(各チャンク最大3棟)、pick 34/34、ID一致 34/34、パネル 34/34、既存クリック5/5、JSエラー0、`ok=true`。前回(12標本・点は頂点平均)の ID一致 10/12 から、**標本数と標本点の定義が異なる**ため直接の改善比較はできない。tile 404 は未生成レイヤ(waterways/parks/railways)・外部GSI・sidecar 等で、補完の失敗ではない。標本 34/273(12.5%)で全候補ではない。
+- **北・中央・大正・平野・西成**: 今回は本体再検査を**未実施**。前回の ID不一致16件の原因は未診断のまま(城東の知見=凹形状重心外・既存遮蔽が同種の可能性があるが、未確認)。次回は `--point interior` で同手順を実行する。
+- **住之江(27125)中断再開の同等性**: 中断なし(40/42完了、判定不能2=lock外)の集計と、完了3チャンクを failed 扱い＋キャッシュ全削除→再開(再評価は3チャンク。他37チャンクは保存済み結果を使用)の集計を比較: 一意 24,207、一致 9,924、保留 13,119、暫定新規 1,164、overlay 1,164、**完全一致**(差は取得メッシュ数・MB・時刻のみ=キャッシュ削除の結果)。`staleCacheMeshesDropped=48`。`wards/27125.resume-equivalence.json`。限界: 再評価したのは3チャンクのみ、429での中断再開ではない(429未発生)。
+- 検収表(`ward24-acceptance.md`)を再生成: 港・城東の標本列を最新実測に更新(旧集計は `ward-27107/27118-same-scene.before-0426.json` に退避)。**完了は 0/24**。
+- 未達: 実GPU、河川、保留(城東 11,844・港 4,780 等)、lock外チャンク、北・中央・大正・平野・西成・生野・東成・天王寺等のブラウザ全チャンク検証、斜め視点でのfill見た目、chunk 8 の重複精査。
