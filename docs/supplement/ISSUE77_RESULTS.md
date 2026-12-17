@@ -1068,3 +1068,12 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - `ward24-acceptance.md` に別欄「単一チャンク限定再検査(ゲート外)」を追加(中央 52350421 の **37/39**、城東 7/7、平野 52/53)。**ゲート・完了には影響しない**(単一チャンクのみ、全チャンク標本の代わりにならない)。テスト追加済み(fixture、16件 pass)。**完了 0/24**。
 ### 未達
 - 高さ不明・canonicalId 未照合は保留維持。全チャンク再検査(城東16・平野25・中央19)は未実施。次の計画: 区ごとに全チャンクの `--chunks` 無し再生成(`run-all-wards`)後に `--per-chunk 40 --only-chunk-ids` で実施。実GPU・河川・lock外・斜め視点での道路手前問題・正式採用は未達。
+
+## 城東(27118) 16チャンク全域の再生成と本体Chrome検査(chunkId固定・Issue77 run 50031201904)
+環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、Chrome158 headless SwiftShader(**実GPUではない**)、loopback、本体HTML `?ext45=1&supplement=1`+道路層。全候補 publishable=false・採用0・保留/高さ不明/canonicalId未照合の昇格なし。集計のみ。
+- 再生成: `mission79-run --ward joto`(38秒)→`build-ward-road-layer`(道路15,238面)→`run-ward-chunks --ward-code 27118 --quarantine-self-intersections`(**16/16チャンク完了、103秒**)。overlay 584棟/156タイル(一意の暫定新規と整合: overlayMinusUniqueSourceIds=-2、区外重心2のため)。
+- 本体Chrome(`--per-chunk 6 --point interior`、chunkId=メッシュIDで固定、`docs/supplement/browser/27118-allchunks-fixedid.json`): 16/16チャンクを検査。**標本93/584(15.9%)、未検査491**。投影93・canvas到達93・クリック93・パネル93、pick(補完)92、ID一致**92/93**。既存建物クリック5/5(補完への誤発火0)、JSエラー0、道路層ready、ON/OFF復元OK(pick 可/不可/可、primitive 175→166→175厳密一致)。ハーネス全体 ok=false。
+- 失敗1件: chunk 52350423 の1棟が pick-miss(高さ不明・重心/輪郭由来の疑い。**遮蔽ではなく、真のID不一致とも断定していない**)。標本は差し替えず記録。前回の城東chunk8(=52350432)は今回6/6一致(同一標本ではない)。
+- **全584候補のクリックは未達**: 全件実行は30分超で終わらず(1標本あたり推定数十秒)中止、標本6/チャンクに縮小。
+- 平野・中央の同検査は時間の都合で未実施(前回値のまま)。renderedVsAttrs は matched=0(未測定扱い)。
+- 未達: 実GPU、河川、斜め視点、保留11,844、canonicalId/高さの照合、全候補クリック。**完了 0/24**。
