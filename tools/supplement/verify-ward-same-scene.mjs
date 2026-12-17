@@ -31,7 +31,7 @@ const inRoadArea = (x, z) => roadAreas.some((a) => x >= a.x0 && x <= a.x1 && z >
 cands.sort((p, q) => p.x - q.x || p.z - q.z);
 const step = Math.max(1, Math.floor(cands.length / NS)), sample = []; for (let i = Math.floor(step / 2); i < cands.length && sample.length < NS; i += step) sample.push(cands[i]);
 // --chunk-state <state.json> --per-chunk N: 各チャンクの評価bbox内の候補から N 棟ずつ標本にする(チャンク別の分母を出す)
-const chunkRows = [];
+const chunkRows = []; let R_assignedCount = null;
 if (opt('chunk-state')) {
   const cs = JSON.parse(fs.readFileSync(path.resolve(opt('chunk-state')), 'utf8')), PN = +opt('per-chunk', 2); sample.length = 0;
   Object.entries(cs.chunks).forEach(([cid, c], ci) => { const bb = c.evalBbox; if (!bb) { chunkRows.push({ chunk: ci, chunkId: cid, status: c.status, candidates: 0, sampled: 0 }); return; }
@@ -39,9 +39,10 @@ if (opt('chunk-state')) {
     const pick = []; const st = Math.max(1, Math.floor(inb.length / PN)); for (let i = Math.floor(st / 2); i < inb.length && pick.length < PN; i += st) pick.push(inb[i]);
     pick.forEach((k) => { k.chunk = ci; k.chunkId = cid; sample.push(k); }); chunkRows.push({ chunk: ci, chunkId: cid, status: c.status, candidates: inb.length, sampled: pick.length }); });
 }
+if (opt('chunk-state')) { const assigned = new Set(sample); R_assignedCount = assigned.size; }
 if (opt('only-chunk-ids')) { const keepId = new Set(opt('only-chunk-ids').split(',')); for (let i = sample.length - 1; i >= 0; i--) if (!keepId.has(String(sample[i].chunkId))) sample.splice(i, 1); }
 if (opt('only-chunks')) { const keep = new Set(opt('only-chunks').split(',').map(Number)); for (let i = sample.length - 1; i >= 0; i--) if (!keep.has(sample[i].chunk)) sample.splice(i, 1); }
-const R = { schema: 'livecity.ward-same-scene/1', ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信', overlay: { buildings: cands.length, tiles: man.tiles.length, publishable: man.publishable, sampled: sample.length }, supplement: {}, existing: {}, jsErrors: 0, bad: {} };
+const R = { schema: 'livecity.ward-same-scene/1', batch: { onlyChunkIds: opt('only-chunk-ids') ? opt('only-chunk-ids').split(',') : null, supplementOnly: a.includes('--supplement-only'), populationOverlay: cands.length, assignedToAnyChunk: R_assignedCount, unassignedToAnyChunk: R_assignedCount == null ? null : cands.length - R_assignedCount }, ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信', overlay: { buildings: cands.length, tiles: man.tiles.length, publishable: man.publishable, sampled: sample.length }, supplement: {}, existing: {}, jsErrors: 0, bad: {} };
 const T0 = Date.now(), lg = (m) => console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${m}`);
 const reg = loadRegistry(ROOT), w = reg.wards.find((x) => x.id === wardId); if (!w) { console.error('unknown ward'); process.exit(2); }
 const d = discoverLocalWards({ tilesRoot: path.resolve(opt('local-root')), layersRoot: opt('layers-root') ? path.resolve(opt('layers-root')) : null, registry: reg }), lwards = toServerWards(d);
@@ -98,6 +99,7 @@ try {
   if (chunkRows.length) R.perChunk = chunkRows.map((c) => { const rs = rows.filter((r) => r.chunk === c.chunk); return { ...c, projected: rs.filter((r) => r.projected).length, onCanvas: rs.filter((r) => r.onCanvas).length, pickedAsSupplement: rs.filter((r) => r.pickedSup).length, clicked: rs.filter((r) => r.clicked).length, idMatch: rs.filter((r) => r.idMatch).length, panelLabelOk: rs.filter((r) => r.panelLabel).length }; });
   R.mismatchDiag = rows.filter((r) => r.diag).map((r) => ({ chunk: r.chunk, chunkId: (sample.find((q) => q.chunk === r.chunk) || {}).chunkId ?? null, ...r.diag })); R.mismatchCauses = R.mismatchDiag.reduce((a, d) => (a[d.cause] = (a[d.cause] || 0) + 1, a), {}); R.sampleOutcome = { sampled: rows.length, idMatchAndPickedSup: rows.filter((r) => r.idMatch && r.pickedSup).length, idMatchOnly: rows.filter((r) => r.idMatch && !r.pickedSup).length }; R.supplement = { sampled: rows.length, projected: n((r) => r.projected), inView: n((r) => r.inView), onCanvas: n((r) => r.onCanvas), pickedAsSupplement: n((r) => r.pickedSup), clicked: n((r) => r.clicked), idMatch: n((r) => r.idMatch), panelLabelOk: n((r) => r.panelLabel), realMisfire: n((r) => r.realMisfire), note: '標本のみ。全候補のクリックではない' };
   R.supPrimitives = await ev('(()=>{const s=window.__lcSup;return s&&s.layer.stats?{built:s.layer.stats.built,loadedTiles:s.layer.stats.loadedTiles??null,state:s.layer.state}:null})()');
+  if (a.includes('--supplement-only')) { R.supplementOnlyOk = R.supplement.clicked > 0 && R.supplement.idMatch === R.supplement.clicked && R.supplement.panelLabelOk === R.supplement.clicked && !R.jsErrors; R.ok = null; R.okNote = '--supplement-only: 補完クリックのみ(既存クリック・ON/OFFは未実施。ok判定は検収に使わない)'; throw { __done: true }; }
   // ON/OFF 復元(adapter の disable()/enable() を使う。標本の1棟の真上で、OFF→プリミティブ減・pick不能、再ON→復元・pick可能を測る)
   const prim = () => ev('window.__lcViewer.scene.primitives.length');
   const s0 = sample[Math.floor(sample.length / 2)], l0 = toLL(s0.x, s0.z); await fly(l0.lon, l0.lat, 200); await sleep(2500);
@@ -156,6 +158,6 @@ try {
     R.groupSwitch = sw;
   }
   R.existing = ex; R.ok = R.scene && R.scene.buildingState === 'ready' && R.supplement.clicked > 0 && R.supplement.idMatch === R.supplement.clicked && R.supplement.panelLabelOk === R.supplement.clicked && ex.tried > 0 && ex.panelMatch === ex.tried && !R.jsErrors;
-} catch (e) { R.fatal = String(e.message).slice(0, 200); } finally { await b.close(); srv.close(); }
+} catch (e) { if (!(e && e.__done)) R.fatal = String(e.message).slice(0, 200); } finally { await b.close(); srv.close(); }
 if (R.__localDiag) { if (opt('diag-local')) fs.writeFileSync(opt('diag-local'), JSON.stringify(R.__localDiag, null, 1), { flag: 'wx' }); R.localDiagRows = R.__localDiag.length; delete R.__localDiag; }
 fs.writeFileSync(out, JSON.stringify(R, null, 1), { flag: 'wx' }); console.log(JSON.stringify(R, null, 1));
