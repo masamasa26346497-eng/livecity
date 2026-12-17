@@ -1162,3 +1162,6 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 位置系(福島・西はPC旧資産の実測待ち)は触れず補正なし、住吉は位置対象/対照から除外。canonicalId・高さ・河川・権利・実GPU・正式採用は未達。
 ### 再開
 `node tools/supplement/run-click-batches.mjs --ward joto --ward-code 27118 --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27118/overlay-merged --chunk-state temp/ward-run/ward-27118/state.json --batch-dir docs/supplement/browser/batches --agg-out <新規json> --only-chunk-ids 52350454 --slice 20 --point interior --budget-min 8`(pending=1、r20 から)。
+### 追記: 52350454 r20 完了(`browser/27118-allcandidates-resume-1218-0650.json`)
+- 52350454 の残り7棟を検査し 27/27 全一致。**全16チャンク・584/584棟を全候補検査済み**(クリック584、補完pick 578、ID一致 **580/584**、パネル 581、失敗: pickMiss 6・idMismatch 4。**失敗は消していない**。未検査0)。
+- ただしこれはブラウザ全候補クリック検査の完了であり**合格ではない**: 失敗4〜6件(52350415・423・432・443 等)の原因は未診断、canonicalId・高さ照合、河川、実GPU、保留11,844、権利は未達。**完了 0/24**。
