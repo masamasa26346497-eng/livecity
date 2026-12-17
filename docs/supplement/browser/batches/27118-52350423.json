@@ -1,0 +1,34 @@
+{
+ "schema": "click-batch-anon-v1",
+ "ward": "27118",
+ "chunkId": "52350423",
+ "perChunk": [
+  {
+   "chunk": 5,
+   "chunkId": "52350423",
+   "status": "done",
+   "candidates": 88,
+   "sampled": 88,
+   "projected": 88,
+   "onCanvas": 88,
+   "pickedAsSupplement": 87,
+   "clicked": 88,
+   "idMatch": 87,
+   "panelLabelOk": 88
+  }
+ ],
+ "mismatchCauses": {
+  "pick-miss(centroid-outside-outline-or-height-unknown)": 1
+ },
+ "batch": {
+  "onlyChunkIds": [
+   "52350423"
+  ],
+  "supplementOnly": true,
+  "populationOverlay": 584,
+  "assignedToAnyChunk": 584,
+  "unassignedToAnyChunk": 0
+ },
+ "supplementOnly": true,
+ "env": "CI headless SwiftShader (not GPU), loopback, PLATEAU2025 regen, run 50072899578"
+}
