@@ -153,3 +153,17 @@ export function reconcileOverlay(perChunk, m) {
   let keptNotUniqueNew = 0; for (const id of m.keptSids) if (nonNew.has(id) || !all.has(id)) keptNotUniqueNew++;
   return { uniqueNew: uniqueNew.length, inOverlay, outsideCentroidOnly: outsideOnly, notEmittedByRecheck: notEmitted, emittedOtherReason, keptNotUniqueNew, overlayBuildings: m.kept, overlaySourceIds: m.keptSids.size, overlayMinusUniqueSourceIds: m.keptSids.size - uniqueNew.length };
 }
+
+// resume 時のキャッシュ整合: state.json の cacheMeshes は「過去に取得した」記録にすぎない。run-all-wards は区ごとに cache-bldg を削除するため、
+// 記録だけを信じると実GMLが無いのに「取得済み・被覆済み」と誤認し、既存被覆が欠けた状態で新規候補が過大に出る(福島/住之江で実測)。
+// ディスク上の実在(.gml かつ非0バイト)だけを真とする。
+export function reconcileCacheMeshes(recorded, filesOnDisk) {
+  const present = new Set((filesOnDisk || []).filter((f) => /^\d{8}.*\.gml$/.test(f.name) && f.size > 0).map((f) => f.name.slice(0, 8)));
+  const rec = new Set(recorded || []);
+  return { cacheMeshes: [...rec].filter((m) => present.has(m)), staleRecorded: [...rec].filter((m) => !present.has(m)) };
+}
+// チャンクの fetchMeshes のうち、実GMLが揃っていないメッシュ。1つでもあれば「既存被覆を申告できない」ので判定してはならない。
+export function missingGmlMeshes(fetchMeshes, gmlNames) {
+  const have = new Set((gmlNames || []).map((n) => n.slice(0, 8)));
+  return (fetchMeshes || []).filter((m) => !have.has(m));
+}

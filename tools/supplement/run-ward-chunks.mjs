@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { isMainModule } from '../lib/paths.js';
 import { SupplementInputError } from '../lib/supplement-pipeline.js';
 import { exportOverlay, checkOverlayDir } from '../lib/local-overlay.js';
-import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidateIds, unionClasses, nonNewIds, reconcileOverlay } from '../lib/ward-chunks.js';
+import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidateIds, unionClasses, nonNewIds, reconcileOverlay, reconcileCacheMeshes, missingGmlMeshes } from '../lib/ward-chunks.js';
 import { buildOvertureArgs, main as compare } from './run-local-compare.mjs';
 import { withBackoff } from '../lib/retry-backoff.js';
 
@@ -68,7 +68,12 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
   if (a['dry-run']) return { dryRun: true, ...planSummary, selected: want };
 
   const cache = path.join(workRoot, 'cache-bldg');
-  const cacheMeshes = new Set(state.cacheMeshes || []);
+  // resume: 記録(state.cacheMeshes)ではなくディスク上の実GMLを真とする（キャッシュ削除後の再開で既存被覆が欠落する不具合の修正）。
+  const onDisk = fs.existsSync(cache) ? fs.readdirSync(cache).map((n) => ({ name: n, size: fs.statSync(path.join(cache, n)).size })) : [];
+  const rc = reconcileCacheMeshes(state.cacheMeshes, onDisk);
+  if (rc.staleRecorded.length) { state.staleCacheMeshesDropped = (state.staleCacheMeshesDropped || 0) + rc.staleRecorded.length; }
+  state.cacheMeshes = rc.cacheMeshes; save();
+  const cacheMeshes = new Set(rc.cacheMeshes);
   let started = 0;
   for (const id of want) {
     if (state.chunks[id] && (state.chunks[id].status === 'done' || state.chunks[id].status === 'not-judgeable')) continue;
@@ -89,6 +94,9 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       // lock内にこのチャンクを覆う建物メッシュが1つも無い(fetchMeshes=0 等)場合、変換器は 'No GML files found' で失敗していた。
       // これは「取得失敗」ではなく「PLATEAU 2025 lock が覆っていない=未判定」。建物なし(0棟)とも解釈せず not-judgeable として記録し続行する。
       if (!names.length) throw new SupplementInputError('no-judgeable-area', 'lock内に当該チャンクを覆う建物メッシュが無い(判定不能・建物なしとは解釈しない)', { fetchMeshes: ch.fetchMeshes.length });
+      // 被覆申告(--declared-meshes)する全メッシュの実GMLが揃っていること。欠けたまま判定すると既存被覆なし=新規と誤分類する。
+      const miss = missingGmlMeshes(ch.fetchMeshes, names);
+      if (miss.length) throw new SupplementInputError('cache-incomplete', '申告メッシュの実GMLが不足（判定を中止）', { missing: miss.length });
       for (const f of names) linkOrCopy(path.join(cache, f), path.join(gml, f));
       rec.gmlFiles = names.length;
       const jsonl = path.join(dir, 'existing-2025.jsonl');
