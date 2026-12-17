@@ -18,11 +18,12 @@ const P = CITY_PROJECTION, cos = Math.cos(P.clat * Math.PI / 180);
 const toLL = (x, z) => ({ lon: P.clon + x / (cos * P.metersPerDegree), lat: P.clat - z / P.metersPerDegree });
 const ovDir = path.resolve(opt('overlay-dir')), man = JSON.parse(fs.readFileSync(path.join(ovDir, 'manifest.json'), 'utf8'));
 const tiles = {}, cands = [];
-for (const t of man.tiles) { const j = JSON.parse(fs.readFileSync(path.join(ovDir, t.file), 'utf8')); tiles[t.file] = j; for (const b of j.buildings) { const r = (Array.isArray(b.polys) ? b.polys[0][0] : b.fp); cands.push({ ring: r, id: b.id, sid: b.sourceId ?? null, x: r.reduce((s, p) => s + p[0], 0) / r.length, z: r.reduce((s, p) => s + p[1], 0) / r.length, known: Number.isFinite(b.h) && b.heightSource !== 'unknown' && b.h > 0, edge: r.length > 1 ? [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2] : null }); } }
+for (const t of man.tiles) { const j = JSON.parse(fs.readFileSync(path.join(ovDir, t.file), 'utf8')); tiles[t.file] = j; for (const b of j.buildings) { const r = (Array.isArray(b.polys) ? b.polys[0][0] : b.fp), holes = Array.isArray(b.polys) ? b.polys[0].slice(1) : []; cands.push({ ring: r, holes, id: b.id, sid: b.sourceId ?? null, x: r.reduce((s, p) => s + p[0], 0) / r.length, z: r.reduce((s, p) => s + p[1], 0) / r.length, known: Number.isFinite(b.h) && b.heightSource !== 'unknown' && b.h > 0, edge: r.length > 1 ? [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2] : null }); } }
 // 頂点平均の重心は凹形状で輪郭外に出る。点内判定と、重心が外のとき水平走査線の最長区間中点(内部代表点)を求める(メモリ内のみ。座標は出力しない)。
 const pip = (x, z, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [e, f] = r[j]; if ((b > z) !== (f > z) && x < (e - a) * (z - b) / (f - b) + a) c = !c; } return c; };
-const interiorPoint = (r, cx, cz) => { if (pip(cx, cz, r)) return { x: cx, z: cz, inside: true }; const zs = r.map((p) => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs); let best = null;
-  for (let k = 1; k < 8; k++) { const z = z0 + (z1 - z0) * k / 8, xs = []; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [e, f] = r[j]; if ((b > z) !== (f > z)) xs.push((e - a) * (z - b) / (f - b) + a); } xs.sort((u, v) => u - v);
+const interiorPoint = (r, cx, cz, holes = []) => { const all = [r, ...holes]; if (pip(cx, cz, r) && !holes.some((h) => pip(cx, cz, h))) return { x: cx, z: cz, inside: true }; const zs = r.map((p) => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs); let best = null;
+  // 穴(中庭)を持つ候補では頂点平均が穴の中に入りうる(城東52350423の実例)。外周+内周すべての交点で偶奇規則の区間を取り、最長区間の中点を内部代表点とする。
+  for (let k = 1; k < 8; k++) { const z = z0 + (z1 - z0) * k / 8, xs = []; for (const rr of all) for (let i = 0, j = rr.length - 1; i < rr.length; j = i++) { const [a, b] = rr[i], [e, f] = rr[j]; if ((b > z) !== (f > z)) xs.push((e - a) * (z - b) / (f - b) + a); } xs.sort((u, v) => u - v);
     for (let m = 0; m + 1 < xs.length; m += 2) { const w = xs[m + 1] - xs[m]; if (!best || w > best.w) best = { w, x: (xs[m] + xs[m + 1]) / 2, z }; } }
   return best ? { x: best.x, z: best.z, inside: false } : { x: cx, z: cz, inside: false }; };
 // 道路面(本体は roads.json の area を地表+約1.1mに描く)の内側か。補完の輪郭のみ候補は地表0mの極薄fillなので、道路面と重なると pick が道路側に取られる仮説の検証用(メモリ内のみ)。
@@ -40,7 +41,7 @@ if (opt('chunk-state')) {
     pick.forEach((k) => { k.chunk = ci; k.chunkId = cid; sample.push(k); }); chunkRows.push({ chunk: ci, chunkId: cid, status: c.status, candidates: inb.length, sampled: pick.length }); });
 }
 if (opt('chunk-state')) { const assigned = new Set(sample); R_assignedCount = assigned.size; }
-if (opt('only-chunk-ids')) { const keepId = new Set(opt('only-chunk-ids').split(',')); for (let i = sample.length - 1; i >= 0; i--) if (!keepId.has(String(sample[i].chunkId))) sample.splice(i, 1); }
+if (opt('only-chunk-ids')) { const keepId = new Set(opt('only-chunk-ids').split(',')); for (let i = sample.length - 1; i >= 0; i--) if (!keepId.has(String(sample[i].chunkId))) sample.splice(i, 1); for (let i = chunkRows.length - 1; i >= 0; i--) if (!keepId.has(String(chunkRows[i].chunkId))) chunkRows.splice(i, 1); }
 if (opt('only-chunks')) { const keep = new Set(opt('only-chunks').split(',').map(Number)); for (let i = sample.length - 1; i >= 0; i--) if (!keep.has(sample[i].chunk)) sample.splice(i, 1); }
 const R = { schema: 'livecity.ward-same-scene/1', batch: { onlyChunkIds: opt('only-chunk-ids') ? opt('only-chunk-ids').split(',') : null, supplementOnly: a.includes('--supplement-only'), populationOverlay: cands.length, assignedToAnyChunk: R_assignedCount, unassignedToAnyChunk: R_assignedCount == null ? null : cands.length - R_assignedCount }, ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信', overlay: { buildings: cands.length, tiles: man.tiles.length, publishable: man.publishable, sampled: sample.length }, supplement: {}, existing: {}, jsErrors: 0, bad: {} };
 const T0 = Date.now(), lg = (m) => console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${m}`);
@@ -68,7 +69,7 @@ try {
   // 補完標本: 各候補の真上200mへ移動 → 投影 → pick(layer=supplement) → 実クリック → パネルに補完建物表記
   const rows = [];
   for (const s of sample) {
-    const ip = interiorPoint(s.ring, s.x, s.z), usePt = opt('point') === 'interior' ? ip : { x: s.x, z: s.z }, ll = toLL(usePt.x, usePt.z); await fly(ll.lon, ll.lat, 200); await sleep(2500);
+    const ip = interiorPoint(s.ring, s.x, s.z, s.holes), usePt = opt('point') === 'interior' ? ip : { x: s.x, z: s.z }, ll = toLL(usePt.x, usePt.z); await fly(ll.lon, ll.lat, 200); await sleep(2500);
     await ev('window.__mission37g.supplementClick=null;window.__mission37g.selectedCanonicalId=null');
     const pj = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${s.known ? 3 : 0.5}));if(!p)return null;const pk=sc.pick(p);const el=document.elementFromPoint(rc.left+p.x,rc.top+p.y);let dr=[];try{dr=sc.drillPick(p,6).map((q)=>q&&q.id&&q.id.layer==='supplement'?{k:'sup',id:q.id.featureId||null}:(q&&typeof q.getProperty==='function'?{k:'existing'}:{k:'other'}))}catch(e){}return {x:rc.left+p.x,y:rc.top+p.y,inView:p.x>0&&p.y>0&&p.x<cv.clientWidth&&p.y<cv.clientHeight,pickedSup:!!(pk&&pk.id&&pk.id.layer==='supplement'),pickedSupId:(pk&&pk.id&&pk.id.layer==='supplement')?(pk.id.featureId||null):null,pickedKind:!pk?'none':(pk.id&&pk.id.layer==='supplement'?'sup':(typeof pk.getProperty==='function'?'existing':'other')),drill:dr,onCanvas:el===cv}})()`);
     const row = { chunk: s.chunk ?? null, projected: !!pj && !pj.__err, inView: !!(pj && pj.inView), pickedSup: !!(pj && pj.pickedSup), onCanvas: !!(pj && pj.onCanvas), clicked: false, idMatch: false, panelLabel: false };
@@ -116,7 +117,7 @@ try {
   tg.restored = tg.primitivesOff < tg.primitivesOn && tg.primitivesRe > tg.primitivesOff && tg.pickRe === true && tg.pickOff === false; // 件数は読込中に±1揺れるため厳密一致にしない
   R.toggle = tg;
   // fill持ち上げ(+2.2m)の位置整合: 補完を pick できた点の pickPosition を局所座標へ戻し、候補の内部代表点との水平差と高さを測る(nadir視点なので持上げによる視差は出ないはず。補正はしない)。
-  try { const fa = []; for (const s of sample.slice(0, 12)) { const ip = interiorPoint(s.ring, s.x, s.z), l = toLL(ip.x, ip.z); await fly(l.lon, l.lat, 200); await sleep(2500);
+  try { const fa = []; for (const s of sample.slice(0, 12)) { const ip = interiorPoint(s.ring, s.x, s.z, s.holes), l = toLL(ip.x, ip.z); await fly(l.lon, l.lat, 200); await sleep(2500);
       const r = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${l.lon},${l.lat},${s.known ? 3 : 0.5}));if(!p)return null;const pk=sc.pick(p);if(!(pk&&pk.id&&pk.id.layer==='supplement'))return {sup:false};const w=sc.pickPosition(p);if(!w)return {sup:true};const g=C.Cartographic.fromCartesian(w);return {sup:true,lon:C.Math.toDegrees(g.longitude),lat:C.Math.toDegrees(g.latitude),h:g.height}})()`);
       if (r && r.sup && r.lon != null) fa.push({ dx: (r.lon - l.lon) * cos * P.metersPerDegree, dz: -(r.lat - l.lat) * P.metersPerDegree, h: r.h, known: s.known }); }
     const q = (a, f) => { const v = a.slice().sort((m, n) => m - n); return v.length ? +v[Math.min(v.length - 1, Math.floor(v.length * f))].toFixed(2) : null; };

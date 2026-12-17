@@ -3,7 +3,7 @@
 export function pickPerChunk(batch) { return (batch && Array.isArray(batch.perChunk)) ? batch.perChunk : []; }
 export function aggregateBatches(batches, { population, chunkIds }) {
   const latest = new Map();
-  batches.forEach((b, order) => { if (b && b.fatal) return; for (const c of pickPerChunk(b)) { if (!c.chunkId) continue; if (!(c.sampled > 0) && !(c.candidates > 0)) { if (!latest.has(c.chunkId)) latest.set(c.chunkId, { ...c, order, completeBatch: false }); continue; }
+  batches.forEach((b, order) => { if (b && b.fatal) return; const only = b && b.batch && Array.isArray(b.batch.onlyChunkIds) ? new Set(b.batch.onlyChunkIds) : null; for (const c of pickPerChunk(b)) { if (!c.chunkId) continue; if (only && !only.has(String(c.chunkId))) continue; if (!(c.sampled > 0) && !(c.candidates > 0)) { if (!latest.has(c.chunkId)) latest.set(c.chunkId, { ...c, order, completeBatch: false }); continue; }
     // 全候補検査(sampled===candidates)のバッチのみ「完了」。部分標本は後続の完了バッチで置換される。
     const complete = c.sampled === c.candidates; const prev = latest.get(c.chunkId); if (!prev || order >= prev.order) latest.set(c.chunkId, { ...c, order, completeBatch: complete }); } });
   const rows = [...latest.values()];

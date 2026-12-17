@@ -22,3 +22,7 @@ test('ランナーとハーネスの配線(静的)', () => {
   const r = fs.readFileSync('tools/supplement/run-click-batches.mjs', 'utf8'), h = fs.readFileSync('tools/supplement/verify-ward-same-scene.mjs', 'utf8');
   assert.match(r, /--only-chunk-ids/); assert.match(r, /--supplement-only/); assert.match(h, /supplement-only/); assert.doesNotMatch(r, /featureId|fetch\(/);
 });
+test('only-chunk-ids 外のチャンク行は無視する(他チャンクを検査済みにしない)', () => {
+  const g = aggregateBatches([{ batch: { onlyChunkIds: ['A'] }, perChunk: [row('A', 3, 3, 3, 3, 3), row('B', 4, 4, 0, 0, 0)] }], { population: 7, chunkIds: ['A', 'B'] });
+  assert.deepEqual(g.chunksPending, ['B']); assert.equal(g.sampled, 3);
+});
