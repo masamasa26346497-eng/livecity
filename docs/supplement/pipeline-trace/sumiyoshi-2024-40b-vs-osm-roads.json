@@ -1,0 +1,28 @@
+{
+ "schema": "livecity.rendered-vs-attrs/1",
+ "provenance": "measured-in-ci",
+ "ward": null,
+ "leaves": 52,
+ "tilesChecked": 14,
+ "features": 9845,
+ "missingInAttrs": 0,
+ "centroidMinusRep": {
+  "medianDx": 0,
+  "medianDz": 0,
+  "distP50": 0.1,
+  "distP90": 2.34,
+  "distMax": 44.75
+ },
+ "sampledVertices": 98310,
+ "renderedVsRoads": {
+  "range": 24,
+  "step": 4,
+  "atZeroPct": 12.23,
+  "best": {
+   "dx": -4,
+   "dz": 8,
+   "pct": 12.02
+  },
+  "zeroIsMinimum": false
+ }
+}
