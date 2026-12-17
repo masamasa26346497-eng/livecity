@@ -1,0 +1,192 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "ward": "hirano",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 54,
+  "tiles": 19,
+  "publishable": false,
+  "sampled": 53
+ },
+ "supplement": {
+  "sampled": 53,
+  "projected": 53,
+  "inView": 53,
+  "onCanvas": 53,
+  "pickedAsSupplement": 52,
+  "clicked": 53,
+  "idMatch": 52,
+  "panelLabelOk": 53,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 45,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 15,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 ward-vector-layer:waterways": 1,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 1920,
+ "optionReadyMs": 24471,
+ "buildingReadyMs": 33,
+ "wardVecReadyMs": 2801,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 19822
+   }
+  }
+ },
+ "supReadyMs": 2,
+ "perChunk": [
+  {
+   "chunk": 0,
+   "chunkId": "51357414",
+   "status": "done",
+   "candidates": 18,
+   "sampled": 18,
+   "projected": 18,
+   "onCanvas": 18,
+   "pickedAsSupplement": 18,
+   "clicked": 18,
+   "idMatch": 18,
+   "panelLabelOk": 18
+  },
+  {
+   "chunk": 1,
+   "chunkId": "51357453",
+   "status": "done",
+   "candidates": 35,
+   "sampled": 35,
+   "projected": 35,
+   "onCanvas": 35,
+   "pickedAsSupplement": 34,
+   "clicked": 35,
+   "idMatch": 34,
+   "panelLabelOk": 35
+  }
+ ],
+ "mismatchDiag": [
+  {
+   "chunk": 1,
+   "chunkId": "51357453",
+   "pickedKind": "other",
+   "pickedSupIsSelf": false,
+   "clickedIsNearestCandidate": false,
+   "clickedOtherCandidate": false,
+   "clickedNone": true,
+   "drillKinds": [
+    "other",
+    "sup",
+    "other"
+   ],
+   "drillContainsSelf": true,
+   "nearestCandidateM": 23.44,
+   "heightKnown": false,
+   "edgeProbe": {
+    "sup": false,
+    "self": false
+   },
+   "centroidInsideFootprint": true,
+   "centroidInRoadArea": true,
+   "roadAreasLoaded": 19822,
+   "clickPoint": "interior",
+   "interiorProbe": null,
+   "retryProbe": {
+    "sup": false,
+    "self": false,
+    "tilesReady": 7
+   },
+   "inflightTiles": 0,
+   "sameSourceIdDifferentId": false,
+   "cause": "pick-miss(centroid-outside-outline-or-height-unknown)"
+  }
+ ],
+ "mismatchCauses": {
+  "pick-miss(centroid-outside-outline-or-height-unknown)": 1
+ },
+ "sampleOutcome": {
+  "sampled": 53,
+  "idMatchAndPickedSup": 52,
+  "idMatchOnly": 0
+ },
+ "supPrimitives": {
+  "built": 161,
+  "loadedTiles": 5,
+  "state": "ready"
+ },
+ "toggle": {
+  "settleOn": {
+   "settled": true,
+   "count": 143,
+   "polls": 3
+  },
+  "primitivesOn": 143,
+  "pickOn": true,
+  "primitivesOff": 133,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "settleOff": null,
+  "settleRe": {
+   "settled": true,
+   "count": 141,
+   "polls": 3
+  },
+  "primitivesRe": 141,
+  "pickRe": true,
+  "reEqualsOn": false,
+  "restored": true
+ },
+ "fillAlignment": {
+  "tried": 12,
+  "picked": 12,
+  "dxAbsMax": 0,
+  "dzAbsMax": 0,
+  "heightOutlineOnly": {
+   "n": 12,
+   "p50": 2.2
+  },
+  "note": "nadir視点・内部代表点。持上げ+2.2mは水平位置を変えない(斜め視点では視差<=2.2m*tan(傾き)。未測定)。補正なし。"
+ },
+ "renderedVsAttrs": {
+  "sampled": 108,
+  "matched": 0,
+  "dx": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "dz": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "roofMinusAttrH": {
+   "n": 0,
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "note": "pickPosition は屋根/壁面の可視点。重心との定義差で p10〜p90 は散る。系統的な平行移動は p50 のずれで見る。補正は未実施。"
+ },
+ "ok": false,
+ "localDiagRows": 1
+}

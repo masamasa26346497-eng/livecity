@@ -1046,3 +1046,25 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 標本は中央**1チャンク**(39棟)のみ。平野 chunk2/17 と城東 chunk8 の再検査は**未実施**(平野は約25チャンクで再生成と検証に時間を要する)。城東 chunk8(「既存遮蔽」型)が同じPOI型かどうかは**未確認**。
 - 検収表(`ward24-acceptance.md`)は変更していない(今回は中央の単一チャンク再検査で、全チャンク標本の置換ではない)。実GPU、河川、lock外、保留、正式採用は未達。**完了 0/24**。
 - 再現: `mission79-run --ward chuo` → `build-ward-road-layer ... --layers-out temp/layers-root/chuo/layers` → `run-ward-chunks --ward-code 27128 --chunks 52350421 --quarantine-self-intersections` → `cp -al temp/mission79/chuo-2025 temp/localroot/pc23/chuo-a1` → `verify-ward-same-scene --ward chuo --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27128/overlay-merged --chunk-state .../state.json --per-chunk 39 --point interior --diag-local <非公開パス> --out <新規.json>`(約7分)。
+
+## 2026-12-17 平野 51357414/51357453・城東 52350432 の限定再生成と chunkId 付き本体Chrome検査(親 51164e2、ブランチ claude/issue-77-20261217-0926)
+環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML(`?ext45=1&supplement=1`)、Chrome158 headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0・保留昇格なし。集計のみ(`browser/27118-chunk52350432-chunkid-recheck.json`、`browser/27126-chunk51357414-51357453-chunkid-recheck.json`。ID/座標なし)。ローカル診断(ID入り)は temp のみで非コミット。
+### 実行(各区: mission79-run(--max-mb 1200)→ build-ward-road-layer → `run-ward-chunks --chunks` → verify-ward-same-scene `--per-chunk N --point interior`)
+- 城東: 既存3D再生成・道路 15,238面。`--chunks 52350432` は 9 秒。平野: 既存3D再生成・道路 19,822面。`--chunks 51357414,51357453` は 13 秒。(城東の再生成は約1h、との旧記載は不正確で、今回は mission79-run が数分で完了。`--max-mb 400` の既定では計画が拒否されるため 1200 を指定。)
+### chunkId 付き結果(標本=そのチャンクの overlay 内の**全候補**。実メッシュIDで記録)
+| 区/チャンク | 標本(=全候補) | 投影/canvas/クリック | 補完pick | ID一致 | パネル | 既存クリック | JSエラー | ok |
+|---|---|---|---|---|---|---|---|---|
+| 城東 52350432 | 7 | 7/7/7 | 7 | **7/7** | 7 | 5/5 | 0 | true |
+| 平野 51357414 | 18 | 18/18/18 | 18 | **18/18** | 18 | (同一run) | 0 | — |
+| 平野 51357453 | 35 | 35/35/35 | 34 | **34/35** | 35 | 5/5(run全体) | 0 | false |
+- 平野 run 全体: 53標本、ID一致 52/53、既存 5/5、補完誤発火 0。失敗1件は差し替えず記録。
+- **旧「城東 chunk8」「平野 chunk2/17」は同一失敗と断定しない**(旧ハーネスは state の挿入順の添字で、メッシュIDを持たない。対応は仮定)。今回、城東 52350432 は全候補 7/7 一致で、旧 chunk8 の「既存遮蔽」は**再現しなかった**。ただし旧失敗がこのメッシュだったかは検証不能。旧記録は消していない。
+- 候補数が前回の GML 照合(城東13・平野18/56)と違う理由: 今回は統合overlay(保留・分類なし・区外重心を除外後)の件数(城東7・平野18/35)。照合は jsonl 全体を見ていた。
+### 平野 51357453 の失敗1件(高さ不明)の分離(ローカル診断)
+- 真上: drillPick 順 [施設POI(layer=poi), 自己候補, 道路(roads.json)]。**自己候補は pick 可能だが最前面を POI マーカーが覆う**。実クリックは何も選択せず(`clickedNone`、他候補への誤発火 0)。
+- 斜め(pitch -45°): 最前面は道路(roads.json の tran)、次が自己候補。**道路面が手前**。重心は道路面内(`centroidInRoadArea=true`)。
+- 結論: POIによる遮蔽(真上)+道路面の重なり(斜め)で、ID対応・座標・クリック処理の欠陥とは言えない。先の fill 持ち上げ(+2.2m)後も斜めで道路が手前になる点は**未解決の見え方の課題**。POIを後ろへ回すと POI 選択を壊すため**コード修正はしていない**。既存建物の選択も変更なし。
+### 検収表
+- `ward24-acceptance.md` に別欄「単一チャンク限定再検査(ゲート外)」を追加(中央 52350421 の **37/39**、城東 7/7、平野 52/53)。**ゲート・完了には影響しない**(単一チャンクのみ、全チャンク標本の代わりにならない)。テスト追加済み(fixture、16件 pass)。**完了 0/24**。
+### 未達
+- 高さ不明・canonicalId 未照合は保留維持。全チャンク再検査(城東16・平野25・中央19)は未実施。次の計画: 区ごとに全チャンクの `--chunks` 無し再生成(`run-all-wards`)後に `--per-chunk 40 --only-chunk-ids` で実施。実GPU・河川・lock外・斜め視点での道路手前問題・正式採用は未達。

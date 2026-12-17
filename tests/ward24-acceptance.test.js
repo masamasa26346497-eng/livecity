@@ -102,3 +102,16 @@ test('旧anonymize誤キーの集計(notClassifiedExcluded無し)は重複/区�
   const fixed = buildRows(man, { 2: good }, {}, {})[1];
   assert.match(fixed.overlayIntegrity, /重複0\/区外0/); assert.equal(fixed.gates.realEvidence, 'pass');
 });
+
+import fs from 'node:fs';
+const __br = buildRows, __tm = toMarkdown;
+test('単一チャンク限定再検査は別欄で、ゲートも完了も変えない(Issue77)', () => {
+  const man = JSON.parse(fs.readFileSync(new URL('../docs/supplement/ward24-manifest.json', import.meta.url), 'utf8'));
+  const code = man.wards[0].code;
+  const rows = __br(man, {}, {}, {}, {}, {}, {}, {}, { [code]: [{ chunkId: '1', sampled: 39, idMatch: 37, picked: 37, ok: false }] });
+  const r = rows.find((x) => x.code === code);
+  assert.match(r.chunkRecheck, /37\/39/);
+  assert.match(r.chunkRecheck, /ゲート外/);
+  assert.equal(r.complete, false);
+  assert.match(__tm(rows), /単一チャンク限定再検査/);
+});
