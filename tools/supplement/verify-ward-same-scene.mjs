@@ -92,13 +92,24 @@ try {
   const prim = () => ev('window.__lcViewer.scene.primitives.length');
   const s0 = sample[Math.floor(sample.length / 2)], l0 = toLL(s0.x, s0.z); await fly(l0.lon, l0.lat, 200); await sleep(2500);
   const pickAt = () => ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${l0.lon},${l0.lat},${s0.known ? 3 : 0.5}));if(!p)return false;const pk=sc.pick(p);return !!(pk&&pk.id&&pk.id.layer==='supplement')})()`);
-  const tg = { primitivesOn: await prim(), pickOn: await pickAt() };
+  // 遅延ロード安定待ち: primitive 数が 2秒間隔で3回連続同値になるまで(最大40秒)待つ。安定しなかった場合は settled=false を記録し、復元判定を合格にしない。
+  const settle = async () => { let last = -1, same = 0; for (let i = 0; i < 20; i++) { const c = await prim(); same = c === last ? same + 1 : 0; last = c; if (same >= 2) return { settled: true, count: c, polls: i + 1 }; await sleep(2000); } return { settled: false, count: last, polls: 20 }; };
+  const settleOn = await settle();
+  const tg = { settleOn, primitivesOn: await prim(), pickOn: await pickAt() };
   await ev('(()=>{window.__lcSup.disable();window.__lcViewer.scene.requestRender();})()'); await sleep(1500);
   tg.primitivesOff = await prim(); tg.pickOff = await pickAt();
   const st = await ev('window.__lcSup.enable().then((x)=>x)'); await sleep(3500); await fly(l0.lon, l0.lat, 200); await sleep(2500);
-  tg.reEnableState = st; tg.primitivesRe = await prim(); tg.pickRe = await pickAt();
+  tg.reEnableState = st; tg.settleOff = null; tg.settleRe = await settle(); tg.primitivesRe = await prim(); tg.pickRe = await pickAt();
+  tg.reEqualsOn = tg.settleOn.settled && tg.settleRe.settled && tg.primitivesRe === tg.primitivesOn; // 安定後に ON 時と同数まで戻ったか(厳密)
   tg.restored = tg.primitivesOff < tg.primitivesOn && tg.primitivesRe > tg.primitivesOff && tg.pickRe === true && tg.pickOff === false; // 件数は読込中に±1揺れるため厳密一致にしない
   R.toggle = tg;
+  // fill持ち上げ(+2.2m)の位置整合: 補完を pick できた点の pickPosition を局所座標へ戻し、候補の内部代表点との水平差と高さを測る(nadir視点なので持上げによる視差は出ないはず。補正はしない)。
+  try { const fa = []; for (const s of sample.slice(0, 12)) { const ip = interiorPoint(s.ring, s.x, s.z), l = toLL(ip.x, ip.z); await fly(l.lon, l.lat, 200); await sleep(2500);
+      const r = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${l.lon},${l.lat},${s.known ? 3 : 0.5}));if(!p)return null;const pk=sc.pick(p);if(!(pk&&pk.id&&pk.id.layer==='supplement'))return {sup:false};const w=sc.pickPosition(p);if(!w)return {sup:true};const g=C.Cartographic.fromCartesian(w);return {sup:true,lon:C.Math.toDegrees(g.longitude),lat:C.Math.toDegrees(g.latitude),h:g.height}})()`);
+      if (r && r.sup && r.lon != null) fa.push({ dx: (r.lon - l.lon) * cos * P.metersPerDegree, dz: -(r.lat - l.lat) * P.metersPerDegree, h: r.h, known: s.known }); }
+    const q = (a, f) => { const v = a.slice().sort((m, n) => m - n); return v.length ? +v[Math.min(v.length - 1, Math.floor(v.length * f))].toFixed(2) : null; };
+    R.fillAlignment = { tried: Math.min(12, sample.length), picked: fa.length, dxAbsMax: fa.length ? +Math.max(...fa.map((r) => Math.abs(r.dx))).toFixed(2) : null, dzAbsMax: fa.length ? +Math.max(...fa.map((r) => Math.abs(r.dz))).toFixed(2) : null, heightOutlineOnly: { n: fa.filter((r) => !r.known).length, p50: q(fa.filter((r) => !r.known).map((r) => r.h), 0.5) }, note: 'nadir視点・内部代表点。持上げ+2.2mは水平位置を変えない(斜め視点では視差<=2.2m*tan(傾き)。未測定)。補正なし。' };
+  } catch (e) { R.fillAlignment = { error: String(e.message).slice(0, 120) }; }
   // 既存建物クリック(同シーン): 区の中心へ戻り pick 走査
   const ll0 = toLL(cands[Math.floor(cands.length / 2)].x, cands[Math.floor(cands.length / 2)].z); await fly(ll0.lon, ll0.lat, 450); await sleep(5000);
   const scan = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,cv=v.scene.canvas,rc=cv.getBoundingClientRect(),out=[],seen=new Set();let occ=0;for(let y=60;y<rc.height-60;y+=72)for(let x=60;x<rc.width-60;x+=72){const el=document.elementFromPoint(rc.left+x,rc.top+y);if(el!==cv){occ++;continue;}const p=v.scene.pick(new C.Cartesian2(x,y));if(!p||typeof p.getProperty!=='function')continue;const id=p.getProperty('canonicalId');if(!id||seen.has(id))continue;seen.add(id);out.push({x:rc.left+x,y:rc.top+y,id});}return {out,occ}})()`);
