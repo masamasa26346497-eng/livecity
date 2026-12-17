@@ -1,0 +1,28 @@
+{
+ "measured": true,
+ "note": "集計と理由コードのみ。ID・座標・形状なし。昇格・削除なし(保留維持)",
+ "quarantineBoxes": 0,
+ "candidates": 56,
+ "existing2025": 21615,
+ "codes": {
+  "no-overlap": 56
+ },
+ "centroidInsideExisting": 0,
+ "cov": {
+  "gt50": 0,
+  "gt5": 0,
+  "gt0": 2,
+  "zero": 54
+ },
+ "nearZero": 7,
+ "existingHeightKnownOfCovering": {
+  "known": 0,
+  "unknown": 0
+ },
+ "areaRatioBuckets": {
+  "lt0_5": 0,
+  "0_5to2": 0,
+  "gt2": 0
+ },
+ "decision": "recommend-hold(no promotion, no deletion)"
+}
