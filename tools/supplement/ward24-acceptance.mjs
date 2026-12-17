@@ -81,7 +81,7 @@ export function buildRows(manifest, wardAggs, browser = {}, e2eByCode = {}, exBy
     const ss = (sameSceneByCode || {})[w.code];
     const sameScene = ss && ss.supplement && ss.existing ? `標本のみ(全候補ではない): 補完 ID一致 ${ss.supplement.idMatch ?? ss.supplement.clicked}/${ss.supplement.sampled}標本(pick ${ss.supplement.pickedAsSupplement ?? '?'}・パネル${ss.supplement.panelLabelOk}・overlay ${ss.overlay.buildings}棟) / 既存 ${ss.existing.panelMatch}/${ss.existing.tried}` + (ss.toggle ? (ss.toggle.pickOn === true && ss.toggle.pickOff === false && ss.toggle.pickRe === true ? ' / ON-OFF pick切替OK(prim数一致=' + (ss.toggle.restored ? '一致' : '不一致:遅延読込で変動') + ')' : (ss.toggle.restored ? ' / ON-OFF復元OK' : ' / ON-OFF復元NG')) : ' / ON-OFF未測定') + (ss.ok === false ? ' / ハーネスNG(不一致あり)' : '') : '未測定';
     const cr = (chunkRecheckByCode || {})[w.code];
-    const chunkRecheck = cr && cr.length ? cr.map((c) => `chunk ${c.chunkId}: 補完 ID一致 ${c.idMatch}/${c.sampled}(pick ${c.picked}・全候補=標本)` + (c.ok === false ? ' ハーネスNG' : '')).join('; ') + ' [単一チャンク・ゲート外・全区合格に使わない]' : '未実施';
+    const chunkRecheck = cr && cr.length ? cr.map((c) => c.label ? `${c.label}: 補完 ID一致 ${c.idMatch}/${c.sampled}(pick ${c.picked}; 未検査${c.untested}棟)` : `chunk ${c.chunkId}: 補完 ID一致 ${c.idMatch}/${c.sampled}(pick ${c.picked}・全候補=標本)` + (c.ok === false ? ' ハーネスNG' : '')).join('; ') + ' [単一チャンク・ゲート外・全区合格に使わない]' : '未実施';
     return { code: w.code, name: w.name, sameScene, chunkRecheck, repoTileBuildings: w.repoTiles && w.repoTiles.present ? w.repoTiles.buildings : '未確認', regen2025: regen, roadLayer: roadText((roadsByCode || {})[w.code]), lockCoverage: lockCov,
       supplementChunks: supp, uniqueInWard: u ? u.unique : '未測定', matched: u ? u.matched : '未測定', hold: u ? u.hold : '未測定', provisionalNew: u ? u.new : '未測定',
       mergedOverlay: num(mo) ? mo : '未測定', overlayIntegrity: overlayIntegrity(a).text, browser: b && b.attempted > 0 ? `${b.picked}/${b.attempted}(チャンク${b.chunksOk}/${b.chunksVerified}検査, 全${a ? a.chunksTotal : '?'})` : '未検証',
@@ -120,6 +120,7 @@ export function loadAll(root = '.') {
   const chunkRecheck = {};
   const bdir = `${root}/docs/supplement/browser`;
   if (fs.existsSync(bdir)) for (const f of fs.readdirSync(bdir).sort()) { const m = f.match(/^(\d{5})-chunk(\d+(?:-\d+)*)-chunkid-recheck\.json$/); if (!m) continue; const j = rd(`${bdir}/${f}`); const sp = j.supplement || {}; (chunkRecheck[m[1]] = chunkRecheck[m[1]] || []).push({ chunkId: m[2], sampled: sp.sampled, idMatch: sp.idMatch, picked: sp.pickedAsSupplement, ok: j.ok }); }
+  if (fs.existsSync(bdir)) for (const f of fs.readdirSync(bdir).sort()) { const m = f.match(/^(\d{5})-allcandidates-resume.*\.json$/); if (!m) continue; const j = rd(`${bdir}/${f}`); (chunkRecheck[m[1]] = chunkRecheck[m[1]] || []).push({ label: `全候補検査済み${j.chunksFullyChecked}/${j.chunksTotal}チャンク(重複計上なし)`, sampled: j.sampled, idMatch: j.idMatch, picked: j.pickedAsSupplement, untested: j.untestedCandidates, ok: false }); }
   return { wardAggs, browser, e2e, ex, cov, roads, sameScene, chunkRecheck };
 }
 if (isMainModule(import.meta.url)) {
