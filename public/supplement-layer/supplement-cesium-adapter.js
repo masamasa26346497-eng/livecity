@@ -7,6 +7,9 @@
 import { createSupplementLayer, COLORS } from './supplement-layer.js';
 import { makeProjection } from './projection.js';
 
+// 当たり判定ポリゴンの持ち上げ(m)。本体は道路面を地表+約1.1m・道路1.4m・鉄道2.0mに描くため、地表0mの極薄fillは道路面と重なる候補で
+// pick を道路側に取られ選択できなかった(城東で実測: 重心が道路面内の候補は drillPick で road が上・sup が下)。鉄道より上にして選択可能にする。表示(輪郭線)は動かさない。
+export const PICK_FILL_LIFT_M = 2.2;
 export const FILL_ALPHA = 0.12; // 輪郭のみ建物の当たり判定用ポリゴンの不透明度（極薄）
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
@@ -37,7 +40,7 @@ export function createCesiumMeshBuilder({ Cesium, toCart, alpha = 0.9 }) {
           fillInstances.push(new Cesium.GeometryInstance({
             geometry: new Cesium.PolygonGeometry({
               polygonHierarchy: new Cesium.PolygonHierarchy(poly[0].map((p) => toCart(p[0], p[1], 0)), fholes),
-              height: b.z0, perPositionHeight: false, vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT,
+              height: b.z0 + PICK_FILL_LIFT_M, perPositionHeight: false, vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT,
             }),
             attributes: { color: Cesium.ColorGeometryInstanceAttribute.fromColor(baseColor.withAlpha(FILL_ALPHA)) },
             id,

@@ -954,3 +954,27 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
   - 住之江27125 中断なし: 40/42・判定不能2、一意24,207・一致9,924・保留13,119・新規1,164・overlay1,164。旧(隔離前の正常値)と一致。resume再現は未実施。
 - 集計を `wards/27103.json`,`27125.json` に再保存（旧は `*.before-resume-fix.json`、異常値 `*.resumed-suspect.json` は隔離維持）。重複/区外は福島 5/0、住之江 40/0。
 - 未達: 本体Chromeでのクリックvs ID不一致の再現・原因分類は未実施。lock外判定不能(福島3・住之江2)は未判定。保留は昇格なし。全区全ゲート未達、完了0/24。
+
+## 城東のクリックID不一致: 再現・原因分類・最小修正(2026-12-17, 親 04ade73)
+環境: CI、PLATEAU2025(lock内)で城東を再生成(既存3D 32,380棟・tran道路15,238面・補完overlay 584棟/16チャンク完了)、本体HTML、Chrome158 headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0。集計のみ(ID/座標/形状は非保存)。
+
+### 再現(全16チャンク×各4棟=63標本。標本は差し替えない)
+- 修正前(`docs/supplement/browser/27118-click-id-before-fix.json`): pick(補完)59/63・ID一致59/63・パネル「補完建物」62/63。既存建物クリック 5/5。JSエラー0。ok=false。不一致4件(chunk0/8/15×2)。前回の chunk6/12 の2件と同一標本ではない(別run・別標本。nondeterministic要素あり)。
+### 原因分類(不一致4件。`...-causes-probe.json` で8・15チャンクを再現して判別)
+1. **道路面による pick 奪取(実不具合・2件)**: 重心が道路面(roads.json area)内の高さ不明候補。本体は道路面を地表+約1.1mに描くが、補完の当たり判定fillは地表0m。drillPick は [other(道路), sup] で道路が手前。辺中点・再pickでも self は取れない。→ **選択不能**。
+2. **重心が輪郭外(ハーネスの標本点の問題・1件)**: 頂点平均の重心が凹形状の外。内部代表点では self を pick できる(interiorProbe self=true)。実クリック不具合ではない。
+3. **既存建物による遮蔽/描画未確定(1件)**: 初回 pick が既存建物、drillPick に sup が下にある。同点の再pick(待機後)では self 取得=一過性。分類は「既存遮蔽(一過性)」で原因は断定しない。
+- 併せてハーネスの欠陥を修正: 補完の ID は `pk.id.featureId` で、従来の `pk.id.id` は常に undefined だったため `pickedSupIsSelf/drillContainsSelf/edgeProbe.self` は常に false だった(前回の「ID フィールド名未確認」の答え)。
+### 最小修正
+- `public/supplement-layer/supplement-cesium-adapter.js`: 輪郭のみ候補の当たり判定fill高を `z0 + 2.2m`(`PICK_FILL_LIFT_M`、道路1.4m/鉄道2.0mより上)に。輪郭線の位置・表示、座標系 znorth-neg-v1、本体HTMLは不変。fill は alpha 0.12 のため道路上に極薄の色が載る(許容。要目視確認、実GPU未確認)。
+- ハーネス: `featureId` 修正、`centroidInsideFootprint/centroidInRoadArea/interiorProbe/retryProbe`、`--point interior`、`--only-chunks`(チャンク選択のみ・内部判定による標本除外なし)。
+### 修正後の再検査(同一手順、63標本。`...-after-fix.json`)
+- pick(補完)**61/63**・ID一致**61/63**(修正前59/63)・パネル62/63・投影/canvas到達 63/63。道路面起因の2件は消失。
+- 残る2件: chunk8 の既存遮蔽(一過性、retryでself)、chunk15 の重心輪郭外(interiorProbe self=true)。**どちらも標本は差し替えず失敗のまま記録**。ハーネス全体 ok=false。
+- 既存建物クリック 5/5(補完誤発火0)。JSエラー0。
+- ON/OFF: pick は ON=可/OFF=不可/再ON=可。ただし primitive 数は ON135/OFF149/再ON158で、遅延ロードで変動するため「primitive数一致での復元」は **未達(restoredフラグ false のまま)**。
+- 404: towns-data2・stations-data1・favicon・ext3dtiles-sidecar1・外部GSI地図タイル11・waterways/parks/railways 各2(元データなし)。
+### 未達
+- 城東以外(北・中央・港・大正・平野・西成)の再現・再検査は未実施(今回は城東のみ。他区の16件は未診断のまま)。上記原因は他区で同種かの確認が必要。
+- 住之江のキャッシュ全削除→再開同等性、全チャンク(標本以外)クリック、実GPU、河川、保留、全域、正式採用は未達。検収表は更新せず**完了 0/24**。
+- 再現: `mission79-run --ward joto --max-mb 1500` → `build-ward-road-layer --layers-out temp/layers-root/joto/layers` → `run-ward-chunks --ward-code 27118 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2500` → `cp -al temp/mission79/joto-2025 temp/localroot/pc23/joto-a1` → `verify-ward-same-scene --ward joto --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27118/overlay-merged --chunk-state .../state.json --per-chunk 4 [--only-chunks 8,15] [--point interior]`。
