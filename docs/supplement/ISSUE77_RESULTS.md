@@ -1095,3 +1095,28 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 次の最小実装(未実施・別ブランチ): 旧OSMタイルの焼き込み原点/縮尺の仮説表(原点経度丸め1.83m一定、球面mpd 4.6〜20.2m等)と launcher の `logs/ward24-alignment.json` totals を照合する。今回は新規コードなし。
 ### 未達
 - 城東 残り15チャンク、中央14/平野2・17の同種検査、canonicalId・既存高さ照合、実GPU、河川、lock外、保留、正式採用。**完了 0/24**。
+
+## 2026-12-17 城東 残りチャンクの全候補検査・再開(親 a28414f、ブランチ claude/issue-77-20261217-1626、run 50100748272)
+環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML(`?ext45=1&supplement=1`)+道路層、Chrome158 headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0・保留/高さ不明/canonicalId未照合の昇格なし。集計のみ(`browser/27118-allcandidates-resume-1217-1626.json`、`browser/batches/`。ID/座標なし)。ID入り診断は /tmp のみで非コミット。稼働中ジョブは自分のみと開始前に確認。
+### 再現
+再生成(mission79-run 約40秒、道路層 15,238面、`run-ward-chunks` 16/16・126秒、overlay 584棟、overlayMinusUniqueSourceIds=-2)は前回と同値。`run-click-batches --budget-min 22 --batch-dir docs/supplement/browser/batches`(`--supplement-only`、`--point interior`)。既存の 52350423(87/88)は同 batch-dir の既存ファイルを再利用し、**重複計上なし**(同一chunkIdは最新1件)。
+### 結果(全候補を検査したチャンクのみ。実Chrome・実データ)
+| chunkId | 候補 | クリック | pick(補完) | ID一致 | パネル |
+|---|---|---|---|---|---|
+| 52350412 | 3 | 3 | 3 | 3 | 3 |
+| 52350413 | 13 | 13 | 13 | 13 | 13 |
+| 52350414 | 41 | 41 | 41 | 41 | 41 |
+| 52350415 | 17 | 17 | 16 | 16 | 16 |
+| 52350422 | 8 | 8 | 8 | 8 | 8 |
+| 52350423(既存証跡) | 88 | 88 | 87 | 87 | 88 |
+| 52350424 | 72 | 72 | 72 | 72 | 72 |
+- **全候補検査済み 7/16チャンク、242/584棟(41.4%)**。クリック 242、補完pick 240、ID一致 **240/242**、失敗2(pickMiss 2・idMismatch 2: 52350415 の1件、52350423 の1件)。**今回新規に検査したのは6チャンク(154棟、153/154)**。
+- 未検査 342棟(9チャンク: 52350425, 432, 433, 434, 442, 443, 444, 453, 454)。52350425 は ETIMEDOUT(ソフトウェアGL。バッチ25分上限内で未完了)で**未完・不合格でも合格でもなく未検査**。`batch-*-52350425.json` に fatal を記録し、再開時は再実行される。
+### 52350415 の失敗1件(高さ不明)の分類(ローカル診断)
+- 真上・斜めとも pick は自己候補を返し、drillPick には**自己候補のみ**(他レイヤーに覆われていない)。しかし実マウスクリックでは何も選択されなかった(`clickedNone`、他候補への誤発火なし)。
+- したがって **遮蔽型ではない**。原因は未特定(遅延読込の途中でクリックした、または高さ不明の輪郭のみ候補の実クリック時 pick 位置差、のいずれかの可能性。未検証)。標本は差し替えず、コード修正なし(原因が実証できていないため)。52350423 の1件は前回どおり遮蔽型(POI/道路)で、同種ではない。
+### ゲート・範囲
+- ゲート維持: 正式採用0、canonicalId・既存高さ照合、河川、権利、実GPU、保留11,844、lock外は未達。既存建物クリック・ON/OFFは `--supplement-only` のため今回未実施(前回値のまま)。位置ずれ系とは統合せず、住吉は対照にしていない。
+- **完了 0/24**。
+### 再開
+`node tools/supplement/run-click-batches.mjs --ward joto --ward-code 27118 --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27118/overlay-merged --chunk-state temp/ward-run/ward-27118/state.json --batch-dir docs/supplement/browser/batches --agg-out <新規json> --point interior --budget-min 22`(pending=9、先頭 52350425 から。25分上限を超える場合は `--only-chunk-ids` で分割)。
