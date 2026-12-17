@@ -1,0 +1,18 @@
+{
+ "schema": "livecity.ward-failure-diagnosis/1",
+ "ward": "27118",
+ "parent": "461ecc0",
+ "env": "CI headless SwiftShader (not real GPU), loopback, main HTML ?ext45=1&supplement=1 + roads, supplement-only, --point interior, publishable=false",
+ "note": "anonymous aggregate; stable IDs/coordinates kept only in gitignored temp/diag",
+ "rechecks": [
+  {"chunk":"52350415","range":null,"candidates":17,"pick":17,"idMatch":17,"panel":17,"priorFailure":"pick+id+panel","reproduced":false,"class":"not-reproduced (run-to-run variance, cause unknown)"},
+  {"chunk":"52350432","range":null,"candidates":7,"pick":6,"idMatch":7,"panel":7,"priorFailure":"pick+id+panel","reproduced":"pick-only","class":"occluded-by-existing at oblique pitch -45deg; nadir pick returns self"},
+  {"chunk":"52350423","range":null,"candidates":88,"pick":87,"idMatch":87,"panel":88,"priorFailure":"pick+id","reproduced":true,"class":"POI marker (xr:poi) in front of candidate at nadir; oblique pick returns self; click selects none"},
+  {"chunk":"52350443","range":[20,40],"candidates":20,"pick":20,"idMatch":20,"panel":20,"priorFailure":"pick-only","reproduced":false,"class":"not-reproduced"},
+  {"chunk":"52350443","range":[60,70],"candidates":10,"pick":9,"idMatch":9,"panel":9,"priorFailure":"pick+id+panel","reproduced":true,"class":"occluded-by-existing at oblique; nadir pick returns self"},
+  {"chunk":"52350453","range":[20,40],"candidates":20,"pick":20,"idMatch":20,"panel":20,"priorFailure":"pick-only","reproduced":false,"class":"not-reproduced"}
+ ],
+ "totals": {"rechecked":162,"pick":159,"idMatch":160,"panel":162,"jsErrors":0},
+ "priorFailuresKept": true,
+ "fixApplied": false
+}
