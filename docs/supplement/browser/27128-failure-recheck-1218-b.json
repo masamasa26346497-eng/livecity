@@ -1,0 +1,6 @@
+{"schema":"livecity.failure-recheck/1","ward":"chuo","wardCode":27128,"parent":"2a0c0bc","env":"CI headless SwiftShader(実GPUではない)・loopback・本体HTML+道路層・overlay557棟(再生成、前回と同値)",
+"scope":"失敗のあった12チャンクを slice3・24分予算で再検査(予算切れ。完走4チャンク)。累積557/557の過去検査記録は変更しない",
+"recheckSession":{"clicked":100,"pickedAsSupplement":88,"idMatch":92,"panelLabelOk":93,"failed":{"notClicked":0,"pickMiss":12,"idMismatch":8},"untestedInThisSession":457,"batchFailures":0},
+"diagRows":12,"classification":{"selfFrontBothViews_notReproduced":1,"nadirSelfFront_obliqueExistingRoofFront":6,"nadirOtherFront_POIlike":5,"selfAbsentFromDrillPick":0},
+"note":"全12行で自己候補は drillPick に含まれる。分類は排他(1行1区分)。区分間の重なり(POI前面かつ斜め既存屋根)は nadirOtherFront のうち3行。ID・座標なし",
+"codeChange":"なし"}
