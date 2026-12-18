@@ -1,0 +1,5 @@
+{
+  "project": "generic-new-repo", "phase": 1, "allowExternalWrites": false,
+  "implementer": "claude-code", "maxRetries": 2, "leaseTtlSec": 1800,
+  "maxParallel": 1, "requiredLevels": ["V1", "V2"], "protectedPaths": [".github/workflows/**", ".env*"]
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1, "project": "demo", "repo": { "headSha": "aaa111" },
+  "externalActiveWork": [ { "ref": "#77", "locks": ["public/map-data/buildings/**"] } ],
+  "processedEventIds": [], "dispatchedKeys": [],
+  "items": [
+    { "id": "T1", "title": "基盤", "priority": 1, "deps": [], "assignee": "claude-code", "locks": ["tools/a/**"], "baseSha": "aaa111", "acceptance": ["A が動く"], "state": "queued", "history": [{"at":"2026-12-18T00:00:00Z","from":null,"to":"queued","why":"created"}] },
+    { "id": "T2", "title": "依存あり", "priority": 2, "deps": ["T1"], "assignee": "claude-code", "locks": ["tools/b/**"], "baseSha": "aaa111", "acceptance": ["B が動く"], "state": "queued", "history": [{"at":"2026-12-18T00:00:00Z","from":null,"to":"queued","why":"created"}] },
+    { "id": "T3", "title": "T1とlock競合", "priority": 3, "deps": [], "assignee": "claude-code", "locks": ["tools/a/x.js"], "baseSha": "aaa111", "acceptance": ["C"], "state": "queued", "history": [{"at":"2026-12-18T00:00:00Z","from":null,"to":"queued","why":"created"}] },
+    { "id": "T4", "title": "外部作業#77と競合", "priority": 4, "deps": [], "assignee": "claude-code", "locks": ["public/map-data/buildings/x.json"], "baseSha": "aaa111", "acceptance": ["D"], "state": "queued", "history": [{"at":"2026-12-18T00:00:00Z","from":null,"to":"queued","why":"created"}] }
+  ]
+}

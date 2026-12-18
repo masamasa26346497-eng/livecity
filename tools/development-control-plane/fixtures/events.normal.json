@@ -1,0 +1,6 @@
+[
+  { "id": "e1", "type": "run_started", "itemId": "T1", "runId": "r1", "baseSha": "aaa111", "at": "2026-12-18T00:01:00Z" },
+  { "id": "e2", "type": "run_finished", "itemId": "T1", "runId": "r1", "baseSha": "aaa111", "result": "success", "branch": "claude/T1-r0", "pr": 101, "at": "2026-12-18T00:10:00Z" },
+  { "id": "e3", "type": "evidence_submitted", "itemId": "T1", "baseSha": "aaa111", "at": "2026-12-18T00:12:00Z",
+    "evidence": [ { "level": "V1", "status": "pass", "command": "node --check", "output": "ok" }, { "level": "V2", "status": "pass", "command": "node --test", "output": "tests 10 pass 10 fail 0" } ] }
+]

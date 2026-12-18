@@ -1,0 +1,8 @@
+{
+  "project": "livecity", "phase": 1, "allowExternalWrites": false,
+  "implementer": "claude-code", "maxRetries": 2, "leaseTtlSec": 1800,
+  "maxParallel": 1, "requiredLevels": ["V1", "V2"],
+  "protectedPaths": [".github/workflows/**", "public/osaka_3d_buildings.fullward-v3.html", "data/raw/**", "public/data/buildings/**"],
+  "forbidden": ["main への直接 push / merge", "既存 PR・既存ブランチへの push", ".github/workflows・secret・権限の変更", "座標規約 znorth-neg-v1 の変更", "production / data/raw / public/data/buildings の変更", "外部 API・課金操作", "AUTODEV_RULES.md と矛盾する運用"],
+  "owners": { "beforeMigration": "既存の毎時自動監視（#64 引継ぎ台帳）", "afterMigration": "未決: Phase 3 でオーナー承認後に切替。それまで controller は dry-run のみで二重起動しない" }
+}

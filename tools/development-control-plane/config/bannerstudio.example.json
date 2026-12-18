@@ -1,0 +1,7 @@
+{
+  "project": "bannerstudio (repo: bannerflow)", "phase": 1, "allowExternalWrites": false,
+  "implementer": "claude-code", "maxRetries": 2, "leaseTtlSec": 1800,
+  "maxParallel": 1, "requiredLevels": ["V1", "V2"],
+  "protectedPaths": [".github/workflows/**"],
+  "note": "claude.yml に同一Issue concurrency が未確認のため、Phase 2 ではこの controller 側の lease/dispatchKey で重複を防ぐ。別repoへは Phase 1 で書込まない（設定例のみ）"
+}
