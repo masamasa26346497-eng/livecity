@@ -2,6 +2,15 @@
 
 Phase 1 では workflow・secret・権限を一切変更していない。以下は承認後に実施する案。
 
+## 原則: dry-run observer は投稿しない／切替は Phase 3 のみ
+Phase 2 の controller は **観測と計画ログのみ**（コメント投稿・workflow 起動・キャンセルを一切しない）。dispatch の有効化と既存の毎時監視の無効化は **Phase 3 でオーナーが明示承認したときに同時・排他で**行う。Phase 1/2 では何も有効化しない。
+
+## adapter と reconcile（Phase 1 の影の状態を実状態へ接続）
+Phase 1 の dispatch は影の状態。Phase 2 の読み取り専用 adapter が GitHub の実 run/PR/check を取得し、`run_started`（dispatchKey 付き）/`run_finished`（結果 HEAD SHA 付き）/`run_reconciled{ended|cancelled|never_started, by, ref}` に正規化して controller へ渡す。`lease` 失効した run の生死は adapter が実 API で確認するまで `reconcile_pending`（lock 保持）。`by/ref` の真正性検証（実 run の conclusion との照合）は adapter 側の責務で、Phase 1 は形式（非空）のみ検査する。
+
+## 依存先コミットの可用性（Phase 2 で要設計）
+依存 item が `verified` でも、その変更が次の item の base に **含まれている証明にはならない**（未 merge・別ブランチ・PR のまま）。Phase 2 では `dep.review.headSha`（または merge 後 SHA）が dependent の `baseSha` の祖先であること（`git merge-base --is-ancestor`、または GitHub compare API の読み取り）を dispatch 条件に追加し、満たさないものは `deps_not_in_base` で待機。専用ブランチ連鎖（dependent の base を dep の HEAD にする）案は、既存ブランチへ push しない制約と衝突しないか別途承認で判断。
+
 ## 起動構成
 1. **イベント駆動アダプタ（workflow 新設案）**: `issues.closed / pull_request.closed / check_suite.completed / workflow_run.completed` を受け、`cli.js plan` を実行して計画を出力。state は専用ブランチ（例 `dcp-state`）上の JSON、またはリポジトリ変数を正本にする。
 2. **フォールバック**: 既存の毎時監視（または `schedule`）で同じ `plan` を実行。取りこぼし回収のみ。
