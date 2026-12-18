@@ -1,0 +1,58 @@
+{
+ "schema": "livecity.recheck-agg/1",
+ "ward": "chuo",
+ "wardCode": "27128",
+ "parent": "5bc0c31",
+ "env": "CI headless SwiftShader (not real GPU), loopback",
+ "onlyChunks": "52350411,52350412,52350420,52350421,52350422,52350430,52350431,52350432",
+ "population": 557,
+ "candidatesAssignedToChunks": 54,
+ "unassignedToChunks": 503,
+ "chunksTotal": 19,
+ "chunksFullyChecked": 0,
+ "chunksPending": [
+  "51357399",
+  "51357490",
+  "51357491",
+  "52350309",
+  "52350319",
+  "52350329",
+  "52350339",
+  "52350400",
+  "52350401",
+  "52350402",
+  "52350410",
+  "52350411",
+  "52350412",
+  "52350420",
+  "52350421",
+  "52350422",
+  "52350430",
+  "52350431",
+  "52350432"
+ ],
+ "sampled": 42,
+ "clicked": 42,
+ "pickedAsSupplement": 41,
+ "idMatch": 42,
+ "panelLabelOk": 42,
+ "failed": {
+  "notClicked": 0,
+  "pickMiss": 1,
+  "idMismatch": 0
+ },
+ "untestedCandidates": 515,
+ "perChunk": [
+  {
+   "chunkId": "52350411",
+   "candidates": 54,
+   "sampled": 42,
+   "clicked": 42,
+   "pickedAsSupplement": 41,
+   "idMatch": 42,
+   "panelLabelOk": 42,
+   "full": false
+  }
+ ],
+ "allCandidatesChecked": false
+}

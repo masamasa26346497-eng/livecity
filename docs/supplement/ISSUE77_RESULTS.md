@@ -1278,3 +1278,10 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - **45Iビルダー(`mission45i-build-layers-24.cjs`)**: 旧OSMタイルの局所座標を**読み取るだけ**で、座標の再投影・平行移動・回転は行わない。`mission45j-align`は規約ラベル(`znorth-neg-v1`)・bbox・N03区ポリゴン突合・8通りの軸変換仮説の**検証専用**で、補正は掛けない。旧タイルmanifestには投影原点・mpdが**記録されない**(同ライブラリが明記)ため、旧タイルが別原点で焼かれていた可能性はコードだけでは否定できない。
 - **比較可能な実データ**: repo内に福島・西の旧OSMタイル(45I元)は無い(`public/map-data/osaka-city` は buildings/boundaries 等のみ、`mission37c-layers` は住吉のみ)。既存の生成済み道路集計 `docs/supplement/roads/27103.json`・`27106.json` は PLATEAU2025 tran 由来で、建物と同一ソース・同一投影のため「旧2024×45I」の代替にならない(既報: 全ゾーン最小(0,0))。河川・鉄道は両区ともソース無し。
 - **結論**: 福島・西の「建物×45I(OSM)」位置診断は**未測定**。原因の確定・修正前後比較なし。PC側の `logs/ward24-alignment.json` totals が唯一の実測手段(新規の手作業要求はしていない)。実GPU・斜め視点は未測定。
+
+## 2026-12-18 中央(27128) 未完区間の再検査(第3回・親 5bc0c31、run 50371215908)
+環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML+道路層11,008面、Chrome headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0。集計のみ(ID・座標は非公開 /tmp、コミットなし)。
+- 再生成: overlay 557棟・overlayMinusUniqueSourceIds=0(前回と同値、19/19チャンク)。完走済み4チャンク(51357399/51357490/52350309/52350319)と前回再検査済みの先頭側は除外し、後半8チャンク(52350411/412/420/421/422/430/431/432)のみを `--only-chunk-ids --slice 3 --force`・新規 batch-dir で実行。
+- 結果(24分予算): **52350411 の 42/54 候補のみ**クリック(pick 41、ID一致 42、パネル 42、失敗 pickMiss 1・idMismatch 0)。ソフトウェアGLが遅く、**残り7チャンクは未着手**。候補単位の重複は前回再検査と一致する可能性があり(安定IDを非公開にしているため未照合)、合算しない。
+- **再開用匿名チェックポイント**: `docs/supplement/browser/batches-27128-recheck3/`(バッチ集計のみ)と `27128-recheck3-1218.json`。再開: 再生成後 `run-click-batches ... --batch-dir <このディレクトリのコピー> --slice 3 --point interior --only-chunk-ids 52350411,52350412,52350420,52350421,52350422,52350430,52350431,52350432`(`--force` なしで完了区間を自動スキップ)。runner は予算切れで `--agg-out` を書かなかったため、`aggregateBatches` で batch-dir から再集計した。
+- 既存建物クリック・ON/OFF回帰は今回未再測定(`--supplement-only`)。POI/既存屋根優先は変更なし。canonicalId・高さ・河川・実GPU・lock外・保留・正式採用は未達。検収表は更新せず(ゲート不変)、**完了 0/24**。
