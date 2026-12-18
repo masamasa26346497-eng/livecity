@@ -629,13 +629,13 @@ test('P0-4 review 後の遅延/重複イベントは throw せず無視、次 it
     ev(r.state, 'l1', 'run_finished', t(3), { runId: 'r1', result: 'success', headSha: 'bbb222' }),
     ev(r.state, 'l2', 'heartbeat', t(3), { runId: 'r1' }),
     ev(r.state, 'l3', 'run_reconciled', t(3), { runId: 'r1', outcome: 'ended', by: 'a', ref: 'x' }),
-    ev(r.state, 'l4', 'run_started', t(3), { runId: 'r9' }),
+    ev(r.state, 'l4', 'run_started', t(3), { runId: 'r9', dispatchKey: 'T1:zzz999:7' }), // 別（過去/無関係）dispatch
   ];
   let x;
   assert.doesNotThrow(() => { x = step(r.state, late, cfg, t(4)); });
   assert.equal(get(x.state, 'T1').state, 'review');
   assert.equal(x.decisions.filter((d) => d.action === 'ignored_late_event_after_review').length, 3);
-  assert.ok(decided(x, 'rejected_unsolicited_run_started'));
+  assert.ok(decided(x, 'ignored_stale_dispatch')); // 無関係 dispatch は現 run と混同しない
   assert.doesNotThrow(() => step(rt(x.state), late, cfg, t(5)));     // 再生
   x = step(x.state, [ev(x.state, 'ev', 'evidence_submitted', t(5), { runId: 'r1', headSha: 'bbb222', evidence: [ok('V1'), ok('V2')] })], cfg, t(5));
   assert.equal(get(x.state, 'T1').state, 'verified'); assert.equal(get(x.state, 'T2').state, 'running'); // T2 が飢餓しない
@@ -699,4 +699,71 @@ test('P0-6 lock は編集可能な具体範囲: dir/** やワイルドカード�
     const c = mergeConfig(load(`config/${f}.example.json`));
     for (const p of ['.github/workflows/**', '**/.env.*', '**/credentials*', '**/*.pem']) assert.ok(c.protectedPaths.includes(p), `${f}:${p}`);
   }
+});
+
+// ---- 最終追加修正: review 中に観測した同一 dispatch の別 runId ----------------------
+function toReview() {
+  let r = step(base(), [], cfg, t(0));
+  r = step(r.state, [ev(r.state, 's', 'run_started', t(1), { runId: 'r1' })], cfg, t(1));
+  return step(r.state, [ev(r.state, 'f', 'run_finished', t(2), { runId: 'r1', result: 'success', headSha: 'bbb222' })], cfg, t(2));
+}
+const evid = (s, id, at, e = [ok('V1'), ok('V2')]) => ev(s, id, 'evidence_submitted', at, { runId: 'r1', headSha: 'bbb222', evidence: e });
+const dupStart = (s, id, at, runId) => ev(s, id, 'run_started', at, { runId });
+
+test('review 中の別 runId(r2) は隔離され、未確認の間 verified にも T2 起動にもならない（再配送/JSON往復含む）', () => {
+  let r = toReview();
+  r = step(r.state, [dupStart(r.state, 'd2', t(3), 'r2')], cfg, t(3));
+  assert.ok(decided(r, 'duplicate_run_quarantined_in_review'));
+  assert.equal(get(r.state, 'T1').state, 'review');
+  let x = step(rt(r.state), [evid(r.state, 'ev', t(4))], cfg, t(4));
+  assert.ok(decided(x, 'held_duplicate_run_unresolved'));
+  assert.equal(get(x.state, 'T1').state, 'review'); assert.equal(get(x.state, 'T2').state, 'queued'); assert.equal(x.dispatches.length, 0);
+  assert.equal(get(x.state, 'T1').evidence?.length || 0, 0); // 保留中の証拠は受理しない
+  x = step(rt(x.state), [dupStart(x.state, 'd2b', t(5), 'r2'), dupStart(x.state, 'd2', t(5), 'r2')], cfg, t(30));
+  assert.equal(x.dispatches.length, 0); assert.equal(computeKpis(x.state).duplicateDispatchCount, 1); // run 単位で1回
+  assert.equal(validateState(rt(x.state), cfg).ok, true);
+});
+
+test('複数の遅延重複 run: 全件の終端確認まで保留。部分/不一致/古い終端は解除不可。全確認後は成功を破棄して有界再試行', () => {
+  let r = toReview();
+  r = step(r.state, [dupStart(r.state, 'a', t(3), 'r2'), dupStart(r.state, 'b', t(3), 'r3')], cfg, t(3));
+  assert.equal(computeKpis(r.state).duplicateDispatchCount, 2);
+  // 部分: r2 のみ終端
+  let x = step(r.state, [ev(r.state, 'f2', 'run_finished', t(4), { runId: 'r2', result: 'failure', signature: 's' })], cfg, t(4));
+  assert.ok(decided(x, 'duplicate_run_terminal_recorded')); assert.equal(get(x.state, 'T1').state, 'review');
+  // 不一致/未観測 runId、古い時刻、証拠なし reconcile、別 dispatch は解除不可
+  const bad = [
+    ev(x.state, 'm1', 'run_finished', t(5), { runId: 'r9', result: 'failure', signature: 's' }),
+    ev(x.state, 'm2', 'run_finished', t(2), { runId: 'r3', result: 'failure', signature: 's' }),
+    ev(x.state, 'm3', 'run_reconciled', t(5), { runId: 'r3', outcome: 'ended' }),
+    ev(x.state, 'm4', 'run_reconciled', t(5), { runId: 'r3', outcome: 'never_started', by: 'a', ref: 'x' }),
+    ev(x.state, 'm5', 'run_finished', t(5), { runId: 'r3', result: 'failure', signature: 's', dispatchKey: 'T1:aaa111:9' }),
+    ev(x.state, 'm6', 'run_finished', t(5), { runId: 'r3', result: 'weird' }),
+  ];
+  x = step(rt(x.state), bad, cfg, t(6));
+  assert.equal(get(x.state, 'T1').state, 'review'); assert.equal(x.dispatches.length, 0);
+  assert.equal(get(x.state, 'T2').state, 'queued');
+  // 全確認（r3 は run_reconciled）→ 成功破棄 → retryable → 同一job内で新 attempt を1回だけ dispatch
+  x = step(rt(x.state), [ev(x.state, 'ok3', 'run_reconciled', t(7), { runId: 'r3', outcome: 'ended', by: 'obs', ref: 'ref' })], cfg, t(7));
+  assert.ok(x.decisions.some((d) => d.action === 'retryable' && d.signature === 'duplicate_run_observed(success_discarded)'));
+  assert.equal(get(x.state, 'T1').review, null); assert.notEqual(get(x.state, 'T1').state, 'verified');
+  assert.equal(x.dispatches.filter((d) => d.itemId === 'T1').length, 1); assert.equal(x.dispatches[0].dispatchKey, 'T1:aaa111:2');
+  assert.equal(step(rt(x.state), [], cfg, t(8)).dispatches.length, 0); // 再実行で二重起動しない
+});
+
+test('review 中の同一 run(r1) 遅延通知は誤隔離しない。通常の証拠で verified→T2 起動', () => {
+  let r = toReview();
+  r = step(r.state, [ev(r.state, 'l1', 'run_started', t(3), { runId: 'r1' }), ev(r.state, 'l2', 'heartbeat', t(3), { runId: 'r1' }), ev(r.state, 'l3', 'run_finished', t(3), { runId: 'r1', result: 'success', headSha: 'bbb222' })], cfg, t(3));
+  assert.ok(decided(r, 'ignored_already_registered')); assert.equal(get(r.state, 'T1').review.extra, undefined);
+  r = step(r.state, [evid(r.state, 'ev', t(4))], cfg, t(4));
+  assert.equal(get(r.state, 'T1').state, 'verified'); assert.equal(get(r.state, 'T2').state, 'running');
+  assert.equal(computeKpis(r.state).duplicateDispatchCount, 0);
+});
+
+test('verified 済みの後に観測した別 run は追跡しない（既知の制限）', () => {
+  let r = toReview();
+  r = step(r.state, [evid(r.state, 'ev', t(3))], cfg, t(3));
+  assert.equal(get(r.state, 'T1').state, 'verified');
+  const x = step(r.state, [dupStart(r.state, 'late', t(4), 'r2')], cfg, t(4));
+  assert.equal(get(x.state, 'T1').state, 'verified'); // 文書化された残存制限: Phase 2 の実 run 一覧で検出
 });

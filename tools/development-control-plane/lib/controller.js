@@ -247,11 +247,11 @@ function applyEvent(state, ev, cfg, decisions, now) {
     const needRun = ev.type !== 'run_reconciled';
     if (!nonEmpty(ev.baseSha) || !nonEmpty(ev.dispatchKey) || (needRun && !nonEmpty(ev.runId))) return d('rejected_unbound_event', { type: ev.type });
     const bound = ACTIVE.has(item.state) ? item.current : item.state === 'review' ? item.review : null;
-    if (ev.type === 'run_started' && !ACTIVE.has(item.state)) return d('rejected_unsolicited_run_started', { state: item.state });
+    if (ev.type === 'run_started' && !ACTIVE.has(item.state) && item.state !== 'review') return d('rejected_unsolicited_run_started', { state: item.state });
     if (!bound) return d('ignored_stale_run', { runId: ev.runId, state: item.state });
     if (ev.dispatchKey !== bound.dispatchKey) return d('ignored_stale_dispatch', { eventKey: ev.dispatchKey, currentKey: bound.dispatchKey });
     if (ev.baseSha !== bound.baseSha) return d('ignored_stale_sha', { eventSha: ev.baseSha, itemSha: bound.baseSha });
-    if (item.state === 'review' && ev.type !== 'evidence_submitted') return d('ignored_late_event_after_review', { type: ev.type, runId: ev.runId });
+    if (item.state === 'review' && ev.type !== 'evidence_submitted') return applyReviewRunEvent(state, item, ev, cfg, decisions, d);
     const extraIds = (bound.extra || []).map((x) => x.runId);
     if (ev.runId && (item.knownRunIds || []).includes(ev.runId) && ev.runId !== bound.runId && !extraIds.includes(ev.runId)) return d('rejected_reused_run_id', { runId: ev.runId });
   }
@@ -343,6 +343,7 @@ function applyEvent(state, ev, cfg, decisions, now) {
       const r = item.review;
       if (item.state !== 'review') return d('ignored_invalid_state', { state: item.state });
       if (r.runId !== ev.runId) return d('ignored_stale_run', { runId: ev.runId });
+      if (unresolvedReviewExtras(item).length) return d('held_duplicate_run_unresolved', { unresolved: unresolvedReviewExtras(item).map((x) => x.runId) }); // 観測済み重複 run が未確認の間は証拠を受理せず verified/失敗確定とも進めない
       if (!nonEmpty(ev.headSha)) return d('rejected_unbound_event', { reason: 'headSha なし' });
       if (ev.headSha !== r.headSha) return d('rejected_evidence_wrong_sha', { eventHead: ev.headSha, reviewHead: r.headSha });
       if (ms(at) < ms(r.finishedAt)) return d('rejected_out_of_order');
@@ -430,6 +431,38 @@ function applyEvent(state, ev, cfg, decisions, now) {
     }
     default: return d('ignored_unknown_event_type', { type: ev.type });
   }
+}
+
+const unresolvedReviewExtras = (item) => (item.review?.extra || []).filter((x) => !x.terminalAt);
+// review 中の run 系イベント。同一 dispatch の別 runId の run_started は実在し得るので隔離（lock 保持のまま verified/後続起動を止める）。
+function applyReviewRunEvent(state, item, ev, cfg, decisions, d) {
+  const r = item.review; const at = ev.at;
+  const ex = (r.extra || []).find((x) => x.runId === ev.runId);
+  if (ev.type === 'run_started') {
+    if (ev.runId === r.runId || ex) return d('ignored_already_registered', { runId: ev.runId });
+    if ((item.knownRunIds || []).includes(ev.runId)) return d('rejected_reused_run_id', { runId: ev.runId });
+    r.extra = [...(r.extra || []), { runId: ev.runId, startedAt: at, terminalAt: null }];
+    item.knownRunIds = [...(item.knownRunIds || []), ev.runId];
+    bump(state, 'duplicateRunObserved', `${r.dispatchKey}|${ev.runId}`);
+    item.nextAction = `review 中に重複 run ${ev.runId} を観測: 全観測 run の終端確認まで verified/後続起動を保留（lock 保持）`;
+    return d('duplicate_run_quarantined_in_review', { reviewRunId: r.runId, newRunId: ev.runId });
+  }
+  if (ev.type === 'heartbeat') return d(ex ? 'ignored_extra_run_heartbeat' : 'ignored_late_event_after_review', { type: ev.type, runId: ev.runId });
+  if (!ex) return d('ignored_late_event_after_review', { type: ev.type, runId: ev.runId });
+  if (ev.type === 'run_reconciled') {
+    if (!['ended', 'cancelled'].includes(ev.outcome)) return d('rejected_invalid_outcome');
+    if (!nonEmpty(ev.by) || !nonEmpty(ev.ref)) return d('rejected_reconcile_without_evidence');
+  } else if (ev.type === 'run_finished') {
+    if (!['success', 'failure'].includes(ev.result) && ev.stopClass === undefined) return d('rejected_invalid_result', { result: ev.result });
+  }
+  if (ex.terminalAt) return d('ignored_already_terminal', { runId: ev.runId });
+  if (ms(at) < ms(ex.startedAt)) return d('rejected_out_of_order');
+  ex.terminalAt = at; ex.by = ev.type === 'run_reconciled' ? `run_reconciled:${ev.by}` : 'run_finished';
+  if (ev.type === 'run_reconciled') item.reconcileLog = [...(item.reconcileLog || []), { at, by: ev.by, ref: ev.ref, outcome: ev.outcome, runId: ev.runId, dispatchKey: r.dispatchKey, was: 'duplicate_run_in_review' }];
+  const left = unresolvedReviewExtras(item);
+  if (left.length) return d('duplicate_run_terminal_recorded', { runId: ev.runId, remaining: left.map((x) => x.runId) });
+  // 全観測 run 終端確認済み。重複起動下の成功は採用しない（既存方針）→ 有界再試行へ。
+  return recordFailure(item, 'duplicate_run_observed(success_discarded)', at, cfg, decisions);
 }
 
 // run の終了が「確認された」ときの共通処理（run_finished / run_reconciled）
@@ -682,6 +715,8 @@ export function validateState(state, rawConfig = {}) {
       const r = it.review;
       if (!r || !nonEmpty(r.runId) || !nonEmpty(r.dispatchKey) || !nonEmpty(r.headSha) || !nonEmpty(r.baseSha) || !isIso(r.finishedAt)) E(`${n}: ${it.state} なのに review(run/HEAD) が不完全`);
     }
+    for (const x of (it.review?.extra || [])) if (!x || !nonEmpty(x.runId) || !isIso(x.startedAt) || (x.terminalAt !== null && !isIso(x.terminalAt)) || !(it.knownRunIds || []).includes(x.runId)) E(`${n}: review.extra 不正`);
+    if (it.state === 'verified' && unresolvedReviewExtras(it).length) E(`${n}: 未確認の重複 run があるのに verified`);
     if (it.state === 'verified') {
       const { missing } = levelStatus(it, cfg);
       if (missing.length) E(`${n}: verified なのに証拠不足 ${missing.join(',')}（現 run/HEAD に束縛された証拠のみ有効）`);
