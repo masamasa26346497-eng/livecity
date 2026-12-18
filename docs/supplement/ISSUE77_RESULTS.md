@@ -1217,3 +1217,13 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 再開: 前回記載の再生成コマンド後、`run-click-batches --ward chuo --ward-code 27128 ... --batch-dir docs/supplement/browser/batches-27128 --agg-out <新規json> --slice 20 --point interior --budget-min 20`(完了区間はスキップ)。
 - 平野(27126)の再開点: 全候補検査は未着手(標本70棟・限定チャンク53棟のみ)。再生成後 `run-click-batches --ward hirano --ward-code 27126 ... --batch-dir docs/supplement/browser/batches-27126 --slice 20 --point interior`。1168棟・25チャンクのため複数回に分ける。
 - 未達: 実GPU、河川、canonicalId/高さ照合、保留、lock外。福島・西のPC旧資産は未測定、住吉は位置対象/対照から除外、一律補正なし。正式採用0。
+
+## 2026-12-18 中央(27128) 全候補検査 第3回(再開、親 d7e3032、run 50209308176)
+開始前に実HEAD d7e3032(ブランチ `claude/issue-77-20261218-0026`)を確認。稼働中Actionsは自分のrunのみ(競合なし)。環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML+道路層、Chrome headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0。集計のみ(ID・座標なし)。
+- 再生成: overlay 557棟(前回と同値)。mission79(約1分)→道路層→run-ward-chunks(87秒)。
+- 52350410(95候補)は前回 slice20 で ETIMEDOUT のため **slice 5 に小分け**: 30/95 まで進み [30,35) で再び ETIMEDOUT(ソフトウェアGLの時間切れ。機能不具合とは区別、未検査として残る)。
+- その後 他チャンクを slice 20・14分予算で実行。累計(重複計上なし、`browser/27128-allcandidates-resume-1218-b2.json`): 19チャンク中 **11チャンク全候補検査済み**、検査 **350/557(62.8%)**、クリック350、補完pick 337、ID一致 **341/350**、パネル 347。失敗: pickMiss 13・idMismatch 9・未クリック0(失敗は消さず・差替えなし)。未検査 207棟・pending 8チャンク(52350410/412/420/421/422/430/431/432)。52350412 [20,40) は ETIMEDOUT。
+- ETIMEDOUT の失敗原因は匿名集計のみ(batchFailures)。失敗の原因分類(遮蔽/凹形状/pick奪取)は未実施。
+- **合格ではない**: allCandidatesChecked=false。検収表の中央行を更新。ゲート不変、**完了 0/24**。
+- 福島・西のPC旧資産の位置診断: 未入手のため未測定(補正なし)。住吉は対象・対照から除外。既存建物・POI優先は変更なし。canonicalId・高さ・河川・実GPU・lock外・保留・正式採用は未達。
+- 再開: 前回記載の再生成コマンド後、`run-click-batches ... --batch-dir docs/supplement/browser/batches-27128 --agg-out <新規json> --slice 20 --point interior --budget-min 20`。52350410 と 52350412 は `--only-chunk-ids <id> --slice 5` で個別に。

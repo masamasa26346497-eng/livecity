@@ -1,0 +1,96 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "batch": {
+  "onlyChunkIds": [
+   "52350411"
+  ],
+  "supplementOnly": true,
+  "populationOverlay": 557,
+  "assignedToAnyChunk": 162,
+  "unassignedToAnyChunk": 395
+ },
+ "ward": "chuo",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 557,
+  "tiles": 182,
+  "publishable": false,
+  "sampled": 20
+ },
+ "supplement": {
+  "sampled": 20,
+  "projected": 20,
+  "inView": 20,
+  "onCanvas": 20,
+  "pickedAsSupplement": 20,
+  "clicked": 20,
+  "idMatch": 20,
+  "panelLabelOk": 20,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {},
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 11,
+  "404 ward-vector-layer:waterways": 1,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 3758,
+ "optionReadyMs": 49185,
+ "buildingReadyMs": 519,
+ "wardVecReadyMs": 1,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 11008
+   }
+  }
+ },
+ "supReadyMs": 3,
+ "perChunk": [
+  {
+   "chunk": 11,
+   "chunkId": "52350411",
+   "status": "done",
+   "candidates": 54,
+   "sampled": 20,
+   "range": [
+    20,
+    40
+   ],
+   "projected": 20,
+   "onCanvas": 20,
+   "pickedAsSupplement": 20,
+   "clicked": 20,
+   "idMatch": 20,
+   "panelLabelOk": 20
+  }
+ ],
+ "mismatchDiag": [],
+ "mismatchCauses": {},
+ "sampleOutcome": {
+  "sampled": 20,
+  "idMatchAndPickedSup": 20,
+  "idMatchOnly": 0
+ },
+ "supPrimitives": {
+  "built": 369,
+  "loadedTiles": 9,
+  "state": "ready"
+ },
+ "supplementOnlyOk": true,
+ "ok": null,
+ "okNote": "--supplement-only: 補完クリックのみ(既存クリック・ON/OFFは未実施。ok判定は検収に使わない)"
+}
