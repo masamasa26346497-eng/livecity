@@ -1197,3 +1197,11 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 未実施: 全件(584)再検査(再生成後の6区間のみ)、既存建物クリック・ON/OFF(`--supplement-only`)、canonicalId・高さ照合、河川、実GPU、保留11,844、権利。福島・西のPC旧資産診断は未測定、住吉は対象外、補正なし。**完了 0/24**。検収表は全件検査(584/584・ID一致580)と合否を別扱いのまま、ゲート変更なし。
 ### 再開点
 再生成 `mission79-run --ward joto --max-mb 1500` → `build-ward-road-layer`(layers-out temp/layers-root/joto/layers) → `run-ward-chunks --ward-code 27118 --release 2026-11-18.0 --quarantine-self-intersections` → `cp -al temp/mission79/joto-2025 temp/localroot/pc23/joto-a1`、その後 `verify-ward-same-scene --only-chunk-ids <id> [--candidate-offset N --candidate-limit M] --supplement-only --point interior --diag-local <非公開パス>`。次の最小工程: 斜め遮蔽型の高さ不明候補に対し、pickを真上固定にする/POI優先の仕様判断(オーナー判断が必要)、既存建物クリック回帰の再実施。
+
+## 2026-12-18 中央(27128) 全候補検査バッチ(第1回・再開可能)
+親 c4bc0ed。実データ・CI・Chrome headless SwiftShader(実GPUではない)・loopback。城東の証跡(584/584検査、ID一致580/584、遮蔽型3)は変更せず保持し、城東の追加調査はしていない。
+- 再生成: mission79-run(約67秒)→道路層 11,008面→run-ward-chunks(151秒、overlay 557棟、overlayMinusUniqueSourceIds=0。前回と同値)。
+- `run-click-batches --slice 20 --point interior --budget-min 19`(真上相当の内部代表点。斜め遮蔽は別記録): 19チャンク中 **5チャンク完了**、検査 **87/557(15.6%)**、pick(補完)79、ID一致82、パネル86、失敗 pickMiss 8・idMismatch 5・未クリック0。**未検査 470候補・pending 14チャンク**(うち 52350329 は ETIMEDOUT=ソフトウェアGLの時間切れで機能不具合とは区別)。
+- 合格ではない: allCandidatesChecked=false。合格条件は緩めていない。失敗の原因分類(遮蔽/凹形状/pick奪取)は未実施。ID入り診断は非公開 /tmp のみ(コミットなし)。
+- 再開: `mission79-run --ward chuo --max-mb 1500` → `build-ward-road-layer --ward chuo --tran temp/mission79/chuo-work/tran --ward-dir temp/mission79/chuo-2025 --layers-out temp/layers-root/chuo/layers` → `run-ward-chunks --ward-code 27128 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000` → `cp -al temp/mission79/chuo-2025 temp/localroot/pc23/chuo-a1` → `run-click-batches ... --batch-dir docs/supplement/browser/batches-27128 --agg-out <新規json>`(完了チャンクはスキップ)。
+- 平野(27126)・他区は今回未着手。正式採用0、publishable=false、河川/実GPU/canonicalId・高さ突合/lock外ゲート維持。
