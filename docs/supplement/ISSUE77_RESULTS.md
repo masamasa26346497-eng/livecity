@@ -1237,3 +1237,13 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - **合格ではない**: allCandidatesChecked=false。検収表の中央行を更新。ゲート不変、**完了 0/24**。
 - 福島・西のPC旧資産の位置診断: 未入手のため未測定(補正なし)。住吉は対象・対照から除外。既存建物・POI優先は変更なし。canonicalId・高さ・河川・実GPU・lock外・保留・正式採用は未達。
 - 再開: 前回記載の再生成コマンド後、`run-click-batches ... --agg-out <新規json> --slice 20 --point interior --budget-min 10`(timeout は budget+10分以上に)。52350412 は `--only-chunk-ids 52350412 --slice 2`。
+
+## 2026-12-18 中央(27128) 全候補検査 第5回(完走、親 5ec905f、run 50248067738)
+開始前に実HEAD 5ec905f(親30bfc5d)を確認。稼働中Actionsは自分のrunのみ(競合なし)。環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML+道路層、Chrome headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0。集計のみ(ID・座標なし)。
+- 再生成: mission79→道路層11,008面→run-ward-chunks(106秒)。overlay 557棟・overlayMinusUniqueSourceIds=0(前回と同値)。
+- 52350412 は slice 2 で完走。52350430 は slice 10 で ETIMEDOUT(ソフトウェアGLの時間切れ、機能不具合とは区別)→ slice 3 で再試行し完走。他チャンクも小バッチ。
+- 累計(重複計上なし、`browser/27128-allcandidates-resume-1218-b4.json`): **19/19チャンク全候補検査済み、557/557棟検査**、クリック557、補完pick 531、ID一致 **536/557**、パネル 547。失敗: pickMiss 26・idMismatch 21・未クリック0(失敗は消さず差替えなし)。未検査0。
+- **合格ではない**: ID一致 536/557 のため allCandidatesChecked=false。原因分類(遮蔽/凹形状/POI優先/pick奪取)は未実施。城東の既知型(斜め既存屋根・POI)と同種かは未確認。
+- 検収表の中央行を更新。ゲート不変、**完了 0/24**。既存建物クリック・ON/OFF は今回再測定していない(`--supplement-only`)。
+- 福島・西のPC旧資産: CIから読めず未入手のため位置診断は未測定(補正なし)。住吉は対象・対照から除外。canonicalId・高さ・河川・実GPU・lock外・保留・正式採用は未達、既存建物/POI優先は変更なし。
+- 再開点(次): 失敗47件(pickMiss26/idMismatch21)を `--candidate-offset/--candidate-limit` で該当区間のみ再検査し、`--diag-local`(非公開)で真上/斜め・POI/既存屋根/凹形状に分類。平野(27126)の全候補検査は未着手。
