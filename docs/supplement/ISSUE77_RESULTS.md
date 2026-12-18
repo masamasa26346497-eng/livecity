@@ -1256,3 +1256,8 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - **コード修正なし**: POI優先・既存屋根優先を変えると既存建物/POIクリックを壊すため、オーナー判断事項。残る失敗8行は diag 未取得で未分類。既存建物/POIクリック・ON/OFF回帰は今回未再測定(`--supplement-only`)。重複の可能性(既存と候補の輪郭重なり)は前回の元GML照合(重心が既存輪郭内0)から変わらず。
 - 福島・西のPC旧資産位置診断: CIから読めず未入手のため**未測定**(住吉除外・一律補正なし)。河川・canonicalId/高さ突合・実GPU・lock外・保留・正式採用は未達。検収表ゲート不変、**完了 0/24**。
 - 再開点: 同コマンドで `--only-chunk-ids` を失敗チャンクに絞り `--slice 5`、`--batch-dir temp/batches-recheck2`、`--diag-local <非公開>`。集計: `browser/27128-failure-recheck-1218.json`、`27128-failure-classification-1218.json`。
+
+## 2026-12-18 西(27106) repo内2024部分資産×2025再生成の位置比較(親 2a0c0bc、run 50337835138)
+開始前に実HEAD 2a0c0bc を確認(稼働中Actionsは自分のrunのみ、競合なし)。環境: CI、PLATEAU2025(lock内)再生成(mission79)、`public/mission37h-3dtiles/nishi-sample`(2024由来・2メッシュ・3,893棟、repo内の部分資産)。集計のみ。
+- 同一 gml:id **3,893/3,893 一致**、中央値 dx=dz=0、p50/p90/p99/max すべて 0m、1m超 0・5m超 0(`pipeline-trace/nishi-2024-vs-2025.json`)。2024→2025で位置は動いていない。
+- **比較できないもの(未測定)**: 西のOSM(45I)道路・河川・鉄道は repo に無く(`mission37c-layers` は住吉のみ)、PC旧資産は未入手。よって「2024建物×45I」の位置診断は**未測定**。福島は repo 内に2024資産自体が無く未測定。住吉は除外、一律補正なし。
