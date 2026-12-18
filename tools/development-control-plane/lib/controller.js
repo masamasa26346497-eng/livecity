@@ -23,7 +23,8 @@ export const STOP_CLASSES = {
 };
 
 // 設定で減らせない絶対保護（approval_granted でも突破不可。scope_changed で範囲を変えるしかない）
-export const BASELINE_PROTECTED = ['.github/workflows/**', '.env', '.env.*', '**/.env', '**/.env.*'];
+// 不変。config は追加のみ可能で、これらを減らせない。lock が（ワイルドカードで）これらに「重なり得る」場合も該当扱い。
+export const BASELINE_PROTECTED = ['.github/workflows/**', '.env', '.env.*', '**/.env', '**/.env.*', '**/credentials*', '**/*.pem', '**/*.key', 'secrets/**'];
 export const BASELINE_FORBIDDEN = [
   'main への直接 push / merge', '既存 PR・既存ブランチへの push',
   '.github/workflows・secret・権限の変更', '外部 API 連携・課金につながる操作',
@@ -128,15 +129,12 @@ export function locksOverlap(a, b) {
   for (const x of pa) for (const y of pb) if (patOverlap(x, y)) return true;
   return false;
 }
-// 保護パス判定。先頭が `**/` の名前固定パターン（例 `**/.env.*`）は、ディレクトリ全体を指す lock（末尾 `**`）には
-// 適用しない（全ディレクトリ lock が常に該当してしまうため）。明示的なファイル/名前を指す lock には適用する。
-// ディレクトリ lock 配下の .env 等は expand しない既知の制約（docs 参照）。
+// 保護パス判定（fail closed）。item.locks は「編集してよい具体範囲（edit manifest）」として扱う。
+// lock が保護パターンに「重なり得る」なら（例 `tools/a/**` は `tools/a/.env.production` を含み得る）該当とする。
+// 保護との交差を避けるには、具体的なファイル lock（ワイルドカードなし）へ範囲を絞る必要がある。
 export function lockHitsProtected(locks, protectedPats) {
   const pl = locks.map(parsePattern), pp = protectedPats.map(parsePattern);
-  for (const x of pl) for (const y of pp) {
-    if (y[0] === '**' && x[x.length - 1] === '**') continue;
-    if (patOverlap(x, y)) return true;
-  }
+  for (const x of pl) for (const y of pp) if (patOverlap(x, y)) return true;
   return false;
 }
 
@@ -154,12 +152,35 @@ function endCurrent(item, at, outcome) {
   item.current = null; item.lease = null; item.pendingStop = null; item.cancelRequest = null; item.reconcile = null;
   syncCompat(item);
 }
+// 停止は世代(gen)付き。既に未解決の停止がある item へ別理由の停止が来ても上書きしない（additional に積む）。
 function stop(item, cls, reason, at, resume) {
-  item.stop = { class: cls, reason, resume, at };
+  item.stopGen = (item.stopGen || 0) + 1;
+  item.stop = { class: cls, reason, resume, at, gen: item.stopGen, baseSha: item.baseSha, additional: [] };
   item.nextAction = `停止中(${cls}): ${resume}`;
   item.lease = null;
   move(item, STOP_CLASSES[cls], at, `stop:${cls}`);
 }
+const stopEntries = (item) => (item.stop ? [item.stop, ...(item.stop.additional || [])] : []);
+function addStop(item, cls, reason, at, resume) {
+  if (!item.stop) return stop(item, cls, reason, at, resume);
+  if (stopEntries(item).some((e) => e.class === cls)) return false;
+  item.stopGen = (item.stopGen || 0) + 1;
+  item.stop.additional.push({ class: cls, reason, resume, at, gen: item.stopGen, baseSha: item.baseSha });
+  if (STOP_CLASSES[cls] === 'blocked' && item.state === 'needs_approval') move(item, 'blocked', at, `stop+:${cls}`);
+  return true;
+}
+// cls の停止だけを解除。他の未解決停止が残れば item は停止状態のまま（先頭へ昇格）。全解除なら true。
+function clearStop(item, cls, at) {
+  const rest = stopEntries(item).filter((e) => e.class !== cls);
+  if (!rest.length) { item.stop = null; return true; }
+  const [p, ...more] = rest;
+  item.stop = { ...p, additional: more.map((m) => ({ ...m, additional: undefined })) };
+  item.nextAction = `停止中(${p.class}): ${p.resume}（他の未解決停止あり）`;
+  if (item.state !== STOP_CLASSES[p.class]) move(item, STOP_CLASSES[p.class], at, `stop:${p.class}(remaining)`);
+  return false;
+}
+const unresolvedExtras = (item) => (item.current?.extra || []).filter((x) => !x.terminalAt);
+const sameSet = (a, b) => Array.isArray(a) && JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 function bump(state, name, key) {
   state.counters = state.counters || {}; state.audit = state.audit || {};
   const list = (state.audit[name] = state.audit[name] || []);
@@ -179,7 +200,7 @@ function recordFailure(item, signature, at, cfg, decisions) {
   endCurrent(item, at, `failure:${signature}`);
   item.review = null;
   if (item.failures.length > retriesAllowed(item, cfg)) {
-    stop(item, 'retry_exhausted', `失敗 ${item.failures.length} 回 > 再試行上限 ${retriesAllowed(item, cfg)}（直近: ${signature}）`, at,
+    addStop(item, 'retry_exhausted', `失敗 ${item.failures.length} 回 > 再試行上限 ${retriesAllowed(item, cfg)}（直近: ${signature}）`, at,
       '原因調査後、approval_granted{class:retry_exhausted, ref, extraRetries} が必要');
     decisions.push({ itemId: item.id, action: 'blocked_retry_exhausted', signature });
   } else {
@@ -207,7 +228,7 @@ function protectedStatus(item, cfg) {
   const abs = lockHitsProtected(item.locks, BASELINE_PROTECTED);
   const cfgHit = abs || lockHitsProtected(item.locks, cfg.protectedPaths);
   const pa = item.protectedApproval;
-  const approved = !abs && cfgHit && !!pa && JSON.stringify([...pa.locks].sort()) === JSON.stringify([...item.locks].sort());
+  const approved = !abs && cfgHit && !!pa && sameSet(pa.locks, item.locks);
   return { abs, hit: cfgHit, blocked: cfgHit && !approved };
 }
 
@@ -230,39 +251,70 @@ function applyEvent(state, ev, cfg, decisions, now) {
     if (!bound) return d('ignored_stale_run', { runId: ev.runId, state: item.state });
     if (ev.dispatchKey !== bound.dispatchKey) return d('ignored_stale_dispatch', { eventKey: ev.dispatchKey, currentKey: bound.dispatchKey });
     if (ev.baseSha !== bound.baseSha) return d('ignored_stale_sha', { eventSha: ev.baseSha, itemSha: bound.baseSha });
-    if (ev.runId && (item.knownRunIds || []).includes(ev.runId) && ev.runId !== bound.runId) return d('rejected_reused_run_id', { runId: ev.runId });
+    if (item.state === 'review' && ev.type !== 'evidence_submitted') return d('ignored_late_event_after_review', { type: ev.type, runId: ev.runId });
+    const extraIds = (bound.extra || []).map((x) => x.runId);
+    if (ev.runId && (item.knownRunIds || []).includes(ev.runId) && ev.runId !== bound.runId && !extraIds.includes(ev.runId)) return d('rejected_reused_run_id', { runId: ev.runId });
   }
 
   switch (ev.type) {
     case 'run_started': {
       const c = item.current;
       if (ms(at) < ms(c.dispatchedAt)) return d('rejected_out_of_order');
-      if (c.runId && c.runId !== ev.runId) {
-        bump(state, 'duplicateRunObserved', ev.id);
-        return d('rejected_duplicate_run', { existingRunId: c.runId, newRunId: ev.runId });
-      }
       if (c.runId === ev.runId) return d('ignored_already_registered');
+      if (c.runId && c.runId !== ev.runId) {
+        // 同一 dispatch に別 runId = 実重複起動の可能性。admission は拒否するが、実 run は存在し得るので隔離（lock・枠を保持）。
+        c.extra = c.extra || [];
+        if (c.extra.some((x) => x.runId === ev.runId)) return d('ignored_already_registered');
+        c.extra.push({ runId: ev.runId, startedAt: at, terminalAt: null });
+        item.knownRunIds = [...(item.knownRunIds || []), ev.runId];
+        bump(state, 'duplicateRunObserved', `${c.dispatchKey}|${ev.runId}`); // 一意な run 単位で計数（event id 単位ではない）
+        item.reconcile = { since: at, reason: 'duplicate_run' };
+        item.nextAction = `重複 run ${ev.runId} を観測: 全観測 run の終端確認(run_finished/run_reconciled)まで lock・枠を保持`;
+        if (item.state === 'running') move(item, 'reconcile_pending', at, 'duplicate_run_quarantine');
+        return d('duplicate_run_quarantined', { existingRunId: c.runId, newRunId: ev.runId });
+      }
       c.runId = ev.runId; c.startedAt = at;
       item.knownRunIds = [...(item.knownRunIds || []), ev.runId];
       item.lease = { owner: cfg.implementer, heartbeatAt: at, expiresAt: addSec(at, cfg.leaseTtlSec) };
-      if (item.state === 'reconcile_pending' && !item.pendingStop && !item.cancelRequest) { item.reconcile = null; move(item, 'running', at, 'run_started(late)'); }
+      if (item.state === 'reconcile_pending' && !item.pendingStop && !item.cancelRequest && !unresolvedExtras(item).length) { item.reconcile = null; move(item, 'running', at, 'run_started(late)'); }
       syncCompat(item);
       return d('run_registered', { runId: ev.runId });
     }
     case 'heartbeat': {
       const c = item.current;
+      if ((c.extra || []).some((x) => x.runId === ev.runId)) return d('ignored_extra_run_heartbeat', { runId: ev.runId }); // 重複 run の生存は lease を延ばさない
       if (!c.runId || c.runId !== ev.runId) return d('ignored_stale_run', { runId: ev.runId });
+      if (c.pending) return d('ignored_after_primary_finish');
       if (item.lease && ms(at) <= ms(item.lease.heartbeatAt)) return d('ignored_out_of_order_heartbeat');
       item.lease = { owner: cfg.implementer, heartbeatAt: at, expiresAt: addSec(at, cfg.leaseTtlSec) };
-      if (item.state === 'reconcile_pending' && !item.pendingStop && !item.cancelRequest) { item.reconcile = null; move(item, 'running', at, 'heartbeat(alive)'); return d('revived_by_heartbeat'); }
+      if (item.state === 'reconcile_pending' && !item.pendingStop && !item.cancelRequest && !unresolvedExtras(item).length) { item.reconcile = null; move(item, 'running', at, 'heartbeat(alive)'); return d('revived_by_heartbeat'); }
       return d('lease_extended');
     }
     case 'run_finished': {
       const c = item.current;
       if (!c.runId) return d('rejected_finish_before_start', { runId: ev.runId });
+      const ex = (c.extra || []).find((x) => x.runId === ev.runId);
+      if (ex) { // 重複 run の終端（結果の成否は問わず「終わった」ことのみ使う）
+        if (ex.terminalAt) return d('ignored_already_terminal', { runId: ev.runId });
+        if (ms(at) < ms(ex.startedAt)) return d('rejected_out_of_order');
+        ex.terminalAt = at; ex.by = 'run_finished';
+        return afterExtraResolved(item, at, cfg, decisions, d, ev.runId);
+      }
       if (c.runId !== ev.runId) return d('ignored_stale_run', { runId: ev.runId });
+      if (c.pending) return d('ignored_already_finished', { runId: ev.runId });
       if (ms(at) < ms(c.startedAt)) return d('rejected_out_of_order');
-      if (!['success', 'failure'].includes(ev.result) && !(ev.stopClass && STOP_CLASSES[ev.stopClass])) return d('rejected_invalid_result');
+      if (item.lease && ms(at) < ms(item.lease.heartbeatAt)) return d('rejected_terminal_older_than_heartbeat', { heartbeatAt: item.lease.heartbeatAt }); // より新しい生存証拠がある → ロック解放不可
+      const hasStop = ev.stopClass !== undefined;
+      if (hasStop && !STOP_CLASSES[ev.stopClass]) return d('rejected_invalid_result', { stopClass: ev.stopClass });
+      if (!['success', 'failure'].includes(ev.result) && !(hasStop && ev.result === undefined)) return d('rejected_invalid_result', { result: ev.result });
+      if (ev.result === 'success' && hasStop) { // 矛盾した終了報告: 成功としても停止としても確定しない。実終了の確認(reconcile)待ち。
+        if (!item.pendingStop) item.pendingStop = { class: ev.stopClass, reason: ev.reason || 'contradictory_finish', at, additional: [] };
+        else if (item.pendingStop.class !== ev.stopClass) item.pendingStop.additional.push({ class: ev.stopClass, reason: ev.reason || 'contradictory_finish', at });
+        item.reconcile = { since: at, reason: 'contradictory_finish' };
+        item.nextAction = '矛盾した run_finished(success+stopClass): run_reconciled{ended} 待ち。停止は維持し verified にしない。lock 保持';
+        if (item.state === 'running') move(item, 'reconcile_pending', at, 'contradictory_finish');
+        return d('rejected_contradictory_finish', { stopClass: ev.stopClass });
+      }
       if (ev.result === 'success' && !nonEmpty(ev.headSha)) return d('rejected_missing_head_sha');
       return finishConfirmed(item, { at, result: ev.result, stopClass: ev.stopClass, reason: ev.reason, signature: ev.signature, headSha: ev.headSha, branch: ev.branch, pr: ev.pr }, cfg, decisions, d);
     }
@@ -271,6 +323,16 @@ function applyEvent(state, ev, cfg, decisions, now) {
       if (!['ended', 'cancelled', 'never_started'].includes(ev.outcome)) return d('rejected_invalid_outcome');
       if (!nonEmpty(ev.by) || !nonEmpty(ev.ref)) return d('rejected_reconcile_without_evidence');
       if (ms(at) < ms(c.dispatchedAt)) return d('rejected_out_of_order');
+      if (item.lease && ms(at) < ms(item.lease.heartbeatAt)) return d('rejected_terminal_older_than_heartbeat', { heartbeatAt: item.lease.heartbeatAt });
+      const ex = ev.outcome !== 'never_started' && (c.extra || []).find((x) => x.runId === ev.runId);
+      if (ex) {
+        if (ex.terminalAt) return d('ignored_already_terminal', { runId: ev.runId });
+        if (ms(at) < ms(ex.startedAt)) return d('rejected_out_of_order');
+        ex.terminalAt = at; ex.by = `run_reconciled:${ev.by}`;
+        item.reconcileLog = [...(item.reconcileLog || []), { at, by: ev.by, ref: ev.ref, outcome: ev.outcome, runId: ev.runId, dispatchKey: c.dispatchKey, was: 'duplicate_run' }];
+        return afterExtraResolved(item, at, cfg, decisions, d, ev.runId);
+      }
+      if (c.pending) return d('ignored_already_finished', { runId: ev.runId });
       if (ev.outcome === 'never_started' && c.runId) return d('rejected_reconcile_mismatch', { reason: 'run は登録済み' });
       if (ev.outcome !== 'never_started' && (!c.runId || ev.runId !== c.runId)) return d('rejected_reconcile_mismatch', { reason: 'runId 不一致/未登録' });
       const was = item.reconcile?.reason || 'reconciled';
@@ -300,10 +362,15 @@ function applyEvent(state, ev, cfg, decisions, now) {
     case 'stop_requested': {
       if (!STOP_CLASSES[ev.class]) return d('rejected_unknown_stop_class');
       if (ACTIVE.has(item.state)) { // 実 run の生死が未確認 → lock を保持して確認待ち
-        item.pendingStop = { class: ev.class, reason: ev.reason || ev.class, at };
+        if (!item.pendingStop) item.pendingStop = { class: ev.class, reason: ev.reason || ev.class, at, additional: [] };
+        else if (item.pendingStop.class !== ev.class && !item.pendingStop.additional.some((a) => a.class === ev.class)) item.pendingStop.additional.push({ class: ev.class, reason: ev.reason || ev.class, at });
         if (item.state === 'running') { item.reconcile = { since: at, reason: 'stop_requested' }; move(item, 'reconcile_pending', at, 'stop_requested(pending)'); }
         item.nextAction = '停止要求あり: run の終了確認(run_finished/run_reconciled)待ち。lock 保持';
         return d('stop_pending_confirmation', { class: ev.class });
+      }
+      if (item.stop) { // 既存の未解決停止（retry_exhausted 等）を上書きしない
+        const added = addStop(item, ev.class, ev.reason || ev.class, at, resumeHint(ev.class));
+        return d(added ? 'stop_added_to_unresolved' : 'ignored_duplicate_stop', { class: ev.class, primary: item.stop.class });
       }
       stop(item, ev.class, ev.reason || ev.class, at, resumeHint(ev.class));
       return d('stopped', { class: ev.class });
@@ -311,28 +378,42 @@ function applyEvent(state, ev, cfg, decisions, now) {
     case 'approval_granted': {
       if (item.state !== 'needs_approval' && item.state !== 'blocked') return d('ignored_invalid_state', { state: item.state });
       if (!nonEmpty(ev.by) || !nonEmpty(ev.ref)) return d('rejected_resume_without_evidence');
-      if (!item.stop || item.stop.class !== ev.class) return d('rejected_resume_class_mismatch', { have: item.stop?.class, got: ev.class });
+      const ent = stopEntries(item).find((e) => e.class === ev.class);
+      if (!ent) return d('rejected_resume_class_mismatch', { have: stopEntries(item).map((e) => e.class), got: ev.class });
       if (item.current) return d('rejected_resume_active_run');
+      // 承認は「その停止インスタンス」(gen)・item・base・lock 範囲に束縛。class だけでは後続の同 class 停止を承認できない。
+      if (!Number.isInteger(ev.stopGen) || ev.stopGen !== ent.gen) return d('rejected_stale_approval_generation', { have: ent.gen, got: ev.stopGen ?? null });
+      if (ev.baseSha !== item.baseSha) return d('rejected_approval_wrong_base', { have: item.baseSha, got: ev.baseSha ?? null });
+      if (ms(at) < ms(ent.at)) return d('rejected_stale_approval', { stopAt: ent.at });
+      if (!sameSet(ev.approvedLocks, item.locks)) return d('rejected_approval_scope_mismatch');
       if (ev.class === 'protected_path') {
         if (lockHitsProtected(item.locks, BASELINE_PROTECTED)) return d('rejected_absolute_protected_path'); // 承認では突破不可
-        if (!Array.isArray(ev.approvedLocks) || JSON.stringify([...ev.approvedLocks].sort()) !== JSON.stringify([...item.locks].sort())) return d('rejected_protected_scope_mismatch');
         item.protectedApproval = { locks: [...item.locks], by: ev.by, ref: ev.ref, at };
       }
-      let extra = 0;
-      if (ev.class === 'retry_exhausted') { extra = ev.extraRetries === undefined ? 1 : ev.extraRetries; if (!Number.isInteger(extra) || extra < 1 || extra > 5) return d('rejected_invalid_extra_retries'); item.extraRetries = (item.extraRetries || 0) + extra; }
-      item.resumes = [...(item.resumes || []), { at, by: ev.by, ref: ev.ref, class: ev.class, stoppedAt: item.stop.at }];
-      item.stop = null; item.nextAction = '再開（ready。dispatch は新しい attempt/key で再判定）';
+      if (ev.class === 'retry_exhausted') { // 再試行の延長はオーナーの明示数値のみ（既定なし）
+        const extra = ev.extraRetries;
+        if (!Number.isInteger(extra) || extra < 1 || extra > 5) return d('rejected_invalid_extra_retries');
+        item.extraRetries = (item.extraRetries || 0) + extra;
+      }
+      item.resumes = [...(item.resumes || []), { at, by: ev.by, ref: ev.ref, class: ev.class, stoppedAt: ent.at, gen: ent.gen }];
+      if (!clearStop(item, ev.class, at)) return d('approval_partial', { class: ev.class, remaining: stopEntries(item).map((e) => e.class) });
+      item.nextAction = '再開（ready。dispatch は新しい attempt/key で再判定）';
       move(item, 'ready', at, `resume:${ev.class}`);
       return d('resumed', { class: ev.class });
     }
     case 'scope_changed': { // 保護パス停止中の範囲変更（承認とは別。絶対保護に触れる範囲は不可）
-      if (!item.stop || item.stop.class !== 'protected_path' || item.current) return d('ignored_invalid_state', { state: item.state });
+      const ent = stopEntries(item).find((e) => e.class === 'protected_path');
+      if (!ent || item.current) return d('ignored_invalid_state', { state: item.state });
       if (!nonEmpty(ev.by) || !nonEmpty(ev.ref)) return d('rejected_resume_without_evidence');
+      if (!Number.isInteger(ev.stopGen) || ev.stopGen !== ent.gen) return d('rejected_stale_approval_generation', { have: ent.gen, got: ev.stopGen ?? null });
+      if (ev.baseSha !== item.baseSha) return d('rejected_approval_wrong_base');
+      if (ms(at) < ms(ent.at)) return d('rejected_stale_approval', { stopAt: ent.at });
       if (!Array.isArray(ev.locks) || !ev.locks.length || ev.locks.some((p) => validatePattern(p))) return d('rejected_invalid_locks');
       if (lockHitsProtected(ev.locks, BASELINE_PROTECTED)) return d('rejected_absolute_protected_path');
       item.locks = [...ev.locks]; item.protectedApproval = null;
-      item.resumes = [...(item.resumes || []), { at, by: ev.by, ref: ev.ref, class: 'protected_path', stoppedAt: item.stop.at }];
-      item.stop = null; item.nextAction = '範囲変更後 ready';
+      item.resumes = [...(item.resumes || []), { at, by: ev.by, ref: ev.ref, class: 'protected_path', stoppedAt: ent.at, gen: ent.gen }];
+      if (!clearStop(item, 'protected_path', at)) return d('scope_changed_partial', { remaining: stopEntries(item).map((e) => e.class) });
+      item.nextAction = '範囲変更後 ready';
       move(item, 'ready', at, 'resume:protected_path(scope_changed)');
       return d('scope_changed');
     }
@@ -352,13 +433,32 @@ function applyEvent(state, ev, cfg, decisions, now) {
 }
 
 // run の終了が「確認された」ときの共通処理（run_finished / run_reconciled）
-function finishConfirmed(item, r, cfg, decisions, d) {
-  const { at } = r;
+function afterExtraResolved(item, at, cfg, decisions, d, runId) {
   const c = item.current;
+  const left = unresolvedExtras(item);
+  if (left.length || !c.pending) return d('duplicate_run_terminal_recorded', { runId, remaining: left.map((x) => x.runId), primaryFinished: !!c.pending });
+  const r = { ...c.pending, at }; c.pending = null;
+  return finishConfirmed(item, r, cfg, decisions, d);
+}
+function finishConfirmed(item, r, cfg, decisions, d) {
+  let { at } = r;
+  const c = item.current;
+  const un = unresolvedExtras(item);
+  if (un.length) { // 観測済みの他 run が未確認 → 置換・review・verified へ進めない（lock・枠保持）
+    c.pending = { ...r };
+    item.reconcile = { since: at, reason: 'duplicate_runs_unresolved' };
+    item.nextAction = `主 run は終了確認済みだが重複 run ${un.map((x) => x.runId).join(',')} が未確認: 全 run の終端確認まで lock 保持`;
+    if (item.state === 'running') move(item, 'reconcile_pending', at, 'duplicate_runs_unresolved');
+    return d('awaiting_duplicate_run_resolution', { unresolved: un.map((x) => x.runId) });
+  }
+  if ((c.extra || []).length && r.result === 'success') r = { at, result: 'failure', signature: 'duplicate_run_observed(success_discarded)' }; // 重複起動下の成功は採用しない
   if (item.cancelRequest) { endCurrent(item, at, 'cancelled'); item.review = null; item.nextAction = 'なし（cancelled）'; move(item, 'cancelled', at, item.cancelRequest?.reason || 'cancel(confirmed)'); return d('cancelled', { confirmed: true }); }
   if (item.pendingStop) {
     const ps = item.pendingStop; endCurrent(item, at, `stopped:${ps.class}`);
-    stop(item, ps.class, ps.reason, at, resumeHint(ps.class)); return d('stopped', { class: ps.class, confirmed: true });
+    const more = [...(ps.additional || [])]; if (r.stopClass && STOP_CLASSES[r.stopClass] && r.stopClass !== ps.class) more.push({ class: r.stopClass, reason: r.reason || r.stopClass });
+    addStop(item, ps.class, ps.reason, at, resumeHint(ps.class));
+    for (const m of more) addStop(item, m.class, m.reason, at, resumeHint(m.class));
+    return d('stopped', { class: ps.class, confirmed: true });
   }
   if (r.result === 'success') {
     item.branch = r.branch || item.branch; item.pr = r.pr || item.pr;
@@ -370,7 +470,7 @@ function finishConfirmed(item, r, cfg, decisions, d) {
   }
   if (r.stopClass && STOP_CLASSES[r.stopClass]) {
     endCurrent(item, at, `stopped:${r.stopClass}`);
-    stop(item, r.stopClass, r.reason || r.stopClass, at, resumeHint(r.stopClass));
+    addStop(item, r.stopClass, r.reason || r.stopClass, at, resumeHint(r.stopClass));
     return d('stopped', { class: r.stopClass });
   }
   return recordFailure(item, r.signature || 'unknown_failure', at, cfg, decisions);
@@ -429,7 +529,7 @@ export function step(inputState, events, rawConfig, now) {
     if (['queued', 'ready', 'retryable'].includes(it.state)) {
       const p = protectedStatus(it, cfg);
       if (p.blocked) {
-        stop(it, 'protected_path', `lock が保護パスに該当${p.abs ? '（絶対保護: 承認不可）' : ''}: ${it.locks.join(',')}`, now,
+        addStop(it, 'protected_path', `lock が保護パスに該当${p.abs ? '（絶対保護: 承認不可）' : ''}: ${it.locks.join(',')}`, now,
           p.abs ? 'scope_changed{locks, by, ref} で範囲を変更（承認では解除不可）' : 'approval_granted{class:protected_path, approvedLocks, by, ref} または scope_changed');
         decisions.push({ itemId: it.id, action: 'needs_approval_protected_path', absolute: p.abs });
       }
@@ -465,6 +565,7 @@ export function step(inputState, events, rawConfig, now) {
     const unmet = (it.deps || []).filter((id) => byId.get(id)?.state !== 'verified');
     if (unmet.length) { why('deps_not_verified', { pending: unmet }); continue; }
     if (protectedStatus(it, cfg).blocked) { why('protected_path'); continue; }
+    if ((it.failures || []).length > retriesAllowed(it, cfg)) { why('retry_budget_exhausted', { failures: it.failures.length, allowed: retriesAllowed(it, cfg) }); continue; } // stop 状態に依存しない最終ゲート
     if (it.attempt > (it.failures || []).length + (it.resumes || []).length) { why('attempt_not_justified'); continue; } // 再 dispatch には失敗確認か承認が必須
     const key = `${it.id}:${it.baseSha}:${it.attempt + 1}`;
     if (state.dispatchedKeys.includes(key)) { bump(state, 'duplicateDispatchBlocked', key); why('duplicate_dispatch_key', { key }); continue; }
@@ -514,6 +615,7 @@ export function buildComment(it, cfg) {
   return lines.join('\n');
 }
 
+function lockHitsProtectedSafe(locks, pats) { try { return Array.isArray(locks) && lockHitsProtected(locks, pats); } catch { return false; } }
 // ---- 検証 ---------------------------------------------------------------------
 export function validateState(state, rawConfig = {}) {
   const errs = [];
@@ -571,6 +673,9 @@ export function validateState(state, rawConfig = {}) {
         if (c.runId && !(it.knownRunIds || []).includes(c.runId)) E(`${n}: current.runId が knownRunIds に無い`);
         if (c.runId && !isIso(c.startedAt)) E(`${n}: startedAt なし`);
       }
+      for (const x of (c?.extra || [])) if (!x || !nonEmpty(x.runId) || !isIso(x.startedAt) || (x.terminalAt !== null && !isIso(x.terminalAt)) || !(it.knownRunIds || []).includes(x.runId)) E(`${n}: current.extra 不正`);
+      if (it.state === 'running' && unresolvedExtras(it).length) E(`${n}: 未確認の重複 run があるのに running（reconcile_pending でなければならない）`);
+      if (lockHitsProtectedSafe(it.locks, BASELINE_PROTECTED)) E(`${n}: ${it.state} の lock が絶対保護パスに重なる`);
       if (!it.lease || !isIso(it.lease.expiresAt) || !isIso(it.lease.heartbeatAt)) E(`${n}: ${it.state} なのに lease 不正`);
     } else if (it.current) E(`${n}: ${it.state} なのに current が残っている`);
     if (it.state === 'review' || it.state === 'verified') {
@@ -582,6 +687,15 @@ export function validateState(state, rawConfig = {}) {
       if (missing.length) E(`${n}: verified なのに証拠不足 ${missing.join(',')}（現 run/HEAD に束縛された証拠のみ有効）`);
     }
     if ((it.state === 'blocked' || it.state === 'needs_approval') && (!it.stop || !STOP_CLASSES[it.stop.class])) E(`${n}: 停止理由なし`);
+    if (it.stop) {
+      const seen = new Set();
+      for (const e of stopEntries(it)) {
+        if (!e || !STOP_CLASSES[e.class] || !isIso(e.at) || !isCount(e.gen) || e.gen < 1 || seen.has(e.class)) { E(`${n}: stop エントリ不正（class/at/gen/重複）`); break; }
+        seen.add(e.class);
+      }
+      if (it.stop.additional !== undefined && !Array.isArray(it.stop.additional)) E(`${n}: stop.additional 不正`);
+    }
+    if (it.stopGen !== undefined && !isCount(it.stopGen)) E(`${n}: stopGen が非負整数でない`);
     if (['queued', 'ready', 'retryable', 'running', 'reconcile_pending', 'review'].includes(it.state) && it.stop) E(`${n}: 未解決の stop を持ったまま ${it.state}`);
   }
   const byId = new Map(state.items.filter((i) => i && i.id).map((i) => [i.id, i]));
@@ -628,11 +742,12 @@ export function computeKpis(state) {
   const m = (k) => (c ? (c[k] || 0) : null);
   return {
     unit: 'seconds(avg) / ratio',
+    basis: 'dry-run simulation: イベントは Phase 1 では未認証の入力。値は実運用の実測ではなくシミュレーション上の観測',
     waitSec: avg(wait), cycleSec: avg(cycle), stopCount: stops, resumeSec: avg(resume),
     autoProgressRate: total ? +(auto / total).toFixed(3) : null,
     reworkRate: runs ? +(rework / runs).toFixed(3) : null,
     duplicateMeasured: !!c,
-    duplicateDispatchCount: m('duplicateRunObserved'),      // 同一 dispatch に対し別 runId の起動が観測された回数（実重複起動）
+    duplicateDispatchCount: m('duplicateRunObserved'),      // 同一 dispatch に対し観測された別 runId の「一意な run」数（イベント再配送では増えない）
     duplicateDispatchAttemptsBlocked: m('duplicateDispatchBlocked'), // controller が dispatchKey 重複で抑止した回数
     duplicateEventsIgnored: m('duplicateEventsIgnored'),    // 再配送イベント（event id 単位で一意に計数）
   };

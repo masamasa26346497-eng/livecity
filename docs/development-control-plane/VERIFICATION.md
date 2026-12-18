@@ -1,11 +1,11 @@
-# Phase 1 検証記録（レビュー是正 attempt 1/2 後）
+# Phase 1 検証記録（レビュー是正 attempt 2/2 後）
 
 実行環境: GitHub Actions runner、Node v24.24.0。ネットワーク・外部 API 未使用。
 
 | 段階 | 結果 | 証拠 |
 |---|---|---|
 | V1 静的 | 合格 | `node --check` で `lib/controller.js`・`cli.js` を構文確認。config 3 + fixture 2 + `package.json` を `JSON.parse` 確認。3 config すべてで `cli.js validate` が `ok:true` |
-| V2 単体 | 合格 | `node --test tests/development-control-plane.test.js` → tests 25 / pass 25 / fail 0 / skipped 0（旧 16 件を置換・拡張。是正対象 #1〜#8 の回帰テストを含む） |
+| V2 単体 | 合格 | `node --test tests/development-control-plane.test.js` → tests 32 / pass 32 / fail 0 / skipped 0（前回 25 件を維持（新契約に合わせ期待値を更新）＋ P0-1〜P0-6 の回帰 7 件） |
 | V3 実データ | 未実施 | 実リポジトリ state は未使用（fixture のみ） |
 | V4 ブラウザ | 該当なし | UI なし |
 | V5 実機/実運用 | 未実施 | GitHub 実投稿・実 workflow・実 run との reconcile は Phase 1 で禁止。adapter は Phase 2 設計のみ |
@@ -33,6 +33,8 @@
 
 ## 未解決・既知の制約
 - adapter 未実装のため `run_reconciled` の `by/ref` は形式検査のみ（実 run との照合は Phase 2）。
-- ディレクトリ lock（末尾 `**`）配下の `.env` 等は展開しない（`**/` 名前固定保護の適用外）。
+- ワイルドカード lock は保護と重なり得るため全て拒否（具体ファイル lock が必須）。実 diff の検証は Phase 2（設計のみ）。
+- 主 run の終端・移行後に届く「未観測の重複 run」は追跡できない（Phase 2 adapter の列挙で補う）。
+- `approval_granted` の `by/ref` は未認証のシミュレーション証拠（Phase 2 で GitHub actor 認証）。
 - 依存先コミットが次の base に含まれる証明は未実装（PHASE2_DESIGN 参照）。
-- `processedEventIds` は無制限に増える（audit の ID 一覧のみ 200 件上限）。
+- `processedEventIds`/`dispatchedKeys`/`knownRunIds` は**意図的に無制限**（剪定するとリプレイが再有効化されるため。肥大化はアーカイブで対処＝設計のみ）。audit の ID 一覧のみ 200 件上限（補助。冪等性は無制限集合が担う）。

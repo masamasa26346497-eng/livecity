@@ -33,10 +33,12 @@ queued ─(deps すべて verified)→ ready ─(dispatch 最終ゲート OK)→
 |---|---|---|
 | approval / budget / spec / security / protected_path | needs_approval | `approval_granted{class, by, ref}` |
 | permission / real_data / real_device | blocked | 同上（権限付与・実データ/実機の提供を `ref` で示す） |
-| retry_exhausted | blocked | 同上＋`extraRetries`（既定+1） |
+| retry_exhausted | blocked | 同上＋`extraRetries`（**1〜5 の明示数値が必須。既定の延長なし**） |
 
 `by` か `ref` が無い、または `class` が停止時と不一致の再開は拒否される。停止は失敗回数に数えない。
-**絶対保護**（`.github/workflows/**`, `.env`, `.env.*`, `**/.env`, `**/.env.*`。config で減らせない）は `approval_granted` でも突破不可。`scope_changed{locks, by, ref}` で範囲を変えるしかない。config 上の保護パスは `approvedLocks`（item の locks と完全一致）付き承認のみ有効。
+**承認・範囲変更は停止インスタンスに束縛**: 各停止は世代 `gen`（`stopGen`、単調増加）・`at`・`baseSha` を持ち、`approval_granted`/`scope_changed` は `stopGen`・`baseSha`・`approvedLocks`（approval は item.locks と一致、scope_changed は新 `locks`）を持ち、かつ `at >= 停止の at` でなければ拒否（`rejected_stale_approval_generation` / `rejected_approval_wrong_base` / `rejected_stale_approval` / `rejected_approval_scope_mismatch`）。class だけでは後続の同 class 停止を承認できない。`by/ref` は Phase 1 ではシミュレーション証拠（認証は Phase 2）。
+**複数の停止は上書きしない**: 未解決の停止がある item への別理由の `stop_requested` や run 終了報告は `stop.additional` に積まれ、各 class の承認はその class だけを解除する（全て解除されるまで再開しない）。再試行予算は最終 dispatch ゲートで **stop 状態と無関係に**再評価（`失敗数 > maxRetries + 承認済み extraRetries` は `retry_budget_exhausted`）。
+**絶対保護**（`.github/workflows/**`, `.env`, `.env.*`, `**/.env`, `**/.env.*`。config で減らせない）は `approval_granted` でも突破不可。`scope_changed{locks, by, ref}` で範囲を変えるしかない。config 上の保護パスは `approvedLocks`（item の locks と完全一致）付き承認のみ有効。基準の保護に `**/credentials*`, `**/*.pem`, `**/*.key`, `secrets/**` も含む（不変）。
 
 ### 起動不可条件（すべて満たすときだけ dispatch）
 **最終ゲートで毎回再評価**（queued→ready 経由でない復元/承認再開/再試行の ready も同じ）: 担当が implementer／未解決 stop なし／active run なし／`preflight`（budget=`cleared|zero-cost-local`, permissions=`cleared|local-only`。`unknown|uncleared` は不可）／依存が全て verified／保護パスでない／再 dispatch は失敗確認または承認に紐づく（`attempt <= failures + resumes`）／`dispatchKey`(`id:baseSha:attempt`、attempt は単調増加) が未発行／lock が running・reconcile_pending・review 中 item と重ならない／`externalActiveWork` と重ならない（locks が空・`**` = 範囲不明は **全 dispatch 停止**）／`maxParallel`・`maxParallelPerAssignee`（running + reconcile_pending を数える）未満。
@@ -63,7 +65,7 @@ queued ─(deps すべて verified)→ ready ─(dispatch 最終ゲート OK)→
 - config: `config/{livecity,bannerstudio,generic}.example.json`。未知キー・`implementer`≠`claude-code`・`allowExternalWrites`≠false・基準(V1,V2/forbidden/絶対保護)の低減は拒否。`forbidden`/`protectedPaths` は基準との和集合。
 
 ### lock / 保護パスのパターン
-対応: セグメント内 `*`、単独セグメント `**`（0個以上のセグメント）、末尾 `/`（配下全て）、先頭 `./`。大文字小文字は区別しない。**拒否**: 空、絶対パス、`..`/`.` セグメント、`//`、`\`、制御文字、`? [ ] { } ! ( )`、`**` と他文字の混在。bare path はディレクトリ接頭辞の可能性として固有名で始まる残りと重なり扱い（`.github` ⇔ `.github/workflows/**`）。先頭 `**/` の名前固定保護（`**/.env.*`）は、末尾 `**` のディレクトリ lock には適用しない（全ディレクトリ lock が常に該当するため）。**既知の制約**: ディレクトリ lock 配下の `.env` 等は展開しない。
+対応: セグメント内 `*`、単独セグメント `**`（0個以上のセグメント）、末尾 `/`（配下全て）、先頭 `./`。大文字小文字は区別しない。**拒否**: 空、絶対パス、`..`/`.` セグメント、`//`、`\`、制御文字、`? [ ] { } ! ( )`、`**` と他文字の混在。bare path はディレクトリ接頭辞の可能性として固有名で始まる残りと重なり扱い（`.github` ⇔ `.github/workflows/**`）。**lock は「編集してよい具体範囲（edit manifest）」として扱う（fail closed）**: lock が保護パターンに**重なり得る**なら該当（例 `tools/a/**` は `tools/a/.env.production` を含み得るため絶対保護に該当し、承認不可・`scope_changed` で具体ファイルへ絞る必要）。ワイルドカード lock（`dir/**`, `dir/`, `dir/*.js` 等）は事実上使えず、**具体ファイル lock**（例 `tools/a/lib/x.js`）を使う。ワイルドカードなしの bare path はファイルとして扱う（ディレクトリは末尾 `/` が必要で、その場合は上記により拒否）。外部作業(`externalActiveWork`)の locks は競合検査のみで保護判定は対象外。復元された active/review の item の lock が絶対保護に重なれば validate が拒否。実際の変更ファイルの検証（diff 検証）は Phase 2 の設計（PHASE2_DESIGN）で、Phase 1 は申告範囲の検査のみ。
 
 ## 4. 導入手順（API なし・Phase 1）
 ```bash
@@ -76,6 +78,12 @@ node --test tests/development-control-plane.test.js
 ```
 他リポジトリへは `tools/development-control-plane/` と config 例を**コピーするだけ**（Phase 3 までは別 repo へ書き込まない）。ディレクトリ内の `package.json`（`{"type":"module"}`、依存なし）が ESM スコープを与えるため、**ホストのルート `package.json` に `type=module` が無くても Node 18+ で動く**（ホストの package.json は編集不要。テストで検証）。CLI は未知フラグ/余剰引数/`--post|--apply|--execute|--send|--token|--dispatch|...` を exit 2 で拒否し、ネットワークを使わず、書込は `--out` のみ。`plan` と `step` は同義。
 
+### 重複 run・矛盾報告・遅延イベント（最終補正）
+- **重複の実 run**: 現 dispatch と同一 `dispatchKey` で別 `runId` の `run_started` は admission を拒否するだけでなく `current.extra` に未確認の run として記録し、item を `reconcile_pending`（lock・枠保持）にする。原本の終了が確認されても、**観測した全 run が `run_finished` / `run_reconciled{ended|cancelled}` で終端確認されるまで**置換 dispatch・review・verified に進まない（`awaiting_duplicate_run_resolution`）。重複下の成功は採用せず失敗扱い（`duplicate_run_observed(success_discarded)`）。復元 state・遅延イベントでも維持。Phase 1 は実キャンセルをしない。制約: 主 run が既に終端・移行した後に届いた未観測の重複 run は追跡できない（Phase 2 adapter の実 run 列挙で補う）。
+- **矛盾した `run_finished`**（`result:success` + `stopClass`）は成功にも停止確定にもせず `reconcile_pending`＋`pendingStop`（lock 保持、`run_reconciled` で停止が確定、証拠では verified にならない）。不明な `result`/`stopClass` は `rejected_invalid_result`（再試行しない・run は running のまま）。
+- **review 後の遅延/重複**（`run_finished`/`heartbeat`/`run_reconciled`/`run_started`）は throw せず無視。**より新しい heartbeat より古い終端イベント**は lock を解放しない（`rejected_terminal_older_than_heartbeat`）。
+- 旧テスト 16 件・前回 25 件のうち、新契約（承認の世代束縛・ワイルドカード lock の保護扱い・重複 run の隔離）と矛盾する期待値は更新済み（置換）。
+
 ## 5. KPI（`cli.js kpi`）
 | KPI | 算出 |
 |---|---|
@@ -84,7 +92,7 @@ node --test tests/development-control-plane.test.js
 | 停止回数 | blocked/needs_approval への遷移数 |
 | 再開時間 | 停止 → approval_granted |
 | 自動進行率 | 人手（resume）以外の遷移 / 全遷移 |
-| 重複起動 | `counters`（state に永続・JSON 往復で保持）。`duplicateDispatchCount`=同一 dispatch への別 runId 起動の観測数（イベントID単位で一意計数）、`duplicateDispatchAttemptsBlocked`=key 重複で抑止した数、`duplicateEventsIgnored`=再配送イベント数。`counters` が無い state は `null`（未計測）で、実測 0 と区別（`duplicateMeasured`）。audit の ID 一覧は各 200 件上限 |
+| 重複起動 | `counters`（state に永続・JSON 往復で保持）。`duplicateDispatchCount`=同一 dispatch に対し観測された別 runId の**一意な run 数**（`dispatchKey|runId` 単位。イベント再配送や同一 run の再観測では増えない）。出力の `basis` は「dry-run simulation」で、イベントが未認証のため実運用の実測ではない、`duplicateDispatchAttemptsBlocked`=key 重複で抑止した数、`duplicateEventsIgnored`=再配送イベント数。`counters` が無い state は `null`（未計測）で、実測 0 と区別（`duplicateMeasured`）。audit の ID 一覧は各 200 件上限 |
 | 手戻り率 | 失敗数 / running 遷移数 |
 
 ベースライン値は未取得。実運用データが無いため目標値は設定しない（Phase 3 で計測）。

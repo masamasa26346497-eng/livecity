@@ -14,7 +14,7 @@ Phase 1 の dispatch は影の状態。Phase 2 の読み取り専用 adapter が
 ## 起動構成
 1. **イベント駆動アダプタ（workflow 新設案）**: `issues.closed / pull_request.closed / check_suite.completed / workflow_run.completed` を受け、`cli.js plan` を実行して計画を出力。state は専用ブランチ（例 `dcp-state`）上の JSON、またはリポジトリ変数を正本にする。
 2. **フォールバック**: 既存の毎時監視（または `schedule`）で同じ `plan` を実行。取りこぼし回収のみ。
-3. **@claude 起動**: 既存 `claude.yml`（issue/comment の `@claude`、既存 OAuth、同一Issue concurrency `queue: max`）は**置換しない**。controller は `commentDraft` を投稿するだけで、起動は既存 workflow が担う。
+3. **@claude 起動（Phase 3 のみ）**: 既存 `claude.yml`（issue/comment の `@claude`、既存 OAuth、同一Issue concurrency `queue: max`）は**置換しない**。Phase 1/2 の observer は `commentDraft` を**投稿しない**（ログ出力のみ）。投稿は **Phase 3 でオーナーが明示承認したときだけ**可能になる将来案で、起動自体は既存 workflow が担う。
 4. **重要な制約**: `GITHUB_TOKEN` で投稿したコメントは、一般に追加の workflow を起動しない（GitHub の再帰防止）。したがって controller → `@claude` の連鎖には (a) 専用 PAT/GitHub App トークン、または (b) `workflow_dispatch`/`repository_dispatch` 経由が必要で、これは権限・秘密の追加になる＝要承認。`workflow_run` の連鎖は上限があるため、**1回のイベントで最大1 dispatch** とし、再帰は `dispatchedKeys` と lease で打ち切る。
 5. BannerStudio の `claude.yml` は同一Issue concurrency が未確認。移植前に追加を提案（変更は別承認）。
 
@@ -36,3 +36,15 @@ Phase 1 の dispatch は影の状態。Phase 2 の読み取り専用 adapter が
 
 ## Phase 3
 Live City で隔離実証（#77/#75 の `externalActiveWork` と lock を必ず設定）→ 合格基準: 重複起動0、停止の取りこぼし0、KPI 計測 → BannerStudio に移植 → テンプレート化。設定有効化・継続課金・main merge/Production は別途承認。
+
+## state 永続化の並行制御（設計のみ・未実装）
+- 正本 state は 1 つ。更新は **atomic claim**（compare-and-swap）: 読んだ時点の state の版（commit SHA / `etag` 相当）を保持し、書き戻しは「版が変わっていなければ成功」。失敗時は再読込して `step` をやり直す（`processedEventIds` / `dispatchedKeys` により冪等）。
+- controller 実行は state ブランチ単位の concurrency group（`cancel-in-progress: false`）で直列化。二重実行しても CAS で片方が失敗するだけで二重 dispatch は起きない。
+- `processedEventIds` / `dispatchedKeys` / `knownRunIds` は **削除・剪定しない**（剪定すると再配送で再処理される＝リプレイ再有効化）。増大はアーカイブ（別ファイルへ移し、照合は両方）で対処する。`audit` の上限（200）は表示用の補助で、冪等性は上記の無制限集合が担う。
+
+## adapter 証拠の信頼とリース/照合の要件（設計のみ）
+- Phase 1 の `by/ref`・`run_started` 等は**未認証のシミュレーション入力**。Phase 2 では adapter が GitHub の実 run（run id・conclusion・head SHA・created/updated）を直接取得して正規化し、人手/外部入力の `approval_granted` は **GitHub の actor・コメント ID・権限（owner のみ）**で認証してから controller へ渡す。controller は adapter 由来でないイベントを受理しない。
+- 承認は停止インスタンス（`stopGen`）・item・base・lock 範囲に束縛し、停止より古いもの/他の世代のものは無効（Phase 1 で実装済み）。
+- lease 失効後の run は adapter が実状態（queued/in_progress/completed/not found）を確認するまで `reconcile_pending`。`never_started` は「該当 dispatch に対応する run が一定時間後も存在しない」確認が根拠。重複 run（同一 dispatchKey に複数 runId）は全て終端確認されるまで置換しない（Phase 1 で隔離実装済み）。Phase 2 でも cancel API は呼ばない（確認のみ）。
+- **diff 検証（Phase 2）**: lock/保護パスは Phase 1 では「申告された編集範囲」の検査。実 PR の変更ファイル一覧（`pulls/:n/files`）を `locks` に照らし、(a) lock 外のファイル、(b) 絶対保護パス（`BASELINE_PROTECTED`）に触れる変更、(c) 改名/削除/シンボリックリンク経由 を検出したら `evidence` を無効化して `protected_path` 停止にする。adapter は実装しない（Phase 1 は設計のみ）。
+- トークン/PAT は作成・公開しない。必要になった時点で別途オーナー承認。

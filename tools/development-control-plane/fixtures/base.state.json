@@ -22,7 +22,8 @@
       "deps": [],
       "assignee": "claude-code",
       "locks": [
-        "tools/a/**"
+        "tools/a/core.js",
+        "tools/a/x.js"
       ],
       "baseSha": "aaa111",
       "acceptance": [
@@ -47,7 +48,7 @@
       ],
       "assignee": "claude-code",
       "locks": [
-        "tools/b/**"
+        "tools/b/main.js"
       ],
       "baseSha": "aaa111",
       "acceptance": [

@@ -24,6 +24,10 @@ function startT1(state = base(), runId = 'r1', at = 1) {
   r = step(r.state, [ev(r.state, `s-${runId}`, 'run_started', t(at), { runId })], cfg, t(at));
   return r;
 }
+// 停止インスタンス(gen)・base・lock 範囲に束縛された承認 / 範囲変更イベント
+const stopEnt = (it, cls) => [it.stop, ...(it.stop?.additional || [])].find((e) => e?.class === cls);
+const ap = (s, id, at, cls, x = {}, itemId = 'T1') => { const it = get(s, itemId); return { id, type: 'approval_granted', itemId, at, class: cls, by: 'owner', ref: 'ref', stopGen: stopEnt(it, cls)?.gen, baseSha: it.baseSha, approvedLocks: it.locks, ...x }; };
+const sc = (s, id, at, locks, x = {}) => { const it = get(s, 'T1'); return { id, type: 'scope_changed', itemId: 'T1', at, locks, by: 'owner', ref: 'r', stopGen: stopEnt(it, 'protected_path')?.gen, baseSha: it.baseSha, ...x }; };
 const decided = (r, action) => r.decisions.some((d) => d.action === action);
 
 test('正常通過: queued→verified、依存T2が dispatch、証拠は run/HEAD に束縛', () => {
@@ -57,7 +61,7 @@ test('並行可否: lock競合・外部作業#77・max_parallel は起動不可'
   assert.equal(get(r.state, 'T1').state, 'running');
   assert.ok(r.decisions.some((d) => d.itemId === 'T3' && d.reason === 'lock_conflict'));
   assert.ok(r.decisions.some((d) => d.itemId === 'T4' && d.reason === 'external_active_work'));
-  const s = base(); get(s, 'T3').locks = ['tools/c/**'];
+  const s = base(); get(s, 'T3').locks = ['tools/c/x.js'];
   assert.ok(step(s, [], cfg, t(0)).decisions.some((d) => d.itemId === 'T3' && d.reason === 'max_parallel'));
   const r3 = step(s, [], { ...cfg, maxParallel: 2, maxParallelPerAssignee: 2 }, t(0));
   assert.equal(r3.dispatches.length, 2);
@@ -75,11 +79,11 @@ test('失敗→再試行上限(2回)で blocked、証拠付き承認でのみ再
   const it = get(r.state, 'T1');
   assert.equal(it.state, 'blocked'); assert.equal(it.stop.class, 'retry_exhausted'); assert.equal(it.failures.length, 3);
   assert.equal(step(r.state, [], cfg, t(40)).dispatches.length, 0);
-  r = step(r.state, [{ id: 'a0', type: 'approval_granted', itemId: 'T1', at: t(41), class: 'retry_exhausted' }], cfg, t(41));
+  r = step(r.state, [ap(r.state, 'a0', t(41), 'retry_exhausted', { by: undefined, ref: undefined, extraRetries: 1 })], cfg, t(41));
   assert.equal(get(r.state, 'T1').state, 'blocked');
-  r = step(r.state, [{ id: 'a1', type: 'approval_granted', itemId: 'T1', at: t(42), class: 'budget', by: 'owner', ref: 'x' }], cfg, t(42));
+  r = step(r.state, [ap(r.state, 'a1', t(42), 'budget')], cfg, t(42));
   assert.equal(get(r.state, 'T1').state, 'blocked');
-  r = step(r.state, [{ id: 'a2', type: 'approval_granted', itemId: 'T1', at: t(43), class: 'retry_exhausted', by: 'owner', ref: '#78 comment' }], cfg, t(43));
+  r = step(r.state, [ap(r.state, 'a2', t(43), 'retry_exhausted', { ref: '#78 comment', extraRetries: 1 })], cfg, t(43));
   assert.ok(decided(r, 'resumed'));
   assert.equal(get(r.state, 'T1').extraRetries, 1);
   assert.equal(get(r.state, 'T1').dispatchKey, 'T1:aaa111:4'); // 古い key を再利用しない
@@ -94,12 +98,13 @@ test('承認待ち/権限なし/予算/実機は自動継続しない（#1: 承�
     assert.equal(get(r.state, 'T1').failures, undefined);
     assert.equal(get(r.state, 'T1').current, null);
     assert.equal(r.dispatches.filter((d) => d.itemId === 'T1').length, 0);
-    r = step(r.state, [{ id: 'ap', type: 'approval_granted', itemId: 'T1', at: t(6), class: cls, by: 'owner', ref: 'ref' }], cfg, t(6));
+    const apEv = ap(r.state, 'ap', t(6), cls);
+    r = step(r.state, [apEv], cfg, t(6));
     assert.equal(get(r.state, 'T1').state, 'running', cls);
     assert.equal(get(r.state, 'T1').dispatchKey, 'T1:aaa111:2');
     assert.equal(r.dispatches.length, 1);
     // 同イベント再投入・再起動で再 dispatch しない
-    const again = step(rt(r.state), [{ id: 'ap', type: 'approval_granted', itemId: 'T1', at: t(6), class: cls, by: 'owner', ref: 'ref' }], cfg, t(7));
+    const again = step(rt(r.state), [apEv], cfg, t(7));
     assert.equal(again.dispatches.length, 0);
     assert.equal(step(rt(r.state), [], cfg, t(7)).dispatches.length, 0);
     assert.equal(get(r.state, 'T1').resumes.length, 1);
@@ -109,7 +114,7 @@ test('承認待ち/権限なし/予算/実機は自動継続しない（#1: 承�
 test('#1 再現: budget停止→承認が ready/runId r1 のまま永久停止しない', () => {
   let r = startT1(solo());
   r = step(r.state, [ev(r.state, 'fin', 'run_finished', t(2), { runId: 'r1', stopClass: 'budget' })], cfg, t(2));
-  r = step(r.state, [{ id: 'ap', type: 'approval_granted', itemId: 'T1', at: t(3), class: 'budget', by: 'owner', ref: 'ref' }], cfg, t(3));
+  r = step(r.state, [ap(r.state, 'ap', t(3), 'budget')], cfg, t(3));
   const it = get(r.state, 'T1');
   assert.equal(it.state, 'running'); assert.equal(it.runId, null);
   assert.notEqual(it.dispatchKey, 'T1:aaa111:1');
@@ -121,19 +126,19 @@ test('#1 承認が空きスロット/lock/preflight を迂回しない・保護�
   let r = step(s, [], cfg, t(0));
   assert.equal(get(r.state, 'T1').state, 'needs_approval');
   assert.equal(get(r.state, 'T1').stop.class, 'protected_path');
-  r = step(r.state, [{ id: 'ap', type: 'approval_granted', itemId: 'T1', at: t(1), class: 'protected_path', by: 'owner', ref: 'r', approvedLocks: ['.github/workflows/claude.yml'] }], cfg, t(1));
+  r = step(r.state, [ap(r.state, 'ap', t(1), 'protected_path')], cfg, t(1));
   assert.ok(decided(r, 'rejected_absolute_protected_path'));
   assert.equal(get(r.state, 'T1').state, 'needs_approval');
   // 範囲変更(scope_changed)で初めて進める
-  r = step(r.state, [{ id: 'sc', type: 'scope_changed', itemId: 'T1', at: t(2), locks: ['tools/a/**'], by: 'owner', ref: 'r' }], cfg, t(2));
+  r = step(r.state, [sc(r.state, 'sc', t(2), ['tools/a/core.js'])], cfg, t(2));
   assert.equal(get(r.state, 'T1').state, 'running');
   // 設定上の（非絶対）保護パス: approvedLocks が一致する承認のみ有効
-  const c2 = { ...cfg, protectedPaths: [...cfg.protectedPaths, 'tools/a/**'] };
+  const c2 = { ...cfg, protectedPaths: [...cfg.protectedPaths, 'tools/a/core.js'] };
   r = step(solo(), [], c2, t(0));
   assert.equal(get(r.state, 'T1').state, 'needs_approval');
-  r = step(r.state, [{ id: 'bad', type: 'approval_granted', itemId: 'T1', at: t(1), class: 'protected_path', by: 'o', ref: 'r', approvedLocks: ['tools/zzz/**'] }], c2, t(1));
-  assert.ok(decided(r, 'rejected_protected_scope_mismatch'));
-  r = step(r.state, [{ id: 'good', type: 'approval_granted', itemId: 'T1', at: t(2), class: 'protected_path', by: 'o', ref: 'r', approvedLocks: ['tools/a/**'] }], c2, t(2));
+  r = step(r.state, [ap(r.state, 'bad', t(1), 'protected_path', { approvedLocks: ['tools/zzz/x.js'] })], c2, t(1));
+  assert.ok(decided(r, 'rejected_approval_scope_mismatch'));
+  r = step(r.state, [ap(r.state, 'good', t(2), 'protected_path')], c2, t(2));
   assert.equal(get(r.state, 'T1').state, 'running');
   // preflight 未確認は dispatch しない
   const p = base(); p.preflight = { budget: 'unknown', permissions: 'local-only' };
@@ -395,7 +400,8 @@ test('重複イベント・再実行: 冪等（二重起動しない・状態不
 test('running 既存: 別runIdの run_started は拒否、heartbeat で lease 延長', () => {
   let r = startT1();
   r = step(r.state, [ev(r.state, 'd1', 'run_started', t(2), { runId: 'r-other' })], cfg, t(2));
-  assert.ok(decided(r, 'rejected_duplicate_run'));
+  assert.ok(decided(r, 'duplicate_run_quarantined'));
+  assert.equal(get(r.state, 'T1').state, 'reconcile_pending'); // 隔離: lock 保持、heartbeat では復帰しない
   assert.equal(get(r.state, 'T1').runId, 'r1');
   r = step(r.state, [ev(r.state, 'h1', 'heartbeat', t(20), { runId: 'r1' })], cfg, t(20));
   assert.equal(get(r.state, 'T1').lease.heartbeatAt, t(20));
@@ -407,8 +413,9 @@ test('#7 KPI: 重複起動の観測が JSON 往復後も残り、二重計数せ
   assert.equal(computeKpis(base()).duplicateDispatchCount, null);      // 未計測
   assert.equal(computeKpis(base()).duplicateMeasured, false);
   r = step(r.state, [ev(r.state, 'dup1', 'run_started', t(2), { runId: 'r-other' })], cfg, t(2));
-  assert.ok(decided(r, 'rejected_duplicate_run'));
+  assert.ok(decided(r, 'duplicate_run_quarantined'));
   assert.equal(computeKpis(r.state).duplicateDispatchCount, 1);
+  assert.match(computeKpis(r.state).basis, /dry-run simulation/);
   const back = rt(r.state);
   assert.equal(computeKpis(back).duplicateDispatchCount, 1);
   // 同一イベントの再配送は二重計上しない（イベント重複は別カウンタ）
@@ -420,6 +427,9 @@ test('#7 KPI: 重複起動の観測が JSON 往復後も残り、二重計数せ
   // 別イベントIDで再度観測 → 2
   const second = step(again2.state, [ev(back, 'dup2', 'run_started', t(5), { runId: 'r-third' })], cfg, t(5));
   assert.equal(computeKpis(second.state).duplicateDispatchCount, 2);
+  // 別イベント ID でも同一 runId の再観測は一意 run として二重計上しない
+  const sameRun = step(second.state, [ev(back, 'dup3', 'run_started', t(6), { runId: 'r-third' })], cfg, t(6));
+  assert.equal(computeKpis(sameRun.state).duplicateDispatchCount, 2);
   assert.ok(second.state.audit.duplicateRunObserved.length <= 200);
   // 通常 KPI
   let n = startT1();
@@ -506,4 +516,187 @@ test('コントローラ/CLI はネットワーク・子プロセスを使わず
   const cli = fs.readFileSync(`${D}/cli.js`, 'utf8');
   assert.ok(!/node:(http|https|http2|net|dgram|dns|tls|child_process)|fetch\(|XMLHttpRequest/.test(cli));
   assert.equal((cli.match(/writeFileSync/g) || []).length, 1);
+});
+
+// ======== 最終補正(2/2)の回帰: P0 #1〜#6 ========
+const failRuns = (state, n) => { let r = step(state, [], cfg, t(0)); let m = 1; for (let k = 1; k <= n; k++) {
+  r = step(r.state, [ev(r.state, `s${k}`, 'run_started', t(m++), { runId: `r${k}` })], cfg, t(m));
+  r = step(r.state, [ev(r.state, `f${k}`, 'run_finished', t(m++), { runId: `r${k}`, result: 'failure', signature: 'test_fail' })], cfg, t(m)); } return r; };
+
+test('P0-1 再試行上限の迂回: exhausted 後の別 class 停止/承認で dispatch できない（final gate は stop 状態に依存しない）', () => {
+  let r = failRuns(solo(), 3);
+  assert.equal(get(r.state, 'T1').stop.class, 'retry_exhausted');
+  r = step(r.state, [{ id: 'sr', type: 'stop_requested', itemId: 'T1', at: t(41), class: 'budget' }], cfg, t(41));
+  const it = get(r.state, 'T1');
+  assert.equal(it.stop.class, 'retry_exhausted');                 // 上書きされない
+  assert.deepEqual(it.stop.additional.map((e) => e.class), ['budget']);
+  assert.equal(it.state, 'blocked');
+  r = step(r.state, [ap(r.state, 'ab', t(42), 'budget')], cfg, t(42));  // budget のみ解除。exhausted は残る
+  assert.ok(decided(r, 'approval_partial'));
+  assert.equal(get(r.state, 'T1').state, 'blocked'); assert.equal(r.dispatches.length, 0);
+  assert.equal(get(r.state, 'T1').attempt, 3);
+  // extraRetries 明示なし/範囲外は拒否（既定の延長なし）
+  for (const x of [{}, { extraRetries: 0 }, { extraRetries: 6 }, { extraRetries: 'a' }]) {
+    const rr = step(r.state, [ap(r.state, `x${JSON.stringify(x)}`, t(43), 'retry_exhausted', x)], cfg, t(43));
+    assert.ok(decided(rr, 'rejected_invalid_extra_retries')); assert.equal(rr.dispatches.length, 0);
+  }
+  // 状態を ready に改竄しても final gate が止める
+  const forged = rt(r.state); const f = get(forged, 'T1'); f.state = 'ready'; f.stop = null; f.current = null;
+  const rf = step(forged, [], cfg, t(44));
+  assert.equal(rf.dispatches.length, 0); assert.ok(rf.decisions.some((d) => d.reason === 'retry_budget_exhausted'));
+  // 明示的な owner 延長のみ有効（stop gen に束縛）
+  const ok1 = step(r.state, [ap(r.state, 'ax', t(45), 'retry_exhausted', { extraRetries: 1 })], cfg, t(45));
+  assert.equal(ok1.dispatches.length, 1); assert.equal(get(ok1.state, 'T1').extraRetries, 1);
+  // 同一承認の再投入/再起動で延長が重複しない
+  const again = step(rt(ok1.state), [ap(r.state, 'ax', t(45), 'retry_exhausted', { extraRetries: 1 })], cfg, t(46));
+  assert.equal(again.dispatches.length, 0); assert.equal(get(again.state, 'T1').extraRetries, 1);
+});
+
+test('P0-1b 同時の別理由停止(実行中): 双方が保持され、片方の承認では再開しない', () => {
+  let r = startT1(solo());
+  r = step(r.state, [{ id: 'q1', type: 'stop_requested', itemId: 'T1', at: t(2), class: 'budget' }, { id: 'q2', type: 'stop_requested', itemId: 'T1', at: t(2), class: 'security' }], cfg, t(2));
+  assert.equal(get(r.state, 'T1').state, 'reconcile_pending');
+  r = step(r.state, [ev(r.state, 'rc', 'run_reconciled', t(3), { runId: 'r1', outcome: 'ended', by: 'adapter', ref: 'x' })], cfg, t(3));
+  const it = get(r.state, 'T1');
+  assert.deepEqual([it.stop.class, ...it.stop.additional.map((e) => e.class)].sort(), ['budget', 'security']);
+  r = step(r.state, [ap(r.state, 'a1', t(4), 'budget')], cfg, t(4));
+  assert.equal(get(r.state, 'T1').state, 'needs_approval'); assert.equal(r.dispatches.length, 0);
+  r = step(r.state, [ap(r.state, 'a2', t(5), 'security')], cfg, t(5));
+  assert.equal(r.dispatches.length, 1);
+});
+
+test('P0-2 古い/別対象の承認は無効: 順序・世代・base・範囲に束縛、有効承認は JSON 往復後も1回のみ', () => {
+  let r = startT1(solo());
+  r = step(r.state, [ev(r.state, 'fin', 'run_finished', t(2), { runId: 'r1', stopClass: 'budget' })], cfg, t(2));
+  const stale = ap(r.state, 'old', t(1), 'budget');              // 停止(00:02)より古い
+  let x = step(r.state, [stale], cfg, t(3));
+  assert.ok(decided(x, 'rejected_stale_approval')); assert.equal(x.dispatches.length, 0);
+  assert.ok(decided(step(r.state, [ap(r.state, 'g', t(3), 'budget', { stopGen: 99 })], cfg, t(3)), 'rejected_stale_approval_generation'));
+  assert.ok(decided(step(r.state, [ap(r.state, 'g2', t(3), 'budget', { stopGen: undefined })], cfg, t(3)), 'rejected_stale_approval_generation'));
+  assert.ok(decided(step(r.state, [ap(r.state, 'b', t(3), 'budget', { baseSha: 'zzz' })], cfg, t(3)), 'rejected_approval_wrong_base'));
+  assert.ok(decided(step(r.state, [ap(r.state, 'l', t(3), 'budget', { approvedLocks: ['other/x.js'] })], cfg, t(3)), 'rejected_approval_scope_mismatch'));
+  assert.ok(decided(step(r.state, [ap(r.state, 'w', t(3), 'budget', { itemId: 'T2' })], cfg, t(3)), 'ignored_unknown_item'));
+  const good = ap(r.state, 'good', t(3), 'budget');
+  r = step(r.state, [good], cfg, t(3));
+  assert.equal(r.dispatches.length, 1); assert.equal(get(r.state, 'T1').dispatchKey, 'T1:aaa111:2');
+  const rp = step(rt(r.state), [good], cfg, t(4)); assert.equal(rp.dispatches.length, 0);
+  // 後続の同 class 停止: 旧承認の再利用(新 ID)は世代不一致で拒否
+  r = step(r.state, [ev(r.state, 's2', 'run_started', t(4), { runId: 'r2' })], cfg, t(4));
+  r = step(r.state, [ev(r.state, 'f2', 'run_finished', t(5), { runId: 'r2', stopClass: 'budget' })], cfg, t(5));
+  const reuse = step(r.state, [{ ...good, id: 'good2', at: t(6) }], cfg, t(6));
+  assert.ok(decided(reuse, 'rejected_stale_approval_generation')); assert.equal(reuse.dispatches.length, 0);
+  assert.equal(step(r.state, [ap(r.state, 'good3', t(6), 'budget')], cfg, t(6)).dispatches.length, 1);
+});
+
+test('P0-3 重複の実 run は隔離: 全観測 run の終端確認まで置換せず、再起動・遅延イベントでも維持', () => {
+  let r = startT1(solo());
+  r = step(r.state, [ev(r.state, 'd', 'run_started', t(2), { runId: 'r2' })], cfg, t(2));
+  assert.ok(decided(r, 'duplicate_run_quarantined')); assert.equal(get(r.state, 'T1').state, 'reconcile_pending');
+  r = step(r.state, [ev(r.state, 'f1', 'run_finished', t(3), { runId: 'r1', result: 'failure', signature: 'x' })], cfg, t(3));
+  assert.ok(decided(r, 'awaiting_duplicate_run_resolution'));
+  assert.equal(r.dispatches.length, 0); assert.equal(get(r.state, 'T1').state, 'reconcile_pending');
+  assert.equal(step(rt(r.state), [], cfg, t(60)).dispatches.length, 0);       // 再起動・時間経過でも置換しない
+  assert.ok(decided(step(rt(r.state), [ev(r.state, 'h2', 'heartbeat', t(4), { runId: 'r2' })], cfg, t(4)), 'ignored_extra_run_heartbeat'));
+  assert.ok(validateState(r.state, cfg).ok);
+  // 重複 run の終端確認 → 失敗確認済みの原本と合わせて有界 retry
+  const rr = step(r.state, [ev(r.state, 'f2', 'run_finished', t(5), { runId: 'r2', result: 'failure' })], cfg, t(5));
+  assert.equal(rr.dispatches.length, 1); assert.equal(get(rr.state, 'T1').dispatchKey, 'T1:aaa111:2');
+  assert.equal(get(rr.state, 'T1').failures.length, 1);
+  // 逆順（重複が先に終端、原本が後）
+  let q = startT1(solo());
+  q = step(q.state, [ev(q.state, 'd', 'run_started', t(2), { runId: 'r2' })], cfg, t(2));
+  q = step(q.state, [ev(q.state, 'rc', 'run_reconciled', t(3), { runId: 'r2', outcome: 'cancelled', by: 'adapter', ref: 'x' })], cfg, t(3));
+  assert.equal(get(q.state, 'T1').state, 'reconcile_pending');
+  q = step(q.state, [ev(q.state, 'f1', 'run_finished', t(4), { runId: 'r1', result: 'failure', signature: 'x' })], cfg, t(4));
+  assert.equal(q.dispatches.length, 1);
+  // 重複下の成功は採用せず（review/verified に進めない）
+  let w = startT1(solo());
+  w = step(w.state, [ev(w.state, 'd', 'run_started', t(2), { runId: 'r2' })], cfg, t(2));
+  w = step(w.state, [ev(w.state, 'f1', 'run_finished', t(3), { runId: 'r1', result: 'success', headSha: 'bbb222' })], cfg, t(3));
+  w = step(w.state, [ev(w.state, 'f2', 'run_finished', t(4), { runId: 'r2', result: 'failure' })], cfg, t(4));
+  assert.notEqual(get(w.state, 'T1').state, 'review'); assert.equal(get(w.state, 'T1').failures[0].signature, 'duplicate_run_observed(success_discarded)');
+  // 一意 run 単位の計数（別 event id の再観測で増えない）
+  const k = step(rt(r.state), [ev(r.state, 'dx', 'run_started', t(6), { runId: 'r2' })], cfg, t(6));
+  assert.equal(computeKpis(k.state).duplicateDispatchCount, 1);
+});
+
+test('P0-4 review 後の遅延/重複イベントは throw せず無視、次 item を飢餓させない。新しい生存証拠より古い終端は lock を解放しない', () => {
+  let r = step(base(), [], cfg, t(0));
+  r = step(r.state, [ev(r.state, 's', 'run_started', t(1), { runId: 'r1' })], cfg, t(1));
+  r = step(r.state, [ev(r.state, 'f', 'run_finished', t(2), { runId: 'r1', result: 'success', headSha: 'bbb222' })], cfg, t(2));
+  assert.equal(get(r.state, 'T1').state, 'review');
+  const late = [
+    ev(r.state, 'l1', 'run_finished', t(3), { runId: 'r1', result: 'success', headSha: 'bbb222' }),
+    ev(r.state, 'l2', 'heartbeat', t(3), { runId: 'r1' }),
+    ev(r.state, 'l3', 'run_reconciled', t(3), { runId: 'r1', outcome: 'ended', by: 'a', ref: 'x' }),
+    ev(r.state, 'l4', 'run_started', t(3), { runId: 'r9' }),
+  ];
+  let x;
+  assert.doesNotThrow(() => { x = step(r.state, late, cfg, t(4)); });
+  assert.equal(get(x.state, 'T1').state, 'review');
+  assert.equal(x.decisions.filter((d) => d.action === 'ignored_late_event_after_review').length, 3);
+  assert.ok(decided(x, 'rejected_unsolicited_run_started'));
+  assert.doesNotThrow(() => step(rt(x.state), late, cfg, t(5)));     // 再生
+  x = step(x.state, [ev(x.state, 'ev', 'evidence_submitted', t(5), { runId: 'r1', headSha: 'bbb222', evidence: [ok('V1'), ok('V2')] })], cfg, t(5));
+  assert.equal(get(x.state, 'T1').state, 'verified'); assert.equal(get(x.state, 'T2').state, 'running'); // T2 が飢餓しない
+  // 新しい heartbeat より古い終端は拒否（ロック保持）
+  let h = startT1(solo());
+  h = step(h.state, [ev(h.state, 'hb', 'heartbeat', t(10), { runId: 'r1' })], cfg, t(10));
+  const o1 = step(h.state, [ev(h.state, 'old', 'run_finished', t(5), { runId: 'r1', result: 'failure', signature: 's' })], cfg, t(11));
+  assert.ok(decided(o1, 'rejected_terminal_older_than_heartbeat')); assert.equal(get(o1.state, 'T1').state, 'running'); assert.equal(o1.dispatches.length, 0);
+  const o2 = step(h.state, [ev(h.state, 'old2', 'run_reconciled', t(5), { runId: 'r1', outcome: 'ended', by: 'a', ref: 'x' })], cfg, t(11));
+  assert.ok(decided(o2, 'rejected_terminal_older_than_heartbeat')); assert.equal(o2.dispatches.length, 0);
+});
+
+test('P0-5 矛盾した run_finished(success+stopClass) は成功にも停止確定にもせず、reconcile 待ち。不明な result/stopClass は retry しない', () => {
+  let r = startT1(solo());
+  r = step(r.state, [ev(r.state, 'f', 'run_finished', t(2), { runId: 'r1', result: 'success', headSha: 'bbb222', stopClass: 'budget' })], cfg, t(2));
+  assert.ok(decided(r, 'rejected_contradictory_finish'));
+  assert.equal(get(r.state, 'T1').state, 'reconcile_pending'); assert.ok(get(r.state, 'T1').current); assert.equal(get(r.state, 'T1').review, null);
+  assert.equal(r.dispatches.length, 0);
+  const e = step(r.state, [ev(r.state, 'ev', 'evidence_submitted', t(3), { runId: 'r1', headSha: 'bbb222', evidence: [ok('V1'), ok('V2')] })], cfg, t(3));
+  assert.notEqual(get(e.state, 'T1').state, 'verified'); assert.equal(get(e.state, 'T1').state, 'reconcile_pending');
+  assert.equal(step(rt(r.state), [], cfg, t(90)).dispatches.length, 0);
+  r = step(r.state, [ev(r.state, 'rc', 'run_reconciled', t(3), { runId: 'r1', outcome: 'ended', by: 'a', ref: 'x' })], cfg, t(3));
+  assert.equal(get(r.state, 'T1').state, 'needs_approval'); assert.equal(get(r.state, 'T1').stop.class, 'budget');
+  for (const bad of [{ result: 'weird' }, { result: 'failure', stopClass: 'nope' }, { stopClass: 'nope' }, {}]) {
+    const q = step(startT1(solo()).state, [ev(startT1(solo()).state, 'u', 'run_finished', t(2), { runId: 'r1', ...bad })], cfg, t(2));
+    assert.ok(decided(q, 'rejected_invalid_result')); assert.equal(get(q.state, 'T1').state, 'running'); assert.equal(get(q.state, 'T1').failures, undefined);
+  }
+});
+
+test('P0-6 lock は編集可能な具体範囲: dir/** やワイルドカードで保護配下を許可しない。絶対保護は承認不可', () => {
+  const lockState = (locks) => { const s = solo(); get(s, 'T1').locks = locks; return s; };
+  const lc = load('config/livecity.example.json');
+  for (const locks of [['tools/a/**'], ['tools/a/'], ['tools/a/*.js'], ['tools/a/.env.production'], ['tools/a/nested/.env'], ['tools/a/key.pem'], ['tools/a/credentials.json'], ['tools/**'], ['**'], ['secrets/x.txt'], ['.github/workflows/ci.yml'], ['.env.production'], ['tools/a/lib/x.js', 'tools/b/.env.local']]) {
+    const r = step(lockState(locks), [], cfg, t(0));
+    assert.equal(get(r.state, 'T1').state, 'needs_approval', JSON.stringify(locks)); assert.equal(r.dispatches.length, 0, JSON.stringify(locks));
+    const a = step(r.state, [ap(r.state, 'ap', t(1), 'protected_path')], cfg, t(1));
+    assert.ok(decided(a, 'rejected_absolute_protected_path'), JSON.stringify(locks)); assert.equal(a.dispatches.length, 0);
+  }
+  for (const locks of [['tools/a/lib/x.js'], ['tools/a/lib/x.js', 'docs/a.md']]) {
+    assert.equal(step(lockState(locks), [], cfg, t(0)).dispatches.length, 1, JSON.stringify(locks));
+  }
+  // 範囲を具体ファイルに絞る scope_changed のみで進める
+  let r = step(lockState(['tools/a/**']), [], cfg, t(0));
+  assert.equal(step(r.state, [sc(r.state, 'bad', t(1), ['tools/a/.env.production'])], cfg, t(1)).dispatches.length, 0);
+  assert.equal(step(r.state, [sc(r.state, 'stale', t(1), ['tools/a/x.js'], { stopGen: 7 })], cfg, t(1)).dispatches.length, 0);
+  r = step(r.state, [sc(r.state, 'ok', t(1), ['tools/a/x.js'])], cfg, t(1));
+  assert.equal(r.dispatches.length, 1);
+  // 設定上の Live City 保護（非絶対）: 具体的 locks への完全一致承認のみ
+  for (const lock of ['public/osaka_3d_buildings.fullward-v3.html', 'data/raw/x.json', 'public/data/buildings/a.json']) {
+    const s = step(lockState([lock]), [], lc, t(0));
+    assert.equal(get(s.state, 'T1').state, 'needs_approval', lock);
+  }
+  // traversal / 不正は fail closed
+  assert.throws(() => step(lockState(['../x']), [], cfg, t(0)), /invalid state/);
+  // 復元された active item が絶対保護に重なる場合は validate が拒否
+  const run = step(solo(), [], cfg, t(0)).state; get(run, 'T1').locks = ['tools/a/**'];
+  assert.ok(!validateState(run, cfg).ok);
+  // 基準の保護は config で減らせない
+  assert.ok(mergeConfig({ protectedPaths: [] }).protectedPaths.includes('**/.env.*'));
+  for (const f of ['livecity', 'bannerstudio', 'generic']) {
+    const c = mergeConfig(load(`config/${f}.example.json`));
+    for (const p of ['.github/workflows/**', '**/.env.*', '**/credentials*', '**/*.pem']) assert.ok(c.protectedPaths.includes(p), `${f}:${p}`);
+  }
 });
