@@ -1,0 +1,102 @@
+{
+ "population": 557,
+ "candidatesAssignedToChunks": 178,
+ "unassignedToChunks": 379,
+ "chunksTotal": 19,
+ "chunksFullyChecked": 4,
+ "chunksPending": [
+  "51357491",
+  "52350329",
+  "52350339",
+  "52350400",
+  "52350401",
+  "52350402",
+  "52350410",
+  "52350411",
+  "52350412",
+  "52350420",
+  "52350421",
+  "52350422",
+  "52350430",
+  "52350431",
+  "52350432"
+ ],
+ "sampled": 152,
+ "clicked": 152,
+ "pickedAsSupplement": 143,
+ "idMatch": 144,
+ "panelLabelOk": 149,
+ "failed": {
+  "notClicked": 0,
+  "pickMiss": 9,
+  "idMismatch": 8
+ },
+ "untestedCandidates": 405,
+ "perChunk": [
+  {
+   "chunkId": "51357399",
+   "candidates": 2,
+   "sampled": 2,
+   "clicked": 2,
+   "pickedAsSupplement": 2,
+   "idMatch": 2,
+   "panelLabelOk": 2,
+   "full": true
+  },
+  {
+   "chunkId": "51357490",
+   "candidates": 42,
+   "sampled": 42,
+   "clicked": 42,
+   "pickedAsSupplement": 38,
+   "idMatch": 38,
+   "panelLabelOk": 40,
+   "full": true
+  },
+  {
+   "chunkId": "52350309",
+   "candidates": 23,
+   "sampled": 23,
+   "clicked": 23,
+   "pickedAsSupplement": 20,
+   "idMatch": 21,
+   "panelLabelOk": 23,
+   "full": true
+  },
+  {
+   "chunkId": "52350319",
+   "candidates": 15,
+   "sampled": 15,
+   "clicked": 15,
+   "pickedAsSupplement": 15,
+   "idMatch": 15,
+   "panelLabelOk": 15,
+   "full": true
+  },
+  {
+   "chunkId": "52350400",
+   "candidates": 96,
+   "sampled": 70,
+   "clicked": 70,
+   "pickedAsSupplement": 68,
+   "idMatch": 68,
+   "panelLabelOk": 69,
+   "full": false
+  }
+ ],
+ "allCandidatesChecked": false,
+ "batchesRunThisSession": 19,
+ "batchFailures": [
+  {
+   "chunks": [
+    "52350400"
+   ],
+   "error": "ETIMEDOUT",
+   "range": [
+    70,
+    80
+   ]
+  }
+ ],
+ "resume": "--ward chuo 同コマンドを再実行(完了チャンクはスキップ)。pending=15"
+}

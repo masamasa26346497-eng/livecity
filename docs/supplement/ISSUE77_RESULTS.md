@@ -1247,3 +1247,12 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 検収表の中央行を更新。ゲート不変、**完了 0/24**。既存建物クリック・ON/OFF は今回再測定していない(`--supplement-only`)。
 - 福島・西のPC旧資産: CIから読めず未入手のため位置診断は未測定(補正なし)。住吉は対象・対照から除外。canonicalId・高さ・河川・実GPU・lock外・保留・正式採用は未達、既存建物/POI優先は変更なし。
 - 再開点(次): 失敗47件(pickMiss26/idMismatch21)を `--candidate-offset/--candidate-limit` で該当区間のみ再検査し、`--diag-local`(非公開)で真上/斜め・POI/既存屋根/凹形状に分類。平野(27126)の全候補検査は未着手。
+
+## 2026-12-18 中央(27128) 失敗47件の再検査・分類(親 4cb6fe9、run 50294880526)
+開始前に実HEAD 4cb6fe9 と稼働中Actions(自分のrunのみ、競合なし)を確認。環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML+道路層、Chrome headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0。集計のみ(ID・座標は非公開 /tmp のみ、コミットなし)。
+- 再生成: mission79(34秒)→道路層11,008面→run-ward-chunks(97秒)。overlay 557棟(前回と同値)。
+- 失敗のあった11チャンクを slice 10・28分予算で再検査: **152候補を再クリック**、補完pick 143、ID一致 144、パネル 149、失敗17(pickMiss 9・idMismatch 8)。ETIMEDOUT 1区間(52350400 [70,80))=GL時間切れ(機能不具合と区別)。予算切れで一部チャンクは未再検査。
+- 非公開 diag-local で分類できた9行(真上/斜め drillPick): **POIマーカーが真上で自己の手前 5**、**斜めで既存建物屋根が手前 4(重複あり)**、**真上・斜めとも自己が最前面で再現せず 3**(遅延ロード/初回pickタイミングの揺れと推定、未検証)。**全9行で自己候補は drillPick に含まれる**=座標・ID対応・クリック処理の欠陥の証拠なし。凹形状・道路面pick奪取は0(前回の fill 持ち上げ修正が有効の傍証、断定はしない)。
+- **コード修正なし**: POI優先・既存屋根優先を変えると既存建物/POIクリックを壊すため、オーナー判断事項。残る失敗8行は diag 未取得で未分類。既存建物/POIクリック・ON/OFF回帰は今回未再測定(`--supplement-only`)。重複の可能性(既存と候補の輪郭重なり)は前回の元GML照合(重心が既存輪郭内0)から変わらず。
+- 福島・西のPC旧資産位置診断: CIから読めず未入手のため**未測定**(住吉除外・一律補正なし)。河川・canonicalId/高さ突合・実GPU・lock外・保留・正式採用は未達。検収表ゲート不変、**完了 0/24**。
+- 再開点: 同コマンドで `--only-chunk-ids` を失敗チャンクに絞り `--slice 5`、`--batch-dir temp/batches-recheck2`、`--diag-local <非公開>`。集計: `browser/27128-failure-recheck-1218.json`、`27128-failure-classification-1218.json`。
