@@ -1205,3 +1205,15 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 合格ではない: allCandidatesChecked=false。合格条件は緩めていない。失敗の原因分類(遮蔽/凹形状/pick奪取)は未実施。ID入り診断は非公開 /tmp のみ(コミットなし)。
 - 再開: `mission79-run --ward chuo --max-mb 1500` → `build-ward-road-layer --ward chuo --tran temp/mission79/chuo-work/tran --ward-dir temp/mission79/chuo-2025 --layers-out temp/layers-root/chuo/layers` → `run-ward-chunks --ward-code 27128 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000` → `cp -al temp/mission79/chuo-2025 temp/localroot/pc23/chuo-a1` → `run-click-batches ... --batch-dir docs/supplement/browser/batches-27128 --agg-out <新規json>`(完了チャンクはスキップ)。
 - 平野(27126)・他区は今回未着手。正式採用0、publishable=false、河川/実GPU/canonicalId・高さ突合/lock外ゲート維持。
+
+## 2026-12-18 中央(27128) 全候補検査 第2回(再開、親 dab3108、run 50192222284)
+開始前に実HEAD dab3108(ブランチ `claude/issue-77-20261217-2348`)を確認。稼働中Actionsは自分のrunのみ(競合なし)。環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML+道路層、Chrome headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0。集計のみ(ID・座標なし)。
+- 再生成: overlay **557棟**・overlayMinusUniqueSourceIds=0(前回と同値。入力不変)。
+- `run-click-batches --slice 20 --point interior --budget-min 20`(`batches-27128` に追記。前回の87棟は区間の和集合で**重複計上なし**)。
+- 累計: 19チャンク中 **10チャンク全候補検査済み**、検査 **246/557(44%)**、クリック246、補完pick 235、ID一致 **238/246**、パネル 244。失敗: pickMiss 11・idMismatch 8・未クリック0。**未検査 311棟・pending 9チャンク**(52350410/411/412/420/421/422/430/431/432)。
+- 小分け再試行: 52350329 は今回完了(前回 ETIMEDOUT)。52350410 の r0(20) は ETIMEDOUT=ソフトウェアGLの時間切れで、機能不具合とは区別(未検査として残る)。
+- 失敗の原因分類(遮蔽/凹形状/pick奪取)は**未実施**(検査完了を優先)。前回の 52350421 の失敗記録は保持。
+- **合格ではない**: allCandidatesChecked=false。検収表(`ward24-acceptance.md`)の中央行を最新集計(246/557、ID一致238)に更新。ゲート不変、**完了 0/24**。
+- 再開: 前回記載の再生成コマンド後、`run-click-batches --ward chuo --ward-code 27128 ... --batch-dir docs/supplement/browser/batches-27128 --agg-out <新規json> --slice 20 --point interior --budget-min 20`(完了区間はスキップ)。
+- 平野(27126)の再開点: 全候補検査は未着手(標本70棟・限定チャンク53棟のみ)。再生成後 `run-click-batches --ward hirano --ward-code 27126 ... --batch-dir docs/supplement/browser/batches-27126 --slice 20 --point interior`。1168棟・25チャンクのため複数回に分ける。
+- 未達: 実GPU、河川、canonicalId/高さ照合、保留、lock外。福島・西のPC旧資産は未測定、住吉は位置対象/対照から除外、一律補正なし。正式採用0。
