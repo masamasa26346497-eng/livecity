@@ -1227,3 +1227,13 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - **合格ではない**: allCandidatesChecked=false。検収表の中央行を更新。ゲート不変、**完了 0/24**。
 - 福島・西のPC旧資産の位置診断: 未入手のため未測定(補正なし)。住吉は対象・対照から除外。既存建物・POI優先は変更なし。canonicalId・高さ・河川・実GPU・lock外・保留・正式採用は未達。
 - 再開: 前回記載の再生成コマンド後、`run-click-batches ... --batch-dir docs/supplement/browser/batches-27128 --agg-out <新規json> --slice 20 --point interior --budget-min 20`。52350410 と 52350412 は `--only-chunk-ids <id> --slice 5` で個別に。
+
+## 2026-12-18 中央(27128) 全候補検査 第4回(再開、親 30bfc5d、run 50217098388)
+開始前に実HEAD 30bfc5d を確認(ブランチ `claude/issue-77-20261218-0226`)。稼働中Actionsは自分のrunのみ(競合なし)。環境: CI、PLATEAU2025(lock内)・Overture 2026-11-18.0・隔離あり、本体HTML+道路層、Chrome headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0。集計のみ(ID・座標なし)。
+- 再生成: mission79(23秒)→道路層11,008面→run-ward-chunks(427秒)。overlay 557棟・overlayMinusUniqueSourceIds=0(前回と同値)。
+- 52350410 は **slice 2** で [30,95) を完走(前回は slice 5 の [30,35) で ETIMEDOUT)。52350412 も slice 2 で進行。同じ失敗の反復なし。
+- 累計(重複計上なし、`browser/27128-allcandidates-resume-1218-b3.json`): 19チャンク中 **12チャンク全候補検査済み**、検査 **435/557(78.1%)**、クリック435、補完pick 419、ID一致 **423/435**、パネル 430。失敗: pickMiss 16・idMismatch 12・未クリック0(失敗は消さず・差替えなし)。未検査 122棟・pending 7チャンク(52350412/420/421/422/430/431/432)。batchFailures 0(ただし最後のバッチ実行は予算打切りでプロセスが kill され、その集計は batch-dir から再集計)。
+- 失敗の原因分類(遮蔽/凹形状/pick奪取)は未実施。
+- **合格ではない**: allCandidatesChecked=false。検収表の中央行を更新。ゲート不変、**完了 0/24**。
+- 福島・西のPC旧資産の位置診断: 未入手のため未測定(補正なし)。住吉は対象・対照から除外。既存建物・POI優先は変更なし。canonicalId・高さ・河川・実GPU・lock外・保留・正式採用は未達。
+- 再開: 前回記載の再生成コマンド後、`run-click-batches ... --agg-out <新規json> --slice 20 --point interior --budget-min 10`(timeout は budget+10分以上に)。52350412 は `--only-chunk-ids 52350412 --slice 2`。

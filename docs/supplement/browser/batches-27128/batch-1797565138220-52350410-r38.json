@@ -1,0 +1,132 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "batch": {
+  "onlyChunkIds": [
+   "52350410"
+  ],
+  "supplementOnly": true,
+  "populationOverlay": 557,
+  "assignedToAnyChunk": 15,
+  "unassignedToAnyChunk": 542
+ },
+ "ward": "chuo",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 557,
+  "tiles": 182,
+  "publishable": false,
+  "sampled": 2
+ },
+ "supplement": {
+  "sampled": 2,
+  "projected": 2,
+  "inView": 2,
+  "onCanvas": 2,
+  "pickedAsSupplement": 1,
+  "clicked": 2,
+  "idMatch": 1,
+  "panelLabelOk": 1,
+  "realMisfire": 1,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {},
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 11,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 ward-vector-layer:waterways": 1,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 2478,
+ "optionReadyMs": 32806,
+ "buildingReadyMs": 37,
+ "wardVecReadyMs": 3377,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 11008
+   }
+  }
+ },
+ "supReadyMs": 9,
+ "perChunk": [
+  {
+   "chunk": 10,
+   "chunkId": "52350410",
+   "status": "done",
+   "candidates": 95,
+   "sampled": 2,
+   "range": [
+    38,
+    40
+   ],
+   "projected": 2,
+   "onCanvas": 2,
+   "pickedAsSupplement": 1,
+   "clicked": 2,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  }
+ ],
+ "mismatchDiag": [
+  {
+   "chunk": 10,
+   "chunkId": "52350410",
+   "pickedKind": "existing",
+   "pickedSupIsSelf": false,
+   "clickedIsNearestCandidate": false,
+   "clickedOtherCandidate": false,
+   "clickedNone": true,
+   "drillKinds": [
+    "existing",
+    "sup"
+   ],
+   "drillContainsSelf": true,
+   "nearestCandidateM": 11.52,
+   "heightKnown": false,
+   "edgeProbe": {
+    "sup": true,
+    "self": true
+   },
+   "centroidInsideFootprint": true,
+   "centroidInRoadArea": false,
+   "roadAreasLoaded": 11008,
+   "clickPoint": "interior",
+   "interiorProbe": null,
+   "retryProbe": {
+    "sup": true,
+    "self": true,
+    "tilesReady": 7
+   },
+   "inflightTiles": 0,
+   "sameSourceIdDifferentId": false,
+   "cause": "occluded-by-existing(self under)"
+  }
+ ],
+ "mismatchCauses": {
+  "occluded-by-existing(self under)": 1
+ },
+ "sampleOutcome": {
+  "sampled": 2,
+  "idMatchAndPickedSup": 1,
+  "idMatchOnly": 0
+ },
+ "supPrimitives": {
+  "built": 262,
+  "loadedTiles": 19,
+  "state": "ready"
+ },
+ "supplementOnlyOk": false,
+ "ok": null,
+ "okNote": "--supplement-only: 補完クリックのみ(既存クリック・ON/OFFは未実施。ok判定は検収に使わない)"
+}
