@@ -1,0 +1,87 @@
+{
+ "population": 324,
+ "candidatesAssignedToChunks": 73,
+ "unassignedToChunks": 251,
+ "chunksTotal": 13,
+ "chunksFullyChecked": 3,
+ "chunksPending": [
+  "52350327",
+  "52350328",
+  "52350336",
+  "52350337",
+  "52350338",
+  "52350339",
+  "52350346",
+  "52350347",
+  "52350348",
+  "52350349"
+ ],
+ "sampled": 57,
+ "clicked": 57,
+ "pickedAsSupplement": 56,
+ "idMatch": 56,
+ "panelLabelOk": 56,
+ "failed": {
+  "notClicked": 0,
+  "pickMiss": 1,
+  "idMismatch": 1
+ },
+ "untestedCandidates": 267,
+ "perChunk": [
+  {
+   "chunkId": "52350317",
+   "candidates": 2,
+   "sampled": 2,
+   "clicked": 2,
+   "pickedAsSupplement": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1,
+   "full": true
+  },
+  {
+   "chunkId": "52350318",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "52350326",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "52350327",
+   "candidates": 71,
+   "sampled": 55,
+   "clicked": 55,
+   "pickedAsSupplement": 55,
+   "idMatch": 55,
+   "panelLabelOk": 55,
+   "full": false
+  }
+ ],
+ "allCandidatesChecked": false,
+ "batchesRunThisSession": 15,
+ "batchFailures": [
+  {
+   "chunks": [
+    "52350327"
+   ],
+   "error": "ETIMEDOUT",
+   "range": [
+    55,
+    60
+   ]
+  }
+ ],
+ "resume": "--ward fukushima 同コマンドを再実行(完了チャンクはスキップ)。pending=10"
+}

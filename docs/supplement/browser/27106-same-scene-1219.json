@@ -1,0 +1,66 @@
+{
+ "population": 310,
+ "candidatesAssignedToChunks": 84,
+ "unassignedToChunks": 226,
+ "chunksTotal": 10,
+ "chunksFullyChecked": 1,
+ "chunksPending": [
+  "52350308",
+  "52350309",
+  "52350316",
+  "52350317",
+  "52350318",
+  "52350319",
+  "52350328",
+  "52350329",
+  "52350339"
+ ],
+ "sampled": 59,
+ "clicked": 59,
+ "pickedAsSupplement": 56,
+ "idMatch": 53,
+ "panelLabelOk": 53,
+ "failed": {
+  "notClicked": 0,
+  "pickMiss": 3,
+  "idMismatch": 6
+ },
+ "untestedCandidates": 251,
+ "perChunk": [
+  {
+   "chunkId": "52350307",
+   "candidates": 34,
+   "sampled": 34,
+   "clicked": 34,
+   "pickedAsSupplement": 33,
+   "idMatch": 31,
+   "panelLabelOk": 31,
+   "full": true
+  },
+  {
+   "chunkId": "52350308",
+   "candidates": 50,
+   "sampled": 25,
+   "clicked": 25,
+   "pickedAsSupplement": 23,
+   "idMatch": 22,
+   "panelLabelOk": 22,
+   "full": false
+  }
+ ],
+ "allCandidatesChecked": false,
+ "batchesRunThisSession": 13,
+ "batchFailures": [
+  {
+   "chunks": [
+    "52350308"
+   ],
+   "error": "ETIMEDOUT",
+   "range": [
+    25,
+    30
+   ]
+  }
+ ],
+ "resume": "--ward nishi 同コマンドを再実行(完了チャンクはスキップ)。pending=9"
+}
