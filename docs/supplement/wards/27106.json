@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27106",
- "generatedAt": "2026-12-17T00:29:25.814Z",
+ "generatedAt": "2026-12-19T01:37:00.665Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -19,78 +19,75 @@
  "chunksTotal": 10,
  "unionMeshes": 24,
  "unionMB": 953.94,
- "chunksDone": 9,
+ "chunksDone": 10,
  "chunksFailed": 0,
- "chunksNotJudgeable": 1,
+ "chunksNotJudgeable": 0,
  "chunksBlockedConverterSkip": 0,
  "chunksSkippedBudget": 0,
  "chunksNotRun": 0,
  "cacheMB": 953.94,
  "cacheMeshes": 24,
  "uniqueInWardOutsideRegressionBbox": {
-  "unique": 11911,
-  "matched": 8496,
-  "hold": 3179,
-  "new": 236,
+  "unique": 11912,
+  "matched": 10481,
+  "hold": 1121,
+  "new": 310,
   "holdByReason": {
-   "possible-offset-of-existing": 132,
-   "numerically-ambiguous-boundary": 294,
-   "partial-overlap-unclear": 60,
-   "no-existing-coverage": 2663,
-   "threshold-borderline": 12,
-   "too-small": 18
+   "possible-offset-of-existing": 175,
+   "numerically-ambiguous-boundary": 372,
+   "partial-overlap-unclear": 78,
+   "threshold-borderline": 16,
+   "too-small": 27,
+   "no-existing-coverage": 453
   },
-  "idsInMultipleChunks": 345,
-  "classConflicts": 6
+  "idsInMultipleChunks": 349,
+  "classConflicts": 8
  },
  "inWardTotals": {
-  "overtureInWard": 12256,
-  "hold": 3301,
-  "matchedExisting": 8715,
-  "provisionalNew": 240,
-  "heightUnknown": 233,
+  "overtureInWard": 12261,
+  "hold": 1155,
+  "matchedExisting": 10787,
+  "provisionalNew": 319,
+  "heightUnknown": 309,
   "holdByReason": {
-   "possible-offset-of-existing": 138,
-   "numerically-ambiguous-boundary": 303,
-   "partial-overlap-unclear": 60,
-   "no-existing-coverage": 2770,
-   "threshold-borderline": 12,
-   "too-small": 18
+   "possible-offset-of-existing": 182,
+   "numerically-ambiguous-boundary": 381,
+   "partial-overlap-unclear": 78,
+   "threshold-borderline": 16,
+   "too-small": 27,
+   "no-existing-coverage": 471
   },
   "matchedByReason": {
-   "existing-split-or-merged": 503,
-   "existing-overlap": 7117,
-   "existing-contained-by-existing": 1057,
-   "existing-contains-existing": 38
+   "existing-split-or-merged": 602,
+   "existing-overlap": 8855,
+   "existing-contained-by-existing": 1282,
+   "existing-contains-existing": 48
   }
  },
- "seconds": 81,
+ "seconds": 73,
  "mergedOverlayCounts": {
-  "buildings": 236,
+  "buildings": 310,
   "outsideWardCentroid": 0,
-  "duplicateIds": 4,
+  "duplicateIds": 9,
   "heldByCrossChunkClass": 0,
-  "notClassifiedExcluded": 131,
+  "notClassifiedExcluded": 177,
   "reconcile": {
-   "uniqueNew": 236,
-   "inOverlay": 236,
+   "uniqueNew": 310,
+   "inOverlay": 310,
    "outsideCentroidOnly": 0,
    "notEmittedByRecheck": 0,
    "emittedOtherReason": 0,
    "keptNotUniqueNew": 0,
-   "overlayBuildings": 236,
-   "overlaySourceIds": 236,
+   "overlayBuildings": 310,
+   "overlaySourceIds": 310,
    "overlayMinusUniqueSourceIds": 0
   },
   "measuredWithFixedKeys": true
  },
  "chunkStatus": {
-  "done": 9,
-  "not-judgeable": 1
+  "done": 10
  },
- "notJudgeableReasons": [
-  "no-judgeable-area"
- ],
+ "notJudgeableReasons": [],
  "quarantineTotals": {
   "buildings": 5,
   "tiles": 2
