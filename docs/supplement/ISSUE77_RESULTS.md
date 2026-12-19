@@ -1398,3 +1398,13 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 閾値: 被覆率>=0.5=既存と重複、被覆既存>=2=分棟合棟疑い、重心が既存輪郭内=保留、被覆>0.05=形状近似保留、1m未満=接触。
 - 結果: 重なり>50% **0**、>5% **0**、>0 41、重なり0 1,894。重心が既存輪郭内 **1**(partial-overlap・保留、面積比<0.5)。隣接(1m未満)210(分棟合棟かは未判定)。隔離矩形に近接する候補0。→ 偽新規(既存と重複する新規)の確定は0。重なりのある41棟と接触210棟は保留側で、昇格も削除もしていない。
 - 限界: 輪郭・面積のみ。canonicalId・高さの突合は未実施(候補は高さ不明)。lock外8チャンクは未判定。ブラウザ標本クリック・既存クリック・ON/OFF回帰は今回未実施(ゲート外実績にも追加しない)。旧PC資産・河川は未測定のまま。住吉は対象外。検収表は変更なし、**完了0/24**。publishable=false、採用0。
+
+## 2026-12-20 此花(27104) 本体同一シーンの標本クリック(親 fae9057、run 50504719964、CI・実GPUではない)
+開始時に実HEAD fae9057(`claude/issue-77-20261219-1226`)を確認(起動ブランチは main 起点のため合わせた)。#75/#78/#79 未変更、住吉は対象外、一律移動なし。全候補 publishable=false、採用0、保留の昇格なし。集計のみ(ID/座標/形状なし)。
+- 再生成: `mission79-run --ward konohana --max-mb 1500`(45秒)→`build-ward-road-layer`(道路 21,852面、重心in道路 0.67%)→`run-ward-chunks --ward-code 27104 --quarantine-self-intersections`(141秒、overlay **1,510棟**=一意の暫定新規と一致、overlayMinusUniqueSourceIds=0)→`cp -al temp/mission79/konohana-2025 temp/localroot/pc23/konohana-a1`。
+- 母集団の区別: 一意 **1,510**(overlay) / チャンク別延べ 1,935(別母集団)。lock外8チャンクは未判定のまま(0棟扱いなし)。重なり41・接触210・重心内1は保留維持(昇格・削除なし)。
+- 補完クリック(`run-click-batches --slice 5 --point interior`、28分予算、本体HTML+道路層 wardVec=ready): **118棟**を実マウスでクリックし、補完pick **118**、ID一致 **118**、パネル「補完建物」118、notClicked/pickMiss/idMismatch **0**、batch失敗0、JSエラー0。完全検査できたチャンクは 43 中 **10**(候補0のチャンクを含む)、**未検査の候補 1,392**、pending 33チャンク。118/1,510(7.8%)は標本で、全候補合格ではない。
+- 同一シーンの確認(チャンク 51357370/371、各3棟): 補完6/6(投影・pick・ID・パネル一致)、**既存建物クリックは候補1棟のみで 1/1**(補完への誤発火0)、JSエラー0、primitive built=417/読込タイル13。**既存クリックの標本が1棟しか取れておらず回帰として弱い。ON/OFF復元はこの run では出力されず未測定。**
+- 404(補完とは別): stations/towns/favicon、ext3dtiles sidecar、GSI外部タイル、waterways/parks/railways 層(元データ無し)。
+- 未達: 残り33チャンクの補完クリック、既存クリック・ON/OFF回帰の十分な標本、canonicalId/高さ突合(候補は高さ不明=暫定表示)、旧PC資産・河川(未測定)、実GPU、lock外8、保留、正式採用。検収表は変更せず、これはゲート外証跡。**完了 0/24**。
+- 再開: 上記再生成後、`run-click-batches ... --batch-dir docs/supplement/browser/batches-27104 --agg-out <新規json> --slice 5 --point interior`(完了チャンクはスキップ)。
