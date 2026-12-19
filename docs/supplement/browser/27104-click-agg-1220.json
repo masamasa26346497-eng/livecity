@@ -1,0 +1,180 @@
+{
+ "population": 1510,
+ "candidatesAssignedToChunks": 252,
+ "unassignedToChunks": 1258,
+ "chunksTotal": 43,
+ "chunksFullyChecked": 10,
+ "chunksPending": [
+  "51357371",
+  "51357372",
+  "51357380",
+  "51357381",
+  "51357382",
+  "51357383",
+  "51357384",
+  "51357390",
+  "51357391",
+  "51357392",
+  "51357393",
+  "51357394",
+  "51357395",
+  "52350301",
+  "52350302",
+  "52350303",
+  "52350304",
+  "52350305",
+  "52350306",
+  "52350312",
+  "52350313",
+  "52350314",
+  "52350315",
+  "52350316",
+  "52350317",
+  "52350323",
+  "52350324",
+  "52350325",
+  "52350326",
+  "52350327",
+  "52350335",
+  "52350336",
+  "52350337"
+ ],
+ "sampled": 203,
+ "clicked": 203,
+ "pickedAsSupplement": 197,
+ "idMatch": 201,
+ "panelLabelOk": 201,
+ "failed": {
+  "notClicked": 0,
+  "pickMiss": 6,
+  "idMismatch": 2
+ },
+ "untestedCandidates": 1307,
+ "perChunk": [
+  {
+   "chunkId": "51357247",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "51357248",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "51357257",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "51357258",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "51357259",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "51357268",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "51357279",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "51357289",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "51357361",
+   "candidates": 0,
+   "sampled": 0,
+   "clicked": 0,
+   "pickedAsSupplement": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0,
+   "full": true
+  },
+  {
+   "chunkId": "51357370",
+   "candidates": 3,
+   "sampled": 3,
+   "clicked": 3,
+   "pickedAsSupplement": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3,
+   "full": true
+  },
+  {
+   "chunkId": "51357371",
+   "candidates": 249,
+   "sampled": 200,
+   "clicked": 200,
+   "pickedAsSupplement": 194,
+   "idMatch": 198,
+   "panelLabelOk": 198,
+   "full": false
+  }
+ ],
+ "allCandidatesChecked": false,
+ "batchesRunThisSession": 18,
+ "batchFailures": [
+  {
+   "chunks": [
+    "51357371"
+   ],
+   "error": "ETIMEDOUT",
+   "range": [
+    200,
+    205
+   ]
+  }
+ ],
+ "resume": "--ward konohana 同コマンドを再実行(完了チャンクはスキップ)。pending=33"
+}

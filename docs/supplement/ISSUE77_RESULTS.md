@@ -1408,3 +1408,13 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 404(補完とは別): stations/towns/favicon、ext3dtiles sidecar、GSI外部タイル、waterways/parks/railways 層(元データ無し)。
 - 未達: 残り33チャンクの補完クリック、既存クリック・ON/OFF回帰の十分な標本、canonicalId/高さ突合(候補は高さ不明=暫定表示)、旧PC資産・河川(未測定)、実GPU、lock外8、保留、正式採用。検収表は変更せず、これはゲート外証跡。**完了 0/24**。
 - 再開: 上記再生成後、`run-click-batches ... --batch-dir docs/supplement/browser/batches-27104 --agg-out <新規json> --slice 5 --point interior`(完了チャンクはスキップ)。
+
+## 2026-12-20 此花(27104) 補完クリック再開バッチと既存クリック/ON-OFF(親 3a91782、CI・実GPUではない)
+開始時に実HEAD 3a91782(`claude/issue-77-20261219-1526`)を確認(起動ブランチは main 起点のため合わせた)。#75/#78/#79 未変更、住吉は対象外、一律移動なし。全候補 publishable=false、採用0、保留の昇格なし。集計のみ。
+- 再生成: `mission79-run --ward konohana`→`build-ward-road-layer`(道路 **21,852面**、重心in道路 **0.67%**=118/17,615)→`run-ward-chunks --ward-code 27104`(144秒、overlay 1,510=一意の暫定新規、差0)。
+- **ON/OFF復元(実測)**: チャンク51357370/371、51357381/382、52350313/314 の3実行で、ON=97 → OFF=85(pick不可)→再ON=97(pick可)、settled=true、`restored=true`、JSエラー0。**3実行は同一ワード・別チャンクの繰返し**であり、全チャンクの保証ではない。
+- **既存建物クリック(同シーン)は引き続き不足**: 6実行中、既存候補が取れたのは3実行で各1棟(1/1, 補完への誤発火0)、他3実行は0件。`--existing-alt`/`--existing-step`(新規オプション。既定値は従来のまま450m/72px)で 250m・900m/36px を試したが改善せず**0件**。原因は未特定(既存タイルの遅延ロード/走査点の遮蔽の可能性、未検証)。**既存クリック回帰の分母は今回も実質1〜3棟で、合格とは言えない**。
+- 補完クリック再開バッチ(`run-click-batches --slice 5 --point interior`、22分予算): 今回のバッチ後の累計(集計 `browser/27104-click-agg-1220.json`)= **クリック 203 / 一意母集団 1,510(13.4%)**、補完pick 197、ID一致 201、パネル 201、**失敗: pickMiss 6、idMismatch 2**(前回118/118は全成功。失敗行は失敗のまま記録、標本差替えなし)。完全検査チャンク **10/43 のまま**(前回の118と今回の203は累計で、重複計上していない)。未検査候補 1,307、pending 33チャンク。51357371 の区間[200,205)は ETIMEDOUT。チャンク割当は 252 候補のみで、**未割当 1,258**(`candidatesAssignedToChunks`/`unassignedToChunks`)は評価bbox外の扱いで、未検証。
+- 失敗8件の原因分類は未実施(ID・座標を含む診断は非公開のため今回未取得)。城東・西の既往から「ロード/タイミング」型が多いと推定されるが、此花では**未確認**。
+- 未達: lock外8チャンク(0棟扱いなし)、重なり41・接触210・重心内1(保留維持)、高さ不明(暫定表示)、canonicalId突合、河川(ソース無・未測定)、旧PC資産(CI不可視・未測定)、実GPU、残り33チャンク、正式採用。検収表は更新せず(ゲート不変)。**完了 0/24**。福島・西の位置整合証跡は不変。
+- 再開: 上記再生成後に `run-click-batches ... --batch-dir docs/supplement/browser/batches-27104 --agg-out <新規json> --slice 5 --point interior`(完了済みはスキップ)。
