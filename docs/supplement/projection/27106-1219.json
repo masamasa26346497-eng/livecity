@@ -1,0 +1,76 @@
+{
+ "schema": "livecity.road-building-projection/1",
+ "ward": "nishi",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層",
+ "candidatesNearRoad": 7823,
+ "sampled": 6,
+ "views": {
+  "nadir": {
+   "pitchDeg": -90,
+   "tried": 6,
+   "statusCounts": {
+    "picked": 6
+   },
+   "picked": 6,
+   "idMatch": 6,
+   "pickErrH_m": {
+    "p50": 0,
+    "p90": 0,
+    "n": 6
+   },
+   "pickErrV_m": {
+    "p50": 0
+   },
+   "roofBaseOverH": {
+    "p50": 0
+   },
+   "baseRoadDiff_m": {
+    "p50": -0.24,
+    "p90": 2.49
+   },
+   "heights": {
+    "p50": 11.3
+   }
+  },
+  "oblique45": {
+   "pitchDeg": -45,
+   "tried": 6,
+   "statusCounts": {
+    "picked": 6
+   },
+   "picked": 6,
+   "idMatch": 3,
+   "pickErrH_m": {
+    "p50": 15.83,
+    "p90": 56.06,
+    "n": 6
+   },
+   "pickErrV_m": {
+    "p50": 15.38
+   },
+   "roofBaseOverH": {
+    "p50": 0.698
+   },
+   "baseRoadDiff_m": {
+    "p50": -1.08,
+    "p90": 3.64
+   },
+   "heights": {
+    "p50": 11.3
+   }
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 1697,
+ "optionReadyMs": 12728,
+ "buildingReadyMs": 888,
+ "wardVecReadyMs": 65,
+ "scene": "ready/ready",
+ "ok": true,
+ "note": "真上(nadir)では屋根-足元の画面オフセット≈0、斜めでは高さ視差が出る(データ誤差ではない)。pickErrH は屋根pick位置と attrs 代表点の水平差。標本のみ・全建物ではない。"
+}
