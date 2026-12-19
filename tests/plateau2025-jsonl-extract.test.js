@@ -249,3 +249,12 @@ test('quarantine: 非有限・min>max・範囲外・巨大・規約不一致の�
   const j = JSON.parse(fs.readFileSync(f, 'utf8')); j.coordinateConvention = 'other'; fs.writeFileSync(f, JSON.stringify(j));
   await assert.rejects(() => extractPlateau2025Existing({ ...o, quarantineSelfIntersections: true }), (e) => e.code === 'converter-skipped');
 });
+
+test('rectInUnion: 共有辺が浮動小数誤差(1e-9m)でずれた隣接メッシュ越しのtileも covered / 実際の隙間(1m)は未被覆のまま', () => {
+  const t = { minX: -5800, maxX: -5600, minZ: -8800, maxZ: -8600 };
+  const a = { minX: -6873, maxX: -5728.514, minZ: -9000, maxZ: -7000 };
+  const bSeam = { minX: -5728.514 + 1e-9, maxX: -4583, minZ: -9000, maxZ: -7000 };
+  const bGap = { minX: -5728.514 + 1, maxX: -4583, minZ: -9000, maxZ: -7000 };
+  assert.equal(rectInUnion(t, [a, bSeam]), true);
+  assert.equal(rectInUnion(t, [a, bGap]), false);
+});

@@ -84,8 +84,12 @@ function recordRings(rec) {
 export function rectInUnion(t, rects) {
   const xs = new Set([t.minX, t.maxX]), zs = new Set([t.minZ, t.maxZ]);
   for (const r of rects) { for (const x of [r.minX, r.maxX]) if (x > t.minX && x < t.maxX) xs.add(x); for (const z of [r.minZ, r.maxZ]) if (z > t.minZ && z < t.maxZ) zs.add(z); }
+  // 隣接メッシュの共有辺は別々に投影計算されるため浮動小数の誤差(~1e-12m)で僅かにずれる。その極薄の隙間セルを「未被覆」と誤判定すると、
+  // メッシュ継ぎ目をまたぐタイルが全て未被覆になる(福島/西の判定不能チャンクの原因)。EPS未満の幅のセルは判定から除く。
+  const SEAM_EPS = 1e-4;
   const X = [...xs].sort((a, b) => a - b), Z = [...zs].sort((a, b) => a - b);
   for (let i = 0; i + 1 < X.length; i++) for (let j = 0; j + 1 < Z.length; j++) {
+    if (X[i + 1] - X[i] < SEAM_EPS || Z[j + 1] - Z[j] < SEAM_EPS) continue;
     const c = [(X[i] + X[i + 1]) / 2, (Z[j] + Z[j + 1]) / 2];
     if (!rects.some((r) => inRect(c, r))) return false;
   }
