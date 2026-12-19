@@ -4,12 +4,14 @@
  "chunkId": "51357371",
  "env": "headless SwiftShader(実GPUではない)・loopback・本体HTML+道路層",
  "original": {
-  "failures": 8,
-  "pickMiss": 6,
-  "idMismatch": 2,
-  "allInChunk": "51357371",
+  "failureCounts": {
+   "pickMiss": 6,
+   "idMismatch": 2
+  },
+  "distinctSamples": 6,
+  "chunk": "51357371",
   "classification": {
-   "pick-none-but-click-selected-self(idMatchOnly)": 6,
+   "pick-none-click-selected-self": 4,
    "click-none(edge/retry probe self=true)": 2
   }
  },
