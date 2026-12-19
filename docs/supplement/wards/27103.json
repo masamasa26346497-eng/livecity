@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27103",
- "generatedAt": "2026-12-17T02:36:31.783Z",
+ "generatedAt": "2026-12-19T01:35:46.553Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -19,14 +19,14 @@
  "chunksTotal": 13,
  "unionMeshes": 20,
  "unionMB": 702.24,
- "chunksDone": 10,
+ "chunksDone": 13,
  "chunksFailed": 0,
- "chunksNotJudgeable": 3,
+ "chunksNotJudgeable": 0,
  "chunksBlockedConverterSkip": 0,
  "chunksSkippedBudget": 0,
  "chunksNotRun": 0,
- "cacheMB": 402.54,
- "cacheMeshes": 12,
+ "cacheMB": 702.24,
+ "cacheMeshes": 20,
  "uniqueInWardOutsideRegressionBbox": {
   "unique": 12186,
   "matched": 9662,
@@ -64,13 +64,13 @@
    "existing-contains-existing": 42
   }
  },
- "seconds": 85,
+ "seconds": 66,
  "mergedOverlayCounts": {
   "buildings": 281,
   "outsideWardCentroid": 0,
   "duplicateIds": 5,
   "heldByCrossChunkClass": 0,
-  "notClassifiedExcluded": 73,
+  "notClassifiedExcluded": 83,
   "reconcile": {
    "uniqueNew": 281,
    "inOverlay": 281,
@@ -85,14 +85,9 @@
   "measuredWithFixedKeys": true
  },
  "chunkStatus": {
-  "done": 10,
-  "not-judgeable": 3
+  "done": 13
  },
- "notJudgeableReasons": [
-  "no-judgeable-area",
-  "no-judgeable-area",
-  "no-judgeable-area"
- ],
+ "notJudgeableReasons": [],
  "quarantineTotals": {
   "buildings": 4,
   "tiles": 1
