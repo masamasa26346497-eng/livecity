@@ -1,0 +1,186 @@
+{
+ "schema": "livecity.click-failure-rerun/1",
+ "ward": "27104",
+ "chunkId": "51357371",
+ "env": "headless SwiftShader(実GPUではない)・loopback・本体HTML+道路層",
+ "original": {
+  "failures": 8,
+  "pickMiss": 6,
+  "idMismatch": 2,
+  "allInChunk": "51357371",
+  "classification": {
+   "pick-none-but-click-selected-self(idMatchOnly)": 6,
+   "click-none(edge/retry probe self=true)": 2
+  }
+ },
+ "rerun": {
+  "repeats": 2,
+  "perRepeatSampled": 30,
+  "totals": {
+   "sampled": 60,
+   "picked": 60,
+   "idMatch": 60,
+   "panel": 60,
+   "jsErrors": 0
+  },
+  "runs": [
+   {
+    "repeat": 1,
+    "range": [
+     130,
+     135
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 1,
+    "range": [
+     135,
+     140
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 1,
+    "range": [
+     165,
+     170
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 1,
+    "range": [
+     170,
+     175
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 1,
+    "range": [
+     180,
+     185
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 1,
+    "range": [
+     190,
+     195
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 2,
+    "range": [
+     130,
+     135
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 2,
+    "range": [
+     135,
+     140
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 2,
+    "range": [
+     165,
+     170
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 2,
+    "range": [
+     170,
+     175
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 2,
+    "range": [
+     180,
+     185
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   },
+   {
+    "repeat": 2,
+    "range": [
+     190,
+     195
+    ],
+    "sampled": 5,
+    "picked": 5,
+    "idMatch": 5,
+    "panel": 5,
+    "causes": {},
+    "jsErrors": 0
+   }
+  ]
+ },
+ "note": "元の失敗8区間と同一の候補区間(5棟×6区間)を2回再実行。どちらも全成功=再現せず。失敗は元の集計に残す(消さない)。ID・座標なし。"
+}

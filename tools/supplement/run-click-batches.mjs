@@ -6,15 +6,20 @@
 // 出力・保存は集計のみ(ID/座標/形状なし)。--diag-local を渡した場合のみ、失敗行のID入り診断を非公開パスへ書く(コミット禁止)。
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { aggregateBatches } from '../lib/click-batches.js';
+import { assignCandidatesToChunks } from '../lib/chunk-assignment.js';
+import { CITY_PROJECTION as CP } from '../shared-city/ward24.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), a = process.argv.slice(2), opt = (k, d = null) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 for (const k of ['ward', 'local-root', 'overlay-dir', 'chunk-state', 'batch-dir', 'agg-out']) if (!opt(k)) { console.error('missing --' + k); process.exit(2); }
 if (fs.existsSync(opt('agg-out'))) { console.error('refusing to overwrite ' + opt('agg-out')); process.exit(2); }
 fs.mkdirSync(opt('batch-dir'), { recursive: true });
 const st = JSON.parse(fs.readFileSync(opt('chunk-state'), 'utf8')), ids = Object.keys(st.chunks).filter((id) => st.chunks[id].evalBbox).sort();
-const man = JSON.parse(fs.readFileSync(path.join(opt('overlay-dir'), 'manifest.json'), 'utf8')); let population = 0; for (const t of man.tiles) population += JSON.parse(fs.readFileSync(path.join(opt('overlay-dir'), t.file), 'utf8')).buildings.length;
+const man = JSON.parse(fs.readFileSync(path.join(opt('overlay-dir'), 'manifest.json'), 'utf8')); let population = 0; const allCands = []; for (const t of man.tiles) for (const b of JSON.parse(fs.readFileSync(path.join(opt('overlay-dir'), t.file), 'utf8')).buildings) { population++; const r = Array.isArray(b.polys) ? b.polys[0][0] : b.fp; allCands.push({ x: r.reduce((s, p) => s + p[0], 0) / r.length, z: r.reduce((s, p) => s + p[1], 0) / r.length }); }
+// 全候補を評価bboxへ決定的に割り当て、未実行チャンクの候補も母数に入れる(匿名: 件数のみ)。
+const cosL = Math.cos(CP.clat * Math.PI / 180), asg = assignCandidatesToChunks(allCands, st.chunks, (x, z) => ({ lon: CP.clon + x / (cosL * CP.metersPerDegree), lat: CP.clat - z / CP.metersPerDegree }));
+const chunkCandidates = Object.fromEntries(Object.entries(asg.perChunk).map(([k, v]) => [k, v.length])), aggOpts = { population, chunkIds: ids, chunkCandidates, assignedTotal: asg.assigned };
 const load = () => fs.readdirSync(opt('batch-dir')).filter((f) => f.endsWith('.json')).sort().map((f) => { try { return JSON.parse(fs.readFileSync(path.join(opt('batch-dir'), f), 'utf8')); } catch { return null; } }).filter(Boolean);
 const BS = +opt('batch-size', 1), budget = Date.now() + (+opt('budget-min', 40)) * 60000, force = a.includes('--force');
-const doneIds = () => new Set(aggregateBatches(load(), { population, chunkIds: ids }).perChunk.filter((r) => r.full).map((r) => r.chunkId));
+const doneIds = () => new Set(aggregateBatches(load(), aggOpts).perChunk.filter((r) => r.full).map((r) => r.chunkId));
 const skipIds = new Set((opt('skip-chunk-ids', '') || '').split(',').filter(Boolean));
 let todo = ids.filter((id) => !skipIds.has(id) && (force || !doneIds().has(id))), ran = 0, timeouts = [];
 const SLICE = +opt('slice', 0), onlyIds = new Set((opt('only-chunk-ids', '') || '').split(',').filter(Boolean)); if (onlyIds.size) todo = todo.filter((id) => onlyIds.has(id));
@@ -38,5 +43,5 @@ while (todo.length && Date.now() < budget) {
     const row = (j.perChunk || [])[0]; if (!row || !(row.candidates > 0)) break; off += SLICE; if (off >= row.candidates) break;
   }
 }
-const agg = aggregateBatches(load(), { population, chunkIds: ids }); agg.batchesRunThisSession = ran; agg.batchFailures = timeouts; agg.resume = agg.chunksPending.length ? `--ward ${opt('ward')} 同コマンドを再実行(完了チャンクはスキップ)。pending=${agg.chunksPending.length}` : null;
+const agg = aggregateBatches(load(), aggOpts); agg.batchesRunThisSession = ran; agg.batchFailures = timeouts; agg.resume = agg.chunksPending.length ? `--ward ${opt('ward')} 同コマンドを再実行(完了チャンクはスキップ)。pending=${agg.chunksPending.length}` : null;
 fs.writeFileSync(opt('agg-out'), JSON.stringify(agg, null, 1), { flag: 'wx' }); console.log(JSON.stringify({ ...agg, perChunk: undefined }, null, 1));
