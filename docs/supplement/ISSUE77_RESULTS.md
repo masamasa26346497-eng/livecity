@@ -1285,3 +1285,13 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 結果(24分予算): **52350411 の 42/54 候補のみ**クリック(pick 41、ID一致 42、パネル 42、失敗 pickMiss 1・idMismatch 0)。ソフトウェアGLが遅く、**残り7チャンクは未着手**。候補単位の重複は前回再検査と一致する可能性があり(安定IDを非公開にしているため未照合)、合算しない。
 - **再開用匿名チェックポイント**: `docs/supplement/browser/batches-27128-recheck3/`(バッチ集計のみ)と `27128-recheck3-1218.json`。再開: 再生成後 `run-click-batches ... --batch-dir <このディレクトリのコピー> --slice 3 --point interior --only-chunk-ids 52350411,52350412,52350420,52350421,52350422,52350430,52350431,52350432`(`--force` なしで完了区間を自動スキップ)。runner は予算切れで `--agg-out` を書かなかったため、`aggregateBatches` で batch-dir から再集計した。
 - 既存建物クリック・ON/OFF回帰は今回未再測定(`--supplement-only`)。POI/既存屋根優先は変更なし。canonicalId・高さ・河川・実GPU・lock外・保留・正式採用は未達。検収表は更新せず(ゲート不変)、**完了 0/24**。
+
+## 2026-12-19 福島・西 PC旧資産の読取専用診断手順 + 中央(27128) 再開(第4回・親 7691d2a、run 50410145884)
+開始時に実HEAD 7691d2a(ブランチ `claude/issue-77-20261218-1926`)を確認。#75/#78/#79 のブランチには触れていない。住吉は対象・対照から除外。一律移動なし。
+- **新規: `tools/supplement/diagnose-pc-wards.mjs`(+ `.cmd`: ASCII・CRLF・引用符・errorlevel)**。既存ツール再利用(inventory-local の defaultRoots / local-wards の discoverLocalWards / diagnose-local-alignment の diagnose)。既定は福島(27103)・西(27106)のみ、`sumiyoshi` は要求しても除外。出力は匿名集計のみ(絶対パス・ID・座標・形状なし、`noCorrectionApplied:true`、自動送信なし)。区ごとの状態: `tiles-not-found` / `layers-missing`(45I無し=比較不能で合格にしない) / `measured`。rejected でも attrs があれば診断のみ試行(本体へは配信しない)。使い方(PCで将来必要になった場合のみ・1回): `tools\supplement\diagnose-pc-wards.cmd` → `%TEMP%\pc-wards-alignment.json` の `totals` を確認。**CIには実PC資産が無いため実データでの位置差は未測定**(fixture テスト 2件のみ: 住吉除外、未発見/45I無しを測定扱いにしない、読取専用、パス非出力、.cmd 規約)。
+- **中央(27128) 再開**: 再生成(mission79→道路層→run-ward-chunks 19/19、overlay 557棟)後、匿名チェックポイント `batches-27128-recheck3` のコピーを `--force` なしで再開。対象8チャンク(52350411/412/420/421/422/430/431/432)、slice 3・interior、22分予算。環境: CI、本体HTML+道路層、Chrome headless SwiftShader(**実GPUではない**)、loopback。全候補 publishable=false・採用0。
+  - 今回までの集計(前回分+今回): **クリック 123、補完pick 119、ID一致 120、パネル 120、失敗 pickMiss 4・idMismatch 3、batchFailures 0**。完全に検査済みになったチャンクは 2(52350411・52350412)。**残り6チャンク(52350420/421/422/430/431/432)は未検査**。チャンク割当集計で未割当 403 があるのは、前回までの別 batch-dir 分とチャンク対応の違いによる集計上の見え方で、**未検査候補 434 を「検査済み」とは扱わない**。
+  - 失敗7件の原因分類は今回 diag 未取得(`--diag-local` なし)のため**未分類**。POI優先・既存屋根優先は変更なし。コード修正なし。既存建物クリック・ON/OFF回帰は今回未再測定(`--supplement-only`)。
+  - 保存: `browser/batches-27128-recheck4/`(バッチ集計のみ)、`browser/27128-recheck4-1219.json`。再開: 再生成後、このディレクトリのコピーを `--batch-dir` に、`--only-chunk-ids 52350420,52350421,52350422,52350430,52350431,52350432 --slice 3 --point interior`(`--force` なし)。
+- 注意: 最初の再生成で、バックグラウンド起動が二重になり一時的に出力先競合(`refusing: --out exists`)が出た。自分の起動した処理のみ待って再実行し、最終結果は上記(19/19)。
+- 検収表は更新せず(ゲート不変)。canonicalId・高さ・河川・実GPU・lock外・保留・正式採用は未達、**完了 0/24**。
