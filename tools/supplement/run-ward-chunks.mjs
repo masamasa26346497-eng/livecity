@@ -15,6 +15,7 @@ import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidate
 import { buildOvertureArgs, main as compare } from './run-local-compare.mjs';
 import { withBackoff } from '../lib/retry-backoff.js';
 
+export const JUDGE_VERSION = 'seamfix-1e-4-v1';
 export const SUMIYOSHI = { code: '27120', regressionBbox: [135.4928, 34.6047, 135.4972, 34.6083] };
 /** 区ごとの回帰bbox(400m評価範囲)。実測で確立済みの区のみ。他区は null(=区全域チャンクのみ。住吉の値や候補を流用しない)。--regression-bbox w,s,e,n で明示指定も可。 */
 export function regressionBboxFor(wardCode, arg = null) {
@@ -59,6 +60,9 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
   fs.mkdirSync(workRoot, { recursive: true });
   const statePath = path.join(workRoot, 'state.json');
   const state = fs.existsSync(statePath) ? JSON.parse(fs.readFileSync(statePath, 'utf8')) : { chunks: {} };
+  // 判定ロジックの版(継ぎ目修正 rectInUnion 1e-4m 等)。記録の版が違う state の done/not-judgeable は旧ロジックの結果なので再評価する
+  // (福島: 継ぎ目修正後に再判定3チャンクだけ更新され、残り10チャンクが旧結果のまま=暫定新規 281 と全再実行 325 が食い違った原因)。
+  if (state.judgeVersion !== JUDGE_VERSION) { let n = 0; for (const [id, c] of Object.entries(state.chunks || {})) if (c && (c.status === 'done' || c.status === 'not-judgeable')) { delete state.chunks[id]; n++; } state.judgeVersion = JUDGE_VERSION; state.chunksInvalidatedByJudgeVersion = (state.chunksInvalidatedByJudgeVersion || 0) + n; }
   const save = () => fs.writeFileSync(statePath, JSON.stringify(state, null, 1));
   const want = a.chunks ? a.chunks.split(',') : plan.chunks.filter((c) => a['include-regression'] || !c.containsRegressionBbox).map((c) => c.id);
   const unknown = want.filter((id) => !plan.chunks.some((c) => c.id === id)); if (unknown.length) throw new SupplementInputError('unknown-chunk', 'チャンク計画に無いID', { unknown });

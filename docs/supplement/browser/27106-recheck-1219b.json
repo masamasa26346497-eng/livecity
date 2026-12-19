@@ -1,0 +1,54 @@
+{
+ "population": 310,
+ "candidatesAssignedToChunks": 84,
+ "unassignedToChunks": 226,
+ "chunksTotal": 10,
+ "chunksFullyChecked": 2,
+ "chunksPending": [
+  "52350309",
+  "52350316",
+  "52350317",
+  "52350318",
+  "52350319",
+  "52350328",
+  "52350329",
+  "52350339"
+ ],
+ "sampled": 84,
+ "clicked": 84,
+ "pickedAsSupplement": 79,
+ "idMatch": 83,
+ "panelLabelOk": 84,
+ "failed": {
+  "notClicked": 0,
+  "pickMiss": 5,
+  "idMismatch": 1
+ },
+ "untestedCandidates": 226,
+ "perChunk": [
+  {
+   "chunkId": "52350307",
+   "candidates": 34,
+   "sampled": 34,
+   "clicked": 34,
+   "pickedAsSupplement": 32,
+   "idMatch": 34,
+   "panelLabelOk": 34,
+   "full": true
+  },
+  {
+   "chunkId": "52350308",
+   "candidates": 50,
+   "sampled": 50,
+   "clicked": 50,
+   "pickedAsSupplement": 47,
+   "idMatch": 49,
+   "panelLabelOk": 50,
+   "full": true
+  }
+ ],
+ "allCandidatesChecked": false,
+ "batchesRunThisSession": 17,
+ "batchFailures": [],
+ "resume": "--ward nishi 同コマンドを再実行(完了チャンクはスキップ)。pending=8"
+}
