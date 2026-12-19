@@ -1,0 +1,55 @@
+{
+ "schema": "ward-overlay-vs-existing-aggregate-v1",
+ "wardCode": "27104",
+ "generatedAt": "2026-12-19T12:34:38.713Z",
+ "environment": "GitHub Actions CI (実GPUではない)",
+ "baseSha": "b879824",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock, lock内のみ)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "population": {
+  "chunksTotal": 43,
+  "chunksAnalyzed": 33,
+  "chunksNotJudgeable": 8,
+  "chunksWithoutOverlayOther": 2,
+  "uniqueProvisionalNewMerged": 1510,
+  "candidatesSumOverChunksBeforeMerge": 1935,
+  "note": "チャンク和はチャンク間重複・未分類/保留ID除外前の値。区の一意値は1510"
+ },
+ "thresholds": {
+  "neighborhoodMarginM": 30,
+  "duplicate": "既存被覆率>=0.5",
+  "splitMerge": "被覆既存>=2",
+  "partialCentroid": "重心が既存輪郭内かつ被覆<0.5",
+  "shapeApprox": "被覆>0.05",
+  "nearTouchM": 1
+ },
+ "result": {
+  "chunksAnalyzed": 33,
+  "candidatesSumOverChunks": 1935,
+  "existingNeighborhoodSum": 292252,
+  "codes": {
+   "no-overlap": 1934,
+   "partial-overlap-existing-covers-centroid-hold": 1
+  },
+  "centroidInsideExisting": 1,
+  "cov": {
+   "gt50": 0,
+   "gt5": 0,
+   "gt0": 41,
+   "zero": 1894
+  },
+  "nearZero": 210,
+  "areaRatioBuckets": {
+   "lt0_5": 1,
+   "0_5to2": 0,
+   "gt2": 0
+  },
+  "quarantineBoxes": 0
+ },
+ "decision": "recommend-hold(no promotion, no deletion)",
+ "adopted": 0,
+ "publishable": false
+}
