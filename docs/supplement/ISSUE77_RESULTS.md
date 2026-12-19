@@ -1352,3 +1352,19 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 - 検収表を再生成(福島行: 一致 11095・保留 766・新規 325/overlay 324・重複7/区外1/未分類除外164 に更新)。ゲートは不変で**完了 0/24**。今回の標本実績は表の「ブラウザ」列には未反映(集計スキーマが異なるため。本節が正)。
 - 未達: 旧PC資産2024×45Iの実測、河川、canonicalId/高さ突合(候補は高さ不明)、実GPU、旭・住之江・此花の判定不能再集計、他区の継ぎ目修正後の再集計、保留・正式採用。
 - 再開: `mission79-run --ward fukushima|nishi` → `build-ward-road-layer --layers-out temp/layers-root/<ward>/layers` → `measure-road-building-projection --ward <ward> --local-root <ハードリンクdir> --layers-root temp/layers-root --ward-dir temp/mission79/<ward>-2025 --out <新規json>`。西の補完クリックは `run-ward-chunks --ward-code 27106 ...` → `run-click-batches --only-chunk-ids 52350309,... --slice 5 --point interior`。
+
+## 2026-12-19 旧PC資産診断の可視性確認、西(27106)の未選択/ID不一致 対照実験(親 5f67b7c、run 50465146118)
+開始時に実HEAD 5f67b7c(`claude/issue-77-20261219-0626`)を確認。他の稼働ジョブ・同一指示の重複なし(`1025` ブランチは 02:03 UTC の古い別系統)。#75/#78/#79 には触れず、住吉は対象・対照外、一律移動・補正なし。
+### 1. 旧PC資産(2024×45I)・河川
+- `diagnose-pc-wards.mjs`(読取専用、福島・西)をCIで実行: 要求2区/**測定0**/タイル無し2(`no-directory`)。**CIから旧PC資産は不可視**=福島・西の旧資産の位置ずれは**未測定**(2025再生成の標本とは別物で、高さ視差と混同しない)。実機の `logs/ward24-alignment.json` totals が唯一の代替手段。
+- 河川: repo内の既存適法資産は住吉9タイルの `waterways.json` のみ(住吉は除外)。福島・西は**未測定**。PLATEAU lock に水域なし。
+### 2. 西 対照実験(新規 `--control`、`verify-ward-same-scene`/`run-click-batches`)
+失敗行(ID不一致/未選択)のみ、(a) 補完タイル inflight=0 が3回連続するまで待機 → 同一点を再クリック、(b) drillPick の最前面種別を記録。行は失敗のまま(成功に置換しない)。回帰: `tests/same-scene-control-wiring.test.js`(fixture、pass)。
+環境: CI、西を再生成(PLATEAU2025 lock内 10/10チャンク、overlay 310棟)、道路層8,786面、Chrome headless SwiftShader(**実GPUではない**)、loopback、`--slice 5 --point interior`、約30分予算。集計 `browser/27106-control-1219.json`。
+- 標本 **49/310(15.8%)**、クリック49、**ID一致43**、失敗6(全て初回は pick-miss 分類)。全候補合格ではない。
+- 対照(失敗6行): 待機完了 6/6 → 再クリックで**自己を選択 5/6**、未選択のまま 1/6(最前面は補完でも既存建物でもない別種=POI等と推定、未確認)。
+- 解釈: 失敗の大半(5/6)は**ロード/タイミング起因**で、座標・ID対応の欠陥の証拠なし。ただし再クリックは時間経過も含むため、「inflight 待ち」特有の効果とは断定しない。1件の POI 等優先は変更せず(オーナー判断事項)。コード修正は入れていない(再現した欠陥なし)。
+- 中断: 予算切れで標本は 10/62 バッチ相当まで。既存建物クリック・ON/OFF 回帰は今回**未測定**(前回値のまま)。
+### 3. 未実施・未達
+- 福島の標本、旭・住之江・此花の判定版更新後再集計は**未実施**(時間、1バッチ約2.5分)。検収表は再生成せず(ゲート不変)。canonicalId/高さ突合・河川・実GPU・lock外・保留・正式採用は未達。**完了 0/24**。
+- 再開: `mission79-run --ward nishi` → `build-ward-road-layer ... --layers-out temp/layers-root/nishi/layers` → `cp -al temp/mission79/nishi-2025 temp/localroot/pc23/nishi-a1` → `run-ward-chunks --ward-code 27106 --quarantine-self-intersections` → `run-click-batches ... --slice 5 --point interior --control --only-chunk-ids 52350308,...`。
