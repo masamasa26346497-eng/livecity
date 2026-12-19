@@ -1368,3 +1368,26 @@ wardgroups下の既存建物/区切替/道路河川、`?shared=1` 接続、東�
 ### 3. 未実施・未達
 - 福島の標本、旭・住之江・此花の判定版更新後再集計は**未実施**(時間、1バッチ約2.5分)。検収表は再生成せず(ゲート不変)。canonicalId/高さ突合・河川・実GPU・lock外・保留・正式採用は未達。**完了 0/24**。
 - 再開: `mission79-run --ward nishi` → `build-ward-road-layer ... --layers-out temp/layers-root/nishi/layers` → `cp -al temp/mission79/nishi-2025 temp/localroot/pc23/nishi-a1` → `run-ward-chunks --ward-code 27106 --quarantine-self-intersections` → `run-click-batches ... --slice 5 --point interior --control --only-chunk-ids 52350308,...`。
+
+## 2026-12-19 旭(27117)・住之江(27125)・此花(27104) の判定版(JUDGE_VERSION)更新後再集計(親 ff28cf8、run 50476081879)
+開始時に実HEAD ff28cf8(`claude/issue-77-20261219-0826`)を確認。他の稼働ジョブ・同一指示の重複なし(Actions上は本runのみ in_progress)。起動ブランチが main 起点で `tools/supplement` が無かったため ff28cf8 に合わせて作業。#75/#78/#79 は未変更、住吉は対象・対照外、一律移動・補正なし。
+環境: CI、PLATEAU2025(lock内)、Overture 2026-11-18.0、N03、自己交差隔離あり、HTTP 429 なし。実GPUではない。全候補 `publishable=false`、採用 0、保留の昇格なし。集計のみ(ID・座標・形状なし)。旧集計は `docs/supplement/wards/<code>.before-judgever.json`。
+### 結果(旧=判定版導入前、新=今回。一意はチャンク横断)
+| 区 | チャンク | 一意 | 一致 旧→新 | 保留 旧→新 | no-existing-coverage 旧→新 | 暫定新規(一意) 旧→新 | overlay 旧→新 | 重複/区外 新 |
+|---|---|---|---|---|---|---|---|---|
+| 旭 27117 | 15/16(判定不能1=lock外) | 23,534 | 15,395→20,872 | 7,676→2,054 | 6,635→692 | 463→**608** | 461→606 | 12/2 |
+| 住之江 27125 | 40/42(判定不能2=lock外) | 24,207 | 9,924→15,107 | 13,119→7,489 | 9,674→894 | 1,164→**1,611** | 1,164→1,611 | 59/0 |
+| 此花 27104 | 35/43(判定不能8=lock外) | 15,418 | 11,225→12,946 | 3,396→962 | 2,614→46 | 797→**1,510** | 797→1,510 | 52/0 |
+- 一意総数は3区とも不変。変化は継ぎ目(rectInUnion)修正で既存被覆が判定可能になった分(no-existing-coverage の大幅減)。福島 281→325 と同じ機構。失敗・converter-skip は 0。
+- **注意(未検証)**: 暫定新規が 旭+145、住之江+447、此花+713 増えた。保留からの昇格はしていない(判定ロジックの再評価結果)が、此花は新規が一意の約9.8%と大きく、**偽の新規(既存との重複)を含む可能性を排除できていない**。ブラウザ検証・既存輪郭との重複計測(`analyze-chunk-overlay-vs-existing`)は今回未実施。この3区の新値は暫定で、検収には使わない。
+- lock外チャンク(旭1・住之江2・此花8)は未判定のまま。「0棟」とは扱わない。取得もしていない。
+- 検収表 `ward24-acceptance.md` を再生成。ゲートは不変で**完了 0/24**。福島・西の標本/対照実験(本ファイル前2節)はゲート外の実績で、全区合格を意味しない。
+### 旧PC資産(CIから不可視)の実機での診断手順(同じ空診断をCIで繰り返さない)
+CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一の代替は実機での読み取り専用診断:
+1. このブランチを別 worktree に取得(既存資産は移動・上書きしない)。
+2. 次のどちらか1回: `tools\supplement\diagnose-pc-wards.cmd`(福島・西、住吉は除外)、または `node tools/supplement/diagnose-pc-wards.mjs --out "%TEMP%\pc-wards-diag.json"`。全区の棚卸しは `tools\supplement\inventory-local.cmd`。
+3. 出力 JSON(匿名・パス/ID/座標なし)の `totals`(frame不一致・相対ずれ検出・region膨張の件数)と区別の `status` だけを Issue に貼る。自動送信はしない。
+- 河川: 福島・西の既存許可済みソースは**無し**(repo 内の適法資産は住吉9タイルのみ=除外、PLATEAU lock に水域なし)。**未測定を維持**。
+### 未達
+- 3区の新規増加の妥当性検証(重複計測・ブラウザ)、旭・住之江・此花の既存クリック/ON-OFF 回帰、福島・西以外の区の再集計(継ぎ目修正後)、実GPU、河川、canonicalId/高さ突合、lock外、保留、正式採用。
+- 再開: `node tools/supplement/run-all-wards.mjs --wards <code,...> --quarantine-self-intersections`(要 uvx)。
