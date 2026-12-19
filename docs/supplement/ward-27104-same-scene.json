@@ -1,0 +1,47 @@
+{
+ "schema": "livecity.ward-same-scene/composite",
+ "ward": "27104",
+ "provenance": "composite: 補完=累計バッチ(203標本・27104-allcandidates-resume-1220-recount.json)、既存/ON-OFF=27104-existing-dense-1220.json。別run由来で単一シーンの同時測定ではない",
+ "supplement": {
+  "sampled": 203,
+  "clicked": 203,
+  "pickedAsSupplement": 197,
+  "idMatch": 201,
+  "panelLabelOk": 201
+ },
+ "existing": {
+  "candidates": 46,
+  "tried": 8,
+  "selectedId": 6,
+  "panelMatch": 6,
+  "supplementMisfire": 0
+ },
+ "overlay": {
+  "buildings": 1510,
+  "tiles": 303,
+  "publishable": false
+ },
+ "toggle": {
+  "settleOn": {
+   "settled": true,
+   "count": 98,
+   "polls": 3
+  },
+  "primitivesOn": 98,
+  "pickOn": true,
+  "primitivesOff": 86,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "settleOff": null,
+  "settleRe": {
+   "settled": true,
+   "count": 95,
+   "polls": 3
+  },
+  "primitivesRe": 95,
+  "pickRe": true,
+  "reEqualsOn": false,
+  "restored": true
+ },
+ "ok": false
+}
