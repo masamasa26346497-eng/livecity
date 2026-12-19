@@ -1430,3 +1430,11 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 検収表(此花行): 道路21,852面/0.67%、同一シーン標本(補完201/203・既存6/8・ON/OFF pick切替OK/prim不一致・ハーネスNG)、全候補検査10/43・未検査1,307を反映(ゲート外)。prim数一致の表示は `reEqualsOn` を優先するよう修正(従来は restored を一致と表示していた)。**完了 0/24**。
 - 未達: 残り33チャンクの補完クリック(1,307棟)、既存クリック失敗2件の分類、元の失敗8件の直接再現、lock外8、重なり・接触の保留、高さ(不明)、canonicalId突合、河川(ソース無)、旧PC資産(CI不可視)、実GPU、正式採用。福島・西の位置整合証跡は不変。
 - 再開(小バッチ): 再生成後 `run-click-batches ... --slice 5 --point interior --budget-min 20`(完了区間はスキップ、未実行チャンクの候補数も母数に入る)。
+
+## 2026-12-20 此花(27104) 補完クリック小バッチ再開(親 94fd48b、CI・実GPUではない)
+開始時に実HEAD 94fd48b(`claude/issue-77-20261220-0726`)を確認(起動ブランチは main 起点のため合わせた)。競合・重複実行なし。#75/#78/#79 未変更、住吉は対象外、一律移動なし。全候補 publishable=false、採用0、保留の昇格なし。集計のみ。
+- 再生成: `mission79-run --ward konohana --max-mb 1500`(40秒)→`run-ward-chunks --ward-code 27104 --quarantine-self-intersections`(129秒、overlay 1,510=一意と一致、差0)→道路層(21,852面、重心in道路0.67%)。
+- 補完クリック(`run-click-batches --slice 5 --point interior --budget-min 18`、1バッチ=5候補): 累計(前回203+今回86、重複計上なし)= **クリック289 / 母数1,510(19.1%)**、補完pick 283、ID一致 287、パネル 287、失敗は **pickMiss 6・idMismatch 2 のまま増加なし**(今回追加分の失敗0、batch失敗0)。母数1,510・割当1,510・未割当0。完全検査チャンク **13/43**(+3)、未検査 **1,221**、未実行29チャンク、pending 30。集計 `browser/27104-allcandidates-resume-1220b.json`(旧 `27104-click-agg-1220.json` は不変)。
+- 既存クリック失敗2件(前回 6/8)・primitive復元の不一致の診断、失敗8件(6標本)の直接再現は**今回未実施**(時間をバッチ前進に使った)。前回の60/60再試験は元の失敗の解消確定ではなく、分類は「推定(一過性)」のまま。
+- 未達: 残り1,221棟のクリック、既存クリック失敗2件の分類、primitive数の厳密復元、lock外8、河川、canonicalId・高さ突合、重なり41/接触210/重心内1(保留維持)、旧PC資産、実GPU、正式採用。検収表を再生成(此花行は全候補検査 13/43・289棟に更新、ゲート不変)。**完了 0/24**。
+- 再開: 上記再生成後 `run-click-batches ... --batch-dir docs/supplement/browser/batches-27104 --slice 5 --point interior --budget-min 18 --agg-out <新規json>`(完了区間はスキップ)。
