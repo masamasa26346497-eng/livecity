@@ -29,5 +29,19 @@
   "insideRoad": 45,
   "insideRoadPct": 0.34,
   "note": "建物重心が道路面に入る率。低いほど整合(識別変換のまま・補正なし)。河川は未測定"
+ },
+ "waterScene": {
+  "source": "GSI optimal_bvmap-v1 z16 WA(水域面。河川中心線ではない)",
+  "drawnInMain": 67,
+  "sampled": 16,
+  "nadirPick": 16,
+  "nadirIdMatch": 16,
+  "nadirDiffMaxAbsM": 0.06,
+  "oblique": {
+   "picked": 16,
+   "idMatch": 15
+  },
+  "scope": "標本のみ・ゲート外・headless",
+  "file": "docs/supplement/water-scene/27103-on.json"
  }
 }

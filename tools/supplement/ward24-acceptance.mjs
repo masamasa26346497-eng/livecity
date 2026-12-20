@@ -93,7 +93,8 @@ export function roadText(r) {
   if (!r || !r.roads) return '未生成(河川も未測定)';
   const ok = r.roads.status === 'ok', drawn = r.mainE2E && r.mainE2E.wardVec && r.mainE2E.wardVec.layers && r.mainE2E.wardVec.layers.roads;
   const riv = r.waterways && r.waterways.status === 'ok' ? '河川あり' : '河川=ソース無/未測定';
-  return `道路${ok ? r.roads.features + '面' : '未生成'}${drawn ? '(本体描画' + drawn + ')' : ''}/重心in道路${r.alignment && r.alignment.insideRoadPct}%/${riv}`;
+  const ws = r.waterScene ? `/水面(GSI WA)同一シーン標本: 本体描画${r.waterScene.drawnInMain}面・真上pick ${r.waterScene.nadirPick}/${r.waterScene.sampled}・ID一致${r.waterScene.nadirIdMatch}(ゲート外。河川整合は未測定維持)` : '';
+  return `道路${ok ? r.roads.features + '面' : '未生成'}${drawn ? '(本体描画' + drawn + ')' : ''}/重心in道路${r.alignment && r.alignment.insideRoadPct}%/${riv}${ws}`;
 }
 const sym = { pass: 'OK', fail: 'NG', unmeasured: '未測定' };
 export function toMarkdown(rows) {

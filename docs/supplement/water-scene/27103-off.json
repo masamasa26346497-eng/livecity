@@ -1,0 +1,57 @@
+{
+ "schema": "livecity.water-building-scene/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層",
+ "waterLayerFilePresent": false,
+ "waterFeatures": 67,
+ "inWaterTotal": 10,
+ "near50Total": 632,
+ "sampled": 16,
+ "sampledInWater": 10,
+ "views": {
+  "nadir": {
+   "pitchDeg": -90,
+   "tried": 16,
+   "statusCounts": {
+    "picked": 16
+   },
+   "picked": 16,
+   "idMatch": 16,
+   "byKind": {
+    "inWater": {
+     "tried": 10,
+     "picked": 10,
+     "idMatch": 10
+    },
+    "near50": {
+     "tried": 6,
+     "picked": 6,
+     "idMatch": 6
+    }
+   },
+   "projected": 16,
+   "baseWaterDiff_m": {
+    "p50": 0,
+    "p90abs": 0.05,
+    "maxAbs": 0.06
+   },
+   "heightsP50": 12
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 1988,
+ "optionReadyMs": 16067,
+ "buildingReadyMs": 78,
+ "wardVecReadyMs": 1398,
+ "scene": "ready/ready",
+ "wardVecLayers": {
+  "roads": 7970
+ },
+ "ok": true,
+ "note": "真上(nadir)では足元-水面縁の画面距離/実距離が一致するはず。斜めは縦方向が縮むため参考値(pxPer10mは東西方向基準)。標本のみ・全建物ではない。足元の見た目(接地/前後関係)は目視していない。"
+}

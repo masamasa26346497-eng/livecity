@@ -1,0 +1,86 @@
+{
+ "schema": "livecity.water-building-scene/1",
+ "ward": "nishi",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層",
+ "waterLayerFilePresent": true,
+ "waterFeatures": 77,
+ "inWaterTotal": 4,
+ "near50Total": 1033,
+ "sampled": 10,
+ "sampledInWater": 4,
+ "views": {
+  "nadir": {
+   "pitchDeg": -90,
+   "tried": 10,
+   "statusCounts": {
+    "picked": 10
+   },
+   "picked": 10,
+   "idMatch": 9,
+   "byKind": {
+    "inWater": {
+     "tried": 4,
+     "picked": 4,
+     "idMatch": 4
+    },
+    "near50": {
+     "tried": 6,
+     "picked": 6,
+     "idMatch": 5
+    }
+   },
+   "projected": 10,
+   "baseWaterDiff_m": {
+    "p50": -0.01,
+    "p90abs": 0.05,
+    "maxAbs": 0.05
+   },
+   "heightsP50": 6.1
+  },
+  "oblique45": {
+   "pitchDeg": -45,
+   "tried": 10,
+   "statusCounts": {
+    "picked": 10
+   },
+   "picked": 10,
+   "idMatch": 5,
+   "byKind": {
+    "inWater": {
+     "tried": 4,
+     "picked": 4,
+     "idMatch": 4
+    },
+    "near50": {
+     "tried": 6,
+     "picked": 6,
+     "idMatch": 1
+    }
+   },
+   "projected": 10,
+   "baseWaterDiff_m": {
+    "p50": -1.96,
+    "p90abs": 10.84,
+    "maxAbs": 10.84
+   },
+   "heightsP50": 6.1
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 1702,
+ "optionReadyMs": 18515,
+ "buildingReadyMs": 502,
+ "wardVecReadyMs": 1,
+ "scene": "ready/ready",
+ "wardVecLayers": {
+  "roads": 8786,
+  "waterways": 77
+ },
+ "ok": true,
+ "note": "真上(nadir)では足元-水面縁の画面距離/実距離が一致するはず。斜めは縦方向が縮むため参考値(pxPer10mは東西方向基準)。標本のみ・全建物ではない。足元の見た目(接地/前後関係)は目視していない。"
+}

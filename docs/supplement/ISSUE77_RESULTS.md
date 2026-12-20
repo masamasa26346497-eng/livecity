@@ -1451,3 +1451,19 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **限界(未測定)**: GSI WA 自体の位置精度、水面に接する建物の足元の見た目、道路と同一シーンの本体描画、実GPU・斜め視点、PC版2024×45I(OSM)経路(CIに無し)。本体への水面層の配線・描画は行っていない(Mission211のビルド経路は既存)。区の道路×水面の同時描画での位置確認は次工程。
 - 検収表のゲートは変更なし(河川の整合は引き続き「未測定」扱い。今回は水面の相対位置の数値のみ)。**完了 0/24**。
 - 再現: `node tools/mission79-run.mjs --ward fukushima --max-mb 1500` → `node tools/supplement/measure-ward-water-alignment.mjs --ward fukushima --ward-dir temp/mission79/fukushima-2025 --out <新規json>`。
+
+## 2026-12-20 福島(27103)・西(27106) GSI WA 水面層の本体同一シーン検証(親 143c920、CI・headless SwiftShader=実GPUではない)
+開始時に実HEAD 143c920(親 cdc4201)を確認。リモートに競合する新ブランチなし(0726 は祖先)。起動ブランチは main 起点のため 143c920 に合わせた。住吉は対象・対照外。一律移動なし(znorth-neg-v1・原点固定)。全候補 publishable=false、採用0。此花等の既存証跡は不変。集計のみ(ID/座標/形状なし)。
+- **接続方式**: 本体HTMLは変更していない。本体は区レイヤー `<ward>/layers/waterways.json`(kind:'area')を既存経路(`WARD_VEC_FILES.waterways`→`makeAreaLayer`)で読む。GSI WA(`tools/cloud/gsi-water-layers.mjs`、承認済み資産)が出す同形式の waterways.json を置いたときだけ描かれる=**opt-in(ファイルが無ければ従来どおり=既定OFF)**。回帰テストで本体HTML無変更を確認。
+- **再生成**(同一手順): `mission79-run --ward fukushima|nishi` → `build-ward-road-layer`(道路7,970/8,786面、重心in道路 0.34%/0.55%) → `measure-ward-water-alignment --layers-out`(waterways.json、建物13,412/12,603・水面67/77、前回値と一致) → `cp -al` で local-root(pc23/<ward>-a1) → 新規 `tools/supplement/measure-water-building-scene.mjs`。
+- **同一シーン結果**(本体 `?ext45=1`、既存3D+道路層+水面層、標本=水面内全件+水面縁50m以内6棟):
+  - 福島(水面内10): 本体描画 waterways **67面**・roads 7,970面。16標本。**真上**: pick 16/16・canonicalId一致 16/16、足元−水面縁の画面距離と実距離の差 p50 0m・最大 **0.06m**。**斜め45°**: pick 16/16・ID一致 15/16、差 p50 −0.83m・最大 9.95m(高さ視差・縦縮みを含む参考値)。JSエラー0。
+  - 西(水面内4): 水面 **77面**・roads 8,786面。10標本。**真上**: pick 10/10・ID一致 **9/10**、差 最大 0.05m。**斜め45°**: pick 10/10・ID一致 **5/10**(near50 は 1/6)、差 最大 10.84m。JSエラー0。
+  - 水面内の建物は福島10+西4=**計14棟**(重心が水面内。0.07%/0.03%)。14棟とも真上で pick・ID一致(inWater 10/10・4/4)。
+  - **水面層 OFF対照**(福島、同一標本、真上のみ): 水面ファイル無し・描画 roads のみ。pick 16/16・ID一致 16/16・差 最大 0.06m で ON と同一 → 水面面が既存建物の pick を奪った形跡なし(福島)。**西のOFF対照は未実施**。
+- **座標・投影の結論**: 真上では足元−水面縁の画面/実距離の差が 0.06m 以下で、建物と水面層の座標変換・原点・軸・投影は整合している(平行移動・回転を示す差なし)。水面走査の縮退指標(重心in水面が数棟で最小が走査端に寄る)は根拠にせず、移動も補正もしていない。斜めの差・ID不一致は高さ視差・隣接建物の屋根を拾った可能性が有力だが**原因は未分類**(西の斜め ID一致 5/10 は未診断。水面起因かの切り分けは西OFF対照が未実施のため不能)。
+- **旧PC経路との差**: CI は PLATEAU2025 再生成+GSI WA。PC の 2024 由来タイル+OSM(45I)は CI から不可視で**未再現**。水面は GSI 由来で OSM とは別ソース。PC 実機の整合は `logs/ward24-alignment.json` でのみ確認可能(未確認)。
+- **足元の見た目**(接地/前後関係)は目視していない(headless・スクリーンショット非保存)。補完overlayと水面の同一シーン、wardgroups 併用、実GPUは未実施。
+- **検収表**: 福島・西の道路層欄に水面標本(ゲート外)を追記。`roadsRivers` ゲートは未測定のまま(同一シーン標本は標本であり河川整合の合格ではない)。**完了 0/24**。集計: `docs/supplement/water-scene/`(27103-on/27106-on/27103-off)、`docs/supplement/roads/27103.json`・`27106.json` の `waterScene`。
+- 再現: 上記再生成後 `node tools/supplement/measure-water-building-scene.mjs --ward fukushima --local-root temp/localroot --layers-root temp/layers-root --ward-dir temp/mission79/fukushima-2025 --out <新規json>`(OFF対照は waterways.json を除いた layers-root と `--water-json` を指定)。
+- テスト: `tests/measure-water-building-scene.test.js`(3件)+検収表+水面計測 計19件 pass(fixture)。実測値は実データ・実Chrome。
