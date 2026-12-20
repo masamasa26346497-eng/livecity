@@ -34,6 +34,19 @@ export function selectSamples(attrsList, features, nIn, nNear) {
   return { inWaterTotal: inW.length, near50Total: near.length, samples: [...inW.slice(0, nIn), ...nearS] };
 }
 
+/** pick結果とID不一致の原因分類(集計用、IDは出さない)。s=標本{id,h,x,z}, m=ブラウザ計測{kind,pickedId,drill}, byId=Map(id->[h,_,x,z])。 */
+export function classifyMismatch(s, m, byId) {
+  if (m.kind === 'existing' && m.pickedId === s.id) return null;
+  const drill = Array.isArray(m.drill) ? m.drill : [];
+  const ownInDrill = drill.includes(s.id);
+  if (m.kind === 'none') return { cause: 'pick-none' };
+  if (m.kind === 'other') return { cause: ownInDrill ? 'covered-by-non-building-layer' : 'non-building-primitive-picked', ownInDrill };
+  const o = byId.get(m.pickedId); let dist = null, dh = null;
+  if (o) { dist = +Math.hypot(o[2] - s.x, o[3] - s.z).toFixed(1); dh = +(Math.min(o[0], 200) - Math.min(s.h, 200)).toFixed(1); }
+  if (ownInDrill) return { cause: dh != null && dh > 0 ? 'roof-occlusion-by-taller-neighbor' : 'pick-order-neighbor-in-front', ownInDrill, neighborDistM: dist, neighborHeightDiffM: dh };
+  return { cause: dist != null && dist < 30 ? 'adjacent-building-picked(own-not-pickable)' : 'projection-or-other', ownInDrill, neighborDistM: dist, neighborHeightDiffM: dh };
+}
+
 if (isMainModule(import.meta.url)) {
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const a = process.argv.slice(2), opt = (k, d = null) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
@@ -49,6 +62,7 @@ if (isMainModule(import.meta.url)) {
   const wj = opt('water-json', wf);
   const feats = JSON.parse(fs.readFileSync(wj, 'utf8')).features.filter((f) => f.kind === 'area');
   const all = []; for (const f of fs.readdirSync(path.join(wd, 'attrs'))) { const j = JSON.parse(fs.readFileSync(path.join(wd, 'attrs', f), 'utf8')); for (const e of Object.entries(j.byId)) all.push(e); }
+  const byId = new Map(all);
   const sel = selectSamples(all, feats, +opt('n-in', 14), +opt('n-near', 6)), sample = sel.samples;
   const R = { schema: 'livecity.water-building-scene/1', ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層', waterLayerFilePresent: waterOn, waterFeatures: feats.length,
     inWaterTotal: sel.inWaterTotal, near50Total: sel.near50Total, sampled: sample.length, sampledInWater: sample.filter((s) => s.kind === 'inWater').length, views: {}, jsErrors: 0, noCorrectionApplied: true };
@@ -87,15 +101,19 @@ if (isMainModule(import.meta.url)) {
             const inView=[B,R,Q].every((p)=>p.x>0&&p.y>0&&p.x<cv.clientWidth&&p.y<cv.clientHeight);
             let pickedId=null,kind='none';const pk=sc.pick(new C.Cartesian2(R.x,R.y));
             if(pk){kind=typeof pk.getProperty==='function'?'existing':'other';if(kind==='existing'){pickedId=pk.getProperty('canonicalId')||null}}
-            return {inView,kind,pickedId,pxPer10m:Math.hypot(B10.x-B.x,B10.y-B.y),baseWater:{dx:B.x-Q.x,dy:B.y-Q.y}};})()`); }
+            let drill=[];try{drill=sc.drillPick(new C.Cartesian2(R.x,R.y),8).map((q)=>typeof q.getProperty==='function'?(q.getProperty('canonicalId')||'?'):'other')}catch(e){}
+            return {inView,kind,pickedId,drill,pxPer10m:Math.hypot(B10.x-B.x,B10.y-B.y),baseWater:{dx:B.x-Q.x,dy:B.y-Q.y}};})()`); }
         if (!m || m.__err || m.noProj) { rows.push({ status: 'noProjection', kind: s.kind }); continue; }
         const ppm = m.pxPer10m / 10, row = { kind: s.kind, status: !m.inView ? 'offscreen' : (m.kind === 'existing' ? 'picked' : 'pick-' + m.kind), idMatch: m.pickedId === s.id, h: s.h };
         row.baseWaterScreenM = +(Math.hypot(m.baseWater.dx, m.baseWater.dy) / ppm).toFixed(2); row.baseWaterTrueM = +s.e.d.toFixed(2); row.diffM = +(row.baseWaterScreenM - row.baseWaterTrueM).toFixed(2);
+        const cls = classifyMismatch(s, m, byId); if (cls) row.mismatch = cls;
         rows.push(row);
       }
       const ok = rows.filter((r) => r.status === 'picked'), proj = rows.filter((r) => r.diffM != null);
       R.views[vn] = { pitchDeg: pitch, tried: rows.length, statusCounts: rows.reduce((o, r) => (o[r.status] = (o[r.status] || 0) + 1, o), {}), picked: ok.length, idMatch: ok.filter((r) => r.idMatch).length,
         byKind: ['inWater', 'near50'].reduce((o, k) => (o[k] = { tried: rows.filter((r) => r.kind === k).length, picked: ok.filter((r) => r.kind === k).length, idMatch: ok.filter((r) => r.kind === k && r.idMatch).length }, o), {}),
+        mismatchCauses: rows.reduce((o, r) => { if (r.mismatch) o[r.mismatch.cause] = (o[r.mismatch.cause] || 0) + 1; return o; }, {}),
+        mismatchDetail: rows.filter((r) => r.mismatch).map((r) => ({ kind: r.kind, status: r.status, ...r.mismatch })),
         projected: proj.length, baseWaterDiff_m: { p50: med(proj.map((r) => r.diffM)), p90abs: q90(proj.map((r) => Math.abs(r.diffM))), maxAbs: proj.length ? Math.max(...proj.map((r) => Math.abs(r.diffM))) : null }, heightsP50: med(rows.map((r) => r.h)) };
     }
   } catch (e) { R.error = String(e && e.message || e).slice(0, 200); }

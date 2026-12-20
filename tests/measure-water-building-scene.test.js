@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { nearestWaterEdge, inWater, selectSamples } from '../tools/supplement/measure-water-building-scene.mjs';
+import { nearestWaterEdge, inWater, selectSamples, classifyMismatch } from '../tools/supplement/measure-water-building-scene.mjs';
 
 const sq = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
 const feats = [{ kind: 'area', p: sq(0, 0, 100, 100), h: [sq(40, 40, 60, 60)] }];
@@ -23,4 +23,15 @@ test('本体HTMLは水面層のために変更されない(既存 waterways.json
   const h = fs.readFileSync('public/mission37g-osaka-24ward-mvp.html', 'utf8');
   assert.match(h, /makeAreaLayer\('waterways\.json'/);
   assert.doesNotMatch(h, /gsi-water-wa-supplement/);
+});
+
+test('ID不一致の原因分類', () => {
+  const by = new Map([['a', [10, 0, 0, 0]], ['n', [30, 0, 8, 0]], ['f', [10, 0, 500, 0]]]);
+  const s = { id: 'a', h: 10, x: 0, z: 0 };
+  assert.equal(classifyMismatch(s, { kind: 'existing', pickedId: 'a' }, by), null);
+  assert.equal(classifyMismatch(s, { kind: 'none' }, by).cause, 'pick-none');
+  assert.equal(classifyMismatch(s, { kind: 'existing', pickedId: 'n', drill: ['n', 'a'] }, by).cause, 'roof-occlusion-by-taller-neighbor');
+  assert.equal(classifyMismatch(s, { kind: 'existing', pickedId: 'n', drill: ['n'] }, by).cause, 'adjacent-building-picked(own-not-pickable)');
+  assert.equal(classifyMismatch(s, { kind: 'existing', pickedId: 'f', drill: ['f'] }, by).cause, 'projection-or-other');
+  assert.equal(classifyMismatch(s, { kind: 'other', drill: ['a'] }, by).cause, 'covered-by-non-building-layer');
 });
