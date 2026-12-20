@@ -1495,3 +1495,13 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 前回の分類「roof-occlusion-by-taller-neighbor」は、この1件については**訂正**: 遮蔽でなく一過性。斜め45°の5件(隣接15〜27m・隣が高い)は今回のスクリプトでも ID不一致で、屋根遮蔽型の分類は維持(今回は再pick未実施)。
 - 未実施: 福島・西の補完overlay+wardgroups+道路・水面の同時描画小標本(overlay生成にOverture取得が必要で今回の枠では未着手)、実GPU、旧PC版2024×45I(CI不可視、未再現)。**完了 0/24**。検収表ゲートは変更なし(標本・診断のみ)。
 - 再現: `node tools/supplement/diagnose-lowconf-pick.mjs --ward nishi --local-root temp/localroot --layers-root temp/layers-root --ward-dir temp/mission79/nishi-2025 --jsonl temp/mission79/nishi-work/nishi.jsonl --out <新規json> --views nadir`。集計 `docs/supplement/water-scene/27106-lowconf-diagnosis.json`。テスト `tests/diagnose-lowconf-pick.test.js`(3件、fixture)。
+
+## 2026-12-20 西(27106) 補完overlay × (wardgroups | 道路+GSI水面) 同一シーン小標本(親 61c1c0d、CI・headless SwiftShader=実GPUではない)
+開始時に実HEAD 61c1c0d(`claude/issue-77-20261220-0726`)を確認。他に実行中の新ブランチなし。住吉は対象・対照外。一律移動なし(znorth-neg-v1)。全候補 publishable=false、採用0。本体HTML無変更。集計のみ。Overture取得は既承認の無料公開データ(2026-11-18.0)のみ。
+- 再生成(同一手順): mission79(西)→道路層8,786面→GSI WA水面77面→補完チャンク **10/10完了**(失敗0・判定不能0・converter-skip0・予算skip0。以前の記録は9/10・lock外1で、今回の隔離/seam修正後の再実行で変化。差の理由は未精査)→ overlay 310棟・112タイル(一意新規と一致、除外0)。
+- **A: 道路+水面+補完(wardgroupsなし)** `docs/supplement/browser/27106-overlay-roads-water-1220.json`: wardVec ready(roads 8,786 / waterways 77 描画)。補完標本18(チャンク別2棟・内部代表点): 投影18・画面内18・canvas到達18・**初回の補完pick 17/18**・実クリックID一致18・パネル18・誤発火0。既存建物クリック 5/5。ON/OFF: pick ON可/OFF不可/再ON可、安定後 primitive 166→153→166(厳密復元)。JSエラー0。
+- **B: wardgroups=1 併用** `27106-overlay-wardgroups-1220.json`: 補完 18/18 pick・ID一致・パネル、既存5/5、ON/OFF復元(170→157→170)、グループ選択/解除で補完パネル残留なし(residual false)。JSエラー0。**ただし wardVec が state=none で道路・水面層は読まれず(wardgroups経路では区ベクタ層を読まない可能性。未調査)** → wardgroups下の道路・水面同時描画は**未達**。
+- 初回pickと安定後pickの別集計: Aの初回pick 17/18(1件pick不一致だがクリックではID一致)は失敗として残す。安定後の再pick集計はこのハーネスに未実装。
+- 標本は18/310(チャンク割当できた候補18のみ。残り292は標本選定の割当外=未検査)。全候補合格ではない。足元投影・水面との真上差は今回未測定(前回の水面実測 最大0.06m を参照)。
+- 未達: 福島の同実測、wardgroups下の道路・水面、292候補の検査、実GPU、旧PC資産、canonicalId・高さ突合、保留、正式採用。**完了 0/24**(検収表ゲート変更なし)。
+- 再現: `mission79-run --ward nishi` → `build-ward-road-layer --tran temp/mission79/nishi-work/tran` → `measure-ward-water-alignment --layers-out` → `cp -al` → `run-ward-chunks --ward-code 27106 --quarantine-self-intersections` → `verify-ward-same-scene --ward nishi ... --per-chunk 2 --point interior [--wardgroups 1]`。
