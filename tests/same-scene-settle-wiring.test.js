@@ -11,3 +11,9 @@ test('fill持上げの位置整合(fillAlignment)を nadir 視点で測り、補
   assert.match(s, /R\.fillAlignment = /);
   assert.match(s, /補正なし/);
 });
+test('初回pickと安定後pickを標本別に記録し pickTiming に別集計する(成功に置換しない)', () => {
+  assert.match(s, /firstPickSelf:/);
+  assert.match(s, /settledPickSelf:/);
+  assert.match(s, /R\.pickTiming = /);
+  assert.match(s, /resolvedBySettle/);
+});
