@@ -1514,3 +1514,15 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 同一シーン標本(小標本18/310、チャンク別2棟・内部代表点): 投影18・画面内18・canvas18・pick(補完)18・クリックID一致18・パネル18・誤発火0。既存建物クリック 5/5。ON/OFF: pick 可/不可/可、primitive 170→157→170(厳密復元)。グループ選択/解除で補完パネル残留なし。JSエラー0。404は stations/towns-data・GSI外部タイル15・railways/parks(未生成層)のみ。
 - **残292棟は標本割当外=未検査**。初回pick/安定後pickの別集計、足元投影、福島は今回未実施(次回)。非wardgroups側の初回 pick 17/18 は失敗として残す(`ward-27106-same-scene.json` は非wardgroups run を採用)。実GPU・河川整合・保留・正式採用は未達。**完了 0/24**(検収表ゲート変更なし、西の標本欄のみ更新)。
 - 再現: 上記再生成後 `verify-ward-same-scene --ward nishi --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27106/overlay-merged --chunk-state temp/ward-run/ward-27106/state.json --per-chunk 2 --point interior --wardgroups 1 --out <新規json>`(約4分)。集計 `docs/supplement/browser/27106-overlay-wardgroups-1220b.json`。
+
+## 2026-12-20 福島(27103) 既存3D+道路7,970面+GSI水面67面+補完324棟の同一シーン小標本(親 80a4afc、CI・headless SwiftShader=実GPUではない)
+開始時に実HEAD 80a4afc(`claude/issue-77-20261220-0926`)を確認(起動ブランチは main 起点のため合わせた)。住吉は対象・対照外。一律移動・補正なし(znorth-neg-v1)。本体HTML無変更。全候補 publishable=false、採用0。集計のみ(ID/座標/形状なし)。
+- 再生成: mission79(福島)→道路層7,970面→GSI WA水面67面→補完チャンク **13/13完了**(失敗0・判定不能0・converter-skip0・予算skip0)→overlay **324棟・92タイル**(一意新規325、区外重心1、未分類ID除外164)。旧記録(10/13、lock外3)との差の理由は**未精査**(完了を過去記録の訂正とは扱わない)。
+- **A 通常(?ext45=1&supplement=1)** `docs/supplement/browser/27103-overlay-roads-water-1220.json`: wardVec ready(roads 7,970 / waterways 67)。補完標本18(チャンク別2棟・内部代表点): 投影18・画面内18・canvas18・**初回pick(補完)17/18**・実クリックID一致17・パネル17・誤発火(realMisfire)1。既存クリック 5/5(補完への誤発火0)。ON/OFF: pick 可/不可/可、安定後 primitive 160→147→158(pick切替で復元、厳密一致はせず)。JSエラー0。
+  - 不一致1件(chunk 52350317): クリックは何も選ばず、同点の再pickでは自己を取得(`pick-transient(click-none,repick-self)`)。初回pickの一過性。**失敗行は残す**。
+- **B wardgroups=1** `27103-overlay-wardgroups-1220.json`: グループ選択で vec45i mount(roads 7,970・waterways 67、level far)。補完 pick 18/18・ID一致18・パネル18・誤発火0。既存 5/5。ON/OFF: pick 可/不可/可、164→151→162。グループ選択/解除でパネル残留なし(residualAfterClear=false)。JSエラー0。`wardVecSingleState=none`は単区経路の値で、wardgroupsではvec45iを見るのが正(前回確定)。
+- **初回pick/安定後pickの別集計**: 初回は上記(A 17/18、B 18/18)。安定後の全標本再pick集計はこのハーネスに**未実装**(不一致1件のみ再pickで自己を確認)。
+- 足元投影・水面との真上差は今回**未測定**(補完と水面の距離は未計測。既存建物×水面は前回 最大0.06m)。`renderedVsAttrs` は matched 0 で今回未使用。fill水平差 0m(12標本、nadir)。
+- 404: stations/towns/favicon、GSI外部タイル13〜15、parks/railways(未生成層)のみ。補完・既存建物タイルの失敗なし。
+- **未達**: 標本は18/324のみ(全候補ではない)。西区の残292棟は**今回未着手・未検査**(西の既存初回失敗 17/18 は消さず維持)。足元投影、実GPU、旧PC版2024×45I、canonicalId・高さ突合、保留、正式採用、他区。**完了 0/24**(検収表ゲート変更なし)。
+- 再現: `mission79-run --ward fukushima --max-mb 1500` → `build-ward-road-layer --tran temp/mission79/fukushima-work/tran --layers-out ...` → `measure-ward-water-alignment --layers-out` → `cp -al` → `run-ward-chunks --ward-code 27103 --quarantine-self-intersections --max-total-mb 2000` → `verify-ward-same-scene --ward fukushima ... --per-chunk 2 --point interior [--wardgroups 1]`(各約10分)。
