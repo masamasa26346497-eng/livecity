@@ -1,0 +1,137 @@
+{
+ "schema": "livecity.water-building-alignment/1",
+ "ward": "nishi",
+ "wardCode": "27106",
+ "provenance": "measured-in-ci",
+ "coordinateConvention": "znorth-neg-v1",
+ "buildingSource": "plateau-2025-regenerated",
+ "waterSource": "GSI optimal_bvmap-v1 z16 WA (水域面。河川中心線ではない)",
+ "waterLayer": {
+  "status": "ok",
+  "geometry": "water-area-polygon (GSI WA。河川中心線ではない)",
+  "tiles": 49,
+  "features": 77,
+  "areaM2": 555045,
+  "sizeMB": 0.03
+ },
+ "measure": {
+  "buildings": 12603,
+  "waterFeatures": 77,
+  "centroidInWater": 4,
+  "centroidInWaterPct": 0.03,
+  "within150m": 5153,
+  "within50m": 1037,
+  "within20m": 409,
+  "nearestP50M": 99.1,
+  "nearestP90M": 140.3
+ },
+ "regional": {
+  "zoneM": 1500,
+  "zones": 7,
+  "verdicts": {
+   "aligned": 7
+  },
+  "detail": [
+   {
+    "points": 400,
+    "transAtZeroPct": 0,
+    "transBest": {
+     "dx": 0,
+     "dz": 0,
+     "pct": 0,
+     "distM": 0
+    },
+    "rotAtZeroPct": 0,
+    "rotBestDeg": 0,
+    "rotBestPct": 0,
+    "verdict": "aligned"
+   },
+   {
+    "points": 3898,
+    "transAtZeroPct": 0,
+    "transBest": {
+     "dx": 0,
+     "dz": 0,
+     "pct": 0,
+     "distM": 0
+    },
+    "rotAtZeroPct": 0,
+    "rotBestDeg": 0,
+    "rotBestPct": 0,
+    "verdict": "aligned"
+   },
+   {
+    "points": 1465,
+    "transAtZeroPct": 0,
+    "transBest": {
+     "dx": 0,
+     "dz": 0,
+     "pct": 0,
+     "distM": 0
+    },
+    "rotAtZeroPct": 0,
+    "rotBestDeg": 0,
+    "rotBestPct": 0,
+    "verdict": "aligned"
+   },
+   {
+    "points": 746,
+    "transAtZeroPct": 0,
+    "transBest": {
+     "dx": 0,
+     "dz": 0,
+     "pct": 0,
+     "distM": 0
+    },
+    "rotAtZeroPct": 0,
+    "rotBestDeg": 0,
+    "rotBestPct": 0,
+    "verdict": "aligned"
+   },
+   {
+    "points": 591,
+    "transAtZeroPct": 0.17,
+    "transBest": {
+     "dx": -20,
+     "dz": 16,
+     "pct": 0,
+     "distM": 25.612496949731394
+    },
+    "rotAtZeroPct": 0.17,
+    "rotBestDeg": 0,
+    "rotBestPct": 0.17,
+    "verdict": "aligned"
+   },
+   {
+    "points": 2409,
+    "transAtZeroPct": 0.08,
+    "transBest": {
+     "dx": -8,
+     "dz": 8,
+     "pct": 0.04,
+     "distM": 11.313708498984761
+    },
+    "rotAtZeroPct": 0.08,
+    "rotBestDeg": 0.5,
+    "rotBestPct": 0.04,
+    "verdict": "aligned"
+   },
+   {
+    "points": 513,
+    "transAtZeroPct": 0,
+    "transBest": {
+     "dx": 0,
+     "dz": 0,
+     "pct": 0,
+     "distM": 0
+    },
+    "rotAtZeroPct": 0,
+    "rotBestDeg": 0,
+    "rotBestPct": 0,
+    "verdict": "aligned"
+   }
+  ]
+ },
+ "note": "水面ポリゴンの精度(GSI)と建物重心定義の差を含む。補正なし。実GPU・斜め視点は未測定。",
+ "regionalNote": "水面に対する平行移動/回転走査は縮退指標(重心in水面が数棟のみで、水面をずらせば0に近づくため最小位置が走査端に寄る)。zone判定(translation等)は位置ずれの根拠にしない。有意な指標は centroidInWater と最寄り距離分布のみ。"
+}
