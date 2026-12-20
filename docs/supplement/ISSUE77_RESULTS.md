@@ -1467,3 +1467,21 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **検収表**: 福島・西の道路層欄に水面標本(ゲート外)を追記。`roadsRivers` ゲートは未測定のまま(同一シーン標本は標本であり河川整合の合格ではない)。**完了 0/24**。集計: `docs/supplement/water-scene/`(27103-on/27106-on/27103-off)、`docs/supplement/roads/27103.json`・`27106.json` の `waterScene`。
 - 再現: 上記再生成後 `node tools/supplement/measure-water-building-scene.mjs --ward fukushima --local-root temp/localroot --layers-root temp/layers-root --ward-dir temp/mission79/fukushima-2025 --out <新規json>`(OFF対照は waterways.json を除いた layers-root と `--water-json` を指定)。
 - テスト: `tests/measure-water-building-scene.test.js`(3件)+検収表+水面計測 計19件 pass(fixture)。実測値は実データ・実Chrome。
+
+## 2026-12-20 西(27106)・福島(27103) 水面ON/OFF×真上/斜め45°の同一標本比較とID不一致の原因分類(親 ba8ba22、CI・headless SwiftShader=実GPUではない)
+開始時に実HEAD ba8ba22(`claude/issue-77-20261220-0226`)を確認(起動ブランチは main 起点のため合わせた)。リモートの他ブランチ 0726/0126 は祖先側で競合なし。住吉は対象・対照外。一律移動・補正なし(znorth-neg-v1・原点固定)。全候補 publishable=false、採用0。本体HTML無変更。集計のみ(ID/座標/形状なし)。
+- ハーネス: `measure-water-building-scene.mjs` に `drillPick`(8件)と `classifyMismatch` を追加。ID不一致を「自IDが drill に含まれる(=手前の別建物の屋根が先に当たる)」「隣接建物の距離・高さ差」で分類。回帰テスト追加(4件 pass、fixture)。
+- 再生成: 同一手順(道路 西8,786/福島7,970面、水面 77/67面、建物 12,603/13,412)。標本は前回と同じ決定的選定(西10、福島16)。
+- **結果**(`docs/supplement/water-scene/27106-{on,off}-classified.json`、`27103-{on,off}-classified.json`):
+
+| 区 | 水面 | 真上 pick/ID一致 | 斜め45° pick/ID一致 | 不一致の原因 | JSエラー |
+|---|---|---|---|---|---|
+| 西 | ON | 10/10・9 | 10/10・5 | roof-occlusion-by-taller-neighbor 真上1・斜め5 | 0 |
+| 西 | OFF | 10/10・9 | 10/10・5 | 同一(同じ標本・同じ原因) | 0 |
+| 福島 | ON | 16/16・16 | 16/16・15 | 斜め1: roof-occlusion(隣接10.3m・隣が5.4m高い) | 0 |
+| 福島 | OFF | 16/16・16 | 16/16・15 | 同一 | 0 |
+
+- **結論(実測)**: 水面ON/OFFで pick・ID一致・不一致の内訳が完全に同一 → 水面層は既存建物の pick を奪っていない。不一致は全件 `ownInDrill=true` で、自建物は pick 可能だが、手前に来た背の高い隣接建物の屋根が先に当たる型(斜め45°では高さ視差で想定どおり)。座標・投影・ID対応の欠陥を示す証拠はなく、**局所修正は不要と判断し本体は変更しない**。
+- 留意: 西の真上1件は隣接建物の重心が271mと離れていた。大きな敷地の建物の重心距離である可能性があるが、**フットプリントでの確認は未実施**(原因分類は屋根遮蔽型だが、この1件は確度が低い)。
+- 未実施(成功扱いしない): 補完overlay・wardgroups併用の小標本(今回未着手)、足元の見た目の目視、実GPU、PC版2024×45I経路(CI不可視)、西・福島以外の区、検収表ゲート(河川は引き続き未測定、**完了 0/24**)。
+- 再現: `mission79-run --ward nishi` → `build-ward-road-layer` → `measure-ward-water-alignment --layers-out` → `cp -al` → `measure-water-building-scene --water-json ...`(OFFは waterways.json を除いた layers-root)。
