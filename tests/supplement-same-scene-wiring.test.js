@@ -23,3 +23,8 @@ test('check-overlay-overlap --existing-jsonl: 重なりと近接を数え、ID/�
   assert.equal(j.candidates, 2); assert.equal(j.overlapGt5pct, 1); assert.equal(j.nearestUnder1m, 1);
   assert.doesNotMatch(r.stdout, /secret-id/);
 });
+
+test('wardgroups 同一シーン: 区ベクタ層は区セレクタでなくグループ選択後に vec45i.mounted から読む(wardVec=none の誤読防止)', () => {
+  assert.match(H, /__lcWG\.select\(/); assert.match(H, /allowedWards/);
+  assert.match(H, /vec45i\.mounted\[/); assert.match(H, /R\.wgVec = wgv/);
+});

@@ -70,6 +70,25 @@ try {
   R.wardVecReadyMs = await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
   R.scene = await ev('JSON.stringify({buildingState:window.__mission37g.buildingState,wardVec:window.__mission37g.wardVec&&{state:window.__mission37g.wardVec.state,layers:window.__mission37g.wardVec.layers}})').then((x) => { try { return JSON.parse(x); } catch { return null; } });
   R.supReadyMs = await until('(()=>{const s=window.__lcSup;return !!s&&s.layer.state==="ready"})()', 90000);
+  if (opt('wardgroups')) {   // 1220: wardgroups では区ベクタ層は stats.wardVec(単区経路)ではなく vecAll/stats.vec45i.mounted に載る。区セレクタでなく「その区を含むグループ」を選んでから読む
+    const wgv = { groupSelected: false, tried: 0 };
+    try {
+      const gids = await ev("[...document.querySelectorAll('button[data-group]')].map((b)=>b.dataset.group)");
+      for (const gid of Array.isArray(gids) ? gids : []) {
+        wgv.tried++; await ev(`window.__lcWG.select(${JSON.stringify(gid)})`); await sleep(700);
+        const ok = await ev(`(window.__lcWG.snapshot().allowedWards||[]).includes(${JSON.stringify(String(w.code))})`);
+        if (ok === true) { wgv.groupSelected = true; break; }
+      }
+      const code = JSON.stringify(String(w.code));
+      wgv.readyMs = await until(`(()=>{const m=window.__mission37g.vec45i.mounted[${code}];return !!m&&m.layers.some((l)=>/^roads:/.test(l))})()`, 90000);
+      await sleep(4000);
+      wgv.mounted = await ev(`(()=>{const m=window.__mission37g.vec45i.mounted[${code}];return m?{level:m.level,layers:m.layers}:null})()`);
+      wgv.wardVecSingleState = R.scene && R.scene.wardVec && R.scene.wardVec.state;
+      wgv.vec45i = await ev('(()=>{const v=window.__mission37g.vec45i;return {mountsTotal:v.mountsTotal,dropsTotal:v.dropsTotal,available:v.available,lastError:v.lastError}})()');
+      wgv.wg = await ev('(()=>{const s=window.__lcWG.snapshot();return {state:s.state,firstRoadMs:s.firstRoadMs,firstWaterMs:s.firstWaterMs,loadedWards:(s.loadedWards||[]).length}})()');
+    } catch (e) { wgv.error = String(e.message).slice(0, 120); }
+    R.wgVec = wgv;
+  }
   lg('scene ready bld=' + R.scene?.buildingState + ' sup=' + R.supReadyMs);
   // 補完標本: 各候補の真上200mへ移動 → 投影 → pick(layer=supplement) → 実クリック → パネルに補完建物表記
   const rows = [];
