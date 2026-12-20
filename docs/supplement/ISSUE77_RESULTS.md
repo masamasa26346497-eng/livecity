@@ -1505,3 +1505,12 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 標本は18/310(チャンク割当できた候補18のみ。残り292は標本選定の割当外=未検査)。全候補合格ではない。足元投影・水面との真上差は今回未測定(前回の水面実測 最大0.06m を参照)。
 - 未達: 福島の同実測、wardgroups下の道路・水面、292候補の検査、実GPU、旧PC資産、canonicalId・高さ突合、保留、正式採用。**完了 0/24**(検収表ゲート変更なし)。
 - 再現: `mission79-run --ward nishi` → `build-ward-road-layer --tran temp/mission79/nishi-work/tran` → `measure-ward-water-alignment --layers-out` → `cp -al` → `run-ward-chunks --ward-code 27106 --quarantine-self-intersections` → `verify-ward-same-scene --ward nishi ... --per-chunk 2 --point interior [--wardgroups 1]`。
+
+## 2026-12-20 西(27106) wardgroups=1 の「wardVec=none」の原因特定(親 f8481af、CI・headless SwiftShader=実GPUではない)
+開始時に実HEAD f8481af(`claude/issue-77-20261220-0826`)を確認。他の新ブランチなし。住吉は対象・対照外。本体HTML無変更・一律移動なし(znorth-neg-v1)。全候補 publishable=false、採用0。集計のみ。
+- **原因(実測で確定)**: アプリ不具合ではなく**ハーネスの読み取り違い**。wardgroups では区ベクタ層は単区経路の `stats.wardVec` でなく `vecAll`/`stats.vec45i.mounted` に載り、かつ「その区を含むグループ」を選択して初めて mount される。従来ハーネスは区セレクタで区を選んでから `stats.wardVec` を読んでいたため、常に state=none になっていた。
+- 修正(`verify-ward-same-scene.mjs`): wardgroups 時は `__lcWG.select` で `allowedWards` に区コードを含むグループを選び、`vec45i.mounted[code]` を計測(`R.wgVec`)。回帰テスト `tests/supplement-same-scene-wiring.test.js` +1(3/3 pass、fixture)。
+- 実測(西、再生成同手順: mission79→道路8,786面→GSI WA水面77面→補完10/10チャンク→overlay 310棟): グループ選択 2グループ目で成立(tried 2)。`vec45i.mounted` = level mid、**roads 8,786面 + waterways 77面が wardgroups 下で描画**(roads:mid は 0)。firstRoadMs/firstWaterMs 588、vec lastError なし。
+- 同一シーン標本(小標本18/310、チャンク別2棟・内部代表点): 投影18・画面内18・canvas18・pick(補完)18・クリックID一致18・パネル18・誤発火0。既存建物クリック 5/5。ON/OFF: pick 可/不可/可、primitive 170→157→170(厳密復元)。グループ選択/解除で補完パネル残留なし。JSエラー0。404は stations/towns-data・GSI外部タイル15・railways/parks(未生成層)のみ。
+- **残292棟は標本割当外=未検査**。初回pick/安定後pickの別集計、足元投影、福島は今回未実施(次回)。非wardgroups側の初回 pick 17/18 は失敗として残す(`ward-27106-same-scene.json` は非wardgroups run を採用)。実GPU・河川整合・保留・正式採用は未達。**完了 0/24**(検収表ゲート変更なし、西の標本欄のみ更新)。
+- 再現: 上記再生成後 `verify-ward-same-scene --ward nishi --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27106/overlay-merged --chunk-state temp/ward-run/ward-27106/state.json --per-chunk 2 --point interior --wardgroups 1 --out <新規json>`(約4分)。集計 `docs/supplement/browser/27106-overlay-wardgroups-1220b.json`。
