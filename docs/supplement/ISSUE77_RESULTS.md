@@ -1485,3 +1485,13 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 留意: 西の真上1件は隣接建物の重心が271mと離れていた。大きな敷地の建物の重心距離である可能性があるが、**フットプリントでの確認は未実施**(原因分類は屋根遮蔽型だが、この1件は確度が低い)。
 - 未実施(成功扱いしない): 補完overlay・wardgroups併用の小標本(今回未着手)、足元の見た目の目視、実GPU、PC版2024×45I経路(CI不可視)、西・福島以外の区、検収表ゲート(河川は引き続き未測定、**完了 0/24**)。
 - 再現: `mission79-run --ward nishi` → `build-ward-road-layer` → `measure-ward-water-alignment --layers-out` → `cp -al` → `measure-water-building-scene --water-json ...`(OFFは waterways.json を除いた layers-root)。
+
+## 2026-12-20 西(27106) 真上の低確度1件(隣接重心271m)の原因確認(親 a6fbf77、CI・headless SwiftShader=実GPUではない)
+開始時に実HEAD a6fbf77(`claude/issue-77-20261220-0426`)を確認。他の実行中runなし。起動ブランチは main 起点のため a6fbf77 に合わせた。住吉は対象・対照外。一律移動・補正なし。本体HTML無変更。全候補 publishable=false、採用0。集計のみ。
+- 再生成: `mission79-run --ward nishi`(30秒)→道路層(8,786面)→GSI WA水面(77面)→`diagnose-lowconf-pick.mjs`(新規)。標本は前回と同じ決定的選定(10)で、真上 pick 10/10・ID一致 9/10 を**同値で再現**。
+- フットプリント(元GML変換jsonl・同一座標系): 自建物は面積9.4㎡・最大径4.4m・高さ3m(重心は自輪郭内)。pickされた建物は頂点142・最大径524m・面積5,807㎡・凸包充填率0.16(細長い凹形状)・高さ8.9m。ray命中点(pickPosition)は自輪郭内(距離0)、pick建物の輪郭からは137m離れる。drillPick は [pick建物, 自建物]。
+- 検証: ①同一視点・同一画素で3秒間隔5回再pick → **自建物 5/5**、pick建物 0/5(一過性)。②pick建物の輪郭bbox(24×24格子、約21m間隔、高度807m真上)でそのIDが輪郭外>8mに当たる点 0(命中15点、最大0.4m外)。
+- **結論**: 輪郭が遠方まで広がる建物による恒常的なpick奪取ではなく、**視点移動直後の一過性の当たり**(初回pickが安定前に採用された)と見るのが実測に整合。座標・投影の欠陥の証拠なし → **本体変更なし**。ただし一過性の機構(LOD/読込の更新)は未特定。②の格子は21m間隔で、4m級の小面積の局所はみ出しは検出できない(未検証)。
+- 前回の分類「roof-occlusion-by-taller-neighbor」は、この1件については**訂正**: 遮蔽でなく一過性。斜め45°の5件(隣接15〜27m・隣が高い)は今回のスクリプトでも ID不一致で、屋根遮蔽型の分類は維持(今回は再pick未実施)。
+- 未実施: 福島・西の補完overlay+wardgroups+道路・水面の同時描画小標本(overlay生成にOverture取得が必要で今回の枠では未着手)、実GPU、旧PC版2024×45I(CI不可視、未再現)。**完了 0/24**。検収表ゲートは変更なし(標本・診断のみ)。
+- 再現: `node tools/supplement/diagnose-lowconf-pick.mjs --ward nishi --local-root temp/localroot --layers-root temp/layers-root --ward-dir temp/mission79/nishi-2025 --jsonl temp/mission79/nishi-work/nishi.jsonl --out <新規json> --views nadir`。集計 `docs/supplement/water-scene/27106-lowconf-diagnosis.json`。テスト `tests/diagnose-lowconf-pick.test.js`(3件、fixture)。
