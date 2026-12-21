@@ -1,0 +1,20 @@
+{
+ "schema": "livecity.allcandidates-cumulative/1",
+ "ward": "nishi",
+ "wardCode": "27106",
+ "provenance": "derived-from-existing-batch-aggregates(再実行なし): 27106-allcandidates-resume-1221.json + 27106-allcandidates-resume-1221b.json。チャンクは互いに素(309/316 と 317/318)で重複計上なし",
+ "population": 310,
+ "sampled": 96,
+ "clicked": 96,
+ "pickedAsSupplement": 94,
+ "idMatch": 94,
+ "panelLabelOk": 96,
+ "failed": {
+  "pickMiss": 2,
+  "idMismatch": 2
+ },
+ "untestedCandidates": 214,
+ "chunksFullyChecked": 3,
+ "chunksTotal": 10,
+ "note": "標本は全候補ではない。失敗2件(52350309)は保持。初回/安定後pickの別集計は未取得(1221/1221bの集計に無し)。52350318 は15/65のみ(ETIMEDOUT)。"
+}

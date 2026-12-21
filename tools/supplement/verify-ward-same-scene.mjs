@@ -128,7 +128,7 @@ try {
       const nadir = await ev(probe);
       const dLat = 200 / 111320; await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.setView({destination:C.Cartesian3.fromDegrees(${ll.lon},${ll.lat - dLat},200),orientation:{heading:0,pitch:-Math.PI/4,roll:0}});v.scene.requestRender();})()`); await sleep(3500);
       const oblique = await ev(probe);
-      (R.__localDiag = R.__localDiag || []).push({ chunk: s.chunk ?? null, chunkId: s.chunkId ?? null, expectedId: s.id, sourceId: s.sid || null, heightKnown: s.known, clickedId: row.diag && row.diag.clickedOtherCandidate ? 'other' : null, nadir, oblique });
+      (R.__localDiag = R.__localDiag || []).push({ chunk: s.chunk ?? null, chunkId: s.chunkId ?? null, expectedId: s.id, sourceId: s.sid || null, heightKnown: s.known, local: { x: +usePt.x.toFixed(2), z: +usePt.z.toFixed(2), px: pj ? { x: +(pj.x).toFixed(1), y: +(pj.y).toFixed(1) } : null }, clickedId: row.diag && row.diag.clickedOtherCandidate ? 'other' : null, nadir, oblique });
     }
     rows.push(row);
   }

@@ -1544,3 +1544,16 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **重複計上なし**: 52350309・52350316(前回 27棟、`27106-allcandidates-resume-1221.json`)と今回(317・318)はチャンクが異なる。累計の検査済み = 27 + 69 = **96 / 310(31.0%)**、未検査 **214**(52350318 の残50 + 未実行 307,308,319,328,329,339 ほか)。前回の失敗(pickMiss 2・idMismatch 2、52350309)は消さず保持。12/19 の 307/308 は同一再生成か未検証のため合算せず。
 - **未達**: 前回 pick 不一致2件の遮蔽物種別・足元投影・道路/水面距離の診断は **今回未実施**(ハーネスのバッチ検査を優先し時間切れ)。福島の小標本比較も未実施。西の残214棟、実GPU、河川、旧PC版2024×45I、canonicalId・高さ突合、保留、正式採用。**完了 0/24**(検収表ゲート変更なし)。
 - 再現: `mission79-run --ward nishi` → `build-ward-road-layer --ward nishi --tran ... --ward-dir ... --layers-out temp/layers-root/nishi/layers` → `measure-ward-water-alignment --ward nishi --ward-dir ... --layers-out ...` → `ln -s` → `run-ward-chunks --ward-code 27106 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000` → `run-click-batches ...`(上記)。
+
+## 2026-12-22 西(27106) 52350309 の不一致2件(pickMiss/idMismatch 各2)の遮蔽物分類・道路/水面距離(親 58fcb55、CI・headless SwiftShader=実GPUではない)
+開始時に実HEAD 58fcb55(`claude/issue-77-20261221-1326`)を確認。同系統の新規ブランチ/実行の競合なし。住吉は対象・対照外。一律移動・補正なし(znorth-neg-v1)。本体HTML無変更。全候補 publishable=false、採用0。集計のみ(ID・座標・形状なし)。
+- 再生成(同手順): mission79(西)→道路層8,786面→GSI水面77面→補完チャンク10/10・overlay310棟(前回と同一母集団)。注: `--local-root` は **シンボリックリンクだと採用0(localWards adopted 0・wardVec no-layers)になる**ため `cp -al` を使う。
+- **再現**: `--only-chunk-ids 52350309 --per-chunk 100000 --candidate-offset 10/25`(`--control --diag-local`)で、前回と同じ2候補が**どちらも再現**(区間10-15: ID一致4/5、区間25-27: 1/2。いずれも道路層つき=wardVec ready)。標本は差し替えず、失敗のまま。
+- **遮蔽物の分類(真上200m/45°斜めの drillPick、2件)**: 真上は **2件とも最前面が POIマーカー(`xr:poi`)**、次が自己の補完。既存建物ではない。斜め45°は1件が既存建物2棟が手前、1件は自己が最前面(再現値)。安定後(inflight0×3)の再クリックでも自己を選べず(`reclickNone`)、一過性ではない。1件は同一候補の辺の中点では自己を pick できた(edgeProbe self)。
+  - 前回の「既存建物による遮蔽」という推定は、**真上の2件については訂正**(POIマーカーが最前面)。POIが候補の真上画素にある理由(POI位置と候補輪郭の関係)は未特定。ハーネスは画面中央に候補を置くため、足元投影は「画面中央」固定であり、POIとの画素距離は未計測。
+- **道路/水面距離(znorth-neg-v1平面、候補の内部代表点→最寄りの面まで)**: 道路面まで 3.8m / 2.7m(重心は道路面内ではない)、水面(GSI WA面)まで 174.8m / 158.8m。水面は近傍に無く、**水面起因ではない**。道路面とは数mで、前回(城東)の「道路面によるpick奪取」の+2.2m fill 修正済みのため道路による奪取は2件とも最前面ではなかった。
+- **結論**: 2件とも座標・投影の欠陥の証拠なし。原因は**POIマーカーが同画素の最前面**(本体のクリック優先がPOI→POIカード側)。局所修正の根拠(誤クリックの害・仕様判断)が未整理のため**修正は入れていない**。POI優先は既存仕様の可能性が高く、変更するなら本体仕様の判断が要る(次回の課題)。
+- **検収表**: 既存バッチ証跡(1221/1221b、再実行なし)から累計集計 `browser/27106-allcandidates-cumulative-1221.json` を作成し、`ward24-acceptance.md` を再生成。西は **検査96/310(31.0%)・ID一致94/96・未検査214・失敗2件(同一2候補)保持**。累計は27(309/316)+69(317 完了54+318 の 15)でチャンクは互いに素。初回/安定後pickの別集計は1221/1221b集計に**未取得**(未測定のまま)。
+- **追加物**: `tools/supplement/classify-pick-occluder.mjs`(新規、集計のみ出力)、集計 `docs/supplement/pick-diag/27106-52350309-occluder.json`、ハーネスの diag-local に局所座標・画素(temp専用、非コミット)。テスト `tests/classify-pick-occluder.test.js`(2件)+検収表・settle 関連 19/19 pass(fixture)。
+- **未実施**: 福島の小標本比較、西の残214棟、POIと候補輪郭の関係、実GPU、河川、canonicalId・高さ突合、保留、正式採用。**完了 0/24**。
+- 再現: 上記再生成後 `verify-ward-same-scene ... --only-chunk-ids 52350309 --per-chunk 100000 --candidate-offset 10 --candidate-limit 5 --point interior --control 1 --diag-local <temp> --supplement-only --out <新規>` → `classify-pick-occluder --diag-local a,b --layers-root temp/layers-root --ward nishi --out <新規>`。

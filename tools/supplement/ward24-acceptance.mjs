@@ -121,6 +121,7 @@ export function loadAll(root = '.') {
   const chunkRecheck = {};
   const bdir = `${root}/docs/supplement/browser`;
   if (fs.existsSync(bdir)) for (const f of fs.readdirSync(bdir).sort()) { const m = f.match(/^(\d{5})-chunk(\d+(?:-\d+)*)-chunkid-recheck\.json$/); if (!m) continue; const j = rd(`${bdir}/${f}`); const sp = j.supplement || {}; (chunkRecheck[m[1]] = chunkRecheck[m[1]] || []).push({ chunkId: m[2], sampled: sp.sampled, idMatch: sp.idMatch, picked: sp.pickedAsSupplement, ok: j.ok }); }
+  if (fs.existsSync(bdir)) for (const f of fs.readdirSync(bdir).sort()) { const m = f.match(/^(\d{5})-allcandidates-cumulative.*\.json$/); if (!m) continue; const j = rd(`${bdir}/${f}`); (chunkRecheck[m[1]] = chunkRecheck[m[1]] || []).push({ label: `累計(上記集計の和・チャンク互いに素)失敗${Math.max(j.failed.pickMiss, j.failed.idMismatch)}件(同一候補の pickMiss+idMismatch)保持・初回/安定後未取得`, sampled: j.sampled, idMatch: j.idMatch, picked: j.pickedAsSupplement, untested: j.untestedCandidates, ok: false }); }
   if (fs.existsSync(bdir)) for (const f of fs.readdirSync(bdir).sort()) { const m = f.match(/^(\d{5})-allcandidates-resume.*\.json$/); if (!m) continue; const j = rd(`${bdir}/${f}`); (chunkRecheck[m[1]] = chunkRecheck[m[1]] || []).push({ label: `全候補検査済み${j.chunksFullyChecked}/${j.chunksTotal}チャンク(重複計上なし)`, sampled: j.sampled, idMatch: j.idMatch, picked: j.pickedAsSupplement, untested: j.untestedCandidates, ok: false }); }
   return { wardAggs, browser, e2e, ex, cov, roads, sameScene, chunkRecheck };
 }
