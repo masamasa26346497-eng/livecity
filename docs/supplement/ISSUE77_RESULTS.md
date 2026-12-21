@@ -1557,3 +1557,12 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **追加物**: `tools/supplement/classify-pick-occluder.mjs`(新規、集計のみ出力)、集計 `docs/supplement/pick-diag/27106-52350309-occluder.json`、ハーネスの diag-local に局所座標・画素(temp専用、非コミット)。テスト `tests/classify-pick-occluder.test.js`(2件)+検収表・settle 関連 19/19 pass(fixture)。
 - **未実施**: 福島の小標本比較、西の残214棟、POIと候補輪郭の関係、実GPU、河川、canonicalId・高さ突合、保留、正式採用。**完了 0/24**。
 - 再現: 上記再生成後 `verify-ward-same-scene ... --only-chunk-ids 52350309 --per-chunk 100000 --candidate-offset 10 --candidate-limit 5 --point interior --control 1 --diag-local <temp> --supplement-only --out <新規>` → `classify-pick-occluder --diag-local a,b --layers-root temp/layers-root --ward nishi --out <新規>`。
+
+## 2026-12-22 福島(27103) 既知不一致1件(chunk 52350317)の同一シーン再現試行(親 ad7f2fb、CI・headless SwiftShader=実GPUではない)
+開始時に実HEAD ad7f2fb(`claude/issue-77-20261221-1626`)を確認。新規ブランチ/実行の競合なし。住吉は対象外。一律移動・補正なし(znorth-neg-v1)。本体HTML無変更。全候補 publishable=false、採用0。集計のみ。
+- 再生成(同手順): mission79(福島)→道路層7,970面(重心in道路0.34%)→GSI水面67面→補完チャンク13/13・overlay 324棟。
+- **再現試行(3回)**: `--only-chunk-ids 52350317 --per-chunk 100000 --point interior --control 1 --diag-local --supplement-only`。結果は3回とも **候補2・pick(補完)2/2・ID一致2/2・パネル2/2・JSエラー0**。前回(区全体 per-chunk 2 の通し実行)の 1/2 は**再現せず**。失敗行が無いため drillPick/POI/既存建物/道路・水面距離の**分類対象が得られず、分類は未実施**。前回の「pick-transient(click-none,repick-self)=初回pickの一過性」と整合するが、単独チャンク実行では出ない=通し実行時の負荷/ロード順に依存する可能性。**確定ではない**。前回記録は消さず維持。
+- 西52350309 の2件(POIが最前面)とは別事象。福島ではPOI起因の証拠は得られていない。
+- **選択導線案(非破壊・未実装、西のPOI優先仕様は無断変更せず)**: (案1) POIと補完候補が同画素のとき、POIカードに「この位置の建物: 補完候補」の副リンクを出す。(案2) drillPick の2番手以降に建物があれば Alt/長押しクリックで建物を優先選択。(案3) 近接POIがある候補では、輪郭クリックのみ建物優先(POIアイコン部は従来通り)。いずれもPOI選択の挙動はデフォルト不変。**回帰条件**: POI単独クリックで従来のPOIカードが開く / 既存建物クリック5/5 / 補完クリックID一致 / OFF時 SUP=null で従来経路 / 西52350309の2件でPOI・補完の両方が到達可能 / JSエラー0。
+- 証跡: `docs/supplement/pick-diag/27103-52350317-repro*.json`(3件、匿名集計)。
+- **未実施**: 西の残214棟の再開バッチ(時間を福島の再生成に使った)、通し実行での失敗の再現、実GPU、河川、canonicalId・高さ突合、保留、正式採用。検収表(福島行)は数値変更なし。**完了 0/24**。
