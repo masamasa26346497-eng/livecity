@@ -1534,3 +1534,13 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **重複計上なし**: 今回は新規batch-dirのみ集計。12/19の `batches-27106-1219(b)`(52350307/308)は同じ再生成か未検証のため今回の合計に**含めていない**。未検査 **283棟**、pending 8チャンク(52350307,308,317,318,319,328,329,339)。
 - **未達**: 足元投影・道路/水面整合の新規実測なし(前回の水面実測 最大0.06m を参照のみ)、福島の初回/安定後別集計、西の残283棟、実GPU、旧PC版2024×45I、canonicalId・高さ突合、保留、正式採用。補正・一律移動なし。**完了 0/24**。
 - 再現: `mission79-run --ward nishi --max-mb 1500` → `build-ward-road-layer --tran temp/mission79/nishi-work/tran --layers-out temp/layers-root/nishi/layers` → `measure-ward-water-alignment --layers-out` → `ln -s temp/mission79/nishi-2025 temp/localroot/nishi-a1` → `run-ward-chunks --ward-code 27106 --quarantine-self-intersections --max-total-mb 2000`(約1.2分) → `run-click-batches ...`(上記、同コマンドで再開)。
+
+## 2026-12-21(22:25検収後) 西(27106) 残候補の次の1小バッチ(親 48cbc50、CI・headless SwiftShader=実GPUではない)
+開始時に実HEAD 48cbc50(`claude/issue-77-20261221-0225`)を確認。同系統の新規ブランチ/実行の競合なし(起動ブランチは main 起点のため 48cbc50 に合わせた)。住吉は対象・対照外。一律移動・補正なし(znorth-neg-v1)。本体HTML無変更。全候補 publishable=false、採用0。集計のみ。
+- 再生成(同手順): mission79(西)→道路層→GSI水面→補完チャンク **10/10完了**(失敗0)→overlay **310棟**(前回と同一母集団。母数310・割当310・未割当0)。注: `run-ward-chunks` は `--release 2026-11-18.0` 必須(未指定だと overture-release-required で停止。初回はこれで失敗し、指定して再実行)。
+- 新規batch-dir `browser/batches-27106-1221b`、集計 `browser/27106-allcandidates-resume-1221b.json`(`run-click-batches --slice 5 --point interior --only-chunk-ids 52350317,52350318 --budget-min 22`)。
+  - 52350317: 54/54 クリック(完了)。52350318: 15/65(range 15–20 が **ETIMEDOUT** で打切り=未検査として残す)。
+  - 今回 **クリック69 / pick(補完)69 / ID一致69 / パネル69 / 失敗0**(pickMiss 0・idMismatch 0)。ただし全候補の検査ではない(310中の一部)。初回/安定後の別集計(pickTiming)は今回の集計出力に含まれず **未取得**。
+- **重複計上なし**: 52350309・52350316(前回 27棟、`27106-allcandidates-resume-1221.json`)と今回(317・318)はチャンクが異なる。累計の検査済み = 27 + 69 = **96 / 310(31.0%)**、未検査 **214**(52350318 の残50 + 未実行 307,308,319,328,329,339 ほか)。前回の失敗(pickMiss 2・idMismatch 2、52350309)は消さず保持。12/19 の 307/308 は同一再生成か未検証のため合算せず。
+- **未達**: 前回 pick 不一致2件の遮蔽物種別・足元投影・道路/水面距離の診断は **今回未実施**(ハーネスのバッチ検査を優先し時間切れ)。福島の小標本比較も未実施。西の残214棟、実GPU、河川、旧PC版2024×45I、canonicalId・高さ突合、保留、正式採用。**完了 0/24**(検収表ゲート変更なし)。
+- 再現: `mission79-run --ward nishi` → `build-ward-road-layer --ward nishi --tran ... --ward-dir ... --layers-out temp/layers-root/nishi/layers` → `measure-ward-water-alignment --ward nishi --ward-dir ... --layers-out ...` → `ln -s` → `run-ward-chunks --ward-code 27106 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000` → `run-click-batches ...`(上記)。
