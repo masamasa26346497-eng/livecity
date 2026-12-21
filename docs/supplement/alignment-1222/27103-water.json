@@ -1,0 +1,110 @@
+{
+ "schema": "livecity.water-building-alignment/1",
+ "ward": "fukushima",
+ "wardCode": "27103",
+ "provenance": "measured-in-ci",
+ "coordinateConvention": "znorth-neg-v1",
+ "buildingSource": "plateau-2025-regenerated",
+ "waterSource": "GSI optimal_bvmap-v1 z16 WA (水域面。河川中心線ではない)",
+ "waterLayer": {
+  "status": "ok",
+  "geometry": "water-area-polygon (GSI WA。河川中心線ではない)",
+  "tiles": 42,
+  "features": 67,
+  "areaM2": 1234528,
+  "sizeMB": 0.02
+ },
+ "measure": {
+  "buildings": 13412,
+  "waterFeatures": 67,
+  "centroidInWater": 10,
+  "centroidInWaterPct": 0.07,
+  "within150m": 4478,
+  "within50m": 642,
+  "within20m": 113,
+  "nearestP50M": 102.7,
+  "nearestP90M": 141.3
+ },
+ "regional": {
+  "zoneM": 1500,
+  "zones": 5,
+  "verdicts": {
+   "aligned": 4,
+   "translation": 1
+  },
+  "detail": [
+   {
+    "points": 577,
+    "transAtZeroPct": 0,
+    "transBest": {
+     "dx": 0,
+     "dz": 0,
+     "pct": 0,
+     "distM": 0
+    },
+    "rotAtZeroPct": 0,
+    "rotBestDeg": 0,
+    "rotBestPct": 0,
+    "verdict": "aligned"
+   },
+   {
+    "points": 2801,
+    "transAtZeroPct": 0.11,
+    "transBest": {
+     "dx": -24,
+     "dz": -16,
+     "pct": 0,
+     "distM": 28.844410203711917
+    },
+    "rotAtZeroPct": 0.11,
+    "rotBestDeg": -3,
+    "rotBestPct": 0.07,
+    "verdict": "translation"
+   },
+   {
+    "points": 908,
+    "transAtZeroPct": 0.11,
+    "transBest": {
+     "dx": -24,
+     "dz": -24,
+     "pct": 0,
+     "distM": 33.941125496954285
+    },
+    "rotAtZeroPct": 0.11,
+    "rotBestDeg": 1.5,
+    "rotBestPct": 0,
+    "verdict": "aligned"
+   },
+   {
+    "points": 2665,
+    "transAtZeroPct": 0.04,
+    "transBest": {
+     "dx": -12,
+     "dz": 12,
+     "pct": 0,
+     "distM": 16.970562748477143
+    },
+    "rotAtZeroPct": 0.04,
+    "rotBestDeg": -2.5,
+    "rotBestPct": 0,
+    "verdict": "aligned"
+   },
+   {
+    "points": 979,
+    "transAtZeroPct": 0.2,
+    "transBest": {
+     "dx": -24,
+     "dz": -20,
+     "pct": 0,
+     "distM": 31.240998703626623
+    },
+    "rotAtZeroPct": 0.2,
+    "rotBestDeg": 3,
+    "rotBestPct": 0,
+    "verdict": "aligned"
+   }
+  ]
+ },
+ "regionalNote": "水面に対する走査は縮退指標。zone判定は位置ずれの根拠にしない。",
+ "note": "水面ポリゴンの精度(GSI)と建物重心定義の差を含む。補正なし。実GPU・斜め視点は未測定。"
+}

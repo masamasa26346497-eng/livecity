@@ -1,0 +1,76 @@
+{
+ "schema": "livecity.road-building-projection/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層",
+ "candidatesNearRoad": 6602,
+ "sampled": 6,
+ "views": {
+  "nadir": {
+   "pitchDeg": -90,
+   "tried": 6,
+   "statusCounts": {
+    "picked": 6
+   },
+   "picked": 6,
+   "idMatch": 6,
+   "pickErrH_m": {
+    "p50": 0,
+    "p90": 0,
+    "n": 6
+   },
+   "pickErrV_m": {
+    "p50": 0
+   },
+   "roofBaseOverH": {
+    "p50": 0
+   },
+   "baseRoadDiff_m": {
+    "p50": -0.18,
+    "p90": 0.32
+   },
+   "heights": {
+    "p50": 10
+   }
+  },
+  "oblique45": {
+   "pitchDeg": -45,
+   "tried": 6,
+   "statusCounts": {
+    "picked": 6
+   },
+   "picked": 6,
+   "idMatch": 5,
+   "pickErrH_m": {
+    "p50": 0.08,
+    "p90": 33.31,
+    "n": 6
+   },
+   "pickErrV_m": {
+    "p50": 0.06
+   },
+   "roofBaseOverH": {
+    "p50": 0.699
+   },
+   "baseRoadDiff_m": {
+    "p50": -0.31,
+    "p90": 2.9
+   },
+   "heights": {
+    "p50": 10
+   }
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 2009,
+ "optionReadyMs": 18180,
+ "buildingReadyMs": 1085,
+ "wardVecReadyMs": 315,
+ "scene": "ready/ready",
+ "ok": true,
+ "note": "真上(nadir)では屋根-足元の画面オフセット≈0、斜めでは高さ視差が出る(データ誤差ではない)。pickErrH は屋根pick位置と attrs 代表点の水平差。標本のみ・全建物ではない。"
+}
