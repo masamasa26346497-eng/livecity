@@ -1,0 +1,110 @@
+{
+ "schema": "livecity.gml-footprint-vs-layers/1",
+ "provenance": "measured-in-ci",
+ "ward": "fukushima-2025",
+ "coordinateConvention": "znorth-neg-v1",
+ "sampleSize": {
+  "road": 30,
+  "water": 12
+ },
+ "candidatesOverlapping": {
+  "road": 71,
+  "water": 12
+ },
+ "renderedIds": 13412,
+ "jsonlRows": 40495,
+ "overlappingButNotRendered": {
+  "road": {
+   "outsideWardN03": 85,
+   "insideWardUnexplained": 1,
+   "n03Unavailable": 0
+  },
+  "water": {
+   "outsideWardN03": 0,
+   "insideWardUnexplained": 0,
+   "n03Unavailable": 0
+  }
+ },
+ "road": {
+  "compared": 30,
+  "missingGml": 0,
+  "missingRendered": 0,
+  "missingRenderedReasons": {},
+  "gmlVsConverter_maxVertexDevM": {
+   "p50": 0.01,
+   "p90": 0.01,
+   "max": 0.01
+  },
+  "centroidDiffM": {
+   "p50": 0,
+   "p90": 0,
+   "max": 0
+  },
+  "overlapAreaM2_gml": {
+   "p50": 14,
+   "max": 2083
+  },
+  "overlapAreaM2_converter": {
+   "p50": 14,
+   "max": 2084
+  },
+  "overlapAbsDiffM2": {
+   "p50": 0,
+   "max": 1
+  },
+  "converterVsRenderedMaxDevM": {
+   "n": 30,
+   "p50": 0,
+   "p90": 0,
+   "max": 0
+  },
+  "renderedVertexInLayerCount": {
+   "n": 30,
+   "p50": 15
+  }
+ },
+ "water": {
+  "compared": 12,
+  "missingGml": 0,
+  "missingRendered": 0,
+  "missingRenderedReasons": {},
+  "gmlVsConverter_maxVertexDevM": {
+   "p50": 0.01,
+   "p90": 0.01,
+   "max": 0.01
+  },
+  "centroidDiffM": {
+   "p50": 0,
+   "p90": 0,
+   "max": 0
+  },
+  "overlapAreaM2_gml": {
+   "p50": 264,
+   "max": 328
+  },
+  "overlapAreaM2_converter": {
+   "p50": 265,
+   "max": 328
+  },
+  "overlapAbsDiffM2": {
+   "p50": 0,
+   "max": 1
+  },
+  "converterVsRenderedMaxDevM": {
+   "n": 12,
+   "p50": 0,
+   "p90": 0,
+   "max": 0
+  },
+  "renderedVertexInLayerCount": {
+   "n": 12,
+   "p50": 0
+  }
+ },
+ "idCorrespondence": {
+  "method": "ids[featureId] 直接対応(最寄り重心推測は使用しない)",
+  "compared": 41,
+  "nearestDisagrees": 0
+ },
+ "note": "標本のみ(区全体ではない)。GMLは本ツール独自の再投影(変換器非依存)。重なり面積は1m格子点数≈m²。水面はGSI WA面(河川中心線ではない)で、精度と年代差を含む。補正なし。"
+}

@@ -30,3 +30,10 @@ test('描画頂点との対応は ID 直接(最寄り重心推測を成功扱い
   assert.match(t, /missingRenderedReasons/);
   assert.match(t, /idCorrespondence/);
 });
+test('標本は描画対象(tileset ids)のみから抽出し、未描画の重なりは N03 区内外で分類する(静的配線 fixture)', () => {
+  const t = fs.readFileSync('tools/supplement/compare-gml-footprint-vs-layers.mjs', 'utf8');
+  assert.match(t, /renderedIds\.has\(r\.id\)/);
+  assert.match(t, /outsideWardN03/);
+  assert.match(t, /insideWardUnexplained/);
+  assert.match(t, /overlappingButNotRendered/);
+});

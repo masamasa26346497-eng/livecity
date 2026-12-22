@@ -1591,3 +1591,18 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **限界**: 標本のみ(福島 道路30/水面12、西 道路30/水面10)。描画頂点の照合は道路標本のうち福島14/30・西15/30しか取れず、残り(福島16・西15、水面西1)は**未照合のまま**(原因未調査)。水面はGSI WA面(河川中心線ではない・精度/年代差を含む)で、河川整合は引き続き未測定。区全体の位置整合は**未達**。実GPU・斜め視点の見え方は未測定。2024由来のPC版×45Iは再現できない。
 - **未実施**: 西の未検査214棟の再開バッチ(時間をこの照合と再生成に使った。西の累計 96/310 は変更なし)、canonicalId・高さ突合、保留、lock外、正式採用。前回の福島斜め不一致=遮蔽(足元0.54mはattrs比較のみ)は、今回の元GML直接照合でも座標誤差の証拠がなく整合する(ただし当該1棟自体を元GMLと照合したわけではない)。検収表(`ward24-acceptance.md`)のゲート判定は変更せず**完了 0/24**。
 - 再開点: 上記3コマンド列(`mission79-run --ward <w> --max-mb 700` → `build-ward-road-layer` → `measure-ward-water-alignment` → `compare-gml-footprint-vs-layers --n 30`)。次の最小工程は、照合できなかった標本(福島16・西15)の原因確認と、西52350318の残50棟のバッチ再開。
+
+## 2026-12-22 14:26 福島・西 道路/水面重なり建物の描画頂点照合: 未照合の原因分類とID直接対応への修正(親 405342b、CI・実データ、補正なし・集計のみ)
+開始時の確認: 実HEAD 405342b(0726)。`claude/issue-77-2026122*` の他ブランチ(0926=979b68b は 405342b を含まない別系統)と稼働中 run(自分のみ)を確認。0726 等へは push していない。作業ブランチは本セッションの専用 `claude/issue-77-20261222-1426`(親 405342b)。住吉は対象外。本体HTML無変更。publishable=false・採用0。
+- **未照合(福島16・西15・西水面1)の原因**: (1) 標本の抽出元が jsonl 全件(読込メッシュ全件=福島40,495/西42,060棟)で、**区外の建物(tilesetに無い)が標本に混ざっていた**。(2) 描画頂点との対応が `renderedTile` の戻りに id が無いため「最寄り重心15m」の推測で、誤対応しても成功扱いになりうる構造だった。
+- **修正**: `renderedTile` が `id` と `unmatched`(理由: no-glb-vertices-for-feature / no-attrs-row)を返すよう拡張(既存呼出は互換)。照合ツールは ids[featureId] で**ID直接対応**し、描画重心と jsonl 重心が15m以上離れる対応は「誤対応疑い」として照合から外し理由付きで計上(成功扱いしない)。標本は描画対象(tileset ids)のみから抽出し、描画されない重なり建物は N03 区ポリゴンで区外/区内に分類。
+- **実測(再生成: 福島41秒・西は同手順)**:
+| 区 | 重なり(道路, 描画対象) | 描画対象外の重なり(道路: 区外N03 / 区内未説明) | 標本→照合(道路/水面) | ID対応の相違 | GML→変換器 最大頂点偏差 | 変換器→描画 最大偏差 |
+|---|---|---|---|---|---|---|
+| 福島 | 71 | 85 / **1** | 30/30・12/12 | 0 | 0.01m | 0.00m |
+| 西 | 117 | 118 / 0 | 30/30・9/9 | 0 | 0.01m | 0.00m |
+  水面の描画対象外: 福島0・西1(区外)。したがって前回の福島16・西15・西水面1は**区外建物の標本混入**で説明でき、描画頂点の座標不整合ではない。重なり面積差(GML−変換器)の最大は 福島1m²・西3m²(丸め)。
+- **未説明1件**: 福島に「N03区内だが tileset に無い」道路重なり建物が1棟(自己交差1棟の変換器スキップとの関係は未確認。原因を断定しない)。
+- **限界**: 標本のみ(道路30・水面9〜12)で全建物ではない。canonicalId の独立突合・高さ突合は未実施(IDは jsonl/ids/GLB featureId の内部対応のみ)。水面はGSI WA面で河川整合は引き続き未測定。実GPU・斜め視点は未測定。2024由来PC版×45Iは再現不可。集計: `docs/supplement/alignment-1222/27103-gml-vs-layers-idmatch.json`、`27106-gml-vs-layers-idmatch.json`(ID・座標なし)。
+- **fixtureテストの所在・実行証跡**: `tests/compare-gml-footprint-vs-layers.test.js`(前回3件=projectLatLon/gmlFootprintLatLon/overlapPts、今回2件追加=静的配線)。`node --test tests/compare-gml-footprint-vs-layers.test.js` で **5/5 pass**(今回実行)。前回3件は 14e23a2 で追加済み。
+- 再現: `mission79-run --ward <w> --max-mb 700` → `build-ward-road-layer --ward <w> --tran <work>/tran --ward-dir <dir> --layers-out <d>` → `measure-ward-water-alignment --ward <w> --ward-dir <dir> --layers-out <d2>` → `compare-gml-footprint-vs-layers --ward-dir <dir> --jsonl <work>/<w>.jsonl --bldg <work>/bldg --roads <d>/roads.json --water <d2>/waterways.json --n 30`。
