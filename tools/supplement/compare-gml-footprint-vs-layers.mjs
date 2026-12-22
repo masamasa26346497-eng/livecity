@@ -45,6 +45,14 @@ export function overlapPts(fp, layers, step = 1) {
   }
   return { tot, hit };
 }
+/** 特徴の bbox 格子索引。query(bbox) で交差しうる特徴だけ返す(全走査の O(N*M) を避ける) */
+export function indexLayer(features, cell = 100) {
+  const grid = new Map();
+  features.forEach((f) => { let a = 1e18, b = -1e18, c = 1e18, d = -1e18; for (const [x, z] of f.p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } f._bb = [a, b, c, d];
+    for (let i = Math.floor(a / cell); i <= Math.floor(b / cell); i++) for (let j = Math.floor(c / cell); j <= Math.floor(d / cell); j++) { const k = i + '_' + j; (grid.get(k) || grid.set(k, []).get(k)).push(f); } });
+  return { query(fp) { let a = 1e18, b = -1e18, c = 1e18, d = -1e18; for (const [x, z] of fp) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); }
+    const out = new Set(); for (let i = Math.floor(a / cell); i <= Math.floor(b / cell); i++) for (let j = Math.floor(c / cell); j <= Math.floor(d / cell); j++) for (const f of grid.get(i + '_' + j) || []) if (f._bb[1] >= a && f._bb[0] <= b && f._bb[3] >= c && f._bb[2] <= d) out.add(f); return [...out]; } };
+}
 const hausdorffOneWay = (A, B) => Math.max(...A.map(([x, z]) => Math.min(...B.map(([u, v]) => Math.hypot(x - u, z - v)))));
 const centroid = (fp) => [fp.reduce((s, p) => s + p[0], 0) / fp.length, fp.reduce((s, p) => s + p[1], 0) / fp.length];
 
@@ -58,20 +66,18 @@ if (isMainModule(import.meta.url)) {
   const water = opt('water') ? JSON.parse(fs.readFileSync(opt('water'), 'utf8')).features : [];
   const rows = fs.readFileSync(jsonl, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   // 標本抽出: jsonl fp が道路面/水面と重なる(格子2m)建物から、等間隔
-  const cand = { road: [], water: [] };
+  const cand = { road: [], water: [] }, rIdx = indexLayer(roads), wIdx = indexLayer(water);
   for (const r of rows) {
     if (!r.fp || r.fp.length < 3) continue;
-    const [cx, cz] = centroid(r.fp);
-    const near = (L) => L.some((f) => { for (const [x, z] of f.p) { if (Math.abs(x - cx) < 60 && Math.abs(z - cz) < 60) return true; } return false; });
-    const o = (L) => overlapPts(r.fp, L, 2);
-    if (near(roads)) { const v = o(roads); if (v.hit > 0) cand.road.push({ r, ov: v }); }
-    if (water.length && near(water)) { const v = o(water); if (v.hit > 0) cand.water.push({ r, ov: v }); }
+    const rl = rIdx.query(r.fp); if (rl.length) { const v = overlapPts(r.fp, rl, 2); if (v.hit > 0) cand.road.push({ r, ov: v }); }
+    const wl = wIdx.query(r.fp); if (wl.length) { const v = overlapPts(r.fp, wl, 2); if (v.hit > 0) cand.water.push({ r, ov: v }); }
   }
   const pick = (L) => { const st = Math.max(1, Math.floor(L.length / N)); return L.filter((_, i) => i % st === 0).slice(0, N); };
   const sample = { road: pick(cand.road), water: pick(cand.water) };
   // 描画頂点: tileset 葉を全走査して id → 頂点
   const ts = JSON.parse(fs.readFileSync(path.join(wardDir, 'tileset.json'), 'utf8'));
   const leaves = []; (function w(n, anc) { const A = anc.concat([n.transform || null]); if (n.content && n.extras && n.extras.tx !== undefined) leaves.push({ node: n, chain: A }); (n.children || []).forEach((c) => w(c, A)); })(ts.root, []);
+  const rowById = new Map(rows.map((x) => [x.id, x]));
   const wantIds = new Set([...sample.road, ...sample.water].map((s) => s.r.id));
   const rendered = new Map();
   const tileOf = new Map(); // id -> leaf index via ids files
@@ -81,7 +87,7 @@ if (isMainModule(import.meta.url)) {
     const lf = leaves[i], ids = JSON.parse(fs.readFileSync(path.join(wardDir, lf.node.extras.idsUri), 'utf8'));
     const t = renderedTile(wardDir, lf.node, lf.chain);
     // renderedTile.rows は ids 順(欠損除く)。id 対応のため再構成が必要なので、vs と cx で最寄り jsonl 重心と突き合わせる
-    for (const row of t.rows) { let best = null, bd = 1e9; for (const id of ids) { if (!wantIds.has(id)) continue; const r = rows.find((x) => x.id === id); if (!r) continue; const [cx, cz] = centroid(r.fp); const d = Math.hypot(cx - row.cx, cz - row.cz); if (d < bd) { bd = d; best = id; } } if (best && bd < 15 && !rendered.has(best)) rendered.set(best, row.vs); }
+    for (const row of t.rows) { let best = null, bd = 1e9; for (const id of ids) { const r = rowById.get(id); if (!r) continue; const [cx, cz] = centroid(r.fp); const d = Math.hypot(cx - row.cx, cz - row.cz); if (d < bd) { bd = d; best = id; } } if (best && bd < 15 && wantIds.has(best) && !rendered.has(best)) rendered.set(best, row.vs); }
   }
   // 元GML
   const gmlCache = new Map(); const gmls = new Map(listGml(bldg).map((f) => [path.basename(f), f]));
@@ -96,11 +102,11 @@ if (isMainModule(import.meta.url)) {
       const gp = g.slice(0, g[0][0] === g[g.length - 1][0] && g[0][1] === g[g.length - 1][1] ? -1 : undefined);
       A.push(r2(hausdorffOneWay(gp, s.r.fp))); // GML→jsonl (頂点ごと最寄り)
       const c1 = centroid(gp), c2 = centroid(s.r.fp); dC.push(r2(Math.hypot(c1[0] - c2[0], c1[1] - c2[1])));
-      const og = overlapPts(gp, L, 1), oj = overlapPts(s.r.fp, L, 1); ovG.push(og.hit); ovJ.push(oj.hit); ovDiff.push(Math.abs(og.hit - oj.hit));
+      const idx = kind === 'road' ? rIdx : wIdx; const og = overlapPts(gp, idx.query(gp), 1), oj = overlapPts(s.r.fp, idx.query(s.r.fp), 1); ovG.push(og.hit); ovJ.push(oj.hit); ovDiff.push(Math.abs(og.hit - oj.hit));
       const rv = rendered.get(s.r.id);
       if (!rv) { miss.rendered++; continue; }
       B.push(r2(hausdorffOneWay(s.r.fp, rv)));
-      const sub = rv.filter((_, i) => i % 1 === 0); ovR.push(sub.filter(([x, z]) => L.some((f2) => pip(x, z, f2.p))).length);
+      const sub = rv.filter((_, i) => i % 1 === 0); ovR.push(sub.filter(([x, z]) => (kind === 'road' ? rIdx : wIdx).query([[x, z]]).some((f2) => pip(x, z, f2.p))).length);
     }
     out[kind] = { compared: A.length, missingGml: miss.gml, missingRendered: miss.rendered,
       gmlVsConverter_maxVertexDevM: { p50: qs(A, .5), p90: qs(A, .9), max: A.length ? Math.max(...A) : null }, centroidDiffM: { p50: qs(dC, .5), p90: qs(dC, .9), max: dC.length ? Math.max(...dC) : null },

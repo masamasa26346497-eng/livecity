@@ -1,0 +1,89 @@
+{
+ "schema": "livecity.gml-footprint-vs-layers/1",
+ "provenance": "measured-in-ci",
+ "ward": "nishi-2025",
+ "coordinateConvention": "znorth-neg-v1",
+ "sampleSize": {
+  "road": 30,
+  "water": 10
+ },
+ "candidatesOverlapping": {
+  "road": 235,
+  "water": 10
+ },
+ "road": {
+  "compared": 30,
+  "missingGml": 0,
+  "missingRendered": 15,
+  "gmlVsConverter_maxVertexDevM": {
+   "p50": 0.01,
+   "p90": 0.01,
+   "max": 0.01
+  },
+  "centroidDiffM": {
+   "p50": 0,
+   "p90": 0,
+   "max": 0
+  },
+  "overlapAreaM2_gml": {
+   "p50": 10,
+   "max": 1009
+  },
+  "overlapAreaM2_converter": {
+   "p50": 10,
+   "max": 1009
+  },
+  "overlapAbsDiffM2": {
+   "p50": 0,
+   "max": 6
+  },
+  "converterVsRenderedMaxDevM": {
+   "n": 15,
+   "p50": 0,
+   "p90": 0,
+   "max": 0
+  },
+  "renderedVertexInLayerCount": {
+   "n": 15,
+   "p50": 20
+  }
+ },
+ "water": {
+  "compared": 10,
+  "missingGml": 0,
+  "missingRendered": 1,
+  "gmlVsConverter_maxVertexDevM": {
+   "p50": 0.01,
+   "p90": 0.01,
+   "max": 0.01
+  },
+  "centroidDiffM": {
+   "p50": 0,
+   "p90": 0,
+   "max": 0
+  },
+  "overlapAreaM2_gml": {
+   "p50": 263,
+   "max": 375
+  },
+  "overlapAreaM2_converter": {
+   "p50": 263,
+   "max": 375
+  },
+  "overlapAbsDiffM2": {
+   "p50": 0,
+   "max": 1
+  },
+  "converterVsRenderedMaxDevM": {
+   "n": 9,
+   "p50": 0,
+   "p90": 0,
+   "max": 0
+  },
+  "renderedVertexInLayerCount": {
+   "n": 9,
+   "p50": 0
+  }
+ },
+ "note": "標本のみ(区全体ではない)。GMLは本ツール独自の再投影(変換器非依存)。重なり面積は1m格子点数≈m²。水面はGSI WA面(河川中心線ではない)で、精度と年代差を含む。補正なし。"
+}
