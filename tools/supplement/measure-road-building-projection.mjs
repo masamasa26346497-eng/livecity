@@ -63,20 +63,28 @@ try {
           let pickedId=null,pos=null,kind='none';const pk=sc.pick(new C.Cartesian2(R.x,R.y));
           if(pk){kind=typeof pk.getProperty==='function'?'existing':'other';if(kind==='existing'){pickedId=pk.getProperty('canonicalId')||null}}
           try{const pp=sc.pickPosition(new C.Cartesian2(R.x,R.y));if(pp){const g=C.Cartographic.fromCartesian(pp);pos={lon:C.Math.toDegrees(g.longitude),lat:C.Math.toDegrees(g.latitude),h:g.height}}}catch(e){}
-          return {inView,kind,pickedId,pos,pxPer10m:Math.hypot(R10.x-R.x,R10.y-R.y),roofBase:{dx:R.x-B.x,dy:R.y-B.y},baseRoad:{dx:B.x-Q.x,dy:B.y-Q.y}};})()`); }
+          const dp=(pt)=>{const o=[];try{for(const e of sc.drillPick(new C.Cartesian2(pt.x,pt.y),6)){const ex=e&&typeof e.getProperty==='function';const id=ex?(e.getProperty('canonicalId')||null):null;let hh=null;if(ex){try{hh=e.getProperty('height')??e.getProperty('h')??null}catch(_){}}o.push({k:ex?'existing':'other',own:id===${JSON.stringify(s.id)},h:hh})}}catch(_){}return o};
+          const fp=pr(${ll.lon},${ll.lat},0.5);const drillRoof=dp(R),drillFoot=fp?dp(fp):[];
+          let footPickPos=null;try{if(fp){const pp=sc.pickPosition(new C.Cartesian2(fp.x,fp.y));if(pp){const g=C.Cartographic.fromCartesian(pp);footPickPos={lon:C.Math.toDegrees(g.longitude),lat:C.Math.toDegrees(g.latitude),h:g.height}}}}catch(e){}
+          return {drillRoof,drillFoot,footPickPos,inView,kind,pickedId,pos,pxPer10m:Math.hypot(R10.x-R.x,R10.y-R.y),roofBase:{dx:R.x-B.x,dy:R.y-B.y},baseRoad:{dx:B.x-Q.x,dy:B.y-Q.y}};})()`); }
       if (!m || m.__err || m.noProj) { rows.push({ status: 'noProjection' }); continue; }
       const ppm = m.pxPer10m / 10, row = { status: !m.inView ? 'offscreen' : (m.kind === 'existing' ? 'picked' : 'pick-' + m.kind), inView: m.inView, idMatch: m.pickedId === s.id, pxPerM: +ppm.toFixed(3), h: s.h };
       if (m.pos) { const L = toLocal(m.pos.lon, m.pos.lat); row.pickErrH = +Math.hypot(L.x - s.x, L.z - s.z).toFixed(2); row.pickErrV = +(m.pos.h - s.h).toFixed(2); }
       row.roofBaseOffsetM = +(Math.hypot(m.roofBase.dx, m.roofBase.dy) / ppm).toFixed(2); row.roofBaseOverH = +(row.roofBaseOffsetM / s.h).toFixed(3);
       // 足元-道路: 画面距離を px/m で割った値(斜め時は画面縦方向が cos 縮むので縦成分は参考値)。実距離は s.r.d
       row.baseRoadScreenM = +(Math.hypot(m.baseRoad.dx, m.baseRoad.dy) / ppm).toFixed(2); row.baseRoadTrueM = +s.r.d.toFixed(2); row.baseRoadDiffM = +(row.baseRoadScreenM - row.baseRoadTrueM).toFixed(2);
+      // 診断(匿名): 屋根点/足元点の drillPick 順序と自己の有無、前面建物の高さ差、足元pick位置と期待位置の水平差
+      const dsum=(d)=>({n:d.length,ownRank:d.findIndex((e)=>e.own),front:d[0]?d[0].k+(d[0].own?':own':':other'):'none',frontH:d[0]&&d[0].h!=null?+Number(d[0].h).toFixed(1):null});
+      row.diag={roof:dsum(m.drillRoof||[]),foot:dsum(m.drillFoot||[])};
+      if (m.footPickPos) { const L = toLocal(m.footPickPos.lon, m.footPickPos.lat); row.diag.footPickErrH = +Math.hypot(L.x - s.x, L.z - s.z).toFixed(2); }
       rows.push(row);
     }
     const ok = rows.filter((r) => r.status === 'picked');
     R.views[vn] = { pitchDeg: pitch, tried: rows.length, statusCounts: rows.reduce((o, r) => (o[r.status] = (o[r.status] || 0) + 1, o), {}), picked: ok.length, idMatch: ok.filter((r) => r.idMatch).length,
       pickErrH_m: { p50: med(ok.map((r) => r.pickErrH)), p90: q90(ok.map((r) => r.pickErrH)), n: ok.filter((r) => r.pickErrH != null).length }, pickErrV_m: { p50: med(ok.map((r) => r.pickErrV)) },
       roofBaseOverH: { p50: med(rows.map((r) => r.roofBaseOverH)) }, baseRoadDiff_m: { p50: med(rows.map((r) => r.baseRoadDiffM)), p90: q90(rows.map((r) => Math.abs(r.baseRoadDiffM))) },
-      heights: { p50: med(rows.map((r) => r.h)) } };
+      heights: { p50: med(rows.map((r) => r.h)) },
+      mismatchRows: rows.filter((r) => r.status === 'picked' && !r.idMatch).map((r) => ({ h: r.h, pickErrH: r.pickErrH, diag: r.diag })), matchDiag: rows.filter((r) => r.idMatch).map((r) => ({ pickErrH: r.pickErrH, roofFront: r.diag && r.diag.roof.front, footFront: r.diag && r.diag.foot.front })) };
   }
 } catch (e) { R.error = String(e && e.message || e).slice(0, 200); }
 R.ok = !R.error && R.jsErrors === 0 && Object.values(R.views).every((v) => v.picked > 0);
