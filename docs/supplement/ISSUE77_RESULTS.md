@@ -1606,3 +1606,10 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **限界**: 標本のみ(道路30・水面9〜12)で全建物ではない。canonicalId の独立突合・高さ突合は未実施(IDは jsonl/ids/GLB featureId の内部対応のみ)。水面はGSI WA面で河川整合は引き続き未測定。実GPU・斜め視点は未測定。2024由来PC版×45Iは再現不可。集計: `docs/supplement/alignment-1222/27103-gml-vs-layers-idmatch.json`、`27106-gml-vs-layers-idmatch.json`(ID・座標なし)。
 - **fixtureテストの所在・実行証跡**: `tests/compare-gml-footprint-vs-layers.test.js`(前回3件=projectLatLon/gmlFootprintLatLon/overlapPts、今回2件追加=静的配線)。`node --test tests/compare-gml-footprint-vs-layers.test.js` で **5/5 pass**(今回実行)。前回3件は 14e23a2 で追加済み。
 - 再現: `mission79-run --ward <w> --max-mb 700` → `build-ward-road-layer --ward <w> --tran <work>/tran --ward-dir <dir> --layers-out <d>` → `measure-ward-water-alignment --ward <w> --ward-dir <dir> --layers-out <d2>` → `compare-gml-footprint-vs-layers --ward-dir <dir> --jsonl <work>/<w>.jsonl --bldg <work>/bldg --roads <d>/roads.json --water <d2>/waterways.json --n 30`。
+
+### 同日 西(27106) 52350318 の全65件クリック検査(親 0c468ed、CI・headless SwiftShader=実GPUではない・loopback・本体HTML ?ext45=1&supplement=1+道路層/GSI水面、補正なし)
+- 再生成: mission79(西)→道路層→GSI水面→`run-ward-chunks --ward-code 27106 --release 2026-11-18.0 --quarantine-self-intersections`(10/10完了・91秒・overlay310棟=前回と同一母集団、母数310・未割当0)。
+- `run-click-batches --slice 5 --point interior --only-chunk-ids 52350318 --budget-min 20`(13バッチ約15分): **52350318 を65/65件すべてクリック**(以前は15/65で ETIMEDOUT)。pick(補完) **61/65**、ID一致 **65/65**、パネル **65/65**、**pickMiss 4**・idMismatch 0・バッチ失敗0。pickMiss 4件は「pick位置では補完を取れなかったが実クリックの選択IDは一致」の型で、**失敗として保持**(原因分類は未実施。以前の先頭15件が失敗0だったため、今回4件は16〜65件目側と思われるが対応関係は未確認)。
+- 累計(`browser/27106-allcandidates-cumulative-1222.json`、52350318 の旧15件を今回65件で置換、309/316/317 は既存集計の値): 検査 **146/310(47.1%)**、ID一致 144/146、pick 140、パネル146、失敗 pickMiss 6・idMismatch 2(全件保持)、**未検査164**、完全検査 4/10チャンク。未実行チャンクは 307,308,319,328,329,339 ほか。再開: 同コマンドを別 `--batch-dir`/`--only-chunk-ids` で。
+- 検収表 `ward24-acceptance.md` を再生成(同期)。西行に1221累計と1222累計が併記される(集計ファイルを全て読む仕様)。併記中の「同一候補の pickMiss+idMismatch」という定型文は失敗数が増えた後は不正確(失敗6件は同一候補ではない)ので、**数値表を正とする**。ゲート判定は変更なし、**完了 0/24**。
+- 未達: 西の残164棟、河川整合(未測定維持)、canonicalId独立突合・高さ突合、実GPU、斜め視点、保留、lock外、正式採用。福島の区内未説明1棟。

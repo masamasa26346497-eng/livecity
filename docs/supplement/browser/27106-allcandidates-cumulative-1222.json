@@ -1,0 +1,20 @@
+{
+ "schema": "livecity.allcandidates-cumulative/1",
+ "ward": "nishi",
+ "wardCode": "27106",
+ "provenance": "derived: 27106-allcandidates-cumulative-1221.json の 52350318 部分(15/65)を、今回の 27106-allcandidates-resume-1222-1426.json の 52350318 全65件で置換。309/316/317 は既存集計の値(今回再実行なし)。チャンクは互いに素で重複計上なし",
+ "population": 310,
+ "sampled": 146,
+ "clicked": 146,
+ "pickedAsSupplement": 140,
+ "idMatch": 144,
+ "panelLabelOk": 146,
+ "failed": {
+  "pickMiss": 6,
+  "idMismatch": 2
+ },
+ "untestedCandidates": 164,
+ "chunksFullyChecked": 4,
+ "chunksTotal": 10,
+ "note": "標本は全候補ではない(146/310=47.1%)。失敗は保持: 52350309 の pickMiss2・idMismatch2、今回 52350318 の pickMiss4(クリックの選択IDは65/65一致=pick位置の取りこぼし。原因分類は未実施。前回の52350318先頭15件の失敗0との重複関係は未確認)。52350317 の54件は前回run(再実行なし)。"
+}
