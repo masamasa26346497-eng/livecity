@@ -72,7 +72,8 @@ if (isMainModule(import.meta.url)) {
   const renderedIds = new Set(); leaves.forEach((lf) => JSON.parse(fs.readFileSync(path.join(wardDir, lf.node.extras.idsUri), 'utf8')).forEach((id) => renderedIds.add(id)));
   let wardCode = opt('ward-code'); if (!wardCode) { try { wardCode = JSON.parse(fs.readFileSync(path.join(wardDir, 'source.json'), 'utf8')).wardCode; } catch { /* 無ければ N03 分類は未実施 */ } }
   let rings = null; try { rings = wardRings(JSON.parse(fs.readFileSync('data/processed/osaka-city/boundaries/administrative-boundaries.json', 'utf8')), wardCode).rings; } catch { rings = null; }
-  const cc = (fp) => [fp.reduce((s2, q) => s2 + q[0], 0) / fp.length, fp.reduce((s2, q) => s2 + q[1], 0) / fp.length];
+  // 区内外の分類点は mission79-build-ward-2025.cjs と同じ面積重心(頂点平均だと凹形状の区境界上で判定が食い違う)
+  const cc = (fp) => { let a = 0, cx = 0, cz = 0; for (let i = 0, j = fp.length - 1; i < fp.length; j = i++) { const f = fp[j][0] * fp[i][1] - fp[i][0] * fp[j][1]; a += f; cx += (fp[j][0] + fp[i][0]) * f; cz += (fp[j][1] + fp[i][1]) * f; } return Math.abs(a) < 1e-6 ? [fp.reduce((s2, q) => s2 + q[0], 0) / fp.length, fp.reduce((s2, q) => s2 + q[1], 0) / fp.length] : [cx / (3 * a), cz / (3 * a)]; };
   const notRendered = { road: { outsideWardN03: 0, insideWardUnexplained: 0, n03Unavailable: 0 }, water: { outsideWardN03: 0, insideWardUnexplained: 0, n03Unavailable: 0 } };
   const noteNR = (kind, r) => { const t = notRendered[kind]; if (!rings) t.n03Unavailable++; else if (pointInWard(cc(r.fp), rings)) t.insideWardUnexplained++; else t.outsideWardN03++; };
   // 標本抽出: jsonl fp が道路面/水面と重なる(格子2m)建物のうち描画対象だけから、等間隔

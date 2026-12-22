@@ -1613,3 +1613,10 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 累計(`browser/27106-allcandidates-cumulative-1222.json`、52350318 の旧15件を今回65件で置換、309/316/317 は既存集計の値): 検査 **146/310(47.1%)**、ID一致 144/146、pick 140、パネル146、失敗 pickMiss 6・idMismatch 2(全件保持)、**未検査164**、完全検査 4/10チャンク。未実行チャンクは 307,308,319,328,329,339 ほか。再開: 同コマンドを別 `--batch-dir`/`--only-chunk-ids` で。
 - 検収表 `ward24-acceptance.md` を再生成(同期)。西行に1221累計と1222累計が併記される(集計ファイルを全て読む仕様)。併記中の「同一候補の pickMiss+idMismatch」という定型文は失敗数が増えた後は不正確(失敗6件は同一候補ではない)ので、**数値表を正とする**。ゲート判定は変更なし、**完了 0/24**。
 - 未達: 西の残164棟、河川整合(未測定維持)、canonicalId独立突合・高さ突合、実GPU、斜め視点、保留、lock外、正式採用。福島の区内未説明1棟。
+
+## 2026-12-22 18:26 福島(27103) 区内未説明1棟の原因特定と検収表の累計表記修正(親 ff13b39、CI・実データ、補正なし・集計のみ)
+開始時: 実HEAD ff13b39(`claude/issue-77-20261222-1426`)、稼働中の run は自分のみ(競合なし)。既存ブランチへの push なし。住吉は対象外。本体HTML無変更。publishable=false・採用0。
+- **福島の未説明1棟(GML→区判定→converter→tileset)**: mission79 再生成(37秒、jsonl 40,495・tileset 13,412=build の inWard と一致、duplicate0・excluded0)。converter の自己交差スキップは別系統(sidecar 1棟、bbox約34×35m、jsonl に入らない)。新規 `tools/supplement/trace-unrendered-inward.mjs` で理由別に集計した結果、当該1棟は**重複ID/隔離bbox内ではなく**、**面積重心(build が区分類に使う点)が区外**で、頂点平均(比較ツールの旧判定点)だけが区内だった。つまり**凹形状の区境界上の分類点の食い違い**で、build が設計どおり区外として除外したもの。変換スキップではない。
+- **修正**: `compare-gml-footprint-vs-layers.mjs` の区内外分類点を build と同じ面積重心へ変更(今後は「区内未説明」に出ない)。**過去の集計値(未説明1)は消さず**、本節で説明済みに更新。`docs/supplement/alignment-1222/27103-unrendered-inward-trace.json`(匿名)。テスト `tests/trace-unrendered-inward.test.js` 2件+関連 計7/7 pass(fixture)。限界: 1棟のみの事例で、他区の同種は未走査。
+- **検収表**: `ward24-acceptance.mjs` を修正。(1) 同一区の累計集計が複数ある場合、最新以外は「置換済・参考値」と明示。(2) 「同一候補の pickMiss+idMismatch」定型文を廃止し、pickMiss と idMismatch は別事象で候補が重複しうる(足して失敗候補数にしない)と明記。再生成済み。ゲート判定は不変、**完了 0/24**。
+- **未実施(成功扱いしない)**: 西52350318 の pickMiss4件の遮蔽/足元/投影/選択経路分類(本体Chromeの再生成+全65件再クリックが必要で、今回の枠では未着手)、西の未検査164棟、河川(WA水面とは別。既存許可済み河川資産はリポジトリ内に住吉9tileのみ=住吉対象外のため未測定維持)、canonicalId・高さ突合、実GPU。
