@@ -79,22 +79,33 @@ if (isMainModule(import.meta.url)) {
   const leaves = []; (function w(n, anc) { const A = anc.concat([n.transform || null]); if (n.content && n.extras && n.extras.tx !== undefined) leaves.push({ node: n, chain: A }); (n.children || []).forEach((c) => w(c, A)); })(ts.root, []);
   const rowById = new Map(rows.map((x) => [x.id, x]));
   const wantIds = new Set([...sample.road, ...sample.water].map((s) => s.r.id));
-  const rendered = new Map();
+  const rendered = new Map(); // id -> 描画頂点(ID直接対応)
+  const whyMissing = new Map(); // id -> 未照合理由
   const tileOf = new Map(); // id -> leaf index via ids files
   leaves.forEach((lf, i) => { const ids = JSON.parse(fs.readFileSync(path.join(wardDir, lf.node.extras.idsUri), 'utf8')); ids.forEach((id) => { if (wantIds.has(id)) tileOf.set(id, i); }); });
   const needLeaves = new Set(tileOf.values());
+  const xcheck = { compared: 0, nearestDisagrees: 0 }; // 旧方式(最寄り重心15m)との相違。誤対応の検出用で、成功扱いには使わない
   for (const i of needLeaves) {
     const lf = leaves[i], ids = JSON.parse(fs.readFileSync(path.join(wardDir, lf.node.extras.idsUri), 'utf8'));
     const t = renderedTile(wardDir, lf.node, lf.chain);
-    // renderedTile.rows は ids 順(欠損除く)。id 対応のため再構成が必要なので、vs と cx で最寄り jsonl 重心と突き合わせる
-    for (const row of t.rows) { let best = null, bd = 1e9; for (const id of ids) { const r = rowById.get(id); if (!r) continue; const [cx, cz] = centroid(r.fp); const d = Math.hypot(cx - row.cx, cz - row.cz); if (d < bd) { bd = d; best = id; } } if (best && bd < 15 && wantIds.has(best) && !rendered.has(best)) rendered.set(best, row.vs); }
+    for (const u of t.unmatched) if (wantIds.has(u.id)) whyMissing.set(u.id, u.reason);
+    for (const row of t.rows) {
+      if (!wantIds.has(row.id)) continue;
+      // ID 対応の妥当性: 描画重心と jsonl 重心の距離が大きければ「誤対応疑い」として照合に使わない
+      const jr = rowById.get(row.id); const [cx, cz] = jr && jr.fp ? centroid(jr.fp) : [NaN, NaN];
+      const d = Math.hypot(cx - row.cx, cz - row.cz);
+      xcheck.compared++;
+      if (!(d < 15)) { whyMissing.set(row.id, 'id-matched-but-centroid-far(' + (Number.isFinite(d) ? '>=15m' : 'no-jsonl-fp') + ')'); xcheck.nearestDisagrees++; continue; }
+      rendered.set(row.id, row.vs);
+    }
   }
+  for (const id of wantIds) if (!rendered.has(id) && !whyMissing.has(id)) whyMissing.set(id, tileOf.has(id) ? 'in-tile-but-not-returned' : 'id-not-in-any-leaf-ids');
   // 元GML
   const gmlCache = new Map(); const gmls = new Map(listGml(bldg).map((f) => [path.basename(f), f]));
   const out = { schema: 'livecity.gml-footprint-vs-layers/1', provenance: 'measured-in-ci', ward: path.basename(path.resolve(wardDir)), coordinateConvention: 'znorth-neg-v1', sampleSize: { road: sample.road.length, water: sample.water.length }, candidatesOverlapping: { road: cand.road.length, water: cand.water.length } };
   for (const kind of ['road', 'water']) {
     const L = kind === 'road' ? roads : water;
-    const A = [], B = [], dC = [], ovG = [], ovJ = [], ovR = [], miss = { gml: 0, rendered: 0 }, ovDiff = [];
+    const A = [], B = [], dC = [], ovG = [], ovJ = [], ovR = [], miss = { gml: 0, rendered: 0 }, ovDiff = [], reasons = {};
     for (const s of sample[kind]) {
       const f = gmls.get(s.r.sourceFile); let g = null;
       if (f) { if (!gmlCache.has(f)) { gmlCache.clear(); gmlCache.set(f, fs.readFileSync(f, 'utf8')); } const ll = gmlFootprintLatLon(gmlCache.get(f), s.r.id); g = ll && ll.map(([la, lo]) => projectLatLon(la, lo, proj)); }
@@ -104,17 +115,18 @@ if (isMainModule(import.meta.url)) {
       const c1 = centroid(gp), c2 = centroid(s.r.fp); dC.push(r2(Math.hypot(c1[0] - c2[0], c1[1] - c2[1])));
       const idx = kind === 'road' ? rIdx : wIdx; const og = overlapPts(gp, idx.query(gp), 1), oj = overlapPts(s.r.fp, idx.query(s.r.fp), 1); ovG.push(og.hit); ovJ.push(oj.hit); ovDiff.push(Math.abs(og.hit - oj.hit));
       const rv = rendered.get(s.r.id);
-      if (!rv) { miss.rendered++; continue; }
+      if (!rv) { miss.rendered++; const w = whyMissing.get(s.r.id) || 'unknown'; reasons[w] = (reasons[w] || 0) + 1; continue; }
       B.push(r2(hausdorffOneWay(s.r.fp, rv)));
       const sub = rv.filter((_, i) => i % 1 === 0); ovR.push(sub.filter(([x, z]) => (kind === 'road' ? rIdx : wIdx).query([[x, z]]).some((f2) => pip(x, z, f2.p))).length);
     }
-    out[kind] = { compared: A.length, missingGml: miss.gml, missingRendered: miss.rendered,
+    out[kind] = { compared: A.length, missingGml: miss.gml, missingRendered: miss.rendered, missingRenderedReasons: reasons,
       gmlVsConverter_maxVertexDevM: { p50: qs(A, .5), p90: qs(A, .9), max: A.length ? Math.max(...A) : null }, centroidDiffM: { p50: qs(dC, .5), p90: qs(dC, .9), max: dC.length ? Math.max(...dC) : null },
       overlapAreaM2_gml: { p50: qs(ovG, .5), max: ovG.length ? Math.max(...ovG) : null }, overlapAreaM2_converter: { p50: qs(ovJ, .5), max: ovJ.length ? Math.max(...ovJ) : null },
       overlapAbsDiffM2: { p50: qs(ovDiff, .5), max: ovDiff.length ? Math.max(...ovDiff) : null },
       converterVsRenderedMaxDevM: { n: B.length, p50: qs(B, .5), p90: qs(B, .9), max: B.length ? Math.max(...B) : null },
       renderedVertexInLayerCount: { n: ovR.length, p50: qs(ovR, .5) } };
   }
+  out.idCorrespondence = { method: 'ids[featureId] 直接対応(最寄り重心推測は使用しない)', ...xcheck };
   out.note = '標本のみ(区全体ではない)。GMLは本ツール独自の再投影(変換器非依存)。重なり面積は1m格子点数≈m²。水面はGSI WA面(河川中心線ではない)で、精度と年代差を含む。補正なし。';
   if (opt('out')) fs.writeFileSync(opt('out'), JSON.stringify(out, null, 1));
   console.log(JSON.stringify(out));

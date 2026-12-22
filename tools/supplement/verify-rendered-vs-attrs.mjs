@@ -35,9 +35,10 @@ export function renderedTile(dir, node, chain) {
     const w = apply(M, glb.pos[i]); const g = ecefToGeodetic(w[0], w[1], w[2]); const [x, z] = geoToLocal(g.lon, g.lat);
     const f = glb.fid[i]; (byF.get(f) || byF.set(f, []).get(f)).push([x, z]);
   }
-  const rows = [];
-  ids.forEach((id, f) => { const vs = byF.get(f), a = attrs.byId[id]; if (!vs || !a) return; let sx = 0, sz = 0; for (const [x, z] of vs) { sx += x; sz += z; } rows.push({ cx: sx / vs.length, cz: sz / vs.length, rx: a[ix], rz: a[iz], vs }); });
-  return { rows, ids: ids.length, missing: ids.length - rows.length };
+  const rows = [], unmatched = [];
+  // id は ids[f](GLB の featureId f と同順)で直接対応づく。呼び出し側は id による突合を使い、重心の最寄り推測に頼らないこと。
+  ids.forEach((id, f) => { const vs = byF.get(f), a = attrs.byId[id]; if (!vs || !a) { unmatched.push({ id, reason: !vs ? 'no-glb-vertices-for-feature' : 'no-attrs-row' }); return; } let sx = 0, sz = 0; for (const [x, z] of vs) { sx += x; sz += z; } rows.push({ id, cx: sx / vs.length, cz: sz / vs.length, rx: a[ix], rz: a[iz], vs }); });
+  return { rows, unmatched, ids: ids.length, missing: ids.length - rows.length };
 }
 
 export function runVerify(dir, opts = {}) {

@@ -18,3 +18,15 @@ test('overlapPts: 10x10 の建物が x>5 の道路面に半分重なる', () => 
   const road = [{ p: [[5, -5], [20, -5], [20, 20], [5, 20]] }];
   const o = overlapPts(fp, road, 1); assert.ok(o.hit > 0.3 * o.tot && o.hit < 0.7 * o.tot);
 });
+import fs from 'node:fs';
+test('描画頂点との対応は ID 直接(最寄り重心推測を成功扱いに使わない)・未照合に理由を付ける(静的配線 fixture)', () => {
+  const t = fs.readFileSync('tools/supplement/compare-gml-footprint-vs-layers.mjs', 'utf8');
+  const v = fs.readFileSync('tools/supplement/verify-rendered-vs-attrs.mjs', 'utf8');
+  assert.match(v, /rows\.push\(\{ id,/);
+  assert.match(v, /no-glb-vertices-for-feature/);
+  assert.match(v, /no-attrs-row/);
+  assert.doesNotMatch(t, /bd < 15 && wantIds/);
+  assert.match(t, /centroid-far/);
+  assert.match(t, /missingRenderedReasons/);
+  assert.match(t, /idCorrespondence/);
+});
