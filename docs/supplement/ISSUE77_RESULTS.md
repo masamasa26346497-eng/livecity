@@ -1629,3 +1629,20 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 解釈: クリックの選択ID自体は65/65一致で、「pick位置で補完が取れない」型は、真上では再現せず(診断視点では自己が最前面)、ハーネスのクリック位置/タイミング側の一過性の可能性がある。斜め視点で手前の既存建物に隠れる2件は遮蔽。**座標・投影誤差の証拠なし**。5件それぞれが標本のどのクリックの失敗かの対応は未取得。**局所修正の根拠は不十分のため修正なし**。
 - 未達: 西の残 245棟中、今回の再生成で他チャンクは未実行(累計 146/310 は変更せず・検収表未再生成)、河川(WAと別、未測定維持)、canonicalId・高さ突合、実GPU、保留、正式採用。**完了 0/24**。
 - 再現: 上記再生成 → `run-click-batches ... --only-chunk-ids 52350318 --control 1 --diag-local temp/diag/d` → `classify-pick-occluder --diag-local <d.*.json> --layers-root temp/layers-root --ward nishi --out <新規>`。
+
+## 2026-12-23 西(27106) 未検査チャンク 52350328・52350339・52350329 の全候補クリック検査(親 a36e498、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: リモートの `claude/issue-77-2026122*` は 0726/0926/1426/1826-a/1926(a36e498)のみで、稼働中の他runなし(自分のみ)。a36e498 を親に専用ブランチ `claude/issue-77-20261222-2126`。既存ブランチへのpushなし。住吉は対象・対照外。本体HTML無変更・POI仕様/座標系維持。publishable=false・採用0。`uvx` は既定でランナーに無く `pip install --user uv` で用意(取得は Overture のみ、PLATEAUは mission79 の lock 内)。
+- 再生成: mission79(西 34秒)→道路層8,786面(重心in道路0.55%)→GSI水面77面→`run-ward-chunks --ward-code 27106 --quarantine-self-intersections`(72秒、10/10、overlay310棟=前回と同一母集団、未割当0)。
+- チャンク別候補数(決定的割当): 307=34、308=50、309=27、316=0、317=54、318=65、319=46、328=3、329=28、339=3(計310)。未検査164=307/308/319/328/329/339。最小の 328・339(各3)を先に実施し、時間内に 329(28)も実施。
+- `run-click-batches --slice 5 --point interior --control 1 --only-chunk-ids ...`(batch-dir `browser/batches-27106-1223`)。
+| チャンク | 候補 | クリック | pick(補完) | ID一致 | パネル | 状態 |
+|---|---|---|---|---|---|---|
+| 52350328 | 3 | 3 | 3 | 3 | 3 | 全件 |
+| 52350339 | 3 | 3 | 3 | 3 | 3 | 全件 |
+| 52350329 | 28 | 28 | 26 | 26 | 28 | 全件 |
+- 今回 **34件**: pick 32、ID一致 32、パネル 34、**pickMiss 2・idMismatch 2**(52350329内。pickMissとID不一致は別集計で、同一候補かは匿名集計のためID非保存で未確認。足して失敗候補数にしない)。JSエラー/バッチ失敗なし。
+- 累計(`browser/27106-allcandidates-cumulative-1223.json`、1222の146件+今回34件、チャンク互いに素): 検査 **180/310(58.1%)**、pick 172、ID一致 176、パネル180、失敗 pickMiss 8・idMismatch 4(全件保持)、**未検査130**、完全検査 7/10チャンク。前回の 52350318 再クリック65件(`27106-52350318-reclick-1223.json`)は別集計で、累計へ**加算していない**(二重加算なし)。
+- 検収表 `ward24-acceptance.md` を再生成(西行は最新累計1223が現行、旧累計は置換済み参考値)。ゲート判定は不変、**完了 0/24**。
+- 一過性診断(安定待ち前後の匿名集計)は**未実施**。52350329 の失敗4件の原因分類(遮蔽/ハーネス)も未実施(`--diag-local` 未使用のため非公開診断なし)。
+- 未達: 西の残130棟(307=34、308=50、319=46)、河川整合(WAと別・未測定維持)、canonicalId独立突合・高さ突合、実GPU、斜め視点、保留、lock外、正式採用。標本は西のみ・全候補の58%。
+- 再開点: 上記再生成後 `run-click-batches --ward nishi --ward-code 27106 --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27106/overlay-merged --chunk-state temp/ward-run/ward-27106/state.json --batch-dir browser/batches-27106-1223 --agg-out <新規> --slice 5 --point interior --control 1 --only-chunk-ids 52350307`(同 batch-dir で完了チャンクは自動スキップ)。次は 307(34)→319(46)→308(50)。
