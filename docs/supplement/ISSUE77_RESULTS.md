@@ -1620,3 +1620,12 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **修正**: `compare-gml-footprint-vs-layers.mjs` の区内外分類点を build と同じ面積重心へ変更(今後は「区内未説明」に出ない)。**過去の集計値(未説明1)は消さず**、本節で説明済みに更新。`docs/supplement/alignment-1222/27103-unrendered-inward-trace.json`(匿名)。テスト `tests/trace-unrendered-inward.test.js` 2件+関連 計7/7 pass(fixture)。限界: 1棟のみの事例で、他区の同種は未走査。
 - **検収表**: `ward24-acceptance.mjs` を修正。(1) 同一区の累計集計が複数ある場合、最新以外は「置換済・参考値」と明示。(2) 「同一候補の pickMiss+idMismatch」定型文を廃止し、pickMiss と idMismatch は別事象で候補が重複しうる(足して失敗候補数にしない)と明記。再生成済み。ゲート判定は不変、**完了 0/24**。
 - **未実施(成功扱いしない)**: 西52350318 の pickMiss4件の遮蔽/足元/投影/選択経路分類(本体Chromeの再生成+全65件再クリックが必要で、今回の枠では未着手)、西の未検査164棟、河川(WA水面とは別。既存許可済み河川資産はリポジトリ内に住吉9tileのみ=住吉対象外のため未測定維持)、canonicalId・高さ突合、実GPU。
+
+## 2026-12-23 西(27106) 52350318 の pickMiss の本体Chrome再現と遮蔽物分類(親 810f1ec、CI・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 実HEAD 810f1ec(`claude/issue-77-20261222-1826-a`)を確認。稼働中の他runなし(自分のみ)。既存ブランチへのpushなし。住吉は対象・対照外。本体HTML無変更・POI仕様維持。publishable=false・採用0。
+- 再生成: mission79(西)→道路層8,786面→GSI水面77面→補完チャンク10/10・overlay310棟(同一母集団)。注: ランナーに `uvx` が無いと chunk 52350307 が failed になる(`pip install --user uv` で解消)。
+- **再現**: `run-click-batches --slice 5 --point interior --only-chunk-ids 52350318 --control 1 --diag-local`(13バッチ約17分)。52350318 を **65/65クリック**、pick(補完)**60/65**、ID一致 **65/65**、パネル **65/65**、pickMiss **5**(前回は4。件数が1増えたが、同一候補かは未確認=ID非保存)。idMismatch 0・JSエラー/バッチ失敗なし。集計 `browser/27106-52350318-reclick-1223.json`(匿名)。
+- **分類**(`classify-pick-occluder`、失敗行の診断のみ=5行、`pick-diag/27106-52350318-occluder.json`): 真上200m では **5件とも最前面は補完候補自身**(POI・既存建物による遮蔽なし)。斜め45°は **2件が既存建物が最前面(自己は2番目)**、3件が自己最前面。→ 遮蔽型は斜め視点の既存建物のみで、**POI起因ではない**(西52350309のPOI型とは別事象)。道路面まで 3.5〜15.5m、GSI水面まで 60〜353m で、水面起因ではない。全て高さ不明の輪郭のみ候補。
+- 解釈: クリックの選択ID自体は65/65一致で、「pick位置で補完が取れない」型は、真上では再現せず(診断視点では自己が最前面)、ハーネスのクリック位置/タイミング側の一過性の可能性がある。斜め視点で手前の既存建物に隠れる2件は遮蔽。**座標・投影誤差の証拠なし**。5件それぞれが標本のどのクリックの失敗かの対応は未取得。**局所修正の根拠は不十分のため修正なし**。
+- 未達: 西の残 245棟中、今回の再生成で他チャンクは未実行(累計 146/310 は変更せず・検収表未再生成)、河川(WAと別、未測定維持)、canonicalId・高さ突合、実GPU、保留、正式採用。**完了 0/24**。
+- 再現: 上記再生成 → `run-click-batches ... --only-chunk-ids 52350318 --control 1 --diag-local temp/diag/d` → `classify-pick-occluder --diag-local <d.*.json> --layers-root temp/layers-root --ward nishi --out <新規>`。

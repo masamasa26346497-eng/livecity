@@ -1,0 +1,87 @@
+{
+ "schema": "livecity.pick-occluder-classification/1",
+ "ward": "nishi",
+ "env": "CI headless SwiftShader(実GPUではない)・loopback。距離は znorth-neg-v1 平面のm。補正なし",
+ "rows": 5,
+ "byFront": {
+  "nadir:supplement": 5,
+  "oblique45:existing-building": 2,
+  "oblique45:supplement": 3
+ },
+ "items": [
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "existing-building",
+   "oblique45Drill": [
+    "existing-building",
+    "supplement"
+   ],
+   "roadAreaDistM": 7.4,
+   "waterAreaDistM": 353.1,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "existing-building",
+   "oblique45Drill": [
+    "existing-building",
+    "supplement",
+    "other-primitive"
+   ],
+   "roadAreaDistM": 8,
+   "waterAreaDistM": 258.6,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement"
+   ],
+   "roadAreaDistM": 15.5,
+   "waterAreaDistM": 159.1,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement"
+   ],
+   "roadAreaDistM": 3.5,
+   "waterAreaDistM": 152.2,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement"
+   ],
+   "roadAreaDistM": 6.3,
+   "waterAreaDistM": 60.1,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  }
+ ],
+ "note": "ID・座標なし。標本は失敗行のみ(全候補ではない)"
+}
