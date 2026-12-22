@@ -11,6 +11,7 @@ import path from 'node:path';
 import { isMainModule } from '../lib/paths.js';
 import { pip, listGml } from './build-ward-road-layer.mjs';
 import { renderedTile } from './verify-rendered-vs-attrs.mjs';
+import { wardRings, pointInWard } from '../lib/ward-chunks.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const qs = (arr, p) => { if (!arr.length) return null; const s = [...arr].sort((a, b) => a - b); return r2(s[Math.min(s.length - 1, Math.floor(p * s.length))]); };
@@ -65,18 +66,30 @@ if (isMainModule(import.meta.url)) {
   const roads = JSON.parse(fs.readFileSync(roadsP, 'utf8')).features;
   const water = opt('water') ? JSON.parse(fs.readFileSync(opt('water'), 'utf8')).features : [];
   const rows = fs.readFileSync(jsonl, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  // 標本抽出: jsonl fp が道路面/水面と重なる(格子2m)建物から、等間隔
+  // 描画対象(tileset 葉の ids)と区ポリゴン(N03)。jsonl には区外の建物も含まれる(読込メッシュ全件)ため、描画対象だけを標本にする。
+  const ts = JSON.parse(fs.readFileSync(path.join(wardDir, 'tileset.json'), 'utf8'));
+  const leaves = []; (function w(n, anc) { const A = anc.concat([n.transform || null]); if (n.content && n.extras && n.extras.tx !== undefined) leaves.push({ node: n, chain: A }); (n.children || []).forEach((c) => w(c, A)); })(ts.root, []);
+  const renderedIds = new Set(); leaves.forEach((lf) => JSON.parse(fs.readFileSync(path.join(wardDir, lf.node.extras.idsUri), 'utf8')).forEach((id) => renderedIds.add(id)));
+  let wardCode = opt('ward-code'); if (!wardCode) { try { wardCode = JSON.parse(fs.readFileSync(path.join(wardDir, 'source.json'), 'utf8')).wardCode; } catch { /* 無ければ N03 分類は未実施 */ } }
+  let rings = null; try { rings = wardRings(JSON.parse(fs.readFileSync('data/processed/osaka-city/boundaries/administrative-boundaries.json', 'utf8')), wardCode).rings; } catch { rings = null; }
+  const cc = (fp) => [fp.reduce((s2, q) => s2 + q[0], 0) / fp.length, fp.reduce((s2, q) => s2 + q[1], 0) / fp.length];
+  const notRendered = { road: { outsideWardN03: 0, insideWardUnexplained: 0, n03Unavailable: 0 }, water: { outsideWardN03: 0, insideWardUnexplained: 0, n03Unavailable: 0 } };
+  const noteNR = (kind, r) => { const t = notRendered[kind]; if (!rings) t.n03Unavailable++; else if (pointInWard(cc(r.fp), rings)) t.insideWardUnexplained++; else t.outsideWardN03++; };
+  // 標本抽出: jsonl fp が道路面/水面と重なる(格子2m)建物のうち描画対象だけから、等間隔
   const cand = { road: [], water: [] }, rIdx = indexLayer(roads), wIdx = indexLayer(water);
   for (const r of rows) {
     if (!r.fp || r.fp.length < 3) continue;
+    if (!renderedIds.has(r.id)) {
+      const rl0 = rIdx.query(r.fp); if (rl0.length && overlapPts(r.fp, rl0, 2).hit > 0) noteNR('road', r);
+      const wl0 = wIdx.query(r.fp); if (wl0.length && overlapPts(r.fp, wl0, 2).hit > 0) noteNR('water', r);
+      continue;
+    }
     const rl = rIdx.query(r.fp); if (rl.length) { const v = overlapPts(r.fp, rl, 2); if (v.hit > 0) cand.road.push({ r, ov: v }); }
     const wl = wIdx.query(r.fp); if (wl.length) { const v = overlapPts(r.fp, wl, 2); if (v.hit > 0) cand.water.push({ r, ov: v }); }
   }
   const pick = (L) => { const st = Math.max(1, Math.floor(L.length / N)); return L.filter((_, i) => i % st === 0).slice(0, N); };
   const sample = { road: pick(cand.road), water: pick(cand.water) };
-  // 描画頂点: tileset 葉を全走査して id → 頂点
-  const ts = JSON.parse(fs.readFileSync(path.join(wardDir, 'tileset.json'), 'utf8'));
-  const leaves = []; (function w(n, anc) { const A = anc.concat([n.transform || null]); if (n.content && n.extras && n.extras.tx !== undefined) leaves.push({ node: n, chain: A }); (n.children || []).forEach((c) => w(c, A)); })(ts.root, []);
+  // 描画頂点: 上で読んだ tileset 葉から id → 頂点
   const rowById = new Map(rows.map((x) => [x.id, x]));
   const wantIds = new Set([...sample.road, ...sample.water].map((s) => s.r.id));
   const rendered = new Map(); // id -> 描画頂点(ID直接対応)
@@ -102,7 +115,7 @@ if (isMainModule(import.meta.url)) {
   for (const id of wantIds) if (!rendered.has(id) && !whyMissing.has(id)) whyMissing.set(id, tileOf.has(id) ? 'in-tile-but-not-returned' : 'id-not-in-any-leaf-ids');
   // 元GML
   const gmlCache = new Map(); const gmls = new Map(listGml(bldg).map((f) => [path.basename(f), f]));
-  const out = { schema: 'livecity.gml-footprint-vs-layers/1', provenance: 'measured-in-ci', ward: path.basename(path.resolve(wardDir)), coordinateConvention: 'znorth-neg-v1', sampleSize: { road: sample.road.length, water: sample.water.length }, candidatesOverlapping: { road: cand.road.length, water: cand.water.length } };
+  const out = { schema: 'livecity.gml-footprint-vs-layers/1', provenance: 'measured-in-ci', ward: path.basename(path.resolve(wardDir)), coordinateConvention: 'znorth-neg-v1', sampleSize: { road: sample.road.length, water: sample.water.length }, candidatesOverlapping: { road: cand.road.length, water: cand.water.length }, renderedIds: renderedIds.size, jsonlRows: rows.length, overlappingButNotRendered: notRendered };
   for (const kind of ['road', 'water']) {
     const L = kind === 'road' ? roads : water;
     const A = [], B = [], dC = [], ovG = [], ovJ = [], ovR = [], miss = { gml: 0, rendered: 0 }, ovDiff = [], reasons = {};
