@@ -1,0 +1,105 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "batch": {
+  "onlyChunkIds": [
+   "52350307"
+  ],
+  "supplementOnly": true,
+  "populationOverlay": 310,
+  "assignedToAnyChunk": 35,
+  "unassignedToAnyChunk": 275
+ },
+ "ward": "nishi",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 310,
+  "tiles": 112,
+  "publishable": false,
+  "sampled": 5
+ },
+ "supplement": {
+  "sampled": 5,
+  "projected": 5,
+  "inView": 5,
+  "onCanvas": 5,
+  "pickedAsSupplement": 5,
+  "clicked": 5,
+  "idMatch": 5,
+  "panelLabelOk": 5,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {},
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 11
+ },
+ "localWards": {
+  "adopted": 0,
+  "rejected": 0
+ },
+ "viewerReadyMs": 3164,
+ "optionReadyMs": 34023,
+ "buildingReadyMs": 25,
+ "wardVecReadyMs": 121,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "no-layers",
+   "layers": {}
+  }
+ },
+ "supReadyMs": 94,
+ "perChunk": [
+  {
+   "chunk": 0,
+   "chunkId": "52350307",
+   "status": "done",
+   "candidates": 34,
+   "sampled": 5,
+   "range": [
+    10,
+    15
+   ],
+   "projected": 5,
+   "onCanvas": 5,
+   "pickedAsSupplement": 5,
+   "clicked": 5,
+   "idMatch": 5,
+   "panelLabelOk": 5
+  }
+ ],
+ "mismatchDiag": [],
+ "mismatchCauses": {},
+ "sampleOutcome": {
+  "sampled": 5,
+  "idMatchAndPickedSup": 5,
+  "idMatchOnly": 0
+ },
+ "pickTiming": {
+  "sampled": 5,
+  "firstPickSup": 5,
+  "firstPickSelf": 5,
+  "settledAchieved": 5,
+  "settledPickSup": 5,
+  "settledPickSelf": 5,
+  "resolvedBySettle": 0,
+  "regressedAfterSettle": 0,
+  "settledKinds": {
+   "sup": 5
+  },
+  "note": "標本のみ。初回=移動2.5s後、安定後=inflight 0が3回連続後。失敗行は成功に置換しない"
+ },
+ "supPrimitives": {
+  "built": 189,
+  "loadedTiles": 11,
+  "state": "ready"
+ },
+ "supplementOnlyOk": true,
+ "ok": null,
+ "okNote": "--supplement-only: 補完クリックのみ(既存クリック・ON/OFFは未実施。ok判定は検収に使わない)"
+}

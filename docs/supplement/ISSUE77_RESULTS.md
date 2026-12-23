@@ -1646,3 +1646,14 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 一過性診断(安定待ち前後の匿名集計)は**未実施**。52350329 の失敗4件の原因分類(遮蔽/ハーネス)も未実施(`--diag-local` 未使用のため非公開診断なし)。
 - 未達: 西の残130棟(307=34、308=50、319=46)、河川整合(WAと別・未測定維持)、canonicalId独立突合・高さ突合、実GPU、斜め視点、保留、lock外、正式採用。標本は西のみ・全候補の58%。
 - 再開点: 上記再生成後 `run-click-batches --ward nishi --ward-code 27106 --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27106/overlay-merged --chunk-state temp/ward-run/ward-27106/state.json --batch-dir browser/batches-27106-1223 --agg-out <新規> --slice 5 --point interior --control 1 --only-chunk-ids 52350307`(同 batch-dir で完了チャンクは自動スキップ)。次は 307(34)→319(46)→308(50)。
+
+## 2026-12-23 西(27106) 52350329 再現・分類と 52350307 全候補クリック検査(親 5055f0d、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: リモートの最新は 5055f0d(`claude/issue-77-20261222-2126`)。他の稼働 run は確認できず(自分のみ)。専用ブランチ `claude/issue-77-20261223-0226`(親 5055f0d)。既存ブランチへの push なし。住吉は対象・対照外。本体HTML無変更・POI仕様/座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- 再生成: mission79(西 34秒)→道路層8,786面→GSI水面77面→`run-ward-chunks --ward-code 27106`(88秒、10/10、overlay310棟=前回と同一母集団、未割当0)。uvx は `pip install --user uv` で用意。
+- **52350329 再クリック(28件、別 batch-dir、累計へ加算しない)**: pick(補完)25、ID一致26、パネル28、**pickMiss 3・idMismatch 2**(前回は 2/2)。pickMiss と idMismatch は別集計で同一候補かは未確認(ID非保存)。集計 `browser/27106-52350329-recheck-1223c.json`。**件数が前回と揺れる=一過性要素あり**(同一候補の対応は未取得)。
+- **pickMiss 3件の匿名分類**(`--diag-local`、`pick-diag/27106-52350329-occluder-1223c.json`): 真上の最前面は 補完自身1・POIマーカー1・その他primitive1(道路面距離0m=道路面と重なる位置)。斜め45°は3件とも補完が最前面。いずれも高さ不明の輪郭のみ。水面まで127〜287mで水面起因ではない。→ **POI 1件・道路面重なり 1件・遮蔽なし1件**で単一原因ではない。idMismatch 2件は診断行が出力されず**原因未分類**。安定待ち前後の比較は未実施。**根拠ある局所修正には至らず、修正なし**(座標・投影誤差の証拠なし)。
+- **52350307(34件、全件)**: pick 33、ID一致 34、パネル 34、**pickMiss 1・idMismatch 0**、JSエラー/バッチ失敗なし。集計 `browser/27106-allcandidates-batchrun-1223c.json`(batch-dir の既存328/339/329を含むため累計には使わず、307の34件のみ加算)。
+- **累計**(`browser/27106-allcandidates-cumulative-1223c.json`、1223累計180+307の34、チャンク互いに素・二重加算なし): 検査 **214/310(69.0%)**、pick 205、ID一致 210、パネル214、失敗 pickMiss 9・idMismatch 4(全件保持)、**未検査96**(52350308=50、52350319=46)、完全検査 8/10(316は候補0)。
+- 検収表 `ward24-acceptance.md` 再生成。ゲート判定不変、**完了 0/24**。
+- 未達: 西の残96棟、idMismatch の原因分類、安定待ち前後比較、河川(WAと別・未測定維持)、canonicalId独立突合・高さ突合、実GPU、斜め視点の見え方、保留、lock外、正式採用。標本は西のみ。
+- 再開点: 再生成後 `run-click-batches ... --batch-dir browser/batches-27106-1223 --agg-out <新規> --slice 5 --point interior --control 1 --only-chunk-ids 52350319`(次は 319→308)。
