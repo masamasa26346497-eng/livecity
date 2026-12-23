@@ -1,0 +1,36 @@
+{
+ "schema": "livecity.allcandidates-cumulative/1",
+ "ward": "fukushima",
+ "wardCode": "27103",
+ "provenance": "measured-in-ci(headless SwiftShader=実GPUではない)",
+ "population": 324,
+ "sampled": 138,
+ "clicked": 138,
+ "pickedAsSupplement": 132,
+ "idMatch": 137,
+ "panelLabelOk": 138,
+ "failed": {
+  "notClicked": 0,
+  "pickMiss": 6,
+  "idMismatch": 1
+ },
+ "untestedCandidates": 186,
+ "chunksFullyChecked": 2,
+ "chunksTotal": 13,
+ "thisRun": {
+  "sampled": 138,
+  "batchFailures": [
+   {
+    "chunks": [
+     "52350337"
+    ],
+    "error": "ETIMEDOUT",
+    "range": [
+     65,
+     70
+    ]
+   }
+  ]
+ },
+ "note": "福島の既存クリック検査は本日が初の全候補バッチ(以前の標本18件は別集計で加算しない)。52350337は65/84で打切り(ETIMEDOUT)。残り186棟未検査。全件検査ではない。"
+}

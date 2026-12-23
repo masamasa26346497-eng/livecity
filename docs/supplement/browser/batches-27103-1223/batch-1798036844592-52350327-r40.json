@@ -1,0 +1,111 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "batch": {
+  "onlyChunkIds": [
+   "52350327"
+  ],
+  "supplementOnly": true,
+  "populationOverlay": 324,
+  "assignedToAnyChunk": 20,
+  "unassignedToAnyChunk": 304
+ },
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 324,
+  "tiles": 92,
+  "publishable": false,
+  "sampled": 5
+ },
+ "supplement": {
+  "sampled": 5,
+  "projected": 5,
+  "inView": 5,
+  "onCanvas": 5,
+  "pickedAsSupplement": 5,
+  "clicked": 5,
+  "idMatch": 5,
+  "panelLabelOk": 5,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {},
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 11,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 1854,
+ "optionReadyMs": 22765,
+ "buildingReadyMs": 25,
+ "wardVecReadyMs": 3395,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970,
+    "waterways": 67
+   }
+  }
+ },
+ "supReadyMs": 59,
+ "perChunk": [
+  {
+   "chunk": 3,
+   "chunkId": "52350327",
+   "status": "done",
+   "candidates": 71,
+   "sampled": 5,
+   "range": [
+    40,
+    45
+   ],
+   "projected": 5,
+   "onCanvas": 5,
+   "pickedAsSupplement": 5,
+   "clicked": 5,
+   "idMatch": 5,
+   "panelLabelOk": 5
+  }
+ ],
+ "mismatchDiag": [],
+ "mismatchCauses": {},
+ "sampleOutcome": {
+  "sampled": 5,
+  "idMatchAndPickedSup": 5,
+  "idMatchOnly": 0
+ },
+ "pickTiming": {
+  "sampled": 5,
+  "firstPickSup": 5,
+  "firstPickSelf": 5,
+  "settledAchieved": 5,
+  "settledPickSup": 5,
+  "settledPickSelf": 5,
+  "resolvedBySettle": 0,
+  "regressedAfterSettle": 0,
+  "settledKinds": {
+   "sup": 5
+  },
+  "note": "標本のみ。初回=移動2.5s後、安定後=inflight 0が3回連続後。失敗行は成功に置換しない"
+ },
+ "supPrimitives": {
+  "built": 357,
+  "loadedTiles": 18,
+  "state": "ready"
+ },
+ "supplementOnlyOk": true,
+ "ok": null,
+ "okNote": "--supplement-only: 補完クリックのみ(既存クリック・ON/OFFは未実施。ok判定は検収に使わない)",
+ "diagRowGap": 0
+}
