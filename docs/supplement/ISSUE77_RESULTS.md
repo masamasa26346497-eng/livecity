@@ -1667,3 +1667,13 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **診断行欠落の改善**: `verify-ward-same-scene.mjs` に `failRowsSeen`/`diagRowGap`(失敗行総数−診断行数、`--diag-local` 時のみ)を追加。>0 なら診断行欠落を匿名集計で検知できる。今回のバッチは欠落0を想定(未集計の個別値は未確認)。回帰テスト `tests/same-scene-settle-wiring.test.js` に1件追加、4/4 pass(fixture・静的配線)。
 - **未実施**: 52350329 の idMismatch 2件の過去診断欠落の原因確定(再現していない)、安定待ち前後の匿名比較の追加実測、52350308(50棟)、河川(WAと別・未測定維持)、canonicalId・高さ突合、実GPU。検収表 `ward24-acceptance.md` 再生成。**完了 0/24**。
 - 再開点: 再生成後 `run-click-batches ... --only-chunk-ids 52350308`(次の最小工程)。
+
+## 2026-12-23 西(27106) 52350308 全50件クリック検査・累計310/310(全件検査≠全件合格)(親 8e77ccf、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: リモート最新 `claude/issue-77-20261223-0626`(8e77ccf)を確認。稼働中の他 run は無し(自分のみ)。作業ブランチは 8e77ccf を親にした `claude/issue-77-20261223-0726`(専用)。既存ブランチへの push なし。住吉は対象・対照外。本体HTML無変更・POI仕様/座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- 再生成: mission79(西 41秒)→道路層8,786面(重心in道路0.55%)→GSI水面77面→`run-ward-chunks --ward-code 27106 --release 2026-11-18.0 --quarantine-self-intersections`(74秒、overlay310棟=前回と同一母集団、未分類除外177・id重複9)。uvx は `pip install --user uv`。
+- **52350308 を50/50クリック**(`run-click-batches --slice 5 --point interior --control 1 --diag-local`、10バッチ約16分、バッチ失敗0): pick(補完)48、ID一致49、パネル50、**pickMiss 2・idMismatch 1**(全件保持)。**diagRowGap は10バッチすべて 0**(失敗行2=診断行2)。集計 `browser/27106-52350308-1223e.json`。
+- 失敗2行の匿名分類(`pick-diag/27106-52350308-occluder-1223e.json`): 1行は真上=自己最前面・斜め45°=既存建物が最前面、もう1行は真上=POIマーカーが最前面・斜め45°=自己最前面。道路面まで6.5m(1件目)、水面まで191m。高さ不明の輪郭のみ。**座標・投影誤差の証拠なし=位置補正なし**。
+- **累計**(`browser/27106-allcandidates-cumulative-1223e.json`、1223d の260+今回50、チャンク互いに素・再クリック集計は二重加算なし): 検査 **310/310**、pick 298、ID一致 304、パネル309、失敗 pickMiss 12・idMismatch 6(全件保持)、未検査0、完全検査 10/10(316は候補0)。**これは全件検査であって全件合格ではない**(失敗が残る)。標本は西のみ。
+- 検収表 `ward24-acceptance.md` 再生成(西行は最新累計1223e)。ゲート判定不変、**完了 0/24**。
+- **未実施(成功扱いしない)**: 52350329 の安定待ち前後の匿名比較(今回は時間をバッチ検査に使った。1223c の再クリック28件の idMismatch 2 の診断欠落は再現・分類していない)、福島の既存不一致との比較、道路・河川の局所修正(根拠なしのため修正なし。WA水面とは別、**河川は未測定維持**)、canonicalId独立突合・高さ突合、実GPU、斜め視点の見え方、保留、lock外、正式採用。
+- 再開点: 再生成後 `run-click-batches ... --only-chunk-ids 52350329 --diag-local <新規>` を安定待ち有無で比較する実験(次の最小工程)。
