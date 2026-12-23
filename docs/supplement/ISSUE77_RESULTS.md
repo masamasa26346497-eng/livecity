@@ -1677,3 +1677,14 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 検収表 `ward24-acceptance.md` 再生成(西行は最新累計1223e)。ゲート判定不変、**完了 0/24**。
 - **未実施(成功扱いしない)**: 52350329 の安定待ち前後の匿名比較(今回は時間をバッチ検査に使った。1223c の再クリック28件の idMismatch 2 の診断欠落は再現・分類していない)、福島の既存不一致との比較、道路・河川の局所修正(根拠なしのため修正なし。WA水面とは別、**河川は未測定維持**)、canonicalId独立突合・高さ突合、実GPU、斜め視点の見え方、保留、lock外、正式採用。
 - 再開点: 再生成後 `run-click-batches ... --only-chunk-ids 52350329 --diag-local <新規>` を安定待ち有無で比較する実験(次の最小工程)。
+
+## 2026-12-23 西(27106) 52350329 再クリック(安定待ち・診断行ギャップ実測)(親 13750e5、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: リモート最新 `claude/issue-77-20261223-0726`(13750e5)を確認。他の稼働runは確認できず。新規専用ブランチ `claude/issue-77-20261223-0926-b`。既存ブランチへのpushなし。住吉は対象・対照外。本体HTML無変更・POI仕様/座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- 再生成: mission79(西)→道路層→GSI水面→`run-ward-chunks --ward-code 27106`(65秒、overlay310棟=前回と同一母集団)。
+- `run-click-batches --slice 5 --point interior --control 1 --diag-local --only-chunk-ids 52350329`(28件、別batch-dir、**累計へ加算しない**): pick(補完)26、ID一致26、パネル28、**pickMiss 2・idMismatch 2**(前回再検査は 3/2、初回は 2/2=件数は揺れる)。
+- **diagRowGap=0**(失敗行2=診断行2、全バッチ)。前回報告で「診断欠落」だった idMismatch の診断行が今回は出力された。ギャップ検出の実測は1回分のみ。
+- **安定待ち前後(--control)**: 対象行2、安定待ちで settled=2/2、**resolvedBySettle=0**、stillNone=2。→ 遅延ロード未了が原因ではなく、安定後も同じ位置で選択されない(2件)。
+- 匿名分類(`pick-diag/27106-52350329-occluder-1223f.json`): 真上で最前面=POIマーカー1・その他primitive1(道路面距離0m)、斜め45°は2件とも補完が最前面。道路面まで 2.7m/0m、水面まで 127.5m/287.3m。高さ不明の輪郭のみ。**遮蔽型(POI・道路面重なり)で座標誤差の証拠なし=位置補正なし**。同一候補かはID非保存のため未確認。
+- 集計 `browser/27106-52350329-settle-1223f.json`(ID・座標なし)。検収表は未再生成(累計不変・ゲート不変)。**完了 0/24**。
+- 未実施: 福島の既存不一致の同条件診断、河川(GSI WA面とは別、未測定維持)、canonicalId・高さの独立突合、実GPU、斜め視点の見え方、保留、lock外、正式採用。
+- 再開点: 福島 `mission79-run --ward fukushima` 以降を同手順で再生成し `run-click-batches ... --control 1 --diag-local` を不一致チャンクのみに適用。

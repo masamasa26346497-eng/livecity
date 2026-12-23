@@ -1,0 +1,44 @@
+{
+ "schema": "livecity.pick-occluder-classification/1",
+ "ward": "nishi",
+ "env": "CI headless SwiftShader(実GPUではない)・loopback。距離は znorth-neg-v1 平面のm。補正なし",
+ "rows": 2,
+ "byFront": {
+  "nadir:poi-marker": 1,
+  "oblique45:supplement": 2,
+  "nadir:other-primitive": 1
+ },
+ "items": [
+  {
+   "heightKnown": false,
+   "nadirFront": "poi-marker",
+   "nadirDrill": [
+    "poi-marker",
+    "supplement"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement"
+   ],
+   "roadAreaDistM": 2.7,
+   "waterAreaDistM": 127.5,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "other-primitive",
+   "nadirDrill": [
+    "other-primitive",
+    "supplement"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement"
+   ],
+   "roadAreaDistM": 0,
+   "waterAreaDistM": 287.3,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  }
+ ],
+ "note": "ID・座標なし。標本は失敗行のみ(全候補ではない)"
+}
