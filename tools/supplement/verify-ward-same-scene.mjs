@@ -122,6 +122,7 @@ try {
       row.control = { settled: calm >= 3, reclickSelf: c2.id === s.id, reclickNone: !c2.id, reclickOther: !!c2.id && c2.id !== s.id, topKind: (pj.drill || [])[0] ? pj.drill[0].k : 'none' };
       row.diag.control = row.control; (R.controlRows = R.controlRows || []).push(row.control); }
     // 失敗行のローカル診断(ID/座標を含むため temp 等の非公開パスにのみ書く。コミット対象外)。真上と斜め(pitch -45°, 南から北向き)で同一点を pick し比較する
+    if (!row.idMatch || !pj || !pj.pickedSup) R.failRowsSeen = (R.failRowsSeen || 0) + 1; // 診断行欠落の検出用(失敗行の総数)
     if (opt('diag-local') && (!row.idMatch || !pj || !pj.pickedSup)) {
       const T = `Cesium.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${s.known ? 3 : 0.5})`;
       const probe = `(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene;const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,${T});if(!p)return null;const pk=sc.pick(p);let dr=[];try{dr=sc.drillPick(p,8).map((q)=>q&&q.id&&q.id.layer==='supplement'?'sup:'+(q.id.featureId||''):(q&&typeof q.getProperty==='function'?'existing':'other:'+((q&&q.primitive&&q.primitive.constructor&&q.primitive.constructor.name)||'?')+':'+(q&&q.id&&typeof q.id==='object'?Object.keys(q.id).slice(0,5).join('+'):typeof (q&&q.id))+':'+((q&&q.id&&(q.id.layer||q.id.kind||q.id.type))||'')))}catch(e){}return {pickKind:!pk?'none':(pk.id&&pk.id.layer==='supplement'?'sup':(typeof pk.getProperty==='function'?'existing':'other')),pickId:(pk&&pk.id&&pk.id.featureId)||null,drill:dr,heading:v.camera.heading,pitch:v.camera.pitch,height:v.camera.positionCartographic.height}})()`;
@@ -203,4 +204,5 @@ try {
   R.existing = ex; R.ok = R.scene && R.scene.buildingState === 'ready' && R.supplement.clicked > 0 && R.supplement.idMatch === R.supplement.clicked && R.supplement.panelLabelOk === R.supplement.clicked && ex.tried > 0 && ex.panelMatch === ex.tried && !R.jsErrors;
 } catch (e) { if (!(e && e.__done)) R.fatal = String(e.message).slice(0, 200); } finally { await b.close(); srv.close(); }
 if (R.__localDiag) { if (opt('diag-local')) fs.writeFileSync(opt('diag-local'), JSON.stringify(R.__localDiag, null, 1), { flag: 'wx' }); R.localDiagRows = R.__localDiag.length; delete R.__localDiag; }
+if (opt('diag-local')) R.diagRowGap = (R.failRowsSeen || 0) - (R.localDiagRows || 0); // >0 なら失敗行に診断行が出ていない
 fs.writeFileSync(out, JSON.stringify(R, null, 1), { flag: 'wx' }); console.log(JSON.stringify(R, null, 1));

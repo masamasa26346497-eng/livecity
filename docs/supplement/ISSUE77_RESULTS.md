@@ -1657,3 +1657,13 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 検収表 `ward24-acceptance.md` 再生成。ゲート判定不変、**完了 0/24**。
 - 未達: 西の残96棟、idMismatch の原因分類、安定待ち前後比較、河川(WAと別・未測定維持)、canonicalId独立突合・高さ突合、実GPU、斜め視点の見え方、保留、lock外、正式採用。標本は西のみ。
 - 再開点: 再生成後 `run-click-batches ... --batch-dir browser/batches-27106-1223 --agg-out <新規> --slice 5 --point interior --control 1 --only-chunk-ids 52350319`(次は 319→308)。
+
+## 2026-12-23 西(27106) 52350319 全46件クリック検査と診断行ギャップ検出(親 9fcbb6a、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: リモート最新 `claude/issue-77-20261223-0226`(9fcbb6a)を確認。稼働中の他 run は自分のみ(競合なし)。既存ブランチへの push なし。住吉は対象・対照外。本体HTML無変更・POI仕様/座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- 再生成: mission79(西)→道路層8,786面→GSI水面77面→補完チャンク10/10(overlay310棟=同一母集団)。
+- **52350319 を46/46クリック**(batch-dir は新規、10バッチ約17分、`--diag-local --control 1`): pick(補完)45、ID一致45、パネル45、**pickMiss 1・idMismatch 1**。診断行は1行のみで、別候補なら2行出るため**同一候補の可能性が高い**(ID非保存のため断定しない)。JSエラー/バッチ失敗なし。集計 `browser/27106-52350319-1223d.json`。
+- 失敗1件の匿名分類(`pick-diag/27106-52350319-occluder-1223d.json`): 真上200mでは最前面がPOIマーカー等で自己は2番目、斜め45°では既存建物が最前面で自己は2番目。高さ不明の輪郭のみ。遮蔽型で、**座標・投影誤差の証拠なし=位置補正なし**。
+- **累計**(`27106-allcandidates-cumulative-1223d.json`、1223c の214件+今回46件、チャンク互いに素・再検査は二重加算なし): 検査 **260/310(83.9%)**、pick 250、ID一致 255、パネル259、失敗 pickMiss 10・idMismatch 5(全件保持)、**未検査50**(52350308=50のみ)、完全検査 9/10(316は候補0)。
+- **診断行欠落の改善**: `verify-ward-same-scene.mjs` に `failRowsSeen`/`diagRowGap`(失敗行総数−診断行数、`--diag-local` 時のみ)を追加。>0 なら診断行欠落を匿名集計で検知できる。今回のバッチは欠落0を想定(未集計の個別値は未確認)。回帰テスト `tests/same-scene-settle-wiring.test.js` に1件追加、4/4 pass(fixture・静的配線)。
+- **未実施**: 52350329 の idMismatch 2件の過去診断欠落の原因確定(再現していない)、安定待ち前後の匿名比較の追加実測、52350308(50棟)、河川(WAと別・未測定維持)、canonicalId・高さ突合、実GPU。検収表 `ward24-acceptance.md` 再生成。**完了 0/24**。
+- 再開点: 再生成後 `run-click-batches ... --only-chunk-ids 52350308`(次の最小工程)。

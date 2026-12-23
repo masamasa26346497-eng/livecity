@@ -17,3 +17,9 @@ test('初回pickと安定後pickを標本別に記録し pickTiming に別集計
   assert.match(s, /R\.pickTiming = /);
   assert.match(s, /resolvedBySettle/);
 });
+
+import fsDiag from 'node:fs';
+test('diag-local: 失敗行総数と診断行数の差(diagRowGap)を記録する配線', () => {
+  const s = fsDiag.readFileSync(new URL('../tools/supplement/verify-ward-same-scene.mjs', import.meta.url), 'utf8');
+  assert.match(s, /failRowsSeen/); assert.match(s, /R\.diagRowGap = /);
+});

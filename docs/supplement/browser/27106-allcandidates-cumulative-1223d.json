@@ -1,0 +1,32 @@
+{
+ "schema": "livecity.allcandidates-cumulative/1",
+ "ward": "nishi",
+ "wardCode": "27106",
+ "provenance": "derived: 27106-allcandidates-cumulative-1223c.json(214件) + 今回 52350319 の46件(27106-52350319-1223d.json)。チャンクは互いに素で二重加算なし。52350329/318の再クリックは別集計で加算していない",
+ "population": 310,
+ "sampled": 260,
+ "clicked": 260,
+ "pickedAsSupplement": 250,
+ "idMatch": 255,
+ "panelLabelOk": 259,
+ "failed": {
+  "pickMiss": 10,
+  "idMismatch": 5
+ },
+ "untestedCandidates": 50,
+ "chunksFullyChecked": 9,
+ "chunksTotal": 10,
+ "thisRun": {
+  "chunks": {
+   "52350319": 46
+  },
+  "sampled": 46,
+  "pickedAsSupplement": 45,
+  "idMatch": 45,
+  "panelLabelOk": 45,
+  "pickMiss": 1,
+  "idMismatch": 1,
+  "note": "pickMissとidMismatchは別集計。診断行は1行のみ=同一候補の可能性が高い(別候補なら2行出る)"
+ },
+ "note": "標本は全候補ではない(260/310=83.9%)。失敗は保持。未検査50=52350308(50)。52350316は候補0。headless SwiftShader=実GPUではない。"
+}
