@@ -1701,3 +1701,14 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **河川**: 時間内の既存ソース調査は未実施。GSI WA水面(河川中心線ではない)とは別に**未測定維持**。
 - **未達**: 福島の残186棟、持続1件と水面6.1m件の同一性確認、canonicalId独立突合・高さ突合、実GPU、斜め視点の見え方、保留、lock外、正式採用。
 - 再開点: 福島再生成後 `run-click-batches ... --batch-dir browser/batches-27103-1223 --agg-out <新規> --slice 5 --point interior --control 1 --diag-local <新規> --only-chunk-ids 52350337,52350328,52350338`(完了済みは自動スキップ)。
+
+## 2026-12-24 河川ソース調査(repo/許可済み資産)と福島(27103) 52350337 残19棟の小バッチ検査(親 6ec108f、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: リモート最新 `claude/issue-77-20261223-1426-fukushima`(6ec108f)を確認。稼働中の他 run は自分のみ(競合なし)。専用の新規ブランチ `claude/issue-77-20261224-0126`(既存ブランチへの push なし)。住吉は対象・対照外。本体HTML無変更・POI仕様/座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- **河川ソース調査(repo内の記録・既存資産のみ、新規取得なし)**: ①PLATEAU 2025 大阪市に水域(wtr)は無い(MISSION211・source-lock)。②承認済み資産 `tools/cloud/gsi-water-layers.mjs`(国土地理院 optimal_bvmap-v1 z16 WA=**水域面**。出典: 国土地理院(基盤地図情報を含む)、OSMは不使用)。**河川中心線ではない**。③OSM(45I)の福島・西分は repo に無く CI から不可視(repo の OSM 資産は住吉9タイルのみ=対象外)。④国土数値情報 W05 は2009年・非商用で不採用。⑤GSI基盤地図情報(水域)固有の被覆・条件の原文確認は未実施。
+- **最小実証(再実行)**: 福島を再生成し GSI WA 水面を再構築(`measure-ward-water-alignment`)。建物13,412・道路7,970面(重心in道路0.34%、前回と同値)。水面×建物の同一シーン実測は 2026-12-20 の結果(福島16標本・真上pick16/16・足元−水面縁差 最大0.06m。西も別記)が最新で、本日は再測定していない。**河川整合ゲートは未測定のまま**(水域面であり中心線ではない・WA自体の位置精度未検証・OSM経路はCI不可視)。西の追加実証は未実施。
+- 再生成: mission79(福島 23秒)→道路層→GSI水面→`run-ward-chunks --ward-code 27103 --quarantine-self-intersections`(97秒、13/13、overlay324棟=前回と同一母集団)。
+- **52350337 残19棟(range 65-84、5件ずつ4バッチ、バッチ失敗0、diagRowGap=0、JSエラー0)**: 投影/canvas到達19/19、pick(補完)19/19、ID一致19/19、パネル19/19。**失敗0・安定待ち(--control)で解消を要した行0**=初回/安定後の差なし(この19件は全件が初回pickで成功)。前回 ETIMEDOUT の r65 バッチ記録(batch-failed)は削除せず保持し、成功した r65 は別ファイル(二重加算なし: 52350337 は 84/84 で候補数と一致)。
+- **福島累計**(`browser/27103-allcandidates-cumulative-1224.json`、チャンク互いに素、前回 138 + 今回 19): 検査 **157/324(48.4%、全件検査ではない)**、pick 151、ID一致 156、パネル157、失敗 pickMiss 6・idMismatch 1(前回から不変・全件保持)、**未検査167**(328=61、338=79、339=3、347=13、348=9、349=2)、完全検査 3/13(317・327・337。0候補チャンクを除く)。
+- 検収表 `ward24-acceptance.md` 再生成。ゲート判定不変、**完了 0/24**。
+- **未達**: 福島の残167棟、持続1件の同一性、河川整合(WAと別・未測定)、canonicalId独立突合・高さ突合、実GPU、斜め視点の見え方、保留、lock外、正式採用。
+- 再開点: 福島再生成後 `run-click-batches ... --batch-dir browser/batches-27103-1223 --agg-out <新規> --slice 5 --point interior --control 1 --diag-local <新規> --only-chunk-ids 52350328,52350338`(完了済みは自動スキップ)。
