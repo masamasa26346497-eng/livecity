@@ -1,0 +1,78 @@
+{
+ "schema": "livecity.pick-occluder-classification/1",
+ "ward": "fukushima",
+ "env": "CI headless SwiftShader(実GPUではない)・loopback。距離は znorth-neg-v1 平面のm。補正なし",
+ "rows": 4,
+ "byFront": {
+  "nadir:poi-marker": 1,
+  "oblique45:existing-building": 3,
+  "nadir:other-primitive": 1,
+  "oblique45:supplement": 1,
+  "nadir:supplement": 2
+ },
+ "items": [
+  {
+   "heightKnown": false,
+   "nadirFront": "poi-marker",
+   "nadirDrill": [
+    "poi-marker",
+    "supplement"
+   ],
+   "oblique45Front": "existing-building",
+   "oblique45Drill": [
+    "existing-building",
+    "supplement"
+   ],
+   "roadAreaDistM": 4.5,
+   "waterAreaDistM": 391.5,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "other-primitive",
+   "nadirDrill": [
+    "other-primitive",
+    "supplement"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement"
+   ],
+   "roadAreaDistM": 4.3,
+   "waterAreaDistM": 240.1,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "existing-building",
+   "oblique45Drill": [
+    "existing-building",
+    "supplement"
+   ],
+   "roadAreaDistM": 5.1,
+   "waterAreaDistM": 183.9,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "existing-building",
+   "oblique45Drill": [
+    "existing-building",
+    "supplement",
+    "existing-building"
+   ],
+   "roadAreaDistM": 5.6,
+   "waterAreaDistM": 89.2,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  }
+ ],
+ "note": "ID・座標なし。標本は失敗行のみ(全候補ではない)"
+}
