@@ -1767,3 +1767,15 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 検収表・ゲート判定は不変、**完了 0/24**(福島は 324/324 検査一巡・未合格)。
 - **未達**: 新 control 経路の実データでの発火確認(失敗行が出る再検査が必要)、持続5件・一過性未確定の同一性、canonicalId独立突合・高さ突合、河川整合(GSI WA=水域面であり中心線ではない・未測定維持)、実GPU、斜め視点、保留、lock外、正式採用、福島以外の区。
 - 再開点: `pip install --user uv` → `mission79-run --ward fukushima` → `build-ward-road-layer --layers-out temp/layers-root/fukushima/layers` → `cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1` → `run-ward-chunks --ward-code 27103 --quarantine-self-intersections` → `run-click-batches ... --slice 5 --point interior --control 1 --diag-local <新規> --only-chunk-ids <失敗の出やすい 52350337,52350338,52350328>`(約2.5分+検査)。
+
+## 2026-12-24 福島(27103) 52350328/337 の control 付き再検査: 修正済み --control が実データで初めて発火(親 b9e9d02、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: リモート最新 `claude/issue-77-20261224-1726`(b9e9d02)を確認。稼働中の他runなし。作業は同HEADからの新規ブランチ(既存ブランチへのpushなし)。住吉は対象・対照外。本体HTML無変更・POI仕様/座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- 再生成(CI毎回必要): `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`(既定400MBは福島594MB超で停止するため。44秒)→道路層7,970面(重心in道路0.34%、前回同値)→`cp -al`→`run-ward-chunks --ward-code 27103 --quarantine-self-intersections`(100秒、13/13、overlay324棟=同一母集団)。
+- 検査: `run-click-batches --slice 5 --point interior --control 1 --diag-local <非公開> --only-chunk-ids 52350337,52350338,52350328 --budget-min 25`(18バッチ、約25分で予算切れ)。集計 `browser/27103-ctrl-337-338-328-1224g.json`、`batches-27103-1224g/`。
+  - **52350328: 61/61 全件**(pick(補完)58・ID一致59・パネル60、pickMiss 3・idMismatch 2)。**52350337: 20/84**(1バッチ range 20-25 が ETIMEDOUT=未検査として保持)。**52350338: 未実行**。合計 sampled 81・クリック81・pick 77・ID一致79・パネル80、失敗 pickMiss 4・idMismatch 2。
+- **control 実発火: 4行**(328 が3行、337 が1行。診断行=失敗行、diag行ギャップなし)。**安定待ち後に自己を選べた(resolvedBySettle) 2行=ロード待ち起因の一過性**(最前面は既存建物。うち1行は 337)、**安定後も未選択(stillNone) 2行=持続**(いずれも 328、最前面は other、drillPick に自己を含む、最近傍候補まで 19.9m/38.9m、高さ不明の輪郭のみ)。
+- 持続2件の原因: 既存建物の遮蔽ではなく、輪郭のみ描画で当たり判定が取れない位置(重心が輪郭外/other が最前面)の可能性。**位置ずれの証拠は得られていない**(座標・投影誤差の根拠なし)ため位置補正・コード修正なし。同一候補かはID非保存のため、過去の持続5件・1224e/f との同一性は**未確認**。
+- **累計への加算なし**: 328(61)と337(20)は福島累計 324/324(1224d)の既検査候補の再試行であり二重加算しない(福島累計・持続5・pickMiss 18/idMismatch 5 は 1224d を維持)。今回の再試行値は別集計。
+- 検収表・ゲート判定は不変、**完了 0/24**。
+- **未達**: 52350337 の残り64棟と 52350338(79棟)の control 付き再検査、canonicalId独立突合・高さ突合、河川整合(GSI WA=水域面で中心線ではない・未測定維持。今回は水面診断を実行していない)、実GPU、斜め視点、保留、lock外、正式採用、福島以外。
+- 再開点: 上記再生成後 `run-click-batches ... --batch-dir browser/batches-27103-1224h --agg-out <新規> --slice 5 --point interior --control 1 --diag-local <新規> --only-chunk-ids 52350338,52350337 --budget-min 25`(337 は完了済み区間を自動スキップせず新batch-dirのため全件再試行、`--force`不要)。
