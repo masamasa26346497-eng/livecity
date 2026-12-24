@@ -1748,3 +1748,10 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **河川**: 今回は新規実測なし。GSI WA水面(河川中心線ではない)とは別に**未測定維持**。
 - **未達**: 一過性未確定/持続の原因確定(control付き再検査)、canonicalId独立突合・高さ突合、実GPU、斜め視点の見え方、河川整合、保留、lock外、正式採用、福島以外の区。
 - 再開点: 福島の失敗行(pickMiss 18・idMismatch 5)のうち control 未記録分を `run-click-batches ... --control 1 --diag-local <新規>` で対象チャンク(52350347/348 の失敗行近傍)のみ再検査し、初回/安定後・輪郭内外・遮蔽物を分離。局所修正は根拠が揃った場合のみ別工程で提案。
+
+## 2026-12-24 検収表 firstVsSettled 欠落表記の修正（親 32dbcdc）
+- 原因: `27103-allcandidates-cumulative-1224d.json` の `firstVsSettled` に persistentCumulative/ThisBatch/transient の数値が無く、検収表が「持続undefined」と出力していた。
+- 修正: `fvsText()`。欠落は「未集計」+「成功扱いしない」と表記し、note記載の過去の持続5は履歴として保持（累計への二重加算なし）。テスト `tests/ward24-fvs-text.test.js` 2件 + 既存 ward24-acceptance 14件 pass（fixture）。
+- **未実施**: 福島 52350347/348 の失敗行の control 付き再検査。福島の既存3D・道路層・補完チャンクの再生成が必要（約1時間規模）で、23分枠に入らないため実行していない。実測値は無く、福島の検査は 324/324 一巡・未合格のまま。
+- 再開点: 福島を再生成後、`run-click-batches.mjs --only-chunk-ids 52350347,52350348 --control --point interior --diag-local <非公開パス>` を5件単位（`--slice 5`）で実行。結果は新規 `-1224e` 累計として保存し、既存の持続5と別集計にする。
+- 不変: 河川(GSI WA)と中心線は別・未測定維持 / publishable=false / 住吉は対象外 / 実GPU未測定。完了 0/24。
