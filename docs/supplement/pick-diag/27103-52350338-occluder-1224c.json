@@ -1,0 +1,94 @@
+{
+ "schema": "livecity.pick-occluder-classification/1",
+ "ward": "fukushima",
+ "env": "CI headless SwiftShader(実GPUではない)・loopback。距離は znorth-neg-v1 平面のm。補正なし",
+ "rows": 5,
+ "byFront": {
+  "nadir:supplement": 3,
+  "oblique45:supplement": 4,
+  "nadir:other-primitive": 1,
+  "oblique45:existing-building": 1,
+  "nadir:poi-marker": 1
+ },
+ "items": [
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement"
+   ],
+   "roadAreaDistM": 11.6,
+   "waterAreaDistM": 280.1,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement"
+   ],
+   "roadAreaDistM": 5.4,
+   "waterAreaDistM": 183.7,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "other-primitive",
+   "nadirDrill": [
+    "other-primitive",
+    "supplement",
+    "other-primitive"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement",
+    "other-primitive"
+   ],
+   "roadAreaDistM": 0,
+   "waterAreaDistM": 328.9,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "supplement",
+   "nadirDrill": [
+    "supplement"
+   ],
+   "oblique45Front": "existing-building",
+   "oblique45Drill": [
+    "existing-building",
+    "existing-building",
+    "supplement"
+   ],
+   "roadAreaDistM": 6.3,
+   "waterAreaDistM": 673.7,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  },
+  {
+   "heightKnown": false,
+   "nadirFront": "poi-marker",
+   "nadirDrill": [
+    "poi-marker",
+    "poi-marker",
+    "supplement"
+   ],
+   "oblique45Front": "supplement",
+   "oblique45Drill": [
+    "supplement",
+    "supplement"
+   ],
+   "roadAreaDistM": 4,
+   "waterAreaDistM": 227.7,
+   "footPx": "screen-center(候補を画面中央に配置)"
+  }
+ ],
+ "note": "ID・座標なし。標本は失敗行のみ(全候補ではない)"
+}
