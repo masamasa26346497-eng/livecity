@@ -1755,3 +1755,15 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **未実施**: 福島 52350347/348 の失敗行の control 付き再検査。福島の既存3D・道路層・補完チャンクの再生成が必要（約1時間規模）で、23分枠に入らないため実行していない。実測値は無く、福島の検査は 324/324 一巡・未合格のまま。
 - 再開点: 福島を再生成後、`run-click-batches.mjs --only-chunk-ids 52350347,52350348 --control --point interior --diag-local <非公開パス>` を5件単位（`--slice 5`）で実行。結果は新規 `-1224e` 累計として保存し、既存の持続5と別集計にする。
 - 不変: 河川(GSI WA)と中心線は別・未測定維持 / publishable=false / 住吉は対象外 / 実GPU未測定。完了 0/24。
+
+## 2026-12-24 福島(27103) 52350347/348 の control 付き再検査と再生成コストの実測(親 27ba77d、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: リモート最新 `claude/issue-77-20261224-1426-recheck`(27ba77d)を確認。稼働中の他 run は自分のみ(競合なし)。専用の新規ブランチ `claude/issue-77-20261224-1726`(既存ブランチへのpushなし)。住吉は対象・対照外。本体HTML無変更・POI仕様/座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- **再生成コストの実測(「約1時間」は城東の値で、福島は別)**: mission79(福島)20秒 → 道路層7,970面(重心in道路0.34%、前回同値) → `cp -al` → `run-ward-chunks --ward-code 27103 --quarantine-self-intersections` 121秒(13/13、overlay324棟=前回と同一母集団)。**福島の再生成は合計約2.5分**で、反復しても実用上の障害ではない。`uvx` は `pip install --user uv` が必要(CIは毎回未導入)。
+- **既存の許可済みローカル資産の棚卸し(読み取り専用)**: CI の `temp/` は毎 run 空・`~/.cache` に建物/GML キャッシュなし・`public/map-data` は住吉(対象外)と osaka-city のみ。**CI 間で再利用できるキャッシュは無い**=永続化できるのは匿名証跡と再開点のみ(実データは Git/artifact に出さない)。
+- **検査(52350347=13棟・52350348=9棟、5件単位5バッチ、`--control 1 --diag-local`、バッチ失敗0、JSエラー0、diagRowGap=0)**: 
+  - 1224e(`browser/27103-ctrl-347-348-1224e.json`、`batches-27103-1224e/`): 検査22/22、クリック22・ID一致22・パネル22、pick(補完)20、**pickMiss 2**(347 の既存建物最前面型1・348 の pick-transient 1)。ただし control の記録は **0行**。
+  - 1224f(`27103-ctrl-347-348-1224f.json`、`batches-27103-1224f/`、harness修正後の再実行・別母集団ではなく同じ22棟): 検査22/22、**pick(補完)22/22・失敗0**。**1224e の2件は再現しなかった**=非決定的(一過性)であることを示唆するが、同一候補かはID非保存のため未確認で、1224e の失敗2件は削除せず保持。二重加算しない(両者は同一22棟の別試行。福島累計 324/324・pickMiss 18 は 1224d を維持)。
+- **発見した harness 欠陥(修正)**: `--control` は `row.clicked && !row.idMatch` の行にだけ適用され、**クリックは成功したが初回pickが自己でない行(idMatchOnly 型)には一度も記録されなかった**。これが過去の「control未記録・一過性か持続か未確定」の直接原因。`!row.firstPickSelf` も対象に追加(行は失敗のまま・成功に置換しない)。テスト `tests/same-scene-control-wiring.test.js` を更新、関連 control/settle/検収表テスト pass(fixture)。**修正後の実測では対象行(失敗)が出なかったため、新 control 経路の実データ発火は未確認**。
+- 検収表・ゲート判定は不変、**完了 0/24**(福島は 324/324 検査一巡・未合格)。
+- **未達**: 新 control 経路の実データでの発火確認(失敗行が出る再検査が必要)、持続5件・一過性未確定の同一性、canonicalId独立突合・高さ突合、河川整合(GSI WA=水域面であり中心線ではない・未測定維持)、実GPU、斜め視点、保留、lock外、正式採用、福島以外の区。
+- 再開点: `pip install --user uv` → `mission79-run --ward fukushima` → `build-ward-road-layer --layers-out temp/layers-root/fukushima/layers` → `cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1` → `run-ward-chunks --ward-code 27103 --quarantine-self-intersections` → `run-click-batches ... --slice 5 --point interior --control 1 --diag-local <新規> --only-chunk-ids <失敗の出やすい 52350337,52350338,52350328>`(約2.5分+検査)。
