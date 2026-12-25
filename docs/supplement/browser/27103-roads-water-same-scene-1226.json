@@ -1,0 +1,323 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "batch": {
+  "onlyChunkIds": null,
+  "supplementOnly": false,
+  "populationOverlay": 324,
+  "assignedToAnyChunk": 9,
+  "unassignedToAnyChunk": 315
+ },
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 324,
+  "tiles": 92,
+  "publishable": false,
+  "sampled": 9
+ },
+ "supplement": {
+  "sampled": 9,
+  "projected": 9,
+  "inView": 9,
+  "onCanvas": 9,
+  "pickedAsSupplement": 9,
+  "clicked": 9,
+  "idMatch": 9,
+  "panelLabelOk": 9,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 48,
+  "scanRetried": false,
+  "denseCell": null,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 13,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 2509,
+ "optionReadyMs": 26483,
+ "buildingReadyMs": 21,
+ "wardVecReadyMs": 1122,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970,
+    "waterways": 67
+   }
+  }
+ },
+ "waterDrawn": 67,
+ "layersRootSupplied": true,
+ "roadsDrawn": 7970,
+ "supReadyMs": 0,
+ "perChunk": [
+  {
+   "chunk": 0,
+   "chunkId": "52350317",
+   "status": "done",
+   "candidates": 2,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 1,
+   "chunkId": "52350318",
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 2,
+   "chunkId": "52350326",
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 3,
+   "chunkId": "52350327",
+   "status": "done",
+   "candidates": 71,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 4,
+   "chunkId": "52350328",
+   "status": "done",
+   "candidates": 61,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 5,
+   "chunkId": "52350336",
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 6,
+   "chunkId": "52350337",
+   "status": "done",
+   "candidates": 84,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 7,
+   "chunkId": "52350338",
+   "status": "done",
+   "candidates": 79,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 8,
+   "chunkId": "52350339",
+   "status": "done",
+   "candidates": 3,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 9,
+   "chunkId": "52350346",
+   "status": "done",
+   "candidates": 0,
+   "sampled": 0,
+   "projected": 0,
+   "onCanvas": 0,
+   "pickedAsSupplement": 0,
+   "clicked": 0,
+   "idMatch": 0,
+   "panelLabelOk": 0
+  },
+  {
+   "chunk": 10,
+   "chunkId": "52350347",
+   "status": "done",
+   "candidates": 13,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 11,
+   "chunkId": "52350348",
+   "status": "done",
+   "candidates": 9,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  },
+  {
+   "chunk": 12,
+   "chunkId": "52350349",
+   "status": "done",
+   "candidates": 2,
+   "sampled": 1,
+   "projected": 1,
+   "onCanvas": 1,
+   "pickedAsSupplement": 1,
+   "clicked": 1,
+   "idMatch": 1,
+   "panelLabelOk": 1
+  }
+ ],
+ "mismatchDiag": [],
+ "mismatchCauses": {},
+ "sampleOutcome": {
+  "sampled": 9,
+  "idMatchAndPickedSup": 9,
+  "idMatchOnly": 0
+ },
+ "pickTiming": {
+  "sampled": 9,
+  "firstPickSup": 9,
+  "firstPickSelf": 9,
+  "settledAchieved": 9,
+  "settledPickSup": 9,
+  "settledPickSelf": 9,
+  "resolvedBySettle": 0,
+  "regressedAfterSettle": 0,
+  "settledKinds": {
+   "sup": 9
+  },
+  "note": "標本のみ。初回=移動2.5s後、安定後=inflight 0が3回連続後。失敗行は成功に置換しない"
+ },
+ "supPrimitives": {
+  "built": 454,
+  "loadedTiles": 4,
+  "state": "ready"
+ },
+ "toggle": {
+  "settleOn": {
+   "settled": true,
+   "count": 158,
+   "polls": 3
+  },
+  "primitivesOn": 158,
+  "pickOn": true,
+  "primitivesOff": 147,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "settleOff": null,
+  "settleRe": {
+   "settled": true,
+   "count": 158,
+   "polls": 3
+  },
+  "primitivesRe": 158,
+  "pickRe": true,
+  "reEqualsOn": true,
+  "restored": true
+ },
+ "fillAlignment": {
+  "tried": 9,
+  "picked": 9,
+  "dxAbsMax": 0,
+  "dzAbsMax": 0,
+  "heightOutlineOnly": {
+   "n": 9,
+   "p50": 2.2
+  },
+  "note": "nadir視点・内部代表点。持上げ+2.2mは水平位置を変えない(斜め視点では視差<=2.2m*tan(傾き)。未測定)。補正なし。"
+ },
+ "renderedVsAttrs": {
+  "sampled": 124,
+  "matched": 0,
+  "dx": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "dz": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "roofMinusAttrH": {
+   "n": 0,
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "note": "pickPosition は屋根/壁面の可視点。重心との定義差で p10〜p90 は散る。系統的な平行移動は p50 のずれで見る。補正は未実施。"
+ },
+ "ok": true
+}

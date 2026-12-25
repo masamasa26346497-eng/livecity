@@ -69,6 +69,7 @@ try {
   R.buildingReadyMs = await until('window.__mission37g.buildingState==="ready"', 120000);
   R.wardVecReadyMs = await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
   R.scene = await ev('JSON.stringify({buildingState:window.__mission37g.buildingState,wardVec:window.__mission37g.wardVec&&{state:window.__mission37g.wardVec.state,layers:window.__mission37g.wardVec.layers}})').then((x) => { try { return JSON.parse(x); } catch { return null; } });
+  R.waterDrawn = (R.scene && R.scene.wardVec && R.scene.wardVec.layers && R.scene.wardVec.layers.waterways) || 0;   // GSI WA 水面層(opt-in: layers/waterways.json がある時のみ描画)
   R.layersRootSupplied = !!opt('layers-root'); R.roadsDrawn = (R.scene && R.scene.wardVec && R.scene.wardVec.layers && R.scene.wardVec.layers.roads) || 0;   // no-layers の原因切り分け: --layers-root 未指定だと道路層は配信されず本体は no-layers になる(不具合ではない)
   if (!R.layersRootSupplied) lg('WARN: --layers-root 未指定=道路層は配信されず wardVec.state=no-layers になる。道路同時描画の検査にはならない');
   R.supReadyMs = await until('(()=>{const s=window.__lcSup;return !!s&&s.layer.state==="ready"})()', 90000);
