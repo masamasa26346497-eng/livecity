@@ -15,3 +15,7 @@ test2('persist-probe is wired (ring points, no ids/coords in aggregate, row stay
   assert2.match(v, /opt\('persist-probe'\)/); assert2.match(v, /edgeMid/); assert2.match(v, /reclickNone/);
   assert2.match(r, /--persist-probe/);
 });
+test2('persist-probe classifies other by registered layer id, no blanket drillPick fallback', () => {
+  const v = fs2.readFileSync(new URL('../tools/supplement/verify-ward-same-scene.mjs', import.meta.url), 'utf8');
+  assert2.match(v, /otherTopLayers/); assert2.match(v, /drillLayerCounts/); assert2.match(v, /'layer:'\+String\(i\.layer\)/);
+});
