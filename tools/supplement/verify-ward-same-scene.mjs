@@ -69,6 +69,8 @@ try {
   R.buildingReadyMs = await until('window.__mission37g.buildingState==="ready"', 120000);
   R.wardVecReadyMs = await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
   R.scene = await ev('JSON.stringify({buildingState:window.__mission37g.buildingState,wardVec:window.__mission37g.wardVec&&{state:window.__mission37g.wardVec.state,layers:window.__mission37g.wardVec.layers}})').then((x) => { try { return JSON.parse(x); } catch { return null; } });
+  R.layersRootSupplied = !!opt('layers-root'); R.roadsDrawn = (R.scene && R.scene.wardVec && R.scene.wardVec.layers && R.scene.wardVec.layers.roads) || 0;   // no-layers の原因切り分け: --layers-root 未指定だと道路層は配信されず本体は no-layers になる(不具合ではない)
+  if (!R.layersRootSupplied) lg('WARN: --layers-root 未指定=道路層は配信されず wardVec.state=no-layers になる。道路同時描画の検査にはならない');
   R.supReadyMs = await until('(()=>{const s=window.__lcSup;return !!s&&s.layer.state==="ready"})()', 90000);
   if (opt('wardgroups')) {   // 1220: wardgroups では区ベクタ層は stats.wardVec(単区経路)ではなく vecAll/stats.vec45i.mounted に載る。区セレクタでなく「その区を含むグループ」を選んでから読む
     const wgv = { groupSelected: false, tried: 0 };

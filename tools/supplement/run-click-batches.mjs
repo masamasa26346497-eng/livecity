@@ -9,6 +9,7 @@ import { aggregateBatches } from '../lib/click-batches.js';
 import { assignCandidatesToChunks } from '../lib/chunk-assignment.js';
 import { CITY_PROJECTION as CP } from '../shared-city/ward24.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), a = process.argv.slice(2), opt = (k, d = null) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
+if (!opt('layers-root')) console.error('WARN: --layers-root 未指定。道路層が配信されず本体は wardVec.state=no-layers になる(道路同時描画は未検査扱い)。');
 for (const k of ['ward', 'local-root', 'overlay-dir', 'chunk-state', 'batch-dir', 'agg-out']) if (!opt(k)) { console.error('missing --' + k); process.exit(2); }
 if (fs.existsSync(opt('agg-out'))) { console.error('refusing to overwrite ' + opt('agg-out')); process.exit(2); }
 fs.mkdirSync(opt('batch-dir'), { recursive: true });
