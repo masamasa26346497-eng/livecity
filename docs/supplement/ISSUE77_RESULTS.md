@@ -1779,3 +1779,19 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 検収表・ゲート判定は不変、**完了 0/24**。
 - **未達**: 52350337 の残り64棟と 52350338(79棟)の control 付き再検査、canonicalId独立突合・高さ突合、河川整合(GSI WA=水域面で中心線ではない・未測定維持。今回は水面診断を実行していない)、実GPU、斜め視点、保留、lock外、正式採用、福島以外。
 - 再開点: 上記再生成後 `run-click-batches ... --batch-dir browser/batches-27103-1224h --agg-out <新規> --slice 5 --point interior --control 1 --diag-local <新規> --only-chunk-ids 52350338,52350337 --budget-min 25`(337 は完了済み区間を自動スキップせず新batch-dirのため全件再試行、`--force`不要)。
+
+## 2026-12-25 福島(27103) 52350328 持続行の当たり判定診断 `--persist-probe`(親 3b8f0cd、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: リモート最新 `claude/issue-77-20261224-1926`(3b8f0cd)を確認、直近の他run稼働なし。新規ブランチ `claude/issue-77-20261225-1226`(既存ブランチへのpushなし)。住吉は対象・対照外。本体HTML無変更・座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- 追加: `verify-ward-same-scene.mjs --persist-probe`(control後も未選択の行だけ、同一候補の内部点・重心・各辺中点・頂点でpick/drillPickし、自己pick可否・最前面種別・道路面内外を匿名集計。行は失敗のまま、ID/座標は出さない)。`run-click-batches.mjs` に透過。配線テスト追加。
+- 再生成: mission79(福島)→道路層7,970面(重心in道路0.34%、同値)→`cp -al`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections`。**初回は Overture HTTP 429 継続(5試行)で停止**。待機後に再開して13/13(回避なし)。注: `--release` 必須(未指定は停止)。
+- 検査(52350328 全61棟、5件単位13バッチ、バッチ失敗0、diagRowGap 0): `browser/27103-persist-328-1225a.json`・`batches-27103-1225a/`。クリック61・pick(補完)57・ID一致59・パネル60、**pickMiss 4・idMismatch 2**(1224g の 3/2 とほぼ同形。同一候補かはID非保存のため未確認)。
+- control 4行: **安定後に自己を選べた2(ロード待ち起因の一過性)・持続2(stillNone)**=1224g と同数。
+- **持続2件の persist-probe(実測、匿名)**: いずれも輪郭のみ描画(高さ不明)・4頂点・内部点は道路面外。
+  - 件A(10点): **辺中点4/4・頂点4/4で自己が最前面**。内部点・重心は最前面が `other` で自己でない(ただし **drillPick には自己を含む**)。
+  - 件B(10点): 辺中点3/4・頂点2/4で自己が最前面。内部点・重心は最前面が `other`、**drillPick には自己を含む**。最前面種別 other 5・self 5。
+  - 道路面内の点: 0(両件)。**道路面による奪取ではない**(1217の道路fill修正後の別型)。
+- 解釈: 描画も当たり判定も存在し、**輪郭線上は自己を選べる**。面の内部は、自己より手前に未分類(`other`: 既存建物でも補完でもない描画物)が最前面となり、自己はその背後にある。位置ずれ・座標誤差の証拠なし(辺上で自己が選べる=位置は一致)。`other` の正体(水面/公園/鉄道等のどれか)は**未特定**。GSI WA水面との重なりは今回未測定(河川中心線とGSI WAは別・未測定維持)。
+- 修正は**未適用**: 候補は「クリック処理で最前面が `other` のとき drillPick から補完を拾う」だが、本体のクリック経路へ手を入れるため既存建物クリック回帰(5/5)・ON/OFF・POI回帰の再実測が必要。本回は時間内に実測できないため、**根拠(2/2で内部点は drillPick に自己を含む)は揃ったが適用は次工程**。高さ不明を架空高さで補っていない。
+- 累計: 328 の61棟は福島 324/324(1224d)の既検査候補の再試行で**二重加算しない**。52350337 の残り64棟と 52350338(79棟)は今回未実施=未達として保持。
+- 未達: `other` の正体特定(`primitive.constructor`名の記録を persist-probe に追加するのが次)、drillPick fallback の適用と回帰、337/338 の再開、canonicalId/高さ独立突合、河川整合、実GPU、保留、lock外、正式採用、福島以外。**完了 0/24**。
+- 再開点: 再生成(`pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→道路層→`cp -al`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections`、429なら待機再開)→`run-click-batches ... --only-chunk-ids 52350338,52350337 --control 1 --persist-probe --slice 5 --point interior --budget-min 25 --batch-dir browser/batches-27103-1225b --agg-out <新規>`。
