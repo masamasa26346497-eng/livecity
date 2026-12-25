@@ -1795,3 +1795,14 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 累計: 328 の61棟は福島 324/324(1224d)の既検査候補の再試行で**二重加算しない**。52350337 の残り64棟と 52350338(79棟)は今回未実施=未達として保持。
 - 未達: `other` の正体特定(`primitive.constructor`名の記録を persist-probe に追加するのが次)、drillPick fallback の適用と回帰、337/338 の再開、canonicalId/高さ独立突合、河川整合、実GPU、保留、lock外、正式採用、福島以外。**完了 0/24**。
 - 再開点: 再生成(`pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→道路層→`cp -al`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections`、429なら待機再開)→`run-click-batches ... --only-chunk-ids 52350338,52350337 --control 1 --persist-probe --slice 5 --point interior --budget-min 25 --batch-dir browser/batches-27103-1225b --agg-out <新規>`。
+
+## 2026-12-25 福島(27103) 52350328 持続行の `other` の正体特定(親 96fbe8f、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 96fbe8f(`origin/claude/issue-77-20261225-1226` が含む)を確認。新規ブランチ `claude/issue-77-20261225-0726-other`(既存ブランチへのpushなし)。住吉は対象・対照外。本体HTML無変更・座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- 追加: `--persist-probe` が `other` 最前面を登録レイヤーID(`id.layer`)・id のキー名・primitive 名で匿名分類(`otherTopLayers`/`drillLayerCounts`)。constructor名だけに頼らない。**未分類のまま包括的 drillPick fallback は適用していない**。
+- 再実測(52350328 全61棟、5件単位13バッチ、バッチ失敗0、`browser/27103-other-328-1225c.json`、`batches-27103-1225c/`): クリック61・pick(補完)56・ID一致59・パネル60、pickMiss 5・idMismatch 2(1225a の 4/2 と近似だが非決定的で同一候補かは未確認)。control 5行: 安定後に自己を選べた3(ロード待ち起因)・持続2。
+- **`other` の正体(持続2件、匿名)**: 件A は `id` がオブジェクトで `layer` 無し(2点)、件B は `idkeys:poi`(primitive 名 r0/xr=Cesium 内部の minified 名 5点)。本体HTMLで `id` が `layer` 無しのオブジェクトなのは施設POIマーカー(`id:{poi:rec}`、depthTest 無効)のみ。**最前面の `other` は施設POIマーカー**(件Bは直接確認、件Aは id 形状と HTML 照合による推定)。drillPick に含まれたのは `layer:supplement` と POI のみで、道路・水面(gsiwater)・公園・鉄道レイヤーは含まれなかった。
+- 水面との関係: 該当20点の drillPick に `gsiwater` は無く、**水面が原因という証拠なし**。河川中心線/GSI WA 整合そのものは未測定のまま。
+- 修正は**未適用(意図的)**: 内部点でPOIが最前面なのは POI 優先仕様どおりで、輪郭線上は自己を選べる(辺中点7/8・頂点6/8)。位置ずれの証拠なし。「POIより補完を拾う」局所修正は POI 選択を壊すため根拠不足。**既存建物5/5・ON/OFF・POI回帰は本修正が無いため再測定していない**。
+- 累計: 328 の61棟は福島 324/324(1224d)の再試行で二重加算しない。337(残64)・338(79)は未実施。検収表不変、**完了 0/24**。
+- 未達: 件A のPOI確定(キー名未記録)、337/338、canonicalId/高さ独立突合、河川整合、実GPU、保留、lock外、正式採用、福島以外。
+- 再開点: 再生成(`pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`cp -al`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections`、約2.5分)→`run-click-batches ... --only-chunk-ids 52350338,52350337 --control 1 --persist-probe --slice 5 --point interior --budget-min 25`。
