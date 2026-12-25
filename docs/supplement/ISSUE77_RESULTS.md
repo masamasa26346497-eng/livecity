@@ -1806,3 +1806,18 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 累計: 328 の61棟は福島 324/324(1224d)の再試行で二重加算しない。337(残64)・338(79)は未実施。検収表不変、**完了 0/24**。
 - 未達: 件A のPOI確定(キー名未記録)、337/338、canonicalId/高さ独立突合、河川整合、実GPU、保留、lock外、正式採用、福島以外。
 - 再開点: 再生成(`pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`cp -al`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections`、約2.5分)→`run-click-batches ... --only-chunk-ids 52350338,52350337 --control 1 --persist-probe --slice 5 --point interior --budget-min 25`。
+
+## 2026-12-26 福島(27103) 52350337 の 5件単位 control 付き再試行(親 b39aabb、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 b39aabb(`claude/issue-77-20261225-0726-other`)を確認。稼働中の他 run は自分のみ(競合なし)。新規ブランチ `claude/issue-77-20261226-0125`(既存ブランチへのpushなし)。住吉は対象・対照外。本体HTML無変更・POI仕様/座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- 再生成(約3分): `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`(49秒)→道路層7,970面(重心in道路0.34%、同値。`--ward fukushima` 必須)→`cp -al`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections`(133秒・13/13・overlay324棟=同一母集団・429なし)。
+- 検査: `run-click-batches ... --only-chunk-ids 52350338,52350337 --slice 5 --point interior --control --persist-probe --budget-min 28`。集計 `browser/27103-retry-338-337-1226a.json`、`batches-27103-1226a/`(17バッチ・失敗0・JSエラー0)。**チャンク順の都合で 52350337 のみ実行(338 は未実行)**。
+  - **52350337: 80/84**(range 0-79。残4=range 80-84 は予算切れで未検査)。クリック80・ID一致79・パネル80・pick(補完)75・pickMiss 5。
+  - control 5行: **安定待ち後に自己を選べた4(resolvedBySettle=ロード待ち起因の一過性、いずれも click-ok/repick-self)**、**持続1(stillNone、最前面 other)**。
+  - 持続1の persist-probe: 輪郭のみ描画(高さ不明)・4頂点。辺中点3/4・頂点3/4で自己が最前面、内部点・重心は自己でない(drillPick には自己を含む)。最前面 other は `idkeys:poi`(施設POIマーカー、4点)。道路面内の点 0・水面(gsiwater)は drillPick に出ず。**POI優先仕様どおりで、位置ずれの証拠なし。包括 drillPick fallback は適用せず・修正なし**。
+  - 一過性4・持続1の内訳: 初回(最前面が補完でない)=5、安定後に解消=4、安定後も未選択=1。POI 起因=1(直接確認)、既存建物/道路/水面起因の持続=0。
+- **累計への加算なし**: 337 の80棟は福島 324/324(1224d)の既検査候補の再試行。福島累計・持続5・pickMiss 18/idMismatch 5 は 1224d を維持。今回値は別集計(再試行 1226a)。328 の反復は打ち切り(持続2=POI直接確認1・推定1、前回記録維持)。
+- 検収表・ゲート判定は不変、**完了 0/24**。
+- 注: 本回は `--layers-root` を渡したが `wardVec.state=no-layers`(道路層が本体で読まれていない)。道路面起因の判定(roadInside)は persist-probe 側の値で、本体の同時描画は未確認=要調査。
+- **河川の独立位置診断は未実施**: 河川中心線と GSI WA(水域面)は別。CI 上の許可済み福島の水域データは棚卸しでも無く(`temp/` 空・map-data は住吉と osaka-city のみ)、根拠なしの移動はしていない。河川整合は未測定維持。
+- **未達**: 337 の残4(range 80-84)・338(79棟)の control 付き再試行、`no-layers` の原因、canonicalId/高さ独立突合、河川整合、実GPU、保留、lock外、正式採用、福島以外。
+- 再開点: 再生成(上記)→`run-click-batches ... --only-chunk-ids 52350338 --control --persist-probe --slice 5 --point interior --budget-min 25 --batch-dir browser/batches-27103-1226b --agg-out <新規>`(337 の残4は `--only-chunk-ids 52350337` で別途。先に 338 が実行されるようチャンク指定を分ける)。
