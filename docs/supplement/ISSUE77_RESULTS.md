@@ -1821,3 +1821,13 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **河川の独立位置診断は未実施**: 河川中心線と GSI WA(水域面)は別。CI 上の許可済み福島の水域データは棚卸しでも無く(`temp/` 空・map-data は住吉と osaka-city のみ)、根拠なしの移動はしていない。河川整合は未測定維持。
 - **未達**: 337 の残4(range 80-84)・338(79棟)の control 付き再試行、`no-layers` の原因、canonicalId/高さ独立突合、河川整合、実GPU、保留、lock外、正式採用、福島以外。
 - 再開点: 再生成(上記)→`run-click-batches ... --only-chunk-ids 52350338 --control --persist-probe --slice 5 --point interior --budget-min 25 --batch-dir browser/batches-27103-1226b --agg-out <新規>`(337 の残4は `--only-chunk-ids 52350337` で別途。先に 338 が実行されるようチャンク指定を分ける)。
+
+## 2026-12-26 福島(27103) `wardVec.state=no-layers` の原因特定と 52350338 の道路同時描画つき再検査(親 9afbb7e、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 9afbb7e を確認。稼働中の他 run なし。作業は同HEADからのコミット(このセッションは `claude/issue-77-20261225-1726` にのみ push 可。既存ブランチへの他者 push なし)。住吉は対象外。本体HTML無変更・POI仕様/座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- **原因(実測で確定)**: `run-click-batches`/`verify-ward-same-scene` を `--layers-root` **なし**で実行すると、道路層が配信されず本体は `no-layers`。同一バッチ(52350338, 5件)を `--layers-root temp/layers-root` ありで実行すると `wardVec.state=ready`・道路 **7,970面**を描画。本体HTML・配信・manifest・URL・区切替のコード不具合ではなく、**再開コマンドに `--layers-root` が無かった**こと(直近の記録が `...` で省略していた)。
+- 修正(ハーネスのみ): 結果に `layersRootSupplied`/`roadsDrawn` を記録し、未指定なら警告(`no-layers`は道路同時描画を未検査として扱う)。回帰 `tests/same-scene-layers-root-wiring.test.js`。
+- 道路同時描画つきの同一シーン実測(道路層 7,970面): 本体 `?ext45=1` で福島 `buildingState=ready`・`wardVec=ready`。`measure-road-building-projection --n 4`: 真上 pick 4/4・ID一致 4/4・水平誤差 p50 0m、斜め45° pick 4/4・ID一致 3/4(1件は既存建物が最前面=既存の遮蔽型、高さ視差で説明)、JSエラー 0。補正なし。
+- 52350338(79棟)の control+persist-probe 付き再検査(道路描画下): **35/79**(予算打切り。残り44未検査)。クリック35・pick(補完)34・ID一致35・パネル35、pickMiss 1・idMismatch 0、JSエラー0。集計 `browser/27103-338-roads-1226b.json`。最初の3バッチは修正前のためサイドカー `roadsDrawn` 無し(ただし `--layers-root` あり・ready)。
+- **別途**: 既存建物クリック・POI優先・ON/OFF の同一シーン検査は今回の slice バッチには含まれず**未測定**(既存5/5は過去値のまま)。水面67面の許可済み再現経路の確認と、337残4は**未実施**。河川中心線と水面(GSI WA)は別ゲートのまま未測定。
+- 累計は二重加算なし(338 は 324/324 既検査の再試行)。検収表・ゲート不変、**完了 0/24**。
+- 再開点: 再生成(`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima ...`→`cp -al`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections`)→`run-click-batches ... --layers-root temp/layers-root --only-chunk-ids 52350338 --control 1 --persist-probe`(必ず `--layers-root`)。
