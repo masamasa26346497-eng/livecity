@@ -122,6 +122,16 @@ try {
       const c2 = await ev('(()=>{const sc=window.__mission37g.supplementClick;return {id:sc&&sc.id||null}})()');
       row.control = { settled: calm >= 3, reclickSelf: c2.id === s.id, reclickNone: !c2.id, reclickOther: !!c2.id && c2.id !== s.id, topKind: (pj.drill || [])[0] ? pj.drill[0].k : 'none' };
       row.diag.control = row.control; (R.controlRows = R.controlRows || []).push(row.control); }
+    // 1225: --persist-probe。control後も未選択(reclickNone)の持続行だけ、同一候補の内部点・輪郭上(各辺の中点と頂点)・外側へ+3m の点で pick/drillPick を測る。
+    // 行は失敗のまま。座標/IDは出さず、点種別ごとの自己pick可否・最前面種別・道路面内外のみ(匿名)を R.persistProbe に積む。高さ不明を架空高さで補わない(pick高さは既存と同じ)。
+    if (opt('persist-probe') && row.control && row.control.reclickNone && Array.isArray(s.ring) && s.ring.length >= 3) {
+      const H = s.known ? 3 : 0.5, pts = [{ k: 'interior', x: ip.x, z: ip.z }, { k: 'centroid', x: s.x, z: s.z }];
+      s.ring.forEach((q, i) => { const n = s.ring[(i + 1) % s.ring.length]; pts.push({ k: 'edgeMid', x: (q[0] + n[0]) / 2, z: (q[1] + n[1]) / 2 }); pts.push({ k: 'vertex', x: q[0], z: q[1] }); });
+      const out = { n: 0, byKind: {}, roadInside: 0, anySelf: false, topKinds: {} };
+      for (const q of pts.slice(0, 40)) { const l2 = toLL(q.x, q.z); const pp = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,rc=sc.canvas.getBoundingClientRect();const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${l2.lon},${l2.lat},${H}));if(!p)return null;const on=p.x>=0&&p.y>=0&&p.x<rc.width&&p.y<rc.height;if(!on)return {off:true};const pk=sc.pick(p);let dr=[];try{dr=sc.drillPick(p,6).map((o)=>o&&o.id&&o.id.layer==='supplement'?'sup'+(o.id.featureId===${JSON.stringify(s.id)}?':self':':other'):(o&&typeof o.getProperty==='function'?'existing':'other'))}catch(e){}return {top:!pk?'none':(pk.id&&pk.id.layer==='supplement'?(pk.id.featureId===${JSON.stringify(s.id)}?'self':'sup-other'):(typeof pk.getProperty==='function'?'existing':'other')),selfInDrill:dr.some((x)=>x==='sup:self')}})()`);
+        if (!pp || pp.off) continue; out.n++; const b = out.byKind[q.k] = out.byKind[q.k] || { n: 0, self: 0, selfInDrill: 0 }; b.n++; if (pp.top === 'self') { b.self++; out.anySelf = true; } if (pp.selfInDrill) b.selfInDrill++; out.topKinds[pp.top] = (out.topKinds[pp.top] || 0) + 1; if (inRoadArea(q.x, q.z)) out.roadInside++; }
+      out.interiorInRoadArea = inRoadArea(ip.x, ip.z); out.ringVertices = s.ring.length; out.heightKnown = s.known;
+      (R.persistProbe = R.persistProbe || []).push(out); row.persistProbe = out; }
     // 失敗行のローカル診断(ID/座標を含むため temp 等の非公開パスにのみ書く。コミット対象外)。真上と斜め(pitch -45°, 南から北向き)で同一点を pick し比較する
     if (!row.idMatch || !pj || !pj.pickedSup) R.failRowsSeen = (R.failRowsSeen || 0) + 1; // 診断行欠落の検出用(失敗行の総数)
     if (opt('diag-local') && (!row.idMatch || !pj || !pj.pickedSup)) {
