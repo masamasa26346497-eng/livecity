@@ -15,15 +15,15 @@ const med = (v) => { const s = v.filter(Number.isFinite).sort((a, b) => a - b); 
 const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
 
 /** tran GML → 道路面(外周・穴・属性・面の平均高さ)。トンネルは除外(build-ward-road-layer と同じ)。 */
-export function readRoadFaces(gmls, proj, readFile = (f) => fs.readFileSync(f, 'utf8')) {
+export function readRoadFaces(gmls, proj, readFile = (f) => fs.readFileSync(f, 'utf8'), lodTag = 'lod1MultiSurface') {
   const faces = [], seen = new Set();
   for (const f of gmls) {
     for (const rm of readFile(f).matchAll(/<tran:Road\b[\s\S]*?<\/tran:Road>/g)) {
       const at = roadAttributesFromBlock(rm[0]);
       if (at.surfaceKind === 'subsurface') continue;
       if (at.gmlId) { if (seen.has(at.gmlId)) continue; seen.add(at.gmlId); }
-      const lm = rm[0].match(/<tran:lod1MultiSurface>[\s\S]*?<\/tran:lod1MultiSurface>/); if (!lm) continue;
-      for (const pm of lm[0].matchAll(/<gml:Polygon\b[\s\S]*?<\/gml:Polygon>/g)) {
+      const lms = [...rm[0].matchAll(new RegExp('<tran:' + lodTag + '>[\\s\\S]*?</tran:' + lodTag + '>', 'g'))]; if (!lms.length) continue;
+      for (const pm of lms.flatMap((lm) => [...lm[0].matchAll(/<gml:Polygon\b[\s\S]*?<\/gml:Polygon>/g)])) {
         const ring = (frag) => { const m = frag.match(/<gml:posList[^>]*>([\s\S]*?)<\/gml:posList>/); if (!m) return null; const n = m[1].trim().split(/\s+/).map(Number); const p = [], hs = []; for (let i = 0; i + 2 < n.length; i += 3) { p.push(latLonToZNorthNeg(n[i], n[i + 1], proj)); hs.push(n[i + 2]); } return p.length >= 4 ? { p, h: hs.reduce((a, b) => a + b, 0) / hs.length } : null; };
         const ex = [...pm[0].matchAll(/<gml:exterior>[\s\S]*?<\/gml:exterior>/g)].map((m) => ring(m[0])).filter(Boolean)[0];
         if (!ex) continue;

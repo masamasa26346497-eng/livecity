@@ -1900,3 +1900,27 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - テスト: `tests/classify-road-overlap-cause.test.js`(4件、fixture)+既存 analyze 1件 pass。上の件数は実データ(CI)の値。
 - **未測定(合格にしない)**: 19件の個別の元GML・Overture 側の確認(ID突合なし)、道路面 lod3(trafficArea)との比較、ブラウザ上の見た目、河川中心線(別ゲート・ソースなし)、実GPU、wardgroups、保留、lock外、正式採用、福島以外。検収表・ゲートは不変(**完了 0/24**)。
 - 再開点: `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer ...`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`(429 なら待って同コマンドで再開)→`classify-road-overlap-cause --tran temp/mission79/fukushima-work/tran --overlay-dir temp/ward-run/ward-27103/overlay-merged --existing-jsonl temp/mission79/fukushima-work/fukushima.jsonl --out <新規>`。
+
+## 2026-12-26 福島(27103) 道路重なり>50% 面奥4件の元輪郭・道路面定義の突合(親 6ec7f71、CI・実データ・ブラウザ不要の静的測定、補正なし)
+開始時: 基点 6ec7f71(`origin/claude/issue-77-20261226-2026` 先頭と一致)。他の `issue-77-20261226-*` ブランチに更新なく競合なし。新規ブランチ `claude/issue-77-20261226-2126`(既存ブランチへの push なし)。住吉は対象・対照外。本体HTML無変更・座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。CI(実GPUではない)。
+- 再生成: mission79(福島)→道路層→`run-ward-chunks`(13/13・overlay 324棟、**429なし**、前回と同一母集団)。
+- **LOD3 trafficArea の有無(先に確認)**: 取得済み tran GML 16タイル中 **LOD3(`lod3MultiSurface`)を含むのは 52350329 の1タイルのみ**(LOD3面775、TrafficArea 41・AuxiliaryTrafficArea 20)。LOD1 道路面は 14,023。面奥4件の周囲20m以内に LOD3 面は**0**(既存側の同分類8件も 0)=**LOD3 との同一指標比較は未測定**(`no-lod3-coverage-near`)。LOD3 を持つ範囲が福島の一部に限られるため、「LOD3 で解消/悪化」の判断材料は無い。
+- 新規 `tools/supplement/trace-road-deep-cause.mjs`(集計のみ、`docs/supplement/road-deep-trace/27103-1226.json`)。`readRoadFaces` に `lodTag` 引数を追加(既定は従来どおり lod1。複数ブロックも拾う)。
+- **面奥4件の突合(補完・匿名、行に ID/座標なし)**:
+
+| # | 輪郭頂点 | 輪郭面積m² | 道路面頂点 | 道路面面積m² | 穴 | 面の構造 | 縁までm |
+|---|---|---|---|---|---|---|---|
+| 1 | 11 | 23 | 15 | 3,245 | 0 | unknown | 5.3 |
+| 2 | 4 | 11.5 | 11 | 1,921 | 0 | ground(県道) | 5.6 |
+| 3 | 4 | 12.2 | 17 | 919 | 0 | ground | 5.3 |
+| 4 | 5 | 24.7 | 65 | 16,325 | 0 | unknown | 8.9 |
+
+  (構造区分: ground 2・unknown 2。道路面の穴は4件とも 0。)
+  - 4件とも輪郭は 11〜25m² の小面積(中央値 23m²、頂点中央値 5)。道路面は 919〜16,325m² の大きな単一面で穴なし=**面の内側に小さな輪郭がまるごと入る**構図。平行移動感度は4件とも無し(縁まで 5.3〜8.9m)。
+  - 出典属性(Overture 2026-11-18.0): 4件とも `status=candidate-hold-license`・`decisionReason=no-existing-overlap`・高さ `unknown`・`heightEstimated=false`。sourceDatasets は OpenStreetMap 2、Microsoft ML Buildings 1、zenodo(doi:10.5281/zenodo.8174931) 1。**独立証拠とは数えない**(同一 Overture 経由)。surveyDate は無し。
+  - 同分類の既存2025: 8件(輪郭中央値 26.1m²・頂点4、道路面中央値 2,246m²・穴0)。**既存側にも同種の小さい輪郭が道路面内に入る例があり、補完固有の異常とは言えない**。ただし補完面奥4件(補完324中1.2%)と既存8件(18,055中0.04%)の率の差は残る。
+- **解釈(原因は未確定・保留維持)**: ①平行移動・橋/高架・LOD3 では説明できない(LOD3 は未測定)。②小面積輪郭が大きな LOD1 道路面(車道+歩道+中央分離帯等を含む粗い面)の中に入る=道路面の過大(定義差)か、Overture 側の道路上の小構造物(売店・料金所・ポンプ室等)の可能性。どちらかを確定する根拠は**ない**。③4件とも根拠不足のため **保留のまま。昇格・削除・移動なし**。残り15件(面奥以外)は前回分類のまま未精査。
+- テスト: `tests/trace-road-deep-cause.test.js`(3件、fixture)+既存 classify 4件 pass。上の件数は実データ(CI)の値。
+- **検収表は不変(完了 0/24)**。前回の19件分類・今回の4件は同一19件の部分集合で**二重加算しない**。
+- **未測定(合格にしない)**: 4件の元GML(Overture側)個別確認、LOD3 との比較(近傍に面なし)、他15件、ブラウザ上の見た目、河川中心線(別ゲート・ソースなし)、実GPU、wardgroups、保留、lock外、正式採用、福島以外。
+- 再開点(429 なら待って同コマンドで再開): `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`→`trace-road-deep-cause --tran temp/mission79/fukushima-work/tran --overlay-dir temp/ward-run/ward-27103/overlay-merged --existing-jsonl temp/mission79/fukushima-work/fukushima.jsonl --out <新規>`。
