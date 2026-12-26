@@ -1863,3 +1863,19 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - テスト: `tests/analyze-layer-overlap-cause.test.js`(fixture)。
 - **未測定(合格にしない)**: ①POI優先の同一シーン回帰、②補完足元のブラウザ上での真上/斜め投影(静的測定と区別。今回は未実施)、③338 の新規再試行(前回79/79を維持、今回は未実施)、④河川中心線(別ゲート・ソースなし)、⑤実GPU、wardgroups、保留、lock外、正式採用、福島以外。**完了 0/24**。検収表は不変(再試行値は別記)。
 - 再開点: 再生成(`pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`)→`analyze-layer-overlap-cause --overlay-dir temp/ward-run/ward-27103/overlay-merged --layers-dir temp/layers-root/fukushima/layers --existing-jsonl temp/mission79/fukushima-work/fukushima.jsonl --out <新規>`。337 残4は `verify-ward-same-scene --candidate-offset 80 --candidate-limit 5 --only-chunk-ids 52350337 --supplement-only --control --persist-probe --layers-root temp/layers-root ...`。
+
+## 2026-12-26 福島(27103) POI優先の同一シーン回帰と補完足元の真上/斜め投影(親 8b868d6、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 8b868d6(`origin/claude/issue-77-20261226-0726` 先頭)を確認。他の稼働runは確認できず競合なし。新規ブランチ `claude/issue-77-20261226-0926`(既存ブランチへのpushなし)。住吉は対象・対照外。本体HTML無変更・座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。
+- 再生成(約8分): mission79→道路層7,970面→GSI WA水面67面→`cp -al`→`run-ward-chunks`(13/13・overlay324棟・92タイル=同一母集団)。`--layers-root` 明示。道路7,970面・水面67面を同時描画(`wardVec=ready`)。
+- 追加(ハーネスのみ・新規 `verify-poi-footprint-scene.mjs`): (A)POI優先 (B)補完足元の真上/斜め45°。出力は集計のみ(ID・座標・POI名なし)。集計 `poi-footprint/27103-1226-{1,2}.json`。
+- **(A) POI優先(福島の施設967件、補完候補60m以内のPOI 562件から等間隔に16件、各120m真上・実マウス)**: POIパネル表示かつ名称一致 **15/16**、補完選択の奪取 0、既存建物選択の奪取 0。不一致1件の原因は `poi-not-rendered-or-budget-culled`(画面の点数予算で間引かれ、その点に pick 対象が無い。POI優先ロジックの不具合とは言えない)。
+  - 限界: 最近接の補完候補までの距離は 8.6〜約56m(輪郭内に重なるPOIは標本に無い)。補完候補から300m超の対照POIは**0件**(候補が区内に分散)で、対照は未測定。カテゴリは tourism/medical/dining/transport。
+- **(B) 補完足元の投影(候補の内部点、標本12=各6、道路・水面・既存建物・補完を同時描画)**:
+  - 真上: 投影12/12・canvas到達12/12・補完を自己pick **12/12**・pickPosition との水平誤差 p50 0m・最大 0m(測定分解能内)。
+  - 斜め45°: 投影12/12・canvas到達12/12・自己pick **5/12**。残り7件の内訳: 既存建物が最前面 6(`covered-by-existing`)、pick-none 1。自己pick時の水平誤差 p50 0.07m・最大 0.07m。
+  - 解釈: 座標差は自己pickした点では見られず(真上0m・斜め0.07m)、斜めの不一致は**座標差ではなく遮蔽(手前の既存建物の高さ視差)**として分離できた。ただし斜めで遮蔽された7件の足元位置は、この方法では測れていない(未測定)。pick-none 1件の原因は未診断。
+  - 標本は12/324(3.7%、各視点)で全候補ではない。補完は高さ不明の輪郭のみが大半で、pick高さは地表+2.2m(既存fill仕様)。
+- JSエラー 0。404 は既知の未配置(stations/towns/parks/railways/sidecar/GSI外部タイル)のみ。
+- **検収表・ゲート不変、完了 0/24**。337残4(4/4)・338再試行(79/79)・道路重なり静的測定(補完30/324 対 既存101/18055)は前回までの別記値で、本回の標本と**二重加算しない**。
+- **未実施(合格にしない)**: 道路重なり50%超19件の定義差の匿名分類(時間配分のため未実施・保留維持)、斜めで遮蔽された足元の測定、輪郭内POI・遠方対照POI、河川中心線(別ゲート・ソースなし)、実GPU、wardgroups、保留、lock外、正式採用、福島以外。
+- 再開点: 再生成(`pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`measure-ward-water-alignment --ward fukushima --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`mkdir -p temp/localroot/pc23; cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`)→`verify-poi-footprint-scene --ward fukushima --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27103/overlay-merged --out <新規> --poi-n 8 --poi-offset <N> --fp-n 6 --fp-offset <N> --budget-min 12`(offsetを増やして別標本)。

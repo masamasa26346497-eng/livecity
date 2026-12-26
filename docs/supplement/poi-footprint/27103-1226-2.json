@@ -1,0 +1,100 @@
+{
+ "schema": "livecity.poi-footprint-scene/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1",
+ "overlay": {
+  "candidates": 324,
+  "tiles": 92
+ },
+ "poiPopulation": {
+  "records": 967,
+  "nearSupplement60m": 562,
+  "farControl300m": 0
+ },
+ "poiRange": [
+  1,
+  9
+ ],
+ "fpRange": [
+  1,
+  7
+ ],
+ "poi": {
+  "rows": 8,
+  "cause:poi-selected": 7,
+  "near": {
+   "n": 8,
+   "selected": 7,
+   "supStolen": 0,
+   "buildingStolen": 0
+  },
+  "cause:poi-not-rendered-or-budget-culled": 1
+ },
+ "fp": {
+  "rows": 6,
+  "views": {
+   "nadir": {
+    "n": 6,
+    "projected": 6,
+    "onCanvas": 6,
+    "pickSelf": 6,
+    "occluded": {},
+    "errM": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "errP50": 0,
+    "errMax": 0
+   },
+   "oblique45": {
+    "n": 6,
+    "projected": 6,
+    "onCanvas": 6,
+    "pickSelf": 4,
+    "occluded": {
+     "covered-by-existing": 2
+    },
+    "errM": [
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ],
+    "errP50": 0.07,
+    "errMax": 0.07
+   }
+  }
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 ward-vector-layer:parks": 2,
+  "404 ward-vector-layer:railways": 2,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 15
+ },
+ "noCorrectionApplied": true,
+ "publishable": false,
+ "viewerReadyMs": 2685,
+ "optionReadyMs": 23733,
+ "buildingReadyMs": 99,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970,
+    "waterways": 67
+   }
+  }
+ },
+ "supReadyMs": 18,
+ "poiReady": 9,
+ "ok": true
+}
