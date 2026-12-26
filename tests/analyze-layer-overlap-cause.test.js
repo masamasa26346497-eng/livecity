@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+test('analyze-layer-overlap-cause: 同一指標で補完/既存を集計し、ID/座標を出さない', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'olc-'));
+  const ov = path.join(d, 'ov'), ly = path.join(d, 'ly'); fs.mkdirSync(ov); fs.mkdirSync(ly);
+  const sq = (x, z, s) => [[x, z], [x + s, z], [x + s, z + s], [x, z + s]];
+  fs.writeFileSync(path.join(ly, 'roads.json'), JSON.stringify({ features: [{ kind: 'area', p: sq(0, 0, 20) }] }));
+  fs.writeFileSync(path.join(ly, 'waterways.json'), JSON.stringify({ features: [] }));
+  fs.writeFileSync(path.join(ov, 'tile_0_0.json'), JSON.stringify({ buildings: [{ fp: sq(2, 2, 6) }, { fp: sq(100, 100, 6) }] }));
+  fs.writeFileSync(path.join(d, 'ex.jsonl'), JSON.stringify({ id: 'SECRET', fp: sq(50, 50, 6) }) + '\n');
+  const out = path.join(d, 'o.json');
+  const r = spawnSync(process.execPath, ['tools/supplement/analyze-layer-overlap-cause.mjs', '--overlay-dir', ov, '--layers-dir', ly, '--existing-jsonl', path.join(d, 'ex.jsonl'), '--out', out], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const j = JSON.parse(fs.readFileSync(out, 'utf8'));
+  assert.equal(j.overlay.count, 2); assert.equal(j.overlay.roadGt5pct, 1); assert.equal(j.existing.roadGt5pct, 0);
+  assert.ok(!fs.readFileSync(out, 'utf8').includes('SECRET'));
+});

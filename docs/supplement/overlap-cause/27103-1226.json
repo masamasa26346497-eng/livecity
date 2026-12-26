@@ -1,0 +1,48 @@
+{
+ "schema": "livecity.layer-overlap-cause/1",
+ "provenance": "measured-in-ci",
+ "coordinateConvention": "znorth-neg-v1",
+ "metric": "輪郭内2m格子点が面に入る率>5%の輪郭数(補完・既存で同一指標)",
+ "existingWindow": "overlay bbox+200m",
+ "overlay": {
+  "set": "supplement-overlay",
+  "count": 324,
+  "roadGt5pct": 30,
+  "roadGt5pctRate": 0.0926,
+  "waterGt5pct": 3,
+  "waterGt5pctRate": 0.0093,
+  "roadFracBins": {
+   "0": 287,
+   "0-5%": 7,
+   "5-20%": 5,
+   "20-50%": 6,
+   ">50%": 19
+  },
+  "medianAreaM2_all": 36,
+  "medianAreaM2_roadGt5": 16,
+  "roadGt5_wholeWithin50pct_or_more": 19,
+  "smallUnder40m2Count": 169,
+  "smallUnder40m2RoadGt5": 22
+ },
+ "existing": {
+  "set": "existing-2025",
+  "count": 18055,
+  "roadGt5pct": 101,
+  "roadGt5pctRate": 0.0056,
+  "waterGt5pct": 12,
+  "waterGt5pctRate": 0.0007,
+  "roadFracBins": {
+   "0": 17932,
+   "0-5%": 22,
+   "5-20%": 18,
+   "20-50%": 12,
+   ">50%": 71
+  },
+  "medianAreaM2_all": 52,
+  "medianAreaM2_roadGt5": 40,
+  "roadGt5_wholeWithin50pct_or_more": 71,
+  "smallUnder40m2Count": 5423,
+  "smallUnder40m2RoadGt5": 50
+ },
+ "note": "同一指標の比較のみ。重心in道路率(別指標)とは直接比較しない。補正・移動なし。保留は昇格・削除しない。"
+}
