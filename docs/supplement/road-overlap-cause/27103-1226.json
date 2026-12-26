@@ -1,0 +1,96 @@
+{
+ "schema": "livecity.road-overlap-cause/1",
+ "provenance": "measured-in-ci",
+ "coordinateConvention": "znorth-neg-v1",
+ "source": "PLATEAU 大阪市2025 tran lod1MultiSurface(公式 source-lock)",
+ "metric": "輪郭内2m格子点が道路面に入る率>0.5",
+ "roadFaces": 14023,
+ "existingWindow": "overlay bbox+200m",
+ "overlay": {
+  "set": "supplement-overlay",
+  "outlines": 324,
+  "over50": 19,
+  "byCategory": {
+   "deep-inside-single-ground-face": 4,
+   "edge-straddling-or-sensitive": 13,
+   "junction-or-multi-face": 2
+  },
+  "byStructure": {
+   "unknown": 6,
+   "ground": 13
+  },
+  "byAdminClass": {
+   "unknown": 16,
+   "prefectural": 3
+  },
+  "faceCountDist": {
+   "1": 17,
+   "2": 2
+  },
+  "elevatedByRelHeight": 0,
+  "edgeDistBins": {
+   ">=5m": 4,
+   "<2m": 6,
+   "2-5m": 9
+  },
+  "sensitiveTo4mShift": 9,
+  "medianAreaM2": 16,
+  "medianFrac": 1,
+  "shiftScan": {
+   "range": "±12m/2m刻み(測定のみ・適用なし)",
+   "sumFrac_at_0_0": 17.5,
+   "minAt": [
+    0,
+    10
+   ],
+   "minSumFrac": 6.9,
+   "zeroIsMinimum": false
+  }
+ },
+ "existing": {
+  "set": "existing-2025",
+  "outlines": 18055,
+  "over50": 63,
+  "byCategory": {
+   "edge-straddling-or-sensitive": 45,
+   "junction-or-multi-face": 7,
+   "on-elevated-or-bridge-face": 3,
+   "deep-inside-single-ground-face": 8
+  },
+  "byStructure": {
+   "ground": 44,
+   "elevated": 3,
+   "unknown": 16
+  },
+  "byAdminClass": {
+   "unknown": 59,
+   "expressway": 3,
+   "national": 1
+  },
+  "faceCountDist": {
+   "1": 55,
+   "2": 5,
+   "3+": 3
+  },
+  "elevatedByRelHeight": 0,
+  "edgeDistBins": {
+   "<2m": 23,
+   "2-5m": 26,
+   ">=5m": 14
+  },
+  "sensitiveTo4mShift": 40,
+  "medianAreaM2": 8,
+  "medianFrac": 1,
+  "shiftScan": {
+   "range": "±12m/2m刻み(測定のみ・適用なし)",
+   "sumFrac_at_0_0": 60.1,
+   "minAt": [
+    -8,
+    12
+   ],
+   "minSumFrac": 24.8,
+   "zeroIsMinimum": false
+  }
+ },
+ "note": "分類は道路面の属性・高さ・輪郭と面縁の位置・平行移動感度のみに基づく。原因の確定ではなく、根拠が割れる場合は保留維持。補正・移動・昇格・削除なし。"
+}

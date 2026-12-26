@@ -1879,3 +1879,24 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **検収表・ゲート不変、完了 0/24**。337残4(4/4)・338再試行(79/79)・道路重なり静的測定(補完30/324 対 既存101/18055)は前回までの別記値で、本回の標本と**二重加算しない**。
 - **未実施(合格にしない)**: 道路重なり50%超19件の定義差の匿名分類(時間配分のため未実施・保留維持)、斜めで遮蔽された足元の測定、輪郭内POI・遠方対照POI、河川中心線(別ゲート・ソースなし)、実GPU、wardgroups、保留、lock外、正式採用、福島以外。
 - 再開点: 再生成(`pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`measure-ward-water-alignment --ward fukushima --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`mkdir -p temp/localroot/pc23; cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`)→`verify-poi-footprint-scene --ward fukushima --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27103/overlay-merged --out <新規> --poi-n 8 --poi-offset <N> --fp-n 6 --fp-offset <N> --budget-min 12`(offsetを増やして別標本)。
+
+## 2026-12-26 福島(27103) 道路重なり>50%の19件 匿名原因分類(親 e3a0ed1、CI・実データ・ブラウザ不要の静的測定、補正なし)
+開始時: 基点 e3a0ed1(`origin/claude/issue-77-20261226-0926` 先頭と一致)。他の `issue-77-20261226-*` ブランチに新しい更新なし・競合なし。専用ブランチ `claude/issue-77-20261226-2026`(既存ブランチへの push なし)。住吉は対象・対照外。本体HTML無変更・座標系/canonicalId/高さ/権利ゲート維持。publishable=false・採用0。実GPUではなくCI(ブラウザ未使用)。
+- 再生成: mission79(福島)→道路層→`run-ward-chunks`。**初回は Overture HTTP 429 で 2/13 完了時に停止**(`overture-rate-limited`)。回避せず約4分待って再開し、13/13・overlay 324棟(一意新規 325、区外重心 1=過去値と同一)。
+- 新規 `tools/supplement/classify-road-overlap-cause.mjs`(集計のみ、`docs/supplement/road-overlap-cause/27103-1226.json`)。tran GML を直接読み直し、構造区分(sectionType)・面の高さ(posList の h)・輪郭と面縁の距離・4m以内の平行移動感度で分類。**穴(interior ring)を道路面から除く**(旧 `analyze-layer-overlap-cause` は穴を無視)。
+- **補完 324件中 >50% は 19件(前回と同数)**。分類(同一分類を既存にも適用):
+
+| 区分 | 補完19 | 既存 63(18,055中) |
+|---|---|---|
+| on-elevated-or-bridge-face(橋/高架) | **0** | 3 |
+| junction-or-multi-face(交差部/複数面) | 2 | 7 |
+| deep-inside-single-ground-face(地表の単一面の奥・4m移動でも5%超) | 4 | 8 |
+| edge-straddling-or-sensitive(面縁・4m移動で5%以下に落ちる) | 13 | 45 |
+
+  - 構造区分は ground 13・unknown 6(橋/高架 0)。近傍との面高さ差による高架判定は 0。面数は1面 17・2面 2。輪郭の重心と面縁の距離は <2m 6・2-5m 9・≥5m 4。4m移動で5%以下に落ちる=感度あり 9件。面積中央値 16m²(既存63件は 8m²)。
+  - **既存の件数が 63 で前回の 71 と違う理由**: 前回は穴を無視した旧指標、今回は穴を除外した指標。同一指標での比較は今回の表のみ(**前回値と二重加算しない**)。
+  - 平行移動の走査(±12m、測定のみ・適用なし): 補完19の最小は (0,+10)、既存63の最小は (-8,+12)で**共通の向きなし**。ただし「重なりが高い集合」を選んでいるため、どの方向へ動かしても下がる(選択バイアス)。平行移動の証拠とは扱わない。全324件の走査(前回)は (0,0) が最小で、相対ずれの兆候なし。
+- **解釈(原因は未確定のまま・保留維持)**: ①橋/高架で説明できる補完は 0件(既存は 3/63)。②共通の平行移動は見えない。③13/19 は面縁近傍で小さな移動に敏感、つまり輪郭が道路面の縁にまたがる位置関係で、Overture 輪郭と tran 道路面(lod1 の道路区域=車道+歩道を含む粗い面)の**定義差**と整合的。ただし④4件は面の奥に深く入る(既存にも 8 件ある同種)ため、輪郭側の誤りか道路面側の過大かは、この方法では区別できない。⑤既存建物も同じ分類で 63件が出る(0.35%、補完は 5.9%)ため、道路面の粗さだけでは補完の高さを説明しきれない。**19件はすべて保留のまま。昇格・削除なし。**
+- テスト: `tests/classify-road-overlap-cause.test.js`(4件、fixture)+既存 analyze 1件 pass。上の件数は実データ(CI)の値。
+- **未測定(合格にしない)**: 19件の個別の元GML・Overture 側の確認(ID突合なし)、道路面 lod3(trafficArea)との比較、ブラウザ上の見た目、河川中心線(別ゲート・ソースなし)、実GPU、wardgroups、保留、lock外、正式採用、福島以外。検収表・ゲートは不変(**完了 0/24**)。
+- 再開点: `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer ...`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`(429 なら待って同コマンドで再開)→`classify-road-overlap-cause --tran temp/mission79/fukushima-work/tran --overlay-dir temp/ward-run/ward-27103/overlay-merged --existing-jsonl temp/mission79/fukushima-work/fukushima.jsonl --out <新規>`。
