@@ -1,0 +1,25 @@
+{
+ "schema": "livecity.overlay-vs-layers/1",
+ "provenance": "measured-in-ci",
+ "coordinateConvention": "znorth-neg-v1",
+ "footprints": 324,
+ "roadFaces": 7970,
+ "waterFaces": 67,
+ "footprintsWithRoadOverlapGt5pct": 30,
+ "footprintsWithWaterOverlapGt5pct": 3,
+ "vertexInRoad": 166,
+ "vertexInWater": 18,
+ "vertices": 1533,
+ "roadSampleFracAtZero": 0.0247,
+ "roadScan": {
+  "rangeM": 24,
+  "stepM": 4,
+  "minAt": {
+   "dx": 0,
+   "dz": 0
+  },
+  "minFrac": 0.0247,
+  "zeroIsMin": true
+ },
+ "note": "道路/水面との重なり率のみ。補完は輪郭のみ描画で高さ不明。河川中心線は別ゲート(未測定)。一律移動の補正はしていない。"
+}
