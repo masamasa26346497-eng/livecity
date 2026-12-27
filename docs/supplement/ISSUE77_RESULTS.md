@@ -1992,3 +1992,11 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 合成試験(fixture、`tests/fit-local-transform.test.js` 6件): 整合→aligned、20m平行移動→内部の谷として検出、実機型の平坦応答(36→31%、端)→`inconclusive-edge`、縮尺誤差0.6%→ゾーン別検出と縮尺符号の復元、検出ゾーン不足→fitted=false。既存 diagnose 系を含む 20件 pass。ずれケースの既存テストは「true にならない(false か inconclusive-edge)」へ更新。
 - **未達(成功扱いしない)**: 東住吉・平野・福島・西の**実機データでの再測定は未実施**(CI から PC 資産は読めない)。原点・縮尺・回転・二重適用の原因は、実機の `fit` 結果が出るまで未確定。CI の 2025 tran 同士・旧経路の合成往復は、先行ブランチの結果(ずれ無し)と変わらない。修正前後の誤差比較は、修正対象が確定していないため出せない。本体の描画側(Cesium)の変更はしていない。
 - **実機での最短確認**: 最新ブランチを別 worktree に展開 → `tools\supplement\diagnose-pc-wards.cmd` をダブルクリック → 出力 JSON の各区 `fit.global.verdict` / `fit.zoneVerdictCounts` / `fit.similarityFit` を確認。`translation-detected` が複数ゾーンで同じ向きなら平行移動、`scalePpm`/`rotationMrad` が有意なら縮尺/回転の疑い。`inconclusive-*` ならずれの証拠なし(道路元データの定義差の可能性)。
+
+## 2026-12-27 福島 本体描画 vs 元GML経緯度(少数点・中間保存。親 87c9eaa、CI・補正なし)
+- 手順(約3分で再生成): `mission79-run --ward fukushima --max-mb 700`(22秒)→`build-ward-road-layer`(道路7,970面)→`cp -al`→`verify-render-vs-lonlat --bldg-n 6 --road-n 4 --budget-min 14`(overlay なし)。補完 overlay は `run-ward-chunks`(137秒・overlay324棟)まで再生成したが、描画測定には**未投入**。
+- **既存建物6棟(元GML lod0FootPrint=正解、PROJ 非経由)**: 真上は6/6 `aligned`、最尤平行移動は 0.5〜2.5m(中央値 約1.5m)で向きは一定でない。斜視は N=2/6・S=4/6 が `shift-detected`(最大 7.2m、向きは棟・方位で不揃い)。点群は屋根・壁を含み、内側率 0.3〜0.9 と低め。
+- 解釈: 真上の結果は座標系の系統的ずれ(一律平行移動)を示さない。斜視の `shift-detected` は、高さ方向の標本(屋根/壁の混在、`dHeight` -3.45m の棟あり=描画屋根が期待より低い)による見かけの可能性があるが**未検証**。原因は**未特定**で、修正は入れていない(一律移動も不可)。
+- 道路・補完: 標本が予算(14分)内に到達せず**未測定**。真上/斜視の比較は建物のみ。区切替後再測定は実行中/未確認。JSエラー0、404 は既知の未配置のみ。実GPU未確認。完了 0/24 不変。
+- 集計: `docs/supplement/render-vs-lonlat-fukushima-1227.json`(ID・座標なし)。
+- 次の最小工程: 斜視の shift が高さ標本由来かを、足元(z=0 付近)の点のみに絞った再フィットで分離する。
