@@ -2025,3 +2025,16 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 集計: `docs/supplement/render-vs-lonlat-fukushima-road-1227d.json`(ID・座標なし)。
 - **切り分け(同条件・同密度 `--road-div 5`、`--road-translucent 1`)**: 4視点(2標本×真上/斜め南)すべて「Internal error」(スキャン1回あたり 約2分で失敗、予算7分で2標本のみ、JSエラー0)。translucent 無効(上)は同密度で8/8完了。よって**Internal error の直接要因は `pickTranslucentDepth=true`(headless SwiftShader 上)**で、走査密度は主因ではない(密度を下げても再現)。実GPUでの挙動は未確認。集計: `docs/supplement/render-vs-lonlat-fukushima-road-1227e-translucent.json`。
 - 帰結: ソフトウェアGLでは「道路面そのものの深度」を translucent 深度で取る方式が使えない。次は走査点ごとに `scene.pick`/`drillPick`(translucent無効でも可)で最前面と背後のIDを取り、**対象ID一致の画素のみ**を集め、深度(pickPosition)は別途妥当性を確認する方式にする(未実装)。
+
+## 2026-12-27 福島(27103) 対象ID最前面画素のみの画面空間比較(`--idmatch`)(親 aa51edc、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 aa51edc(`origin/claude/issue-77-20261227-2126`)。住吉対象外。本体HTML無変更・znorth-neg-v1/権利ゲート維持・publishable=false・採用0。再生成は 429 なし(mission79 25秒→道路7,970面→`run-ward-chunks` 69秒)。
+- ハーネス(`verify-render-vs-lonlat.mjs --idmatch 1 --px-step 8`): 画面格子ごとに `scene.pick` の**最前面が対象ID**の画素だけを集め(地面・他建物・道路は除外、`pickTranslucentDepth` 無効、`pickPosition` の地表深度は不使用)、元GML/tran経緯度を**同一カメラで投影した凸包**(足元と屋根の両高さ)と画面空間で比較。ハル内で最前面が対象外の画素は `drillPick` で「背後に対象あり=遮蔽(occluded)」「対象なし=欠測(absent)」に分類(上限60画素を標本化し比例換算)。画素→m は ENU 東向き10m の投影から。テスト 3件追加(`tests/verify-render-vs-lonlat.test.js` 計10件 pass、fixture)。
+- 標本(各2、真上/北斜/南斜=3視点。標本数は少ない): 
+  - **既存建物2棟(対象ID一致)**: 6/6 視点 `aligned`(最尤シフト 0〜0.5m、precision 0.91〜1.0=一致画素がハル外へはみ出さない)。斜視の recall 0.33〜0.68 は低いが、未一致の大半は drillPick で「背後に自己あり=他物体が手前(遮蔽)」(occ 10〜29/hull 31〜44)で、欠測(absent)は 0。→ 前回の斜視 shift-detected は、地面・壁基部の混入を除いた建物自身の画素では**再現しなかった**。
+  - **補完2件(高さ不明=輪郭のみ)**: 真上 2/2 `aligned`(0.71m・0.71m)、北斜 1 aligned/1 `occluded`、南斜 1 `occluded`/1 `few-matched`。precision は 0.4〜0.87(補完は fill(z0+2.2m)と輪郭線が別画素で、ハルの凸包とずれる画素を含み得る。未解明)。遮蔽は隣接既存建物が手前に来るためで、座標ずれの証拠ではない。
+  - **道路2件(`pickTranslucentDepth` 無効)**: 3視点×2件すべて `absent-or-missing`。ハル内(14〜21画素)の drillPick は**すべて `none`(道路も地面も何も返さない)**で、対象道路IDが取れなかった=**道路の描画位置は測定できていない**(合格ではない)。原因は未確定: 面(`PerInstanceColorAppearance` translucent Primitive)が視野付近のみ `vcull` で遅延マウントされ未マウント、または translucent の pick 不可、のどちらかと推定(**未検証**)。道路の1視点スキャンは62〜114秒と重い。
+- 区別: 背後=occluded、欠測/未マウント=absent、画面外=offscreen、一致画素不足=few-matched。いずれも aligned にしない。
+- **本体不具合は実証されていない**ため本体修正なし。一律移動・既存資産上書きなし。JSエラー 0、404 は既知の未配置のみ。区切替後(afterSwitch)の再測定は時間のため省略(summary 未生成、行のみ保存)。完了 0/24 不変。
+- 未実施(合格にしない): 道路IDの取得(vcull 無効化=`?vcull=0` での再測定、または描画直前の実頂点との比較)、標本拡大、補完 precision 低下の原因、既存建物の斜視 occluded 内訳、河川、実GPU、wardgroups、保留、lock外、正式採用。
+- 集計: `docs/supplement/render-vs-lonlat-fukushima-1227f-idmatch.json`(ID・座標なし)。
+- 再開点: `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer ...`→`cp -al ... temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 ...`→`verify-render-vs-lonlat ... --idmatch 1 --px-step 8 --bldg-n 2 --sup-n 2 --road-n 2 --budget-min 17`。次は道路のみ `?vcull=0` 相当で再測定(未実装)。
