@@ -91,7 +91,7 @@ async function main() {
   const rsample = pickEven(roads, RN);
   // --- 標本: 補完(overlay 局所座標の逆変換。独立度は低い) ---
   let ssample = []; if (SN) { const ovDir = path.resolve(opt('overlay-dir')), man = JSON.parse(fs.readFileSync(path.join(ovDir, 'manifest.json'), 'utf8')), cs = []; for (const t of man.tiles) { const j = JSON.parse(fs.readFileSync(path.join(ovDir, t.file), 'utf8')); for (const b of j.buildings) { const ring = Array.isArray(b.polys) ? b.polys[0][0] : b.fp; if (ring && ring.length >= 4 && ring.length <= 12 && ringArea(ring) >= 40) cs.push({ kind: 'supplement', id: b.id, ring: ring.map(([x, z]) => ({ ...toLL(x, z), h: 0 })), z0: b.z0 || 0, h: typeof b.h === 'number' && b.h > 0 ? b.h : 0 }); } } ssample = pickEven(cs, SN); }
-  const samples = [...bsample, ...rsample, ...ssample];
+  const samples = [...bsample, ...ssample, ...rsample];
   const R = { schema: 'livecity.render-vs-lonlat/1', ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1' + (SN ? '&supplement=1' : ''), coordinateConvention: 'znorth-neg-v1',
     truth: { building: '元 bldg GML lod0FootPrint(緯度 経度、PROJ 非経由)', road: '元 tran GML lod1MultiSurface 外周(PROJ 非経由)', supplement: 'overlay 局所座標の逆変換(builder 式の逆。生 Overture ではなく独立度は低い)' },
     populationFilter: R0, sampleSizes: { building: bsample.length, road: rsample.length, supplement: ssample.length }, rows: [], summary: {}, afterSwitch: null, jsErrors: 0, bad: {}, noCorrectionApplied: true, publishable: false };

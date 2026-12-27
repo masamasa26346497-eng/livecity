@@ -1,0 +1,1360 @@
+{
+ "schema": "livecity.render-vs-lonlat/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1",
+ "coordinateConvention": "znorth-neg-v1",
+ "truth": {
+  "building": "元 bldg GML lod0FootPrint(緯度 経度、PROJ 非経由)",
+  "road": "元 tran GML lod1MultiSurface 外周(PROJ 非経由)",
+  "supplement": "overlay 局所座標の逆変換(builder 式の逆。生 Overture ではなく独立度は低い)"
+ },
+ "populationFilter": {
+  "bldInTileset": [
+   5770,
+   17392
+  ]
+ },
+ "sampleSizes": {
+  "building": 6,
+  "road": 4,
+  "supplement": 6
+ },
+ "rows": [
+  {
+   "n": 1,
+   "kind": "building",
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "bands": {
+      "foot": {
+       "n": 149,
+       "insideFracAt0": 0.09,
+       "outsideP50": 2.18,
+       "outsideP90": 5.83,
+       "outsideMax": 9.79,
+       "bestShift": {
+        "dE": -2.5,
+        "dN": 8,
+        "frac": 0.52
+       },
+       "shiftM": 8.38,
+       "gainOverZero": 0.43,
+       "uMedian": 0,
+       "verdict": "inconclusive-edge"
+      },
+      "roof": {
+       "n": 206,
+       "insideFracAt0": 0.88,
+       "outsideP50": 0,
+       "outsideP90": 3.37,
+       "outsideMax": 10.44,
+       "bestShift": {
+        "dE": 0,
+        "dN": 0,
+        "frac": 0.88
+       },
+       "shiftM": 0,
+       "gainOverZero": 0,
+       "uMedian": 8.4,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 24
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.51,
+     "pickKinds": {
+      "filtered": 645
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1024,
+     "n": 379,
+     "insideFracAt0": 0.51,
+     "outsideP50": 0.46,
+     "outsideP90": 5.62,
+     "outsideMax": 10.44,
+     "bestShift": {
+      "dE": 1,
+      "dN": -1,
+      "frac": 0.53
+     },
+     "shiftM": 1.41,
+     "gainOverZero": 0.02,
+     "uMedian": 8.4,
+     "verdict": "aligned",
+     "expectedRoofU": 8.4,
+     "dHeight": 0
+    },
+    "oblique-N": {
+     "bands": {
+      "foot": {
+       "n": 6,
+       "insideFracAt0": 0.17,
+       "outsideP50": 6.34,
+       "outsideP90": 7.93,
+       "outsideMax": 7.93,
+       "bestShift": {
+        "dE": -7,
+        "dN": 2.5,
+        "frac": 0.83
+       },
+       "shiftM": 7.43,
+       "gainOverZero": 0.67,
+       "uMedian": 0.06,
+       "verdict": "few-points"
+      },
+      "roof": {
+       "n": 131,
+       "insideFracAt0": 0.92,
+       "outsideP50": 0,
+       "outsideP90": 0,
+       "outsideMax": 6.78,
+       "bestShift": {
+        "dE": 0,
+        "dN": 0,
+        "frac": 0.92
+       },
+       "shiftM": 0,
+       "gainOverZero": 0,
+       "uMedian": 8.45,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 9
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.31,
+     "pickKinds": {
+      "filtered": 878
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1024,
+     "n": 146,
+     "insideFracAt0": 0.86,
+     "outsideP50": 0,
+     "outsideP90": 4.31,
+     "outsideMax": 8.85,
+     "bestShift": {
+      "dE": 0,
+      "dN": 0,
+      "frac": 0.86
+     },
+     "shiftM": 0,
+     "gainOverZero": 0,
+     "uMedian": 8.45,
+     "verdict": "aligned",
+     "expectedRoofU": 8.4,
+     "dHeight": 0.05
+    },
+    "oblique-S": {
+     "bands": {
+      "foot": {
+       "n": 66,
+       "insideFracAt0": 0.26,
+       "outsideP50": 1.8,
+       "outsideP90": 5.13,
+       "outsideMax": 8.35,
+       "bestShift": {
+        "dE": -4,
+        "dN": 6,
+        "frac": 0.8
+       },
+       "shiftM": 7.21,
+       "gainOverZero": 0.55,
+       "uMedian": 0.05,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 175,
+       "insideFracAt0": 0.75,
+       "outsideP50": 0,
+       "outsideP90": 2.51,
+       "outsideMax": 9.27,
+       "bestShift": {
+        "dE": 0,
+        "dN": 0,
+        "frac": 0.75
+       },
+       "shiftM": 0,
+       "gainOverZero": 0,
+       "uMedian": 8.45,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 80
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.31,
+     "pickKinds": {
+      "filtered": 703
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1024,
+     "n": 321,
+     "insideFracAt0": 0.64,
+     "outsideP50": 0,
+     "outsideP90": 3.39,
+     "outsideMax": 9.27,
+     "bestShift": {
+      "dE": 0,
+      "dN": 0.5,
+      "frac": 0.66
+     },
+     "shiftM": 0.5,
+     "gainOverZero": 0.02,
+     "uMedian": 7.74,
+     "verdict": "aligned",
+     "expectedRoofU": 8.4,
+     "dHeight": -0.66
+    }
+   }
+  },
+  {
+   "n": 2,
+   "kind": "building",
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "bands": {
+      "foot": {
+       "n": 105,
+       "insideFracAt0": 0.16,
+       "outsideP50": 2.54,
+       "outsideP90": 6.43,
+       "outsideMax": 8.88,
+       "bestShift": {
+        "dE": -4,
+        "dN": -4.5,
+        "frac": 0.36
+       },
+       "shiftM": 6.02,
+       "gainOverZero": 0.2,
+       "uMedian": 0,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 51,
+       "insideFracAt0": 0.92,
+       "outsideP50": 0,
+       "outsideP90": 0,
+       "outsideMax": 7.49,
+       "bestShift": {
+        "dE": 0,
+        "dN": -0.5,
+        "frac": 0.94
+       },
+       "shiftM": 0.5,
+       "gainOverZero": 0.02,
+       "uMedian": 6.7,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 23
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.49,
+     "pickKinds": {
+      "filtered": 845
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 2,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1024,
+     "n": 179,
+     "insideFracAt0": 0.36,
+     "outsideP50": 1.66,
+     "outsideP90": 5.65,
+     "outsideMax": 8.88,
+     "bestShift": {
+      "dE": 0.5,
+      "dN": 0,
+      "frac": 0.39
+     },
+     "shiftM": 0.5,
+     "gainOverZero": 0.03,
+     "uMedian": 0,
+     "verdict": "aligned",
+     "expectedRoofU": 6.7,
+     "dHeight": -6.7
+    },
+    "oblique-N": {
+     "bands": {
+      "foot": {
+       "n": 36,
+       "insideFracAt0": 0.08,
+       "outsideP50": 4.26,
+       "outsideP90": 7.15,
+       "outsideMax": 8.74,
+       "bestShift": {
+        "dE": -3,
+        "dN": -5.5,
+        "frac": 0.61
+       },
+       "shiftM": 6.26,
+       "gainOverZero": 0.53,
+       "uMedian": -0.05,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 43,
+       "insideFracAt0": 0.72,
+       "outsideP50": 0,
+       "outsideP90": 0.91,
+       "outsideMax": 3.21,
+       "bestShift": {
+        "dE": 0,
+        "dN": 0.5,
+        "frac": 0.91
+       },
+       "shiftM": 0.5,
+       "gainOverZero": 0.19,
+       "uMedian": 6.65,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 44
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.3,
+     "pickKinds": {
+      "filtered": 838
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 2,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 961,
+     "n": 123,
+     "insideFracAt0": 0.41,
+     "outsideP50": 1.07,
+     "outsideP90": 4.99,
+     "outsideMax": 8.74,
+     "bestShift": {
+      "dE": -2.5,
+      "dN": -4,
+      "frac": 0.6
+     },
+     "shiftM": 4.72,
+     "gainOverZero": 0.2,
+     "uMedian": 3.25,
+     "verdict": "shift-detected",
+     "expectedRoofU": 6.7,
+     "dHeight": -3.45
+    },
+    "oblique-S": {
+     "bands": {
+      "foot": {
+       "n": 15,
+       "insideFracAt0": 0.27,
+       "outsideP50": 2.33,
+       "outsideP90": 7.66,
+       "outsideMax": 8.49,
+       "bestShift": {
+        "dE": -2.5,
+        "dN": -2,
+        "frac": 0.47
+       },
+       "shiftM": 3.2,
+       "gainOverZero": 0.2,
+       "uMedian": -0.05,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 28,
+       "insideFracAt0": 0.79,
+       "outsideP50": 0,
+       "outsideP90": 1.71,
+       "outsideMax": 3.31,
+       "bestShift": {
+        "dE": 0,
+        "dN": -0.5,
+        "frac": 0.89
+       },
+       "shiftM": 0.5,
+       "gainOverZero": 0.11,
+       "uMedian": 6.65,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 28
+     },
+     "tries": 4,
+     "centerOk": false,
+     "cause": "measured",
+     "ppm": 4.3,
+     "pickKinds": {
+      "filtered": 890
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 2,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:other",
+     "scanned": 961,
+     "n": 71,
+     "insideFracAt0": 0.54,
+     "outsideP50": 0.12,
+     "outsideP90": 3.9,
+     "outsideMax": 8.49,
+     "bestShift": {
+      "dE": 0,
+      "dN": -0.5,
+      "frac": 0.56
+     },
+     "shiftM": 0.5,
+     "gainOverZero": 0.03,
+     "uMedian": 3.62,
+     "verdict": "aligned",
+     "expectedRoofU": 6.7,
+     "dHeight": -3.08
+    }
+   }
+  },
+  {
+   "n": 3,
+   "kind": "building",
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "bands": {
+      "foot": {
+       "n": 93,
+       "insideFracAt0": 0.15,
+       "outsideP50": 2.37,
+       "outsideP90": 5.14,
+       "outsideMax": 6.65,
+       "bestShift": {
+        "dE": -6,
+        "dN": 4.5,
+        "frac": 0.45
+       },
+       "shiftM": 7.5,
+       "gainOverZero": 0.3,
+       "uMedian": 0,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 66,
+       "insideFracAt0": 0.98,
+       "outsideP50": 0,
+       "outsideP90": 0,
+       "outsideMax": 1.97,
+       "bestShift": {
+        "dE": 0,
+        "dN": 0,
+        "frac": 0.98
+       },
+       "shiftM": 0,
+       "gainOverZero": 0,
+       "uMedian": 6.7,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 15
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.49,
+     "pickKinds": {
+      "filtered": 787
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 961,
+     "n": 174,
+     "insideFracAt0": 0.46,
+     "outsideP50": 0.92,
+     "outsideP90": 4.36,
+     "outsideMax": 6.65,
+     "bestShift": {
+      "dE": -1,
+      "dN": 0.5,
+      "frac": 0.47
+     },
+     "shiftM": 1.12,
+     "gainOverZero": 0.01,
+     "uMedian": 0,
+     "verdict": "aligned",
+     "expectedRoofU": 6.7,
+     "dHeight": -6.7
+    },
+    "oblique-N": {
+     "bands": {
+      "foot": {
+       "n": 34,
+       "insideFracAt0": 0.18,
+       "outsideP50": 2.24,
+       "outsideP90": 3.85,
+       "outsideMax": 5.38,
+       "bestShift": {
+        "dE": -4,
+        "dN": -2.5,
+        "frac": 0.74
+       },
+       "shiftM": 4.72,
+       "gainOverZero": 0.56,
+       "uMedian": -0.05,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 66,
+       "insideFracAt0": 0.64,
+       "outsideP50": 0,
+       "outsideP90": 2.97,
+       "outsideMax": 4.67,
+       "bestShift": {
+        "dE": -1,
+        "dN": 2.5,
+        "frac": 0.8
+       },
+       "shiftM": 2.69,
+       "gainOverZero": 0.17,
+       "uMedian": 6.65,
+       "verdict": "shift-detected"
+      },
+      "wallOrOther": 30
+     },
+     "tries": 4,
+     "centerOk": false,
+     "cause": "measured",
+     "ppm": 4.3,
+     "pickKinds": {
+      "filtered": 1166
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:other",
+     "scanned": 1296,
+     "n": 130,
+     "insideFracAt0": 0.46,
+     "outsideP50": 1.29,
+     "outsideP90": 3.38,
+     "outsideMax": 5.38,
+     "bestShift": {
+      "dE": -2.5,
+      "dN": 2.5,
+      "frac": 0.54
+     },
+     "shiftM": 3.54,
+     "gainOverZero": 0.08,
+     "uMedian": 5.73,
+     "verdict": "shift-detected",
+     "expectedRoofU": 6.7,
+     "dHeight": -0.97
+    },
+    "oblique-S": {
+     "bands": {
+      "foot": {
+       "n": 44,
+       "insideFracAt0": 0.05,
+       "outsideP50": 3.44,
+       "outsideP90": 5.28,
+       "outsideMax": 6.25,
+       "bestShift": {
+        "dE": -7,
+        "dN": 4,
+        "frac": 0.77
+       },
+       "shiftM": 8.06,
+       "gainOverZero": 0.73,
+       "uMedian": -0.05,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 15,
+       "insideFracAt0": 0.87,
+       "outsideP50": 0,
+       "outsideP90": 4.36,
+       "outsideMax": 4.47,
+       "bestShift": {
+        "dE": 0,
+        "dN": 0,
+        "frac": 0.87
+       },
+       "shiftM": 0,
+       "gainOverZero": 0,
+       "uMedian": 6.65,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 12
+     },
+     "tries": 4,
+     "centerOk": false,
+     "cause": "measured",
+     "ppm": 4.3,
+     "pickKinds": {
+      "filtered": 1225
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:other",
+     "scanned": 1296,
+     "n": 71,
+     "insideFracAt0": 0.34,
+     "outsideP50": 2.31,
+     "outsideP90": 4.89,
+     "outsideMax": 6.25,
+     "bestShift": {
+      "dE": -6,
+      "dN": 4,
+      "frac": 0.8
+     },
+     "shiftM": 7.21,
+     "gainOverZero": 0.46,
+     "uMedian": -0.05,
+     "verdict": "shift-detected",
+     "expectedRoofU": 6.7,
+     "dHeight": -6.75
+    }
+   }
+  },
+  {
+   "n": 4,
+   "kind": "building",
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "bands": {
+      "foot": {
+       "n": 139,
+       "insideFracAt0": 0.08,
+       "outsideP50": 2.69,
+       "outsideP90": 4.77,
+       "outsideMax": 6.36,
+       "bestShift": {
+        "dE": -4.5,
+        "dN": 3.5,
+        "frac": 0.33
+       },
+       "shiftM": 5.7,
+       "gainOverZero": 0.25,
+       "uMedian": 0,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 71,
+       "insideFracAt0": 0.79,
+       "outsideP50": 0,
+       "outsideP90": 2.23,
+       "outsideMax": 4.21,
+       "bestShift": {
+        "dE": 0.5,
+        "dN": 0.5,
+        "frac": 0.85
+       },
+       "shiftM": 0.71,
+       "gainOverZero": 0.06,
+       "uMedian": 10.4,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 0
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.53,
+     "pickKinds": {
+      "filtered": 690
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 900,
+     "n": 210,
+     "insideFracAt0": 0.32,
+     "outsideP50": 1.83,
+     "outsideP90": 4.41,
+     "outsideMax": 6.36,
+     "bestShift": {
+      "dE": 2,
+      "dN": 1.5,
+      "frac": 0.34
+     },
+     "shiftM": 2.5,
+     "gainOverZero": 0.02,
+     "uMedian": 0,
+     "verdict": "aligned",
+     "expectedRoofU": 10.4,
+     "dHeight": -10.4
+    },
+    "oblique-N": {
+     "bands": {
+      "foot": {
+       "n": 114,
+       "insideFracAt0": 0.17,
+       "outsideP50": 2.34,
+       "outsideP90": 4.32,
+       "outsideMax": 6.3,
+       "bestShift": {
+        "dE": 3.5,
+        "dN": -4,
+        "frac": 0.46
+       },
+       "shiftM": 5.32,
+       "gainOverZero": 0.3,
+       "uMedian": 0.06,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 84,
+       "insideFracAt0": 0.8,
+       "outsideP50": 0,
+       "outsideP90": 2.28,
+       "outsideMax": 4.3,
+       "bestShift": {
+        "dE": 0.5,
+        "dN": 0.5,
+        "frac": 0.83
+       },
+       "shiftM": 0.71,
+       "gainOverZero": 0.04,
+       "uMedian": 10.46,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 86
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.32,
+     "pickKinds": {
+      "filtered": 1012
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1296,
+     "n": 284,
+     "insideFracAt0": 0.54,
+     "outsideP50": 0.1,
+     "outsideP90": 3.46,
+     "outsideMax": 6.3,
+     "bestShift": {
+      "dE": 1,
+      "dN": -1,
+      "frac": 0.57
+     },
+     "shiftM": 1.41,
+     "gainOverZero": 0.03,
+     "uMedian": 3.86,
+     "verdict": "aligned",
+     "expectedRoofU": 10.4,
+     "dHeight": -6.54
+    },
+    "oblique-S": {
+     "bands": {
+      "foot": {
+       "n": 30,
+       "insideFracAt0": 0.13,
+       "outsideP50": 2.82,
+       "outsideP90": 4.53,
+       "outsideMax": 4.96,
+       "bestShift": {
+        "dE": -4.5,
+        "dN": -1,
+        "frac": 0.8
+       },
+       "shiftM": 4.61,
+       "gainOverZero": 0.67,
+       "uMedian": 0.06,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 85,
+       "insideFracAt0": 0.78,
+       "outsideP50": 0,
+       "outsideP90": 2.52,
+       "outsideMax": 4.48,
+       "bestShift": {
+        "dE": 1,
+        "dN": 0.5,
+        "frac": 0.84
+       },
+       "shiftM": 1.12,
+       "gainOverZero": 0.06,
+       "uMedian": 10.46,
+       "verdict": "shift-detected"
+      },
+      "wallOrOther": 91
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.32,
+     "pickKinds": {
+      "filtered": 1090
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1296,
+     "n": 206,
+     "insideFracAt0": 0.63,
+     "outsideP50": 0,
+     "outsideP90": 3.62,
+     "outsideMax": 4.96,
+     "bestShift": {
+      "dE": 1.5,
+      "dN": 0,
+      "frac": 0.69
+     },
+     "shiftM": 1.5,
+     "gainOverZero": 0.06,
+     "uMedian": 7.75,
+     "verdict": "shift-detected",
+     "expectedRoofU": 10.4,
+     "dHeight": -2.65
+    }
+   }
+  },
+  {
+   "n": 5,
+   "kind": "building",
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "bands": {
+      "foot": {
+       "n": 32,
+       "insideFracAt0": 0.06,
+       "outsideP50": 2.73,
+       "outsideP90": 5.33,
+       "outsideMax": 6.48,
+       "bestShift": {
+        "dE": -3,
+        "dN": 4.5,
+        "frac": 0.59
+       },
+       "shiftM": 5.41,
+       "gainOverZero": 0.53,
+       "uMedian": 0,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 127,
+       "insideFracAt0": 0.39,
+       "outsideP50": 1.38,
+       "outsideP90": 3.79,
+       "outsideMax": 5.9,
+       "bestShift": {
+        "dE": 1.5,
+        "dN": -0.5,
+        "frac": 0.41
+       },
+       "shiftM": 1.58,
+       "gainOverZero": 0.02,
+       "uMedian": 7.8,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 1
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.5,
+     "pickKinds": {
+      "filtered": 929
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 2,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1089,
+     "n": 160,
+     "insideFracAt0": 0.33,
+     "outsideP50": 1.66,
+     "outsideP90": 4.47,
+     "outsideMax": 6.48,
+     "bestShift": {
+      "dE": 1.5,
+      "dN": -0.5,
+      "frac": 0.34
+     },
+     "shiftM": 1.58,
+     "gainOverZero": 0.02,
+     "uMedian": 7.8,
+     "verdict": "aligned",
+     "expectedRoofU": 7.8,
+     "dHeight": 0
+    },
+    "oblique-N": {
+     "bands": {
+      "foot": {
+       "n": 0,
+       "verdict": "no-points"
+      },
+      "roof": {
+       "n": 89,
+       "insideFracAt0": 0.42,
+       "outsideP50": 1.26,
+       "outsideP90": 4.38,
+       "outsideMax": 6.25,
+       "bestShift": {
+        "dE": 2.5,
+        "dN": 1,
+        "frac": 0.43
+       },
+       "shiftM": 2.69,
+       "gainOverZero": 0.01,
+       "uMedian": 7.86,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 7
+     },
+     "tries": 4,
+     "centerOk": false,
+     "cause": "measured",
+     "ppm": 4.31,
+     "pickKinds": {
+      "filtered": 928
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 2,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:other",
+     "scanned": 1024,
+     "n": 96,
+     "insideFracAt0": 0.39,
+     "outsideP50": 1.26,
+     "outsideP90": 4.23,
+     "outsideMax": 6.25,
+     "bestShift": {
+      "dE": 1,
+      "dN": -1,
+      "frac": 0.43
+     },
+     "shiftM": 1.41,
+     "gainOverZero": 0.04,
+     "uMedian": 7.86,
+     "verdict": "aligned",
+     "expectedRoofU": 7.8,
+     "dHeight": 0.06
+    },
+    "oblique-S": {
+     "bands": {
+      "foot": {
+       "n": 6,
+       "insideFracAt0": 0,
+       "outsideP50": 2.27,
+       "outsideP90": 5.3,
+       "outsideMax": 5.3,
+       "bestShift": {
+        "dE": -2.5,
+        "dN": 2.5,
+        "frac": 0.83
+       },
+       "shiftM": 3.54,
+       "gainOverZero": 0.83,
+       "uMedian": 0.06,
+       "verdict": "few-points"
+      },
+      "roof": {
+       "n": 80,
+       "insideFracAt0": 0.35,
+       "outsideP50": 1.48,
+       "outsideP90": 3.66,
+       "outsideMax": 4.76,
+       "bestShift": {
+        "dE": -0.5,
+        "dN": 0.5,
+        "frac": 0.43
+       },
+       "shiftM": 0.71,
+       "gainOverZero": 0.08,
+       "uMedian": 7.86,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 12
+     },
+     "tries": 4,
+     "centerOk": false,
+     "cause": "measured",
+     "ppm": 4.31,
+     "pickKinds": {
+      "filtered": 926
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 2,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:other",
+     "scanned": 1024,
+     "n": 98,
+     "insideFracAt0": 0.32,
+     "outsideP50": 1.66,
+     "outsideP90": 3.59,
+     "outsideMax": 5.3,
+     "bestShift": {
+      "dE": -2,
+      "dN": 2,
+      "frac": 0.45
+     },
+     "shiftM": 2.83,
+     "gainOverZero": 0.13,
+     "uMedian": 7.86,
+     "verdict": "shift-detected",
+     "expectedRoofU": 7.8,
+     "dHeight": 0.06
+    }
+   }
+  },
+  {
+   "n": 6,
+   "kind": "building",
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "bands": {
+      "foot": {
+       "n": 87,
+       "insideFracAt0": 0.09,
+       "outsideP50": 2.23,
+       "outsideP90": 3.75,
+       "outsideMax": 4.69,
+       "bestShift": {
+        "dE": -4,
+        "dN": -2.5,
+        "frac": 0.44
+       },
+       "shiftM": 4.72,
+       "gainOverZero": 0.34,
+       "uMedian": 0,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 105,
+       "insideFracAt0": 0.79,
+       "outsideP50": 0,
+       "outsideP90": 2.78,
+       "outsideMax": 3.47,
+       "bestShift": {
+        "dE": -0.5,
+        "dN": 1,
+        "frac": 0.8
+       },
+       "shiftM": 1.12,
+       "gainOverZero": 0.01,
+       "uMedian": 6.4,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 1
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.49,
+     "pickKinds": {
+      "filtered": 831
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 15
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1024,
+     "n": 193,
+     "insideFracAt0": 0.47,
+     "outsideP50": 0.91,
+     "outsideP90": 3.28,
+     "outsideMax": 4.69,
+     "bestShift": {
+      "dE": -1,
+      "dN": -1.5,
+      "frac": 0.5
+     },
+     "shiftM": 1.8,
+     "gainOverZero": 0.03,
+     "uMedian": 5.5,
+     "verdict": "aligned",
+     "expectedRoofU": 6.4,
+     "dHeight": -0.9
+    },
+    "oblique-N": {
+     "bands": {
+      "foot": {
+       "n": 47,
+       "insideFracAt0": 0.06,
+       "outsideP50": 2.01,
+       "outsideP90": 3.23,
+       "outsideMax": 4.82,
+       "bestShift": {
+        "dE": -4,
+        "dN": -2.5,
+        "frac": 0.53
+       },
+       "shiftM": 4.72,
+       "gainOverZero": 0.47,
+       "uMedian": 0.04,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 86,
+       "insideFracAt0": 0.84,
+       "outsideP50": 0,
+       "outsideP90": 1.63,
+       "outsideMax": 3.4,
+       "bestShift": {
+        "dE": -0.5,
+        "dN": -1.5,
+        "frac": 0.86
+       },
+       "shiftM": 1.58,
+       "gainOverZero": 0.02,
+       "uMedian": 6.44,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 10
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.3,
+     "pickKinds": {
+      "filtered": 1153
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 2,
+       "loaded": true,
+       "sse": 16,
+       "n": 18
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1296,
+     "n": 143,
+     "insideFracAt0": 0.57,
+     "outsideP50": 0,
+     "outsideP90": 2.81,
+     "outsideMax": 4.82,
+     "bestShift": {
+      "dE": -0.5,
+      "dN": -2.5,
+      "frac": 0.62
+     },
+     "shiftM": 2.55,
+     "gainOverZero": 0.05,
+     "uMedian": 6.14,
+     "verdict": "shift-detected",
+     "expectedRoofU": 6.4,
+     "dHeight": -0.26
+    },
+    "oblique-S": {
+     "bands": {
+      "foot": {
+       "n": 67,
+       "insideFracAt0": 0,
+       "outsideP50": 2.49,
+       "outsideP90": 4.2,
+       "outsideMax": 5.25,
+       "bestShift": {
+        "dE": -4,
+        "dN": 1,
+        "frac": 0.43
+       },
+       "shiftM": 4.12,
+       "gainOverZero": 0.43,
+       "uMedian": 0.04,
+       "verdict": "shift-detected"
+      },
+      "roof": {
+       "n": 94,
+       "insideFracAt0": 0.83,
+       "outsideP50": 0,
+       "outsideP90": 1.74,
+       "outsideMax": 2.86,
+       "bestShift": {
+        "dE": 0,
+        "dN": 1,
+        "frac": 0.87
+       },
+       "shiftM": 1,
+       "gainOverZero": 0.04,
+       "uMedian": 6.44,
+       "verdict": "aligned"
+      },
+      "wallOrOther": 6
+     },
+     "tries": 1,
+     "centerOk": true,
+     "cause": "measured",
+     "ppm": 4.3,
+     "pickKinds": {
+      "filtered": 1129
+     },
+     "dbg": [
+      {
+       "show": true,
+       "sel": 1,
+       "loaded": true,
+       "sse": 16,
+       "n": 18
+      }
+     ],
+     "centerKind": "bld:self",
+     "scanned": 1296,
+     "n": 167,
+     "insideFracAt0": 0.48,
+     "outsideP50": 0.88,
+     "outsideP90": 3.11,
+     "outsideMax": 5.25,
+     "bestShift": {
+      "dE": 0.5,
+      "dN": 1.5,
+      "frac": 0.53
+     },
+     "shiftM": 1.58,
+     "gainOverZero": 0.05,
+     "uMedian": 6.13,
+     "verdict": "shift-detected",
+     "expectedRoofU": 6.4,
+     "dHeight": -0.27
+    }
+   }
+  }
+ ],
+ "summary": {},
+ "afterSwitch": null,
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 15,
+  "404 ward-vector-layer:waterways": 1,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "noCorrectionApplied": true,
+ "publishable": false,
+ "viewerReadyMs": 2226,
+ "optionReadyMs": 29318,
+ "buildingReadyMs": 1581,
+ "supReadyMs": 80,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970
+   }
+  }
+ }
+}
