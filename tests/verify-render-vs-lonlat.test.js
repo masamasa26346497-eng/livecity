@@ -46,3 +46,12 @@ test('ハーネス配線: PROJ を使わず fromDegrees で正解を作り、区
   assert.ok(s.includes('publishable: false'));
   assert.ok(s.includes("住吉は対象外"));
 });
+
+import { splitBands } from '../tools/supplement/verify-render-vs-lonlat.mjs';
+test('splitBands: 足元帯・屋根帯・壁中間を分離する', async () => {
+  const pts = [[0, 0, 0.2], [1, 0, 0.8], [0, 1, 5], [1, 1, 9.5], [2, 2, 10]];
+  const a = splitBands(pts, 0, 10);
+  assert.equal(a.foot.length, 2); assert.equal(a.roof.length, 2);
+  const b = splitBands(pts, 0, null); // 高さ不明: 最大uから帯
+  assert.equal(b.roof.length, 2); assert.equal(b.foot.length, 2);
+});

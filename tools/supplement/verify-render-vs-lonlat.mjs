@@ -36,12 +36,20 @@ export function fitCloud(points, ring, opts = {}) {
   return { n: points.length, insideFracAt0: r2(at0), outsideP50: r2(q(od, .5)), outsideP90: r2(q(od, .9)), outsideMax: r2(od[od.length - 1]), bestShift: { dE: best.dx, dN: best.dy, frac: r2(best.f) }, shiftM: r2(Math.hypot(best.dx, best.dy)), gainOverZero: r2(best.f - at0), uMedian: r2(q(us, .5)) };
 }
 /** 判定: 0 からの最尤シフトが小さい(<=1m)か、改善が僅か(<0.05)なら「整合」。範囲端なら inconclusive。 */
-export function judgeFit(f, range = 8) {
+export function judgeFit(f, range = 8, minN = 30) {
   if (!f || !f.n) return 'no-points';
-  if (f.n < 30) return 'few-points';
+  if (f.n < minN) return 'few-points';
   const edge = Math.abs(f.bestShift.dE) >= range - 1e-9 || Math.abs(f.bestShift.dN) >= range - 1e-9;
   if (f.shiftM <= 1 || f.gainOverZero < 0.05) return 'aligned';
   return edge ? 'inconclusive-edge' : 'shift-detected';
+}
+/** 点群(ENU [e,n,u])を足元帯(u<=z0+footTop)と屋根帯(u>=roofU-roofBand)に分ける。壁の中間高さは除外。屋根高さ不明(roofU=null)は点群最大uから roofBand 内を屋根とする。 */
+export function splitBands(points, z0 = 0, roofU = null, opts = {}) {
+  const footTop = opts.footTop ?? 1.0, roofBand = opts.roofBand ?? 1.2;
+  const foot = points.filter((p) => p[2] <= z0 + footTop);
+  const top = roofU !== null && Number.isFinite(roofU) ? roofU : (points.length ? Math.max(...points.map((p) => p[2])) : 0);
+  const roof = points.filter((p) => p[2] >= top - roofBand && p[2] > z0 + footTop);
+  return { foot, roof };
 }
 const ringArea = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a / 2); };
 /** 建物 gml の lod0FootPrint から最大面積外周(lat/lon/h)を返す。 */
@@ -119,7 +127,9 @@ async function main() {
  const dbg=(()=>{const o=[];const ps=sc.primitives;for(let i=0;i<ps.length;i++){const q=ps.get(i);if(q&&q.tilesLoaded!==undefined)o.push({show:q.show,sel:(q._selectedTiles||[]).length,loaded:q.tilesLoaded,sse:q.maximumScreenSpaceError,n:q._statistics&&q._statistics.numberOfTilesWithContentReady})}return o.slice(0,6)})();return {dbg,proj:true,inView:true,ppm:Math.round(ppm*100)/100,half,step,scanned:tot,kinds,centerKind,ring:ringE,pts}})()`); };
   const measure = async (s, view) => { const t1 = Date.now(); await ev(cam(s, view).js); await sleep(2500); await calm(); for (let k = 0; k < 6; k++) { await ev('window.__lcViewer.scene.render()'); await sleep(700); } const t2 = Date.now(); let r = await scan(s), tries = 1; const good = (x) => x && x.inView && ((s.kind === 'road') ? x.pts.length >= 30 && x.pts.filter((p) => p[2] > 0.3).length >= 15 : /self/.test(x.centerKind || '')); while (!good(r) && r && r.inView && tries < 4) { for (let k = 0; k < 6; k++) { await ev('window.__lcViewer.scene.render()'); await sleep(900); } r = await scan(s); tries++; } lg(`  ${s.kind}/${view}: settle ${t2 - t1}ms scan ${Date.now() - t2}ms`); if (!r || r.__err) return { cause: 'error:' + (r && r.__err) }; if (!r.proj) return { cause: 'not-projected' }; if (!r.inView) return { cause: 'offscreen' };
     const ringE = r.ring.map((p) => [p[0], p[1]]), fit = fitCloud(r.pts, ringE), j = judgeFit(fit);
-    const expU = s.kind === 'building' || s.kind === 'supplement' ? (s.z0 || 0) + (s.h || 0) : null; return { tries, centerOk: !!good(r), cause: r.pts.length ? 'measured' : 'no-target-pixels', ppm: r.ppm, pickKinds: r.kinds, dbg: r.dbg, centerKind: r.centerKind, scanned: r.scanned, ...fit, verdict: j, expectedRoofU: expU, dHeight: expU !== null && fit.uMedian !== null && s.h ? r2(fit.uMedian - expU) : null }; };
+    const expU = s.kind === 'building' || s.kind === 'supplement' ? (s.z0 || 0) + (s.h || 0) : null;
+    let bands = null; if (s.kind !== 'road') { const sp = splitBands(r.pts, s.z0 || 0, s.h ? expU : null), ff = fitCloud(sp.foot, ringE), rf = fitCloud(sp.roof, ringE); bands = { foot: { ...ff, verdict: judgeFit(ff, 8, 12) }, roof: { ...rf, verdict: judgeFit(rf, 8, 12) }, wallOrOther: r.pts.length - sp.foot.length - sp.roof.length }; }
+    return { bands,  tries, centerOk: !!good(r), cause: r.pts.length ? 'measured' : 'no-target-pixels', ppm: r.ppm, pickKinds: r.kinds, dbg: r.dbg, centerKind: r.centerKind, scanned: r.scanned, ...fit, verdict: j, expectedRoofU: expU, dHeight: expU !== null && fit.uMedian !== null && s.h ? r2(fit.uMedian - expU) : null }; };
   try {
     await page.send('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/mission37g-osaka-24ward-mvp.html?ext45=1${SN ? '&supplement=1' : ''}` });
     R.viewerReadyMs = await until('!!window.__lcViewer && !!window.__mission37g', 90000);
@@ -142,7 +152,8 @@ async function main() {
     const tally = (o, k) => { o[k] = (o[k] || 0) + 1; };
     for (const kind of ['building', 'road', 'supplement']) { const rs = R.rows.filter((r) => r.kind === kind); if (!rs.length) continue; const S = R.summary[kind] = { n: rs.length, byHeightKnown: undefined };
       for (const vn of VIEWS) { const vs = rs.map((r) => r.views[vn]), m = vs.filter((v) => v.cause === 'measured'); const verd = {}; vs.forEach((v) => tally(verd, v.verdict || v.cause)); const sh = m.map((v) => v.shiftM).filter(Number.isFinite).sort((p, q2) => p - q2), dh = m.map((v) => v.dHeight).filter(Number.isFinite).sort((p, q2) => p - q2), inF = m.map((v) => v.insideFracAt0).filter(Number.isFinite).sort((p, q2) => p - q2);
-        S[vn] = { measured: m.length, verdicts: verd, shiftM: { p50: q(sh, .5), max: sh.length ? sh[sh.length - 1] : null }, insideFracAt0: { p50: q(inF, .5), min: inF[0] ?? null }, dHeightP50: q(dh, .5) }; } delete S.byHeightKnown; }
+        const bs = (bn) => { const bb = m.map((v) => v.bands && v.bands[bn]).filter((x) => x && x.n >= 12); const v2 = {}; bb.forEach((x) => tally(v2, x.verdict)); const sh2 = bb.map((x) => x.shiftM).filter(Number.isFinite).sort((p, q2) => p - q2); return { rowsWithBand: bb.length, verdicts: v2, shiftM: { p50: q(sh2, .5), max: sh2.length ? sh2[sh2.length - 1] : null } }; };
+        S[vn] = { footBand: kind === 'road' ? undefined : bs('foot'), roofBand: kind === 'road' ? undefined : bs('roof'), measured: m.length, verdicts: verd, shiftM: { p50: q(sh, .5), max: sh.length ? sh[sh.length - 1] : null }, insideFracAt0: { p50: q(inF, .5), min: inF[0] ?? null }, dHeightP50: q(dh, .5) }; } delete S.byHeightKnown; }
     R.ok = R.jsErrors === 0;
   } catch (e) { R.fatal = String(e.message).slice(0, 200); }
   save(); try { await b.close(); } catch {} srv.close(); console.log(JSON.stringify({ out, sampleSizes: R.sampleSizes, scene: R.scene, summary: R.summary, afterSwitch: R.afterSwitch && R.afterSwitch.rows.length, jsErrors: R.jsErrors, fatal: R.fatal || null }, null, 1)); process.exit(0);
