@@ -52,3 +52,23 @@ test('launcher: autoDiagnoseAlignment は匿名ログを書き、層なし区は
   const txt = fs.readFileSync(path.join(repo, 'logs', 'ward24-alignment.json'), 'utf8'); assert.ok(!txt.includes(w) && !txt.includes(l) && !txt.includes(os.tmpdir()));
   assert.equal(autoDiagnoseAlignment(repo, null), null); assert.equal(autoDiagnoseAlignment(repo, d, { diag: () => { throw new Error('boom'); } }).totals.measured, 0);
 });
+test('launcher: 位置診断は福島・西を先頭に、開始/区ごと進捗/所要時間を出し、区ごとに匿名の途中結果を書く。住吉は対象外', () => {
+  const repo = tmp('repo-'), w = tmp('w-'), l = tmp('l-'); legacyTiles(w); roads(l);
+  const mk = (ward, code) => ({ ward, code, status: 'adopted', dir: w, layersDir: l });
+  const d = { wards: [mk('sumiyoshi', '27120'), mk('kita', '27127'), mk('nishi', '27106'), mk('fukushima', '27103')] };
+  const lines = [], order = []; let t = 0;
+  const s = autoDiagnoseAlignment(repo, d, { now: () => (t += 1000), log: (m) => lines.push(m), diag: (a) => { order.push(a.ward); const pf = path.join(repo, 'logs', 'ward24-alignment.partial.json'); if (order.length > 1) assert.equal(JSON.parse(fs.readFileSync(pf, 'utf8')).doneWards, order.length - 1); return diagnose(a); } });
+  assert.deepEqual(order, ['fukushima', 'nishi', 'kita']);
+  assert.equal(s.wards.find((x) => x.ward === 'sumiyoshi').status, 'excluded'); assert.equal(s.totals.excluded, 1); assert.equal(s.totals.measured, 3, JSON.stringify(s.wards.map((x) => [x.ward, x.status])));
+  assert.ok(lines[0].includes('開始') && lines.some((x) => x.includes('(1/3) fukushima: 完了')) && lines.some((x) => x.includes('診断完了')));
+  const part = JSON.parse(fs.readFileSync(path.join(repo, 'logs', 'ward24-alignment.partial.json'), 'utf8')); assert.equal(part.complete, true); assert.equal(part.doneWards, 3);
+  assert.ok(part.wards.every((x) => typeof x.elapsedMs === 'number' || x.status === 'excluded'));
+  for (const f of ['ward24-alignment.json', 'ward24-alignment.partial.json']) { const txt = fs.readFileSync(path.join(repo, 'logs', f), 'utf8'); assert.ok(!txt.includes(w) && !txt.includes(l) && !txt.includes(os.tmpdir())); }
+  assert.ok(!fs.existsSync(path.join(repo, 'logs', 'ward24-alignment.json.tmp')));
+});
+test('launcher: 診断が例外でも途中結果に error を残し、次の区へ進む', () => {
+  const repo = tmp('repo-'), w = tmp('w-'), l = tmp('l-'); legacyTiles(w); roads(l);
+  const d = { wards: [{ ward: 'fukushima', status: 'adopted', dir: w, layersDir: l }, { ward: 'x', status: 'adopted', dir: w, layersDir: l }] };
+  const s = autoDiagnoseAlignment(repo, d, { log: () => {}, diag: (a) => { if (a.ward === 'fukushima') throw new Error('boom'); return diagnose(a); } });
+  assert.equal(s.wards[0].status, 'error'); assert.equal(s.wards[1].status, 'measured');
+});

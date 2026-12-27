@@ -1973,3 +1973,10 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - JSエラー 0。404 は既知の未配置のみ。原因不明の旧19件の分類・保留は変更なし(昇格・削除・移動なし)。**完了 0/24 不変**。検収表にはゲート外標本として追記。
 - 未実施(合格にしない): 残13件の別標本(offset で標本が重なり新規は実質1件。標本抽出方式の見直しが必要)、既存の実高さ照合(sampleHeight 失敗原因)、河川中心線、実GPU、wardgroups、保留、lock外、正式採用、福島以外。
 - 再開点(429 なら停止し待って同コマンド): 前節と同じ。標本を変えるには `--per-cat 4 --offset 2` など別の分割(pickEven は offset 差が小さいと重なる)。
+
+## 位置診断の起動処理の可視化(PC「23区採用の後に何も出ない」対応)
+
+- `autoDiagnoseAlignment`: 開始メッセージ(対象区数)、区ごとの開始/完了/所要時間、失敗を表示。福島(27103)・西(27106)を先頭に診断。住吉(27120)は `excluded`。
+- 区ごとに `logs/ward24-alignment.partial.json`(匿名・原子的書込・`complete` フラグ付き)を更新。最終 `logs/ward24-alignment.json` の形式は互換(`totals.excluded`、`elapsedMs` を追加)。
+- 診断結果に `timingMs.{loadBuildings,analyze}` を追加。合成データ(点4万・道路3千本)で計算部は約0.5秒(offsetScan 470ms)で、遅いのは実PCのタイル読込(loadBuildingPoints)側と推定。**実PCでの所要時間は未測定**。計算結果は変えていない。
+- テスト(fixture): tests/diagnose-local-alignment.test.js 追加2件を含め pass。

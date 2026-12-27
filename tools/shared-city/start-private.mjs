@@ -99,23 +99,48 @@ export function autoAdoptLocalWards(repoRoot, roots = defaultRoots()) {
 }
 // Issue #77 P0: 採用した区ごとに、PC の建物タイルと 45I 道路/河川/鉄道の相対位置・frame・region高さを読み取り専用で自動診断する。
 // 匿名集計のみ logs/ward24-alignment.json(ローカル。自動送信なし)。失敗しても起動は止めない。補正・書換えはしない。層が無い区は layers-missing(合格にしない)。
-export function autoDiagnoseAlignment(repoRoot, d, { diag = diagnose } = {}) {
+export const ALIGNMENT_PRIORITY = ['fukushima', '27103', 'nishi', '27106'];
+function alignmentOrder(wards) {
+  const rank = (w) => { const i = ALIGNMENT_PRIORITY.findIndex((k) => String(w.ward) === k || String(w.code) === k); return i < 0 ? 99 : Math.floor(i / 2); };
+  return wards.map((w, i) => [w, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map((x) => x[0]);
+}
+// 住吉は位置診断の対象外(Issue #77 指示)。診断対象の判定は ward id/code で行い、除外は 'excluded' として記録する。
+const ALIGN_EXCLUDED = new Set(['sumiyoshi', '27120']);
+export function autoDiagnoseAlignment(repoRoot, d, { diag = diagnose, now = () => Date.now(), log = (m, o) => logLine(m, o) } = {}) {
   try {
     if (!d || !Array.isArray(d.wards)) return null;
-    const rows = [];
-    for (const w of d.wards) {
+    const logsDir = path.join(repoRoot, 'logs'); fs.mkdirSync(logsDir, { recursive: true });
+    const partialPath = path.join(logsDir, 'ward24-alignment.partial.json');
+    const writeAtomic = (file, obj) => { const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj, null, 1) + '\n'); fs.renameSync(tmp, file); };
+    const ordered = alignmentOrder(d.wards);
+    const todo = ordered.filter((w) => w.status === 'adopted' && w.layersDir && !ALIGN_EXCLUDED.has(String(w.ward)) && !ALIGN_EXCLUDED.has(String(w.code))).length;
+    const t0 = now(); const rows = []; let done = 0;
+    log(`[alignment] 位置診断を開始します: 対象 ${todo}区(福島・西を先頭、住吉は対象外)。区ごとに数十秒かかることがあります。止まっているように見えても処理中です。`);
+    const save = (final) => writeAtomic(partialPath, { schema: 'livecity.ward24-alignment-partial/1', readOnly: true, noUpload: true, complete: !!final, doneWards: done, totalTargets: todo, elapsedMs: now() - t0, wards: rows });
+    for (const w of ordered) {
+      if (ALIGN_EXCLUDED.has(String(w.ward)) || ALIGN_EXCLUDED.has(String(w.code))) { rows.push({ ward: w.ward, status: 'excluded' }); continue; }
       if (w.status !== 'adopted') { rows.push({ ward: w.ward, status: 'not-adopted' }); continue; }
       if (!w.layersDir) { rows.push({ ward: w.ward, status: 'layers-missing' }); continue; }
-      try { const r = diag({ wardDir: w.dir, layersDir: w.layersDir, ward: w.ward }); rows.push({ ward: w.ward, status: 'measured', ...r }); } catch (e) { rows.push({ ward: w.ward, status: 'error', error: String(e.message).slice(0, 120) }); }
+      const k = done + 1, ts = now();
+      log(`[alignment] (${k}/${todo}) ${w.ward}: 診断開始`);
+      let row;
+      try { const r = diag({ wardDir: w.dir, layersDir: w.layersDir, ward: w.ward }); row = { ward: w.ward, status: 'measured', ...r }; }
+      catch (e) { row = { ward: w.ward, status: 'error', error: String(e.message).slice(0, 120) }; }
+      row.elapsedMs = now() - ts; rows.push(row); done++;
+      if (row.status === 'measured') { const v = row.verdict || {}; log(`[alignment] (${k}/${todo}) ${w.ward}: 完了 ${(row.elapsedMs / 1000).toFixed(1)}秒 frame=${v.frameConsistent} 相対ずれ無し=${v.roadOffsetNone} region膨張=${v.regionInflated}`); }
+      else log(`[alignment] (${k}/${todo}) ${w.ward}: ${row.status} ${row.error || ''} (${(row.elapsedMs / 1000).toFixed(1)}秒)`, row.status === 'error' ? { stream: 'err' } : undefined);
+      try { save(false); } catch (e) { log('[alignment] 途中結果の保存に失敗(続行): ' + e.message, { stream: 'err' }); }
     }
     const m = rows.filter((r) => r.status === 'measured');
     const summary = { schema: 'livecity.ward24-alignment/1', readOnly: true, noUpload: true, wards: rows,
-      totals: { measured: m.length, layersMissing: rows.filter((r) => r.status === 'layers-missing').length, notAdopted: rows.filter((r) => r.status === 'not-adopted').length,
-        frameInconsistent: m.filter((r) => r.verdict.frameConsistent === false).length, roadOffsetDetected: m.filter((r) => r.verdict.roadOffsetNone === false).length, regionInflated: m.filter((r) => r.verdict.regionInflated).length } };
-    fs.mkdirSync(path.join(repoRoot, 'logs'), { recursive: true }); fs.writeFileSync(path.join(repoRoot, 'logs', 'ward24-alignment.json'), JSON.stringify(summary, null, 1) + '\n');
-    const t = summary.totals; logLine(`[alignment] 診断 ${t.measured}区 / 道路層なし ${t.layersMissing}区 / frame不一致 ${t.frameInconsistent} / 道路との相対ずれ検出 ${t.roadOffsetDetected} / region膨張 ${t.regionInflated} (読取専用・logs/ward24-alignment.json・補正なし)`);
+      totals: { measured: m.length, layersMissing: rows.filter((r) => r.status === 'layers-missing').length, notAdopted: rows.filter((r) => r.status === 'not-adopted').length, excluded: rows.filter((r) => r.status === 'excluded').length,
+        frameInconsistent: m.filter((r) => r.verdict.frameConsistent === false).length, roadOffsetDetected: m.filter((r) => r.verdict.roadOffsetNone === false).length, regionInflated: m.filter((r) => r.verdict.regionInflated).length },
+      elapsedMs: now() - t0 };
+    try { save(true); } catch {}
+    writeAtomic(path.join(logsDir, 'ward24-alignment.json'), summary);
+    const t = summary.totals; log(`[alignment] 診断完了 ${(summary.elapsedMs / 1000).toFixed(1)}秒: ${t.measured}区 / 道路層なし ${t.layersMissing}区 / frame不一致 ${t.frameInconsistent} / 道路との相対ずれ検出 ${t.roadOffsetDetected} / region膨張 ${t.regionInflated} (読取専用・logs/ward24-alignment.json・補正なし)`);
     return summary;
-  } catch (e) { logLine('[alignment] スキップ: ' + e.message, { stream: 'err' }); return null; }
+  } catch (e) { log('[alignment] スキップ: ' + e.message, { stream: 'err' }); return null; }
 }
 // Issue #77: 既定ポートが使用中(EADDRINUSE)なら 127.0.0.1 の次のポートを有限個だけ試す。他プロセスは停止しない。
 // EADDRINUSE 以外のエラーは隠さず即座に投げる。strict(明示 --port)のときは自動変更しない。host は常に 127.0.0.1(loopback限定)。

@@ -108,7 +108,7 @@ export function distStats(points, idx, maxPts = 4000, R = 150) {
 
 export function diagnose({ wardDir, layersDir, ward = null }) {
   const out = { schema: 'livecity.local-alignment-diagnosis/1', readOnly: true, ward, expectedConvention: EXPECT, provenance: null, notes: [] };
-  const b = loadBuildingPoints(wardDir);
+  const T0 = Date.now(); const b = loadBuildingPoints(wardDir); const loadMs = Date.now() - T0;
   out.buildings = { points: b.pts.length, tileFiles: b.files, heightsSeen: b.heights, sentinelHeights: b.sentinel, maxRealHeightM: r1(b.maxH) };
   out.tilesetRegion = tilesetRegionTop(wardDir);
   if (out.tilesetRegion.inflated) out.notes.push('tileset region 上端が1000m超: sentinel 高さによる膨張の疑い(本体が高高度へカメラを飛ばす原因になる)');
@@ -130,6 +130,7 @@ export function diagnose({ wardDir, layersDir, ward = null }) {
   const f = Object.values(out.frame).filter((x) => x.measured);
   const frameOk = !!out.roadFrame ? out.roadFrame.sameFrame && Object.values(layers).filter((x) => x.present).every((x) => x.conventionOk) : (f.length > 0 && f.every((x) => x.sameFrame && x.conventionOk));
   const offOk = !out.offsetRoads || out.offsetRoads.zeroWithin10PctOfMin;
+  out.timingMs = { loadBuildings: loadMs, analyze: Date.now() - T0 - loadMs };
   out.verdict = { frameConsistent: f.length ? frameOk : 'unmeasured', roadOffsetNone: out.offsetRoads ? offOk : 'unmeasured', regionInflated: !!out.tilesetRegion.inflated,
     riverMeasured: !!(layers.waterways.present && layers.waterways.features > 0), note: '平面の相対ずれ・frame不一致・region膨張の機械判定。高さ(道路 ellipsoid 高 vs 建物)・描画投影・wardgroups 切替は本体ブラウザ側(ward5-main-e2e)で別途測定。' };
   return out;
