@@ -2012,3 +2012,14 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 未実施(合格にしない): 道路の描画実測、pick 対象ID絞り込みによる純粋フィット、補完南斜ずれの原因確定、遮蔽・欠測の区別、実GPU、wardgroups、河川、保留、lock外、正式採用。
 - 集計: `docs/supplement/render-vs-lonlat-fukushima-1227b-buildings.json`(建物6)、`render-vs-lonlat-fukushima-1227c-sup-road.json`(補完6・道路2)。ID・座標なし。
 - 再開点: regen → `verify-render-vs-lonlat --bldg-n 6 --sup-n 6 --road-n 2 --views nadir,oblique-S --budget-min 20`。次は scan を drillPick で対象ID一致点のみに絞り、道路は pickTranslucentDepth を外し走査密度を下げる。
+
+## 2026-12-27 福島(27103) 道路の描画実測(低密度・pickTranslucentDepth無効)(親 effb591、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 effb591(`origin/claude/issue-77-20261227-2027` 先頭)。住吉対象外。本体HTML無変更・znorth-neg-v1/権利ゲート維持・publishable=false・採用0。再生成は429なし不要(道路のみのため Overture 未使用): mission79(40秒)→道路層7,970面→`cp -al`。
+- ハーネス: `verify-render-vs-lonlat.mjs` に `--road-div`(走査格子の分割、既定11)、`--road-translucent 0|1`(既定1)、`--road-only 1` を追加。既定動作は不変。
+- 実行: `--road-only 1 --road-n 4 --road-div 5 --road-translucent 0 --views nadir,oblique-S --budget-min 9`。**前回の「Internal error」は再発せず**、4標本×2視点=8視点すべてスキャン完了(各約22秒、JSエラー0)。原因は走査密度(11分割→約500点/標本)と pickTranslucentDepth 有効の組合せによる負荷の可能性が高い(**切り分け: 密度と translucent の片方ずつの再現は未実施**)。
+- 結果(元 tran GML 経緯度が正解、4標本): 真上 aligned 1・few-points 3(shift 最大1.58m)、斜め南 shift-detected 1(1.12m)・few-points 3。
+- **この結果は道路位置整合の合格根拠にならない**: ①few-points が6/8(有効点 15〜25 点)。②translucent 無効時、採れた点の高さ(u)中央値は 0〜0.02m で、道路面(約1.4m)ではなく**その下の地表の深度**を読んでいる。道路は半透明で深度に書かれないため、点が「道路ID」である保証がない(`pickPosition` の深度と、最前面ID(`pick`/`drillPick`)は別物)。③走査点の約75〜85%は標本の bbox/高さ窓外として除外。したがって shift 値は地表と輪郭の重なりを見ているに近く、道路描画の位置誤差とは言えない。
+- 区切替後: 先頭建物 真上 aligned・斜め北 shift-detected、先頭道路 few-points(再測定は標本が少なく判定不能)。
+- 404 は既知の未配置のみ(waterways/parks/railways/towns/stations/GSI blank/sidecar)。
+- 未実施(合格にしない): 道路IDに紐づく点の抽出(translucent 有効で低密度、または drillPick で対象ID一致点のみ)、真上/南北斜視の比較、既存/補完の対象ID一致点、河川中心線、実GPU、wardgroups、保留、lock外、正式採用。完了 0/24 不変。
+- 集計: `docs/supplement/render-vs-lonlat-fukushima-road-1227d.json`(ID・座標なし)。

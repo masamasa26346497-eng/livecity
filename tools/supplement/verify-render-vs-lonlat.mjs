@@ -71,7 +71,7 @@ async function main() {
   if (!wardId || !out) { console.error('usage: --ward --out ...'); process.exit(2); }
   if (wardId === 'sumiyoshi') { console.error('住吉は対象外'); process.exit(2); }
   if (fs.existsSync(out)) { console.error('refusing to overwrite ' + out); process.exit(2); }
-  const VIEWS = (opt('views', 'nadir,oblique-N,oblique-S')).split(','), BN = +opt('bldg-n', 12), RN = +opt('road-n', 8), SN = opt('overlay-dir') ? +opt('sup-n', 6) : 0, BUDGET = +opt('budget-min', 20) * 60000;
+  const VIEWS = (opt('views', 'nadir,oblique-N,oblique-S')).split(','), BN = +opt('bldg-n', 12), RN = +opt('road-n', 8), SN = opt('overlay-dir') ? +opt('sup-n', 6) : 0, BUDGET = +opt('budget-min', 20) * 60000, ROAD_DIV = +opt('road-div', 11), ROAD_TRANS = opt('road-translucent', '1') === '1', ROAD_ONLY = opt('road-only', '0') === '1';
   const P = CITY_PROJECTION, cos = Math.cos(P.clat * Math.PI / 180);
   const toLL = (x, z) => ({ lon: P.clon + x / (cos * P.metersPerDegree), lat: P.clat - z / P.metersPerDegree });
   const pickEven = (arr, n) => { if (arr.length <= n) return arr; const o = []; for (let i = 0; i < n; i++) o.push(arr[Math.floor((i + 0.5) * arr.length / n)]); return o; };
@@ -91,10 +91,10 @@ async function main() {
   const rsample = pickEven(roads, RN);
   // --- 標本: 補完(overlay 局所座標の逆変換。独立度は低い) ---
   let ssample = []; if (SN) { const ovDir = path.resolve(opt('overlay-dir')), man = JSON.parse(fs.readFileSync(path.join(ovDir, 'manifest.json'), 'utf8')), cs = []; for (const t of man.tiles) { const j = JSON.parse(fs.readFileSync(path.join(ovDir, t.file), 'utf8')); for (const b of j.buildings) { const ring = Array.isArray(b.polys) ? b.polys[0][0] : b.fp; if (ring && ring.length >= 4 && ring.length <= 12 && ringArea(ring) >= 40) cs.push({ kind: 'supplement', id: b.id, ring: ring.map(([x, z]) => ({ ...toLL(x, z), h: 0 })), z0: b.z0 || 0, h: typeof b.h === 'number' && b.h > 0 ? b.h : 0 }); } } ssample = pickEven(cs, SN); }
-  const samples = [...bsample, ...ssample, ...rsample];
+  const samples = ROAD_ONLY ? [...rsample] : [...bsample, ...ssample, ...rsample];
   const R = { schema: 'livecity.render-vs-lonlat/1', ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1' + (SN ? '&supplement=1' : ''), coordinateConvention: 'znorth-neg-v1',
     truth: { building: '元 bldg GML lod0FootPrint(緯度 経度、PROJ 非経由)', road: '元 tran GML lod1MultiSurface 外周(PROJ 非経由)', supplement: 'overlay 局所座標の逆変換(builder 式の逆。生 Overture ではなく独立度は低い)' },
-    populationFilter: R0, sampleSizes: { building: bsample.length, road: rsample.length, supplement: ssample.length }, rows: [], summary: {}, afterSwitch: null, jsErrors: 0, bad: {}, noCorrectionApplied: true, publishable: false };
+    params: { roadDiv: ROAD_DIV, roadTranslucentDepth: ROAD_TRANS, roadOnly: ROAD_ONLY }, populationFilter: R0, sampleSizes: { building: bsample.length, road: rsample.length, supplement: ssample.length }, rows: [], summary: {}, afterSwitch: null, jsErrors: 0, bad: {}, noCorrectionApplied: true, publishable: false };
   const T0 = Date.now(), lg = (m) => console.error(`[${Math.round((Date.now() - T0) / 1000)}s] ${m}`), save = () => fs.writeFileSync(out, JSON.stringify(R, null, 1));
   const reg = loadRegistry(ROOT), w = reg.wards.find((x) => x.id === wardId); if (!w) { console.error('unknown ward'); process.exit(2); }
   const d = discoverLocalWards({ tilesRoot: path.resolve(opt('local-root')), layersRoot: opt('layers-root') ? path.resolve(opt('layers-root')) : null, registry: reg }), lwards = toServerWards(d);
@@ -111,7 +111,7 @@ async function main() {
     return { c, js: `(()=>{const v=window.__lcViewer,C=Cesium;v.camera.cancelFlight&&v.camera.cancelFlight();v.camera.lookAtTransform(C.Matrix4.IDENTITY);${js}v.scene.requestRender();})()` }; };
   const calm = async () => { let ok = 0; for (let k = 0; k < 12 && ok < 3; k++) { await sleep(1000); const f = await ev('(window.__lcSup&&window.__lcSup.layer.stats&&window.__lcSup.layer.stats.inflight)||0'); ok = f === 0 ? ok + 1 : 0; } const t0 = Date.now(); while (Date.now() - t0 < 8000) { const tl = await ev(`(()=>{const ps=window.__lcViewer.scene.primitives;let n=0,ok=0;for(let i=0;i<ps.length;i++){const p=ps.get(i);if(p&&p.tilesLoaded!==undefined){n++;if(p.tilesLoaded)ok++}}return n>0&&n===ok})()`); if (tl === true) break; await sleep(1000); } await sleep(1500); };
   // ページ内スキャン: 正解中心(ENU原点)周辺の画素を pick/pickPosition。対象判定: 建物=canonicalId一致、道路=road系layer、補完=layer supplement かつ featureId 一致。
-  const scan = (s) => { const ring = s.ring.map((p) => [p.lon, p.lat]); return ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();sc.pickTranslucentDepth=${s.kind === 'road'};const R=${JSON.stringify(ring)},id=${JSON.stringify(s.id)},kind=${JSON.stringify(s.kind)};
+  const scan = (s) => { const ring = s.ring.map((p) => [p.lon, p.lat]); return ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();sc.pickTranslucentDepth=${s.kind === 'road' && ROAD_TRANS};const R=${JSON.stringify(ring)},id=${JSON.stringify(s.id)},kind=${JSON.stringify(s.kind)};
  const cl=R.reduce((o,p)=>[o[0]+p[0]/R.length,o[1]+p[1]/R.length],[0,0]);const cen=C.Cartesian3.fromDegrees(cl[0],cl[1],0);const fr=C.Transforms.eastNorthUpToFixedFrame(cen),inv=C.Matrix4.inverseTransformation(fr,new C.Matrix4());
  const enu=(c)=>{const p=C.Matrix4.multiplyByPoint(inv,c,new C.Cartesian3());return [p.x,p.y,p.z]};const ringE=R.map((p)=>enu(C.Cartesian3.fromDegrees(p[0],p[1],0)));
  const xs=ringE.map((p)=>p[0]),ys=ringE.map((p)=>p[1]);const hw=Math.max(...xs)-Math.min(...xs),hh=Math.max(...ys)-Math.min(...ys),ext=Math.max(hw,hh)/2+4;
@@ -119,7 +119,7 @@ async function main() {
  const hz=${s.kind === 'road' ? 1.2 : (s.z0 || 0) + (s.h || 0) / 2};const mid=toW(C.Cartesian3.fromDegrees(cl[0],cl[1],hz));if(!mid)return {proj:false};
  const e1=toW(C.Cartesian3.fromDegrees(cl[0],cl[1],hz)),ppm=(()=>{const a=toW(C.Matrix4.multiplyByPoint(fr,new C.Cartesian3(10,0,hz),new C.Cartesian3())),b2=toW(C.Matrix4.multiplyByPoint(fr,new C.Cartesian3(-10,0,hz),new C.Cartesian3()));return a&&b2?Math.hypot(a.x-b2.x,a.y-b2.y)/20:null})();
  if(!ppm)return {proj:false};const half=Math.min(110,Math.ceil(ext*ppm*1.6)+6);if(!(mid.x-half>=0&&mid.y-half>=0&&mid.x+half<rc.width&&mid.y+half<rc.height))return {proj:true,inView:false};
- const step=Math.max(1,Math.ceil(half/${s.kind === 'road' ? 11 : 18})),pts=[],tally={};let tot=0;const kinds={};
+ const step=Math.max(1,Math.ceil(half/${s.kind === 'road' ? ROAD_DIV : 18})),pts=[],tally={};let tot=0;const kinds={};
  const zlo=${s.kind === 'road' ? -0.5 : -1},zhi=${s.kind === 'road' ? 2.6 : (s.z0 || 0) + (s.h || 6) + 1.5};const bx0=Math.min(...xs)-3,bx1=Math.max(...xs)+3,by0=Math.min(...ys)-3,by1=Math.max(...ys)+3;
  const cf=sc.pick(new C.Cartesian2(mid.x,mid.y));const centerKind=!cf?'none':(typeof cf.getProperty==='function'?('bld:'+(cf.getProperty('canonicalId')===id?'self':'other')):((cf.id&&cf.id.layer)||'other')+(cf.id&&cf.id.featureId===id?':self':''));
  for(let dx=-half;dx<=half;dx+=step)for(let dy=-half;dy<=half;dy+=step){const wp=new C.Cartesian2(mid.x+dx,mid.y+dy);const pp=sc.pickPosition(wp);tot++;if(!pp){kinds.none=(kinds.none||0)+1;continue}const e=enu(pp);
