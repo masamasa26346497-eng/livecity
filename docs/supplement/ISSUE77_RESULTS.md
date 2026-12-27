@@ -2023,3 +2023,5 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 404 は既知の未配置のみ(waterways/parks/railways/towns/stations/GSI blank/sidecar)。
 - 未実施(合格にしない): 道路IDに紐づく点の抽出(translucent 有効で低密度、または drillPick で対象ID一致点のみ)、真上/南北斜視の比較、既存/補完の対象ID一致点、河川中心線、実GPU、wardgroups、保留、lock外、正式採用。完了 0/24 不変。
 - 集計: `docs/supplement/render-vs-lonlat-fukushima-road-1227d.json`(ID・座標なし)。
+- **切り分け(同条件・同密度 `--road-div 5`、`--road-translucent 1`)**: 4視点(2標本×真上/斜め南)すべて「Internal error」(スキャン1回あたり 約2分で失敗、予算7分で2標本のみ、JSエラー0)。translucent 無効(上)は同密度で8/8完了。よって**Internal error の直接要因は `pickTranslucentDepth=true`(headless SwiftShader 上)**で、走査密度は主因ではない(密度を下げても再現)。実GPUでの挙動は未確認。集計: `docs/supplement/render-vs-lonlat-fukushima-road-1227e-translucent.json`。
+- 帰結: ソフトウェアGLでは「道路面そのものの深度」を translucent 深度で取る方式が使えない。次は走査点ごとに `scene.pick`/`drillPick`(translucent無効でも可)で最前面と背後のIDを取り、**対象ID一致の画素のみ**を集め、深度(pickPosition)は別途妥当性を確認する方式にする(未実装)。
