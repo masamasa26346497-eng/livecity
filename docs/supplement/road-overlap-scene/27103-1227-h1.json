@@ -1,0 +1,937 @@
+{
+ "schema": "livecity.road-overlap-scene/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1",
+ "coordinateConvention": "znorth-neg-v1",
+ "population": {
+  "overlayCandidates": 324,
+  "supplementRoadOver50": 19,
+  "byCategory": {
+   "edge-straddling-or-sensitive": 13,
+   "deep-inside-single-ground-face": 4,
+   "junction-or-multi-face": 2
+  },
+  "existingRoadOver50InWindow": 63,
+  "existingByCategory": {
+   "edge-straddling-or-sensitive": 45,
+   "junction-or-multi-face": 7,
+   "on-elevated-or-bridge-face": 3,
+   "deep-inside-single-ground-face": 8
+  }
+ },
+ "sampleOffset": 1,
+ "sampleSizes": {
+  "supplement": 5,
+  "existing": 6
+ },
+ "rows": [
+  {
+   "n": 1,
+   "kind": "supplement",
+   "category": "deep-inside-single-ground-face",
+   "edgeDistM": 5.3,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "sup-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 45
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "sup-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 2
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 2,
+   "kind": "supplement",
+   "category": "deep-inside-single-ground-face",
+   "edgeDistM": 5.6,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "sup-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 0
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "existing-other",
+      "pickSelf": false,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 7
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-other",
+     "pickSelf": false,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "cause": "covered-by-existing-other"
+    }
+   }
+  },
+  {
+   "n": 3,
+   "kind": "supplement",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 2.9,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "sup-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 1
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "sup-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 4
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 4,
+   "kind": "supplement",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 4.3,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "sup-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 2
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "sup-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 4
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 5,
+   "kind": "supplement",
+   "category": "junction-or-multi-face",
+   "edgeDistM": 2.5,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "sup-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 1
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "probeHeightSource": "outline-pick-fill(z0+2.2)",
+     "first": {
+      "top": "sup-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 1
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 6,
+   "kind": "existing",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 1.3,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "sampleHeight",
+     "first": {
+      "top": "poi",
+      "pickSelf": false,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 0
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "poi",
+     "pickSelf": false,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "clickSelf": false,
+     "clickPanelAny": false,
+     "cause": "covered-by-poi"
+    },
+    "oblique45": {
+     "probeHeightSource": "sampleHeight",
+     "first": {
+      "top": "existing-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 0
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 7,
+   "kind": "existing",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 2,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "sampleHeight",
+     "first": {
+      "top": "road:roads.json",
+      "pickSelf": false,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 2
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "road:roads.json",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "clickSelf": false,
+     "clickPanelAny": false,
+     "cause": "self-not-pickable(top=road)"
+    },
+    "oblique45": {
+     "probeHeightSource": "fallback6",
+     "first": {
+      "top": "none",
+      "pickSelf": false,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 6
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "none",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": false,
+     "roadInDrill": false,
+     "waterInDrill": false,
+     "cause": "self-not-pickable(top=none)"
+    }
+   }
+  },
+  {
+   "n": 8,
+   "kind": "existing",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 3.3,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "fallback6",
+     "first": {
+      "top": "poi",
+      "pickSelf": false,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 1
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "poi",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": false,
+     "roadInDrill": false,
+     "waterInDrill": false,
+     "clickSelf": false,
+     "clickPanelAny": false,
+     "cause": "self-not-pickable(top=poi)"
+    },
+    "oblique45": {
+     "probeHeightSource": "fallback6",
+     "first": {
+      "top": "poi",
+      "pickSelf": false,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 0
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "poi",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": false,
+     "roadInDrill": false,
+     "waterInDrill": false,
+     "cause": "self-not-pickable(top=poi)"
+    }
+   }
+  },
+  {
+   "n": 9,
+   "kind": "existing",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 3.6,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "fallback6",
+     "first": {
+      "top": "none",
+      "pickSelf": false,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 0
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "none",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": false,
+     "roadInDrill": false,
+     "waterInDrill": false,
+     "clickSelf": false,
+     "clickPanelAny": false,
+     "cause": "self-not-pickable(top=none)"
+    },
+    "oblique45": {
+     "probeHeightSource": "sampleHeight",
+     "first": {
+      "top": "existing-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 4
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 10,
+   "kind": "existing",
+   "category": "junction-or-multi-face",
+   "edgeDistM": 5.1,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "sampleHeight",
+     "first": {
+      "top": "existing-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 1
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "probeHeightSource": "sampleHeight",
+     "first": {
+      "top": "existing-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 0
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": false,
+     "roadInDrill": false,
+     "waterInDrill": false,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 11,
+   "kind": "existing",
+   "category": "deep-inside-single-ground-face",
+   "edgeDistM": 8.9,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "probeHeightSource": "sampleHeight",
+     "first": {
+      "top": "existing-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 2
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "probeHeightSource": "sampleHeight",
+     "first": {
+      "top": "existing-self",
+      "pickSelf": true,
+      "inView": true
+     },
+     "settle": {
+      "tilesetsLoaded": true,
+      "tilesets": 1,
+      "waitedMs": 3
+     },
+     "probeHeightChangedAfterSettle": false,
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "roadInDrill": true,
+     "waterInDrill": false,
+     "cause": "self"
+    }
+   }
+  }
+ ],
+ "summary": {
+  "supplement:deep-inside-single-ground-face": {
+   "n": 2,
+   "nadir": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 2,
+    "selfInDrill": 2,
+    "causes": {
+     "self": 2
+    },
+    "firstPickSelf": 2,
+    "probeHeightSource": {
+     "outline-pick-fill(z0+2.2)": 2
+    },
+    "tilesetsLoadedAfterSettle": 2,
+    "roadInDrill": 2,
+    "waterInDrill": 0
+   },
+   "oblique45": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 1,
+    "selfInDrill": 2,
+    "causes": {
+     "self": 1,
+     "covered-by-existing-other": 1
+    },
+    "firstPickSelf": 1,
+    "probeHeightSource": {
+     "outline-pick-fill(z0+2.2)": 2
+    },
+    "tilesetsLoadedAfterSettle": 2,
+    "roadInDrill": 2,
+    "waterInDrill": 0
+   },
+   "clickSelfNadir": 2,
+   "roadOrWaterInDrill": 2
+  },
+  "supplement:edge-straddling-or-sensitive": {
+   "n": 2,
+   "nadir": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 2,
+    "selfInDrill": 2,
+    "causes": {
+     "self": 2
+    },
+    "firstPickSelf": 2,
+    "probeHeightSource": {
+     "outline-pick-fill(z0+2.2)": 2
+    },
+    "tilesetsLoadedAfterSettle": 2,
+    "roadInDrill": 2,
+    "waterInDrill": 0
+   },
+   "oblique45": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 2,
+    "selfInDrill": 2,
+    "causes": {
+     "self": 2
+    },
+    "firstPickSelf": 2,
+    "probeHeightSource": {
+     "outline-pick-fill(z0+2.2)": 2
+    },
+    "tilesetsLoadedAfterSettle": 2,
+    "roadInDrill": 2,
+    "waterInDrill": 0
+   },
+   "clickSelfNadir": 2,
+   "roadOrWaterInDrill": 2
+  },
+  "supplement:junction-or-multi-face": {
+   "n": 1,
+   "nadir": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self": 1
+    },
+    "firstPickSelf": 1,
+    "probeHeightSource": {
+     "outline-pick-fill(z0+2.2)": 1
+    },
+    "tilesetsLoadedAfterSettle": 1,
+    "roadInDrill": 1,
+    "waterInDrill": 0
+   },
+   "oblique45": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self": 1
+    },
+    "firstPickSelf": 1,
+    "probeHeightSource": {
+     "outline-pick-fill(z0+2.2)": 1
+    },
+    "tilesetsLoadedAfterSettle": 1,
+    "roadInDrill": 1,
+    "waterInDrill": 0
+   },
+   "clickSelfNadir": 1,
+   "roadOrWaterInDrill": 1
+  },
+  "existing:deep-inside-single-ground-face": {
+   "n": 1,
+   "nadir": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self": 1
+    },
+    "firstPickSelf": 1,
+    "probeHeightSource": {
+     "sampleHeight": 1
+    },
+    "tilesetsLoadedAfterSettle": 1,
+    "roadInDrill": 1,
+    "waterInDrill": 0
+   },
+   "oblique45": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self": 1
+    },
+    "firstPickSelf": 1,
+    "probeHeightSource": {
+     "sampleHeight": 1
+    },
+    "tilesetsLoadedAfterSettle": 1,
+    "roadInDrill": 1,
+    "waterInDrill": 0
+   },
+   "clickSelfNadir": 1,
+   "roadOrWaterInDrill": 1
+  },
+  "existing:edge-straddling-or-sensitive": {
+   "n": 4,
+   "nadir": {
+    "projected": 4,
+    "onCanvas": 4,
+    "pickSelf": 0,
+    "selfInDrill": 1,
+    "causes": {
+     "covered-by-poi": 1,
+     "self-not-pickable(top=road)": 1,
+     "self-not-pickable(top=poi)": 1,
+     "self-not-pickable(top=none)": 1
+    },
+    "firstPickSelf": 0,
+    "probeHeightSource": {
+     "sampleHeight": 2,
+     "fallback6": 2
+    },
+    "tilesetsLoadedAfterSettle": 4,
+    "roadInDrill": 2,
+    "waterInDrill": 0
+   },
+   "oblique45": {
+    "projected": 4,
+    "onCanvas": 4,
+    "pickSelf": 2,
+    "selfInDrill": 2,
+    "causes": {
+     "self": 2,
+     "self-not-pickable(top=none)": 1,
+     "self-not-pickable(top=poi)": 1
+    },
+    "firstPickSelf": 2,
+    "probeHeightSource": {
+     "sampleHeight": 2,
+     "fallback6": 2
+    },
+    "tilesetsLoadedAfterSettle": 4,
+    "roadInDrill": 2,
+    "waterInDrill": 0
+   },
+   "clickSelfNadir": 0,
+   "roadOrWaterInDrill": 2
+  },
+  "existing:junction-or-multi-face": {
+   "n": 1,
+   "nadir": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self": 1
+    },
+    "firstPickSelf": 1,
+    "probeHeightSource": {
+     "sampleHeight": 1
+    },
+    "tilesetsLoadedAfterSettle": 1,
+    "roadInDrill": 1,
+    "waterInDrill": 0
+   },
+   "oblique45": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self": 1
+    },
+    "firstPickSelf": 1,
+    "probeHeightSource": {
+     "sampleHeight": 1
+    },
+    "tilesetsLoadedAfterSettle": 1,
+    "roadInDrill": 0,
+    "waterInDrill": 0
+   },
+   "clickSelfNadir": 1,
+   "roadOrWaterInDrill": 1
+  }
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 ward-vector-layer:parks": 2,
+  "404 ward-vector-layer:railways": 2,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 15
+ },
+ "noCorrectionApplied": true,
+ "publishable": false,
+ "viewerReadyMs": 1632,
+ "optionReadyMs": 10072,
+ "buildingReadyMs": 126,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970,
+    "waterways": 67
+   }
+  }
+ },
+ "supReadyMs": 10,
+ "ok": true
+}

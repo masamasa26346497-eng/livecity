@@ -1952,3 +1952,24 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **未実施(合格にしない)**: 残り13件、探針高さを揃えた再測定(補完は足元+2.2m、既存は実高さ)、既存3D読込完了待ち、河川中心線(別ゲート)、実GPU、wardgroups、保留、lock外、正式採用、福島以外。
 - テスト: `tests/verify-road-overlap-scene-wiring.test.js`(3件)・`tests/count-lod3-coverage.test.js`(1件)・既存 trace/classify を含め pass(fixture)。上の数値は実データ・実Chrome(CI)の値。
 - 再開点(429 なら停止し待って同コマンド): `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer ...`→`measure-ward-water-alignment ...`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`→`verify-road-overlap-scene --ward fukushima --tran temp/mission79/fukushima-work/tran --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27103/overlay-merged --existing-jsonl temp/mission79/fukushima-work/fukushima.jsonl --out <新規> --per-cat 2 --ex-n 6 --offset <N>`(offsetを増やして別標本)。
+
+## 2026-12-27 福島(27103) 探針高さ・既存3D読込完了条件の改善と再測定(親 33b5b6e、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 33b5b6e(`origin/claude/issue-77-20261227-0626` 先頭と一致)。他の issue-77 ブランチに新規更新なく競合なし。新規ブランチ push `claude/issue-77-20261227-1426`(既存ブランチへの push なし)。住吉は対象・対照外。本体HTML無変更・znorth-neg-v1/canonicalId/高さ/権利ゲート維持・publishable=false・採用0。LOD3近傍0/324は再取得せず。
+- ハーネス改修(`verify-road-overlap-scene.mjs`、コミット 15a6357): ①探針高さ: 補完=描画輪郭の実高さ(高さ不明は輪郭+当たり判定fill=z0+2.2m で**立体化しない**、高さ既知は z0+h)。既存=`sampleHeight` の実測表面高、取れなければ 6m 固定(`fallback6` と明記)。②既存3D読込完了待ち(全 tileset の `tilesLoaded`、最大25秒)+補完 inflight=0。③初回(安定前)と安定後を分けて記録(`first` / `settle`)。④drill 種別を road / water / other に分離。
+- 再生成(CI、**429なし**): mission79→道路層7,970面→GSI水面67面→`run-ward-chunks` 13/13・overlay 324棟(前回と同一母集団)。本体は道路7,970・水面67を同時描画。
+- 再測定(保留19件=面奥4・面縁13・交差2 から各カテゴリ2件、既存同分類から6件。offset 0 と 1。**標本重複あり**: 補完は h0=6件・h1=5件で大半が同一候補、別標本は実質1件のみ):
+
+| | 真上 自己pick/実クリック | 斜め45° 自己pick | 初回(安定前)自己pick(真上) |
+|---|---|---|---|
+| 補完 h0 (6) | 6/6・6/6 | 5/6 | 6/6 |
+| 補完 h1 (5) | 5/5・5/5 | 4/5 | 5/5 |
+| 既存対照 h0 (6) | 2/6・2/6 | 2/6 | 2/6 |
+| 既存対照 h1 (6) | 2/6・2/6 | 4/6 | 2/6 |
+
+- **前回との比較(同一条件ではない)**: 前回の補完斜め 4/6 のうち「面縁(縁1.1m)で道路面が最前面」の1件は、今回は探針を描画 fill 高(+2.2m)にしたところ**自己pickに改善**=足元0m探針の測定誤差だった可能性が高い(同一標本の厳密な再現は未確認)。
+- **実遮蔽として残る1件**: 面奥カテゴリの補完(高さ不明)1件は斜めで `covered-by-existing-other`(自己は drill 内に存在、最前面は既存建物)。真上では自己pick・実クリックとも成功。座標ずれの証拠ではなく、斜視で隣接既存建物の屋根が手前に来る実遮蔽と整合(**既存建物の高さ・形状との突合は未実施**)。
+- 道路: 補完の斜め drill に road が含まれる(道路面が自己より奥/同位置)が、最前面を奪ったのは今回 0件(`roadInDrill` と top を分離)。水面(`waterInDrill`)は補完側 0 件=水面近傍に標本なし。河川中心線は別ゲートで未測定。
+- **既存対照は依然として弱い**: sampleHeight で実測高を取れたのは h0=2/6・h1=4/6 のみ(残りは 6m fallback)で、fallback 時は `none`/`road`/`poi` が最前面になり自己pickできない。既存3D tileset が tilesLoaded でも、`sampleHeight` が屋根を返さない(sampleHeightSupported/レンダ状態)ためと推定、**未確認**。補完との優劣比較には使わない。
+- JSエラー 0。404 は既知の未配置のみ。原因不明の旧19件の分類・保留は変更なし(昇格・削除・移動なし)。**完了 0/24 不変**。検収表にはゲート外標本として追記。
+- 未実施(合格にしない): 残13件の別標本(offset で標本が重なり新規は実質1件。標本抽出方式の見直しが必要)、既存の実高さ照合(sampleHeight 失敗原因)、河川中心線、実GPU、wardgroups、保留、lock外、正式採用、福島以外。
+- 再開点(429 なら停止し待って同コマンド): 前節と同じ。標本を変えるには `--per-cat 4 --offset 2` など別の分割(pickEven は offset 差が小さいと重なる)。
