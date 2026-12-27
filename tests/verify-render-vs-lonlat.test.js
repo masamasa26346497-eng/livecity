@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { outsideDist, fitCloud, judgeFit, footprintFromGml, parsePosListLatLon } from '../tools/supplement/verify-render-vs-lonlat.mjs';
+import { convexHull, fitScreen, judgeScreen, outsideDist, fitCloud, judgeFit, footprintFromGml, parsePosListLatLon } from '../tools/supplement/verify-render-vs-lonlat.mjs';
 
 const sq = [[0, 0], [10, 0], [10, 10], [0, 10]];
 const grid = (x0, y0, w, n = 15) => { const o = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) o.push([x0 + (i + 0.5) * w / n, y0 + (j + 0.5) * w / n, 5]); return o; };
@@ -54,4 +54,24 @@ test('splitBands: 足元帯・屋根帯・壁中間を分離する', async () =>
   assert.equal(a.foot.length, 2); assert.equal(a.roof.length, 2);
   const b = splitBands(pts, 0, null); // 高さ不明: 最大uから帯
   assert.equal(b.roof.length, 2); assert.equal(b.foot.length, 2);
+});
+
+const px = (x0, y0, w, n = 12) => { const o = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) o.push([x0 + (i + 0.5) * w / n, y0 + (j + 0.5) * w / n]); return o; };
+test('画面空間: 整合した対象ID画素はハル内で aligned', () => {
+  const hull = convexHull([[0, 0], [100, 0], [100, 100], [0, 100]]);
+  const f = fitScreen(px(0, 0, 100), hull, 10);
+  assert.equal(f.shiftM, 0);
+  assert.equal(judgeScreen({ matched: 144, fit: f }), 'aligned');
+});
+test('画面空間: 40px(=4m@10px/m)ずれた画素は shift-detected', () => {
+  const hull = convexHull([[0, 0], [100, 0], [100, 100], [0, 100]]);
+  const f = fitScreen(px(40, 0, 100), hull, 10);
+  assert.ok(Math.abs(f.bestShiftM.x - 4) < 0.6, JSON.stringify(f));
+  assert.equal(judgeScreen({ matched: 144, fit: f }), 'shift-detected');
+});
+test('画面空間: 一致画素が少ないとき 遮蔽/欠測/不足 を区別し aligned にしない', () => {
+  assert.equal(judgeScreen({ matched: 2, hullPixels: 100, occludedBy: 80, absent: 10 }), 'occluded');
+  assert.equal(judgeScreen({ matched: 0, hullPixels: 100, occludedBy: 5, absent: 90 }), 'absent-or-missing');
+  assert.equal(judgeScreen({ matched: 3, hullPixels: 100, occludedBy: 20, absent: 20 }), 'few-matched');
+  assert.equal(judgeScreen({ cause: 'offscreen' }), 'offscreen');
 });
