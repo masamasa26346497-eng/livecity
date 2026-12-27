@@ -24,3 +24,13 @@ test('traceSet は面奥のみ集計し、閾値以下は対象外', () => {
   const s = traceSet([sq(40, 40, 8), sq(500, 500, 8)], ix, null, 0.5, () => 5);
   assert.equal(s.rows, 1); assert.deepEqual(s.lod3, { 'lod3-not-available': 1 });
 });
+test('only=null で全カテゴリ、exclude で面奥を除外し lod3Compare が未測定を分ける', async () => {
+  const { lod3Compare } = await import('../tools/supplement/trace-road-deep-cause.mjs');
+  const ix = indexFaces([face(sq(0, 0, 100))]);
+  const all = traceSet([sq(40, 40, 8)], ix, null, 0.5, () => 5, null);
+  assert.equal(all.rows, 1);
+  const ex = traceSet([sq(40, 40, 8)], ix, null, 0.5, () => 5, null, null, 'deep-inside-single-ground-face');
+  assert.equal(ex.rows, 0);
+  const c = lod3Compare([{ category: 'a', lod1Frac: 1 }, { category: 'a', lod1Frac: 1, lod3Frac: 0 }, { category: 'a', lod1Frac: 1, lod3Frac: 1 }]);
+  assert.deepEqual(c.a, { rows: 3, lod3Measured: 2, lod3Lower: 1, lod3Same: 1, lod3Higher: 0, unmeasured: 1 });
+});

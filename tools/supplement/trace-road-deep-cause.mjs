@@ -28,16 +28,24 @@ export function traceOne(r, ix, lod3Ix, thr, medH) {
   return row;
 }
 
-export function traceSet(rings, ix, lod3Ix, thr, medH, only = 'deep-inside-single-ground-face', meta = null) {
-  const rows = rings.map((r, i) => { const t = traceOne(r, ix, lod3Ix, thr, medH(r)); return t && meta ? { ...t, ...meta[i] } : t; }).filter(Boolean).filter((x) => !only || x.category === only);
+/** カテゴリ別・LOD3範囲内のみの LOD1/LOD3 同一指標(輪郭内格子点が道路面に入る率)比較。lod3Frac の無い行は未測定。 */
+export function lod3Compare(rows) {
+  const by = {};
+  for (const x of rows) { const k = x.category; (by[k] ||= { rows: 0, lod3Measured: 0, lod3Lower: 0, lod3Same: 0, lod3Higher: 0, unmeasured: 0 }); const b = by[k]; b.rows++;
+    if (x.lod3Frac == null) { b.unmeasured++; continue; } b.lod3Measured++; const d = x.lod3Frac - x.lod1Frac; if (d < -0.05) b.lod3Lower++; else if (d > 0.05) b.lod3Higher++; else b.lod3Same++; }
+  return by;
+}
+
+export function traceSet(rings, ix, lod3Ix, thr, medH, only = 'deep-inside-single-ground-face', meta = null, exclude = null) {
+  const rows = rings.map((r, i) => { const t = traceOne(r, ix, lod3Ix, thr, medH(r)); return t && meta ? { ...t, ...meta[i] } : t; }).filter(Boolean).filter((x) => !only || x.category === only).filter((x) => !exclude || x.category !== exclude);
   const cnt = (f) => rows.reduce((o, x) => { const k = f(x); o[k] = (o[k] || 0) + 1; return o; }, {});
   return { rows: rows.length, medianOutlineVerts: med(rows.map((x) => x.outlineVerts)), medianOutlineAreaM2: med(rows.map((x) => x.outlineAreaM2)), medianDomFaceAreaM2: med(rows.map((x) => x.domFaceAreaM2)),
-    domFaceHolesDist: cnt((x) => String(Math.min(x.domFaceHoles, 3))), lod3: cnt((x) => x.lod3), byStructure: cnt((x) => x.domFaceStructure), detail: rows };
+    domFaceHolesDist: cnt((x) => String(Math.min(x.domFaceHoles, 3))), lod3: cnt((x) => x.lod3), byCategory: cnt((x) => x.category), lod3Compare: lod3Compare(rows), byStructure: cnt((x) => x.domFaceStructure), detail: rows };
 }
 
 if (isMainModule(import.meta.url)) {
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
-  const tran = opt('tran'), ov = opt('overlay-dir'), ex = opt('existing-jsonl'), out = opt('out'), M = 200;
+  const tran = opt('tran'), ov = opt('overlay-dir'), ex = opt('existing-jsonl'), out = opt('out'), M = 200, EXCL = opt('exclude', null), ONLY = opt('only', 'deep-inside-single-ground-face') === 'all' ? null : opt('only', 'deep-inside-single-ground-face');
   if (!tran || !ov || !ex || !out) { console.error('usage'); process.exit(2); }
   if (fs.existsSync(out)) { console.error('out exists'); process.exit(2); }
   const proj = JSON.parse(fs.readFileSync('config/areas/osaka-city.json', 'utf8')).projection;
@@ -52,7 +60,8 @@ if (isMainModule(import.meta.url)) {
   const CELL = 50, medH = (r) => { const [x0, z0, x1, z1] = bboxOf(r); const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; const hs = []; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) for (const k of ix.g.get(Math.floor(cx / CELL) + i + ',' + (Math.floor(cz / CELL) + j)) || []) hs.push(ix.faces[k].h); return med(hs); };
   const j = { schema: 'livecity.road-deep-trace/1', provenance: 'measured-in-ci', coordinateConvention: 'znorth-neg-v1', source: 'PLATEAU 大阪市2025 tran(lod1 / lod3 TrafficArea)', roadFacesLod1: faces.length, roadFacesLod3: faces3.length,
     lod3Availability: faces3.length ? 'present-in-subset' : 'absent', overlayRecordKeys: [...keys].sort(), overlayProvenance: provenance,
-    overlay: traceSet(ovR, ix, lod3Ix, 0.5, medH, 'deep-inside-single-ground-face', ovMeta), existing: traceSet(exR, ix, lod3Ix, 0.5, medH),
+    overlay: traceSet(ovR, ix, lod3Ix, 0.5, medH, ONLY, ovMeta, EXCL), existing: traceSet(exR, ix, lod3Ix, 0.5, medH, ONLY, null, EXCL),
+    only: ONLY || 'all', exclude: EXCL,
     note: '行は序数なし・ID/座標なし。分類は属性・頂点数・面積・面側定義・LOD3有無のみ。根拠不足は保留維持。補正・移動・昇格・削除なし。' };
   fs.writeFileSync(out, JSON.stringify(j, null, 1) + '\n'); console.log(JSON.stringify({ ...j, overlay: { ...j.overlay, detail: undefined }, existing: { ...j.existing, detail: undefined } }));
 }
