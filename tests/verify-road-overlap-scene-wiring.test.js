@@ -12,3 +12,9 @@ test('出力行にID・座標を含めない(行は序数・カテゴリ・距�
   assert.doesNotMatch(rowDef, /\bid\b|\bx:|\bz:|lon|lat/);
   assert.match(src, /delete row\.views\.nadir\.drill/);
 });
+test('探針高さ(補完=描画輪郭、既存=sampleHeight)・初回/安定後・道路/水面分離・読込完了待ち', () => {
+  assert.match(src, /z0 \+ 2\.2/); assert.match(src, /sampleHeight/); assert.match(src, /fallback6/);
+  assert.match(src, /tilesLoadedAll/); assert.match(src, /first = \{/); assert.match(src, /probeHeightChangedAfterSettle/);
+  assert.match(src, /'road:'/); assert.match(src, /'water:'/); assert.match(src, /roadInDrill/); assert.match(src, /waterInDrill/);
+  assert.doesNotMatch(src, /s\.known \? 3 : 0/);
+});

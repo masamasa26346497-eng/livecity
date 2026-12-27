@@ -29,7 +29,7 @@ const interior = (ring, holes = []) => { const cx = ring.reduce((s, p) => s + p[
   for (let k = 1; k < 8; k++) { const z = z0 + (z1 - z0) * k / 8, xs = []; for (const rr of [ring, ...holes]) for (let i = 0, j = rr.length - 1; i < rr.length; j = i++) { const [p, q] = rr[i], [e, f] = rr[j]; if ((q > z) !== (f > z)) xs.push((e - p) * (z - q) / (f - q) + p); }
     xs.sort((u, v) => u - v); for (let m = 0; m + 1 < xs.length; m += 2) { const w = xs[m + 1] - xs[m]; if (!best || w > best.w) best = { w, x: (xs[m] + xs[m + 1]) / 2, z }; } } return best ? { x: best.x, z: best.z } : { x: cx, z: cz }; };
 const ovDir = path.resolve(opt('overlay-dir')), man = JSON.parse(fs.readFileSync(path.join(ovDir, 'manifest.json'), 'utf8')), tiles = {}, cands = [];
-for (const t of man.tiles) { const j = JSON.parse(fs.readFileSync(path.join(ovDir, t.file), 'utf8')); tiles[t.file] = j; for (const b of j.buildings) { const ring = Array.isArray(b.polys) ? b.polys[0][0] : b.fp; if (ring && ring.length >= 3) cands.push({ id: b.id, ring, holes: Array.isArray(b.polys) ? b.polys[0].slice(1) : [], known: typeof b.h === 'number' && b.h > 0 }); } }
+for (const t of man.tiles) { const j = JSON.parse(fs.readFileSync(path.join(ovDir, t.file), 'utf8')); tiles[t.file] = j; for (const b of j.buildings) { const ring = Array.isArray(b.polys) ? b.polys[0][0] : b.fp; if (ring && ring.length >= 3) cands.push({ id: b.id, ring, holes: Array.isArray(b.polys) ? b.polys[0].slice(1) : [], known: typeof b.h === 'number' && b.h > 0, hVal: typeof b.h === 'number' ? b.h : null, z0: typeof b.z0 === 'number' ? b.z0 : 0 }); } }
 const proj = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/areas/osaka-city.json'), 'utf8')).projection;
 const faces = readRoadFaces(listGml(path.resolve(opt('tran'))), proj), ix = indexFaces(faces), CELL = 50;
 const med = (v) => { const s = v.filter(Number.isFinite).sort((p, q) => p - q); return s.length ? s[Math.floor(s.length / 2)] : null; };
@@ -63,11 +63,13 @@ const oblique = (lon, lat, rng) => ev(`(()=>{const v=window.__lcViewer,C=Cesium;
 // 読み取りのみ。drill は種別だけ返す(supplement自己/他・existing自己/他・road/water/other)。ID は自己判定に使うのみで返さない。
 const probe = (lon, lat, h, selfId, kind) => ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${lon},${lat},${h}));if(!p)return {proj:false};
  if(!(p.x>=0&&p.y>=0&&p.x<rc.width&&p.y<rc.height))return {proj:true,inView:false};const el=document.elementFromPoint(p.x+rc.left,p.y+rc.top),onCanvas=el===cv,self=${JSON.stringify(selfId)};
- const k=(f)=>{if(!f)return 'none';if(f.id&&f.id.layer==='supplement')return f.id.featureId===self?'sup-self':'sup-other';if(typeof f.getProperty==='function'){const c=f.getProperty('canonicalId');return c===self?'existing-self':'existing-other'}if(f.id&&f.id.poi)return 'poi';const n=(f.primitive&&f.primitive.constructor&&f.primitive.constructor.name)||'?';const t=String((f.id&&(f.id.layer||f.id.kind||f.id.type))||'');return 'other:'+n+(t?':'+t.slice(0,24):'')};
+ const k=(f)=>{if(!f)return 'none';if(f.id&&f.id.layer==='supplement')return f.id.featureId===self?'sup-self':'sup-other';if(typeof f.getProperty==='function'){const c=f.getProperty('canonicalId');return c===self?'existing-self':'existing-other'}if(f.id&&f.id.poi)return 'poi';const n=(f.primitive&&f.primitive.constructor&&f.primitive.constructor.name)||'?';const t=String((f.id&&(f.id.layer||f.id.kind||f.id.type))||'');if(/road|tran/i.test(t))return 'road:'+t.slice(0,24);if(/water|river|mizu|gsiwater/i.test(t))return 'water:'+t.slice(0,24);return 'other:'+n+(t?':'+t.slice(0,24):'')};
  const w=new C.Cartesian2(p.x,p.y);let top=k(sc.pick(w)),dr=[];try{dr=sc.drillPick(w,10).map(k)}catch(e){}return {proj:true,inView:true,onCanvas,x:p.x+rc.left,y:p.y+rc.top,top,drill:dr}})()`);
 const sel = () => ev(`(()=>({sup:window.__mission37g.supplementClick||null,bld:window.__mission37g.selectedCanonicalId||null}))()`);
+const tilesLoadedAll = () => ev(`(()=>{const sc=window.__lcViewer.scene,ps=sc.primitives;let n=0,ok=0;for(let i=0;i<ps.length;i++){const p=ps.get(i);if(p&&p.tilesLoaded!==undefined){n++;if(p.tilesLoaded)ok++}}return {n,ok,all:n>0&&n===ok}})()`);
+const surfH = (lon, lat) => ev(`(()=>{try{const sc=window.__lcViewer.scene,C=Cesium;if(!sc.sampleHeightSupported)return null;const h=sc.sampleHeight(C.Cartographic.fromDegrees(${lon},${lat}),[],0.5);return Number.isFinite(h)?h:null}catch(e){return null}})()`);
 const tally = (o, k) => { o[k] = (o[k] || 0) + 1; };
-const calmWait = async () => { let calm = 0; for (let k = 0; k < 15 && calm < 3; k++) { await sleep(1000); const f = await ev('(window.__lcSup&&window.__lcSup.layer.stats&&window.__lcSup.layer.stats.inflight)||0'); calm = f === 0 ? calm + 1 : 0; } };
+const calmWait = async () => { let calm = 0; for (let k = 0; k < 15 && calm < 3; k++) { await sleep(1000); const f = await ev('(window.__lcSup&&window.__lcSup.layer.stats&&window.__lcSup.layer.stats.inflight)||0'); calm = f === 0 ? calm + 1 : 0; } const t0 = Date.now(); let tl = await tilesLoadedAll(); while (!(tl && tl.all) && Date.now() - t0 < 25000) { await sleep(1000); tl = await tilesLoadedAll(); } return { tilesetsLoaded: !!(tl && tl.all), tilesets: tl && tl.n, waitedMs: Date.now() - t0 }; };
 try {
   await page.send('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/mission37g-osaka-24ward-mvp.html?ext45=1&supplement=1` });
   R.viewerReadyMs = await until('!!window.__lcViewer && !!window.__mission37g', 90000);
@@ -81,19 +83,23 @@ try {
   let n = 0;
   for (const s of [...sample, ...exSample]) {
     if (Date.now() - T0 > BUDGET) { R.budgetStopped = true; break; }
-    n++; const ip = interior(s.ring, s.holes), ll = toLL(ip.x, ip.z), H = s.kind === 'supplement' ? (s.known ? 3 : 0) : 6, row = { n, kind: s.kind, category: s.cat, edgeDistM: +s.edgeD.toFixed(1), heightKnown: !!s.known, views: {} };
+    let H = 0, HS = 'n/a'; n++; const ip = interior(s.ring, s.holes), ll = toLL(ip.x, ip.z), row = { n, kind: s.kind, category: s.cat, edgeDistM: +s.edgeD.toFixed(1), heightKnown: !!s.known, views: {} };
     for (const [vn, go] of [['nadir', () => nadir(ll.lon, ll.lat, 200)], ['oblique45', () => oblique(ll.lon, ll.lat, 220)]]) {
-      await ev('window.__mission37g.supplementClick=null;window.__mission37g.selectedCanonicalId=null'); await go(); await sleep(3500); await calmWait();
-      const pj = await probe(ll.lon, ll.lat, H, s.id, s.kind), v = { projected: !!(pj && pj.proj), inView: !!(pj && pj.inView), onCanvas: !!(pj && pj.onCanvas), top: pj && pj.top || null, drill: pj && pj.drill || [] };
+      await ev('window.__mission37g.supplementClick=null;window.__mission37g.selectedCanonicalId=null'); await go(); await sleep(3500);
+      // 初回(読込安定前)と安定後(補完inflight=0・既存3D tilesLoaded待ち)を分けて記録。探針高さ: 補完=描画輪郭の実高さ(高さ不明は輪郭+当たり判定fill=z0+2.2m、立体化しない)、既存=sampleHeight の実測表面高(取れなければ 6m 固定=fallback)。
+      const hOf = async () => { if (s.kind === 'supplement') return s.known ? { h: s.z0 + s.hVal, src: 'render-extrude-top' } : { h: s.z0 + 2.2, src: 'outline-pick-fill(z0+2.2)' }; const sh = await surfH(ll.lon, ll.lat); return sh !== null && sh > 0 ? { h: sh, src: 'sampleHeight' } : { h: 6, src: 'fallback6' }; };
+      const h0 = await hOf(); const pj0 = await probe(ll.lon, ll.lat, h0.h, s.id, s.kind); const first = { top: pj0 && pj0.top || null, pickSelf: !!(pj0 && pj0.top === (s.kind === 'supplement' ? 'sup-self' : 'existing-self')), inView: !!(pj0 && pj0.inView) };
+      const settle = await calmWait(); const hh = await hOf(); H = hh.h; HS = hh.src;
+      const pj = await probe(ll.lon, ll.lat, H, s.id, s.kind), v = { probeHeightSource: HS, first, settle, probeHeightChangedAfterSettle: Math.abs(h0.h - H) > 0.5, projected: !!(pj && pj.proj), inView: !!(pj && pj.inView), onCanvas: !!(pj && pj.onCanvas), top: pj && pj.top || null, drill: pj && pj.drill || [] };
       v.pickSelf = v.top === (s.kind === 'supplement' ? 'sup-self' : 'existing-self'); v.selfInDrill = v.drill.includes(s.kind === 'supplement' ? 'sup-self' : 'existing-self');
-      v.roadOrWaterInDrill = v.drill.some((q) => q.startsWith('other:'));
+      v.roadOrWaterInDrill = v.drill.some((q) => /^(other|road|water):/.test(q)); v.roadInDrill = v.drill.some((q) => q.startsWith('road:')); v.waterInDrill = v.drill.some((q) => q.startsWith('water:'));
       if (vn === 'nadir' && pj && pj.inView && pj.onCanvas) { await click(pj.x, pj.y); await sleep(1500); const c = await sel(); v.clickSelf = s.kind === 'supplement' ? !!(c.sup && JSON.stringify(c.sup).includes(s.id)) : c.bld === s.id; v.clickPanelAny = !!(c.sup || c.bld); }
       v.cause = !v.projected || !v.inView ? 'offscreen' : !v.onCanvas ? 'ui-occluded' : v.pickSelf ? 'self' : v.selfInDrill ? 'covered-by-' + v.top.split(':')[0] : 'self-not-pickable(top=' + v.top.split(':')[0] + ')';
       row.views[vn] = v; }
     delete row.views.nadir.drill; delete row.views.oblique45.drill; R.rows.push(row); save(); lg(`row ${n} ${s.kind}/${s.cat}: nadir=${row.views.nadir.cause} obl=${row.views.oblique45.cause}`);
   }
   for (const kind of ['supplement', 'existing']) for (const cat of [...new Set(R.rows.filter((r) => r.kind === kind).map((r) => r.category))].sort()) { const rs = R.rows.filter((r) => r.kind === kind && r.category === cat), S = (R.summary[kind + ':' + cat] = { n: rs.length });
-    for (const vn of ['nadir', 'oblique45']) { const vs = rs.map((r) => r.views[vn]); S[vn] = { projected: vs.filter((v) => v.projected).length, onCanvas: vs.filter((v) => v.onCanvas).length, pickSelf: vs.filter((v) => v.pickSelf).length, selfInDrill: vs.filter((v) => v.selfInDrill).length, causes: vs.reduce((o, v) => { tally(o, v.cause); return o; }, {}) }; }
+    for (const vn of ['nadir', 'oblique45']) { const vs = rs.map((r) => r.views[vn]); S[vn] = { projected: vs.filter((v) => v.projected).length, onCanvas: vs.filter((v) => v.onCanvas).length, pickSelf: vs.filter((v) => v.pickSelf).length, selfInDrill: vs.filter((v) => v.selfInDrill).length, causes: vs.reduce((o, v) => { tally(o, v.cause); return o; }, {}), firstPickSelf: vs.filter((v) => v.first && v.first.pickSelf).length, probeHeightSource: vs.reduce((o, v) => { tally(o, v.probeHeightSource); return o; }, {}), tilesetsLoadedAfterSettle: vs.filter((v) => v.settle && v.settle.tilesetsLoaded).length, roadInDrill: vs.filter((v) => v.roadInDrill).length, waterInDrill: vs.filter((v) => v.waterInDrill).length }; }
     S.clickSelfNadir = rs.filter((r) => r.views.nadir.clickSelf).length; S.roadOrWaterInDrill = rs.filter((r) => r.views.nadir.roadOrWaterInDrill).length; }
   R.ok = R.jsErrors === 0;
 } catch (e) { R.fatal = String(e.message).slice(0, 200); }
