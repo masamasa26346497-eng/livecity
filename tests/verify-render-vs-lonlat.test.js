@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { outsideDist, fitCloud, judgeFit, footprintFromGml, parsePosListLatLon } from '../tools/supplement/verify-render-vs-lonlat.mjs';
+
+const sq = [[0, 0], [10, 0], [10, 10], [0, 10]];
+const grid = (x0, y0, w, n = 15) => { const o = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) o.push([x0 + (i + 0.5) * w / n, y0 + (j + 0.5) * w / n, 5]); return o; };
+
+test('outsideDist: 内側0、外側は最短距離', () => {
+  assert.equal(outsideDist(5, 5, sq), 0);
+  assert.ok(Math.abs(outsideDist(13, 5, sq) - 3) < 1e-9);
+  assert.ok(Math.abs(outsideDist(13, 14, sq) - 5) < 1e-9);
+});
+
+test('fitCloud: 整合した点群は(0,0)で aligned', () => {
+  const f = fitCloud(grid(0, 0, 10), sq);
+  assert.equal(f.shiftM, 0);
+  assert.equal(judgeFit(f), 'aligned');
+});
+
+test('fitCloud: 4m 東へずれた描画は dE≈-4 として検出される(描画点を正解へ戻す向き)', () => {
+  const f = fitCloud(grid(4, 0, 10), sq);
+  assert.ok(Math.abs(f.bestShift.dE - 4) < 0.6, JSON.stringify(f.bestShift));
+  assert.equal(judgeFit(f), 'shift-detected');
+});
+
+test('judgeFit: 点が少ない/無いときは aligned にしない', () => {
+  assert.equal(judgeFit({ n: 0 }), 'no-points');
+  assert.equal(judgeFit(fitCloud(grid(0, 0, 10, 4), sq)), 'few-points');
+});
+
+test('footprintFromGml: lod0FootPrint の最大外周を lat lon 順で返し、他建物を混ぜない', () => {
+  const xml = '<bldg:Building gml:id="A"><bldg:lod0FootPrint><gml:posList>34.0 135.0 0 34.0 135.001 0 34.001 135.001 0 34.001 135.0 0 34.0 135.0 0</gml:posList></bldg:lod0FootPrint></bldg:Building>'
+    + '<bldg:Building gml:id="B"><bldg:lod0FootPrint><gml:posList>35.0 136.0 0 35.0 136.001 0 35.001 136.001 0 35.0 136.0 0</gml:posList></bldg:lod0FootPrint></bldg:Building>';
+  const r = footprintFromGml(xml, 'A');
+  assert.equal(r.length, 5); assert.equal(r[0].lat, 34.0); assert.equal(r[1].lon, 135.001);
+  assert.equal(footprintFromGml(xml, 'Z'), null);
+  assert.deepEqual(parsePosListLatLon('1 2 3 4 5 6'), [{ lat: 1, lon: 2, h: 3 }, { lat: 4, lon: 5, h: 6 }]);
+});
+
+test('ハーネス配線: PROJ を使わず fromDegrees で正解を作り、区 tileset 外の標本を除外し、補正を適用しない', () => {
+  const s = fs.readFileSync(new URL('../tools/supplement/verify-render-vs-lonlat.mjs', import.meta.url), 'utf8');
+  assert.ok(/Cartesian3\.fromDegrees\(\$\{lon\}|Cartesian3\.fromDegrees\(p\[0\],p\[1\],0\)/.test(s));
+  assert.ok(s.includes('inTs'));
+  assert.ok(s.includes('noCorrectionApplied: true'));
+  assert.ok(s.includes('publishable: false'));
+  assert.ok(s.includes("住吉は対象外"));
+});
