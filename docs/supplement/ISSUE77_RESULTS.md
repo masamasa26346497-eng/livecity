@@ -2000,3 +2000,15 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 道路・補完: 標本が予算(14分)内に到達せず**未測定**。真上/斜視の比較は建物のみ。区切替後再測定は実行中/未確認。JSエラー0、404 は既知の未配置のみ。実GPU未確認。完了 0/24 不変。
 - 集計: `docs/supplement/render-vs-lonlat-fukushima-1227.json`(ID・座標なし)。
 - 次の最小工程: 斜視の shift が高さ標本由来かを、足元(z=0 付近)の点のみに絞った再フィットで分離する。
+
+## 2026-12-27 福島(27103) 補完・道路の描画実測と足元/屋根帯の分離(親 81dab27、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 81dab27。住吉対象外。本体HTML無変更・znorth-neg-v1/canonicalId/権利ゲート維持・publishable=false・採用0。再生成は429なし(mission79→道路層7,970面→`run-ward-chunks` 13/13・overlay 324棟、前回と同一母集団)。GSI水面は今回未投入。
+- ハーネス改修: `verify-render-vs-lonlat.mjs` に `splitBands`(足元帯 u<=z0+1m / 屋根帯 u>=屋根-1.2m、壁中間は除外)を追加し帯別にフィット。標本順を 建物→補完→道路 に変更(道路スキャンが重く補完が枯渇するため)。テスト `tests/verify-render-vs-lonlat.test.js` 追加1件(計7件 pass、fixture)。
+- **既存建物6棟(元GML正解、真上/北斜/南斜=18視点)**: 全点フィットは前回と同傾向(真上6/6 aligned、斜め 北2/6・南4/6 shift-detected)。**屋根帯**は 14/18 視点で aligned(shift 0〜2.7m)、最大でも 2.69m で、南向き最大7.21m は屋根帯では再現せず。**足元帯**は 0.2〜8.4m の shift-detected が多いが、足元帯の点は u 中央値≈0(=地表)・元輪郭内率 0.0〜0.27・輪郭外距離 p50 2.0〜6.3m で、**建物周囲の地面画素**が主と読める。輪郭へ当てると外側点に引かれて見かけのシフトが出る。よって前回の南向き最大7.21mは、**全点フィットに混ざる地面点(u<=1m)によるアーチファクトが有力**で、建物本体(屋根)の水平ずれの証拠ではない。ただし壁基部だけを分離できておらず、**高さ由来か地表の水平差かの完全な切り分けは未了**(pick 対象ID での絞り込みが必要)。
+- **補完6件(高さ不明=輪郭のみ、真上/南斜)**: 真上 6/6 aligned(全点 shift 1.1〜2.5m)。南斜は 3/6 shift-detected(全点 1.58〜7.83m)、2/6 aligned、1件 no-points。屋根帯(fill z0+2.2m、隣接既存建物の屋根も含み得る)は点数 0〜71 と少なく、内側率0で shift 2.7〜4.5m と出たが、**隣接既存建物・地面の混入を除けておらず補完の位置ずれとは断定できない**。補完の自己pick/クリックは過去の標本で成功済み。
+- **道路(元 tran GML)**: 真上・南斜とも本体スキャンが「Internal error」(2標本×2視点、各約2分のスキャン)で**測定できなかった**。pickTranslucentDepth 有効+広い pickPosition 走査がソフトウェアGLで CDP の限界を超えた可能性(**未確認**)。道路の描画位置整合は今回も**未測定**(道路層7,970面の同時描画は `wardVec=ready` で確認のみ)。
+- **鉄道レイヤー404**: 原因確認。`build-ward-road-layer.mjs` は railways/parks を `not-built`、waterways を `source-missing` とし `railways.json` を生成しない。本体は要求して 404 になり空扱い。**ファイル未生成によるもので座標不具合ではない**(PLATEAU 2025 大阪市 lock に鉄道なし、OSM 鉄道は PC 側 45I のみ)。範囲は再生成した全区。
+- JSエラー 0。完了 0/24 不変。本体の不具合は実証されず、本体修正なし。
+- 未実施(合格にしない): 道路の描画実測、pick 対象ID絞り込みによる純粋フィット、補完南斜ずれの原因確定、遮蔽・欠測の区別、実GPU、wardgroups、河川、保留、lock外、正式採用。
+- 集計: `docs/supplement/render-vs-lonlat-fukushima-1227b-buildings.json`(建物6)、`render-vs-lonlat-fukushima-1227c-sup-road.json`(補完6・道路2)。ID・座標なし。
+- 再開点: regen → `verify-render-vs-lonlat --bldg-n 6 --sup-n 6 --road-n 2 --views nadir,oblique-S --budget-min 20`。次は scan を drillPick で対象ID一致点のみに絞り、道路は pickTranslucentDepth を外し走査密度を下げる。
