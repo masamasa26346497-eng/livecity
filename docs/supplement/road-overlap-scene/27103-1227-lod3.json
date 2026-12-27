@@ -1,0 +1,23 @@
+{
+ "schema": "livecity.lod3-coverage-count/1",
+ "provenance": "measured-in-ci(既存キャッシュのみ・取得なし)",
+ "roadFacesLod1": 14023,
+ "roadFacesLod3": 775,
+ "candidates": 324,
+ "candidatesWithinLod3Coverage20m": 0,
+ "holdByCategory": {
+  "deep-inside-single-ground-face": {
+   "holdTotal": 4,
+   "withinLod3Coverage": 0
+  },
+  "edge-straddling-or-sensitive": {
+   "holdTotal": 13,
+   "withinLod3Coverage": 0
+  },
+  "junction-or-multi-face": {
+   "holdTotal": 2,
+   "withinLod3Coverage": 0
+  }
+ },
+ "note": "LOD3被覆内の件数のみ。ID/座標なし。判定・昇格なし。"
+}

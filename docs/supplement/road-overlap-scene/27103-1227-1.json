@@ -1,0 +1,575 @@
+{
+ "schema": "livecity.road-overlap-scene/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1",
+ "coordinateConvention": "znorth-neg-v1",
+ "population": {
+  "overlayCandidates": 324,
+  "supplementRoadOver50": 19,
+  "byCategory": {
+   "edge-straddling-or-sensitive": 13,
+   "deep-inside-single-ground-face": 4,
+   "junction-or-multi-face": 2
+  },
+  "existingRoadOver50InWindow": 63,
+  "existingByCategory": {
+   "edge-straddling-or-sensitive": 45,
+   "junction-or-multi-face": 7,
+   "on-elevated-or-bridge-face": 3,
+   "deep-inside-single-ground-face": 8
+  }
+ },
+ "sampleOffset": 0,
+ "sampleSizes": {
+  "supplement": 6,
+  "existing": 6
+ },
+ "rows": [
+  {
+   "n": 1,
+   "kind": "supplement",
+   "category": "deep-inside-single-ground-face",
+   "edgeDistM": 5.3,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 2,
+   "kind": "supplement",
+   "category": "deep-inside-single-ground-face",
+   "edgeDistM": 8.9,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-other",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": true,
+     "cause": "self-not-pickable(top=existing-other)"
+    }
+   }
+  },
+  {
+   "n": 3,
+   "kind": "supplement",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 1.1,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "other:yr:roads.json",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": true,
+     "cause": "self-not-pickable(top=other)"
+    }
+   }
+  },
+  {
+   "n": 4,
+   "kind": "supplement",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 4.3,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 5,
+   "kind": "supplement",
+   "category": "junction-or-multi-face",
+   "edgeDistM": 0.4,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 6,
+   "kind": "supplement",
+   "category": "junction-or-multi-face",
+   "edgeDistM": 2.5,
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "sup-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 7,
+   "kind": "existing",
+   "category": "junction-or-multi-face",
+   "edgeDistM": 0.7,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "other:yr:roads.json",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": true,
+     "clickSelf": false,
+     "clickPanelAny": false,
+     "cause": "self-not-pickable(top=other)"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "none",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": false,
+     "cause": "self-not-pickable(top=none)"
+    }
+   }
+  },
+  {
+   "n": 8,
+   "kind": "existing",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 1.6,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "none",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": false,
+     "clickSelf": false,
+     "clickPanelAny": false,
+     "cause": "self-not-pickable(top=none)"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-other",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": true,
+     "cause": "self-not-pickable(top=existing-other)"
+    }
+   }
+  },
+  {
+   "n": 9,
+   "kind": "existing",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 2.3,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "other:yr:roads.json",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": true,
+     "cause": "self-not-pickable(top=other)"
+    }
+   }
+  },
+  {
+   "n": 10,
+   "kind": "existing",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 3.4,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "other:yr:roads.json",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": true,
+     "clickSelf": false,
+     "clickPanelAny": false,
+     "cause": "self-not-pickable(top=other)"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "poi",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": false,
+     "cause": "self-not-pickable(top=poi)"
+    }
+   }
+  },
+  {
+   "n": 11,
+   "kind": "existing",
+   "category": "edge-straddling-or-sensitive",
+   "edgeDistM": 4,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "none",
+     "pickSelf": false,
+     "selfInDrill": false,
+     "roadOrWaterInDrill": false,
+     "clickSelf": false,
+     "clickPanelAny": false,
+     "cause": "self-not-pickable(top=none)"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "cause": "self"
+    }
+   }
+  },
+  {
+   "n": 12,
+   "kind": "existing",
+   "category": "deep-inside-single-ground-face",
+   "edgeDistM": 6.5,
+   "heightKnown": true,
+   "views": {
+    "nadir": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-self",
+     "pickSelf": true,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "clickSelf": true,
+     "clickPanelAny": true,
+     "cause": "self"
+    },
+    "oblique45": {
+     "projected": true,
+     "inView": true,
+     "onCanvas": true,
+     "top": "existing-other",
+     "pickSelf": false,
+     "selfInDrill": true,
+     "roadOrWaterInDrill": true,
+     "cause": "covered-by-existing-other"
+    }
+   }
+  }
+ ],
+ "summary": {
+  "supplement:deep-inside-single-ground-face": {
+   "n": 2,
+   "nadir": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 2,
+    "selfInDrill": 2,
+    "causes": {
+     "self": 2
+    }
+   },
+   "oblique45": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self": 1,
+     "self-not-pickable(top=existing-other)": 1
+    }
+   },
+   "clickSelfNadir": 2,
+   "roadOrWaterInDrill": 2
+  },
+  "supplement:edge-straddling-or-sensitive": {
+   "n": 2,
+   "nadir": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 2,
+    "selfInDrill": 2,
+    "causes": {
+     "self": 2
+    }
+   },
+   "oblique45": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self-not-pickable(top=other)": 1,
+     "self": 1
+    }
+   },
+   "clickSelfNadir": 2,
+   "roadOrWaterInDrill": 2
+  },
+  "supplement:junction-or-multi-face": {
+   "n": 2,
+   "nadir": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 2,
+    "selfInDrill": 2,
+    "causes": {
+     "self": 2
+    }
+   },
+   "oblique45": {
+    "projected": 2,
+    "onCanvas": 2,
+    "pickSelf": 2,
+    "selfInDrill": 2,
+    "causes": {
+     "self": 2
+    }
+   },
+   "clickSelfNadir": 2,
+   "roadOrWaterInDrill": 2
+  },
+  "existing:deep-inside-single-ground-face": {
+   "n": 1,
+   "nadir": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self": 1
+    }
+   },
+   "oblique45": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 0,
+    "selfInDrill": 1,
+    "causes": {
+     "covered-by-existing-other": 1
+    }
+   },
+   "clickSelfNadir": 1,
+   "roadOrWaterInDrill": 1
+  },
+  "existing:edge-straddling-or-sensitive": {
+   "n": 4,
+   "nadir": {
+    "projected": 4,
+    "onCanvas": 4,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self-not-pickable(top=none)": 2,
+     "self": 1,
+     "self-not-pickable(top=other)": 1
+    }
+   },
+   "oblique45": {
+    "projected": 4,
+    "onCanvas": 4,
+    "pickSelf": 1,
+    "selfInDrill": 1,
+    "causes": {
+     "self-not-pickable(top=existing-other)": 1,
+     "self-not-pickable(top=other)": 1,
+     "self-not-pickable(top=poi)": 1,
+     "self": 1
+    }
+   },
+   "clickSelfNadir": 1,
+   "roadOrWaterInDrill": 2
+  },
+  "existing:junction-or-multi-face": {
+   "n": 1,
+   "nadir": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 0,
+    "selfInDrill": 0,
+    "causes": {
+     "self-not-pickable(top=other)": 1
+    }
+   },
+   "oblique45": {
+    "projected": 1,
+    "onCanvas": 1,
+    "pickSelf": 0,
+    "selfInDrill": 0,
+    "causes": {
+     "self-not-pickable(top=none)": 1
+    }
+   },
+   "clickSelfNadir": 0,
+   "roadOrWaterInDrill": 1
+  }
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 15,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 ward-vector-layer:parks": 3,
+  "404 ward-vector-layer:railways": 3
+ },
+ "noCorrectionApplied": true,
+ "publishable": false,
+ "viewerReadyMs": 4768,
+ "optionReadyMs": 29945,
+ "buildingReadyMs": 16,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970,
+    "waterways": 67
+   }
+  }
+ },
+ "supReadyMs": 75,
+ "ok": true
+}
