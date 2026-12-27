@@ -97,7 +97,7 @@ export function offsetScan(points, roadIdx, { range = 40, step = 4, halfW = 6, m
     res.push({ dx, dz, hit });
   }
   const at0 = res.find((r) => r.dx === 0 && r.dz === 0), best = res.reduce((m, r) => (r.hit < m.hit ? r : m), res[0]), n = Math.max(1, P.length), pc = (h) => Math.round(h / n * 1000) / 10;
-  return { sampled: P.length, range, step, halfW, atZeroPct: pc(at0.hit), best: { dx: best.dx, dz: best.dz, pct: pc(best.hit), distM: r1(Math.hypot(best.dx, best.dz)) }, zeroIsMinimum: at0.hit <= best.hit, zeroWithin10PctOfMin: at0.hit <= best.hit * 1.1 + 2 };
+  return { sampled: P.length, range, step, halfW, atZeroPct: pc(at0.hit), best: { dx: best.dx, dz: best.dz, pct: pc(best.hit), distM: r1(Math.hypot(best.dx, best.dz)) }, bestOnEdge: Math.abs(best.dx) >= range - step || Math.abs(best.dz) >= range - step, zeroIsMinimum: at0.hit <= best.hit, zeroWithin10PctOfMin: at0.hit <= best.hit * 1.1 + 2 };
 }
 
 export function distStats(points, idx, maxPts = 4000, R = 150) {
@@ -131,7 +131,8 @@ export function diagnose({ wardDir, layersDir, ward = null }) {
   const frameOk = !!out.roadFrame ? out.roadFrame.sameFrame && Object.values(layers).filter((x) => x.present).every((x) => x.conventionOk) : (f.length > 0 && f.every((x) => x.sameFrame && x.conventionOk));
   const offOk = !out.offsetRoads || out.offsetRoads.zeroWithin10PctOfMin;
   out.timingMs = { loadBuildings: loadMs, analyze: Date.now() - T0 - loadMs };
-  out.verdict = { frameConsistent: f.length ? frameOk : 'unmeasured', roadOffsetNone: out.offsetRoads ? offOk : 'unmeasured', regionInflated: !!out.tilesetRegion.inflated,
+  out.verdict = { frameConsistent: f.length ? frameOk : 'unmeasured', roadOffsetNone: out.offsetRoads ? (offOk ? true : (out.offsetRoads.bestOnEdge ? 'inconclusive-edge' : false)) : 'unmeasured', // 最良が探索端(浅い単調低下)はずれの証拠にしない。fit-local-transform で広域・ゾーン別に再測定
+     regionInflated: !!out.tilesetRegion.inflated,
     riverMeasured: !!(layers.waterways.present && layers.waterways.features > 0), note: '平面の相対ずれ・frame不一致・region膨張の機械判定。高さ(道路 ellipsoid 高 vs 建物)・描画投影・wardgroups 切替は本体ブラウザ側(ward5-main-e2e)で別途測定。' };
   return out;
 }

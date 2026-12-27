@@ -1980,3 +1980,15 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 区ごとに `logs/ward24-alignment.partial.json`(匿名・原子的書込・`complete` フラグ付き)を更新。最終 `logs/ward24-alignment.json` の形式は互換(`totals.excluded`、`elapsedMs` を追加)。
 - 診断結果に `timingMs.{loadBuildings,analyze}` を追加。合成データ(点4万・道路3千本)で計算部は約0.5秒(offsetScan 470ms)で、遅いのは実PCのタイル読込(loadBuildingPoints)側と推定。**実PCでの所要時間は未測定**。計算結果は変えていない。
 - テスト(fixture): tests/diagnose-local-alignment.test.js 追加2件を含め pass。
+
+## 2026-12-27 位置ズレ: 実機集計の「ずれ検出」が偽陽性になり得る判定を修正し、広域・ゾーン別の変換当てはめを追加(親 422e15b、CI・補正なし)
+開始時: 基点 422e15b(`origin/claude/issue-77-20261227-1527` 先頭)。新規ブランチ `claude/issue-77-20261227-1559`。住吉は合否判定の対象外(下の実データ試験はツール健全性確認のみ)。本体HTML・タイル・レイヤー・座標系 znorth-neg-v1 は無変更。補正値は一切適用していない。
+- **実機集計の読み直し**: 東住吉「道路6m内 36→31.1%、最良 dx=-40 dz=36(探索範囲 ±40 の端)」、平野 29.3→27.9、福島 35.5→34、西 35.2→32.9。いずれも (a) 最良位置が探索端、(b) 低下が1〜5ポイントで浅い。局所的な谷ではなく、**単調で緩い低下**(動かせば離れるだけ)と読める。旧判定 `zeroWithin10PctOfMin` はこの形でも `roadOffsetNone=false` にしてしまう。さらに halfW=6m は密集区の路地で飽和し(住吉旧タイル 5.5% に対し実機区は 30%超)、判別力が低い。**この数値(-40,36 等)を補正値には使えない**。
+- 原因は未確定のまま。「ずれ無し」とも断定しない(谷が±40mの外にある縮尺/回転/大きな平行移動は旧走査では見えない)。
+- 修正(`diagnose-local-alignment.mjs`): `offsetScan.bestOnEdge` を追加し、`verdict.roadOffsetNone` は最良が探索端なら `'inconclusive-edge'`(false にしない)。`diagnose-pc-wards` の集計 `roadOffsetDetected` は `=== false` のみ数える(偽陽性を除外)。
+- 追加 `tools/supplement/fit-local-transform.mjs`(読取専用・匿名集計): 判別力の高い halfW=2.5m、既定 ±120m、**内部の局所的な谷だけを検出**(端・浅い谷は inconclusive)、1.5km ゾーン別に谷の位置を求めて**相似変換(平行移動 t・縮尺 ppm・回転 mrad)を最小二乗で当てはめ**、N03 区ポリゴン(独立基準)に対する内側率の補助指標も出力。ゾーンごとの谷位置が一定なら平行移動、原点から離れるほど増えれば縮尺、接線方向なら回転。出力は診断のみで補正に使わない。
+- 実機への反映: `diagnose-pc-wards`(`diagnose-pc-wards.cmd`)の既定対象を **東住吉・平野(平野駅西=区境優先)・福島・西** に変更し、各区に `fit` を付与。住吉は除外のまま。ダブルクリック1回、出力は `%TEMP%\pc-wards-alignment.json`(絶対パス・ID・座標なし)。
+- **実データ試験(CI、住吉旧タイル×OSM 9tile=ツール健全性のみ・判定対象外)**: 全体 aligned(ゼロ位置 2件 vs 格子平均 317件、谷の深さ 99%)、ゾーン8/8 aligned、旧指標(halfW6)ゼロ位置 5.5% に対し新指標 0.1%。**整合データでは (0,0) に鋭い谷が出る**ことを確認(判別力が高い)。`docs/supplement/fit-local-transform/sumiyoshi-tool-sanity-1227.json`。
+- 合成試験(fixture、`tests/fit-local-transform.test.js` 6件): 整合→aligned、20m平行移動→内部の谷として検出、実機型の平坦応答(36→31%、端)→`inconclusive-edge`、縮尺誤差0.6%→ゾーン別検出と縮尺符号の復元、検出ゾーン不足→fitted=false。既存 diagnose 系を含む 20件 pass。ずれケースの既存テストは「true にならない(false か inconclusive-edge)」へ更新。
+- **未達(成功扱いしない)**: 東住吉・平野・福島・西の**実機データでの再測定は未実施**(CI から PC 資産は読めない)。原点・縮尺・回転・二重適用の原因は、実機の `fit` 結果が出るまで未確定。CI の 2025 tran 同士・旧経路の合成往復は、先行ブランチの結果(ずれ無し)と変わらない。修正前後の誤差比較は、修正対象が確定していないため出せない。本体の描画側(Cesium)の変更はしていない。
+- **実機での最短確認**: 最新ブランチを別 worktree に展開 → `tools\supplement\diagnose-pc-wards.cmd` をダブルクリック → 出力 JSON の各区 `fit.global.verdict` / `fit.zoneVerdictCounts` / `fit.similarityFit` を確認。`translation-detected` が複数ゾーンで同じ向きなら平行移動、`scalePpm`/`rotationMrad` が有意なら縮尺/回転の疑い。`inconclusive-*` ならずれの証拠なし(道路元データの定義差の可能性)。

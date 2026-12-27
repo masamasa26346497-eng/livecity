@@ -23,9 +23,9 @@ test('整合ケース: 相対ずれ無し・同一frame・region正常', () => {
   assert.equal(r.buildings.points, 200); assert.equal(snap(w) + snap(l), before);
   const s = JSON.stringify(r); assert.ok(!s.includes(w) && !s.includes(l) && !s.includes('b1_1'));
 });
-test('ずれケース: 建物が道路上に乗る配置は roadOffsetNone=false として検出(補正はしない)', () => {
+test('ずれケース: 建物が道路上に乗る配置は roadOffsetNone が true にならない(false か inconclusive-edge。補正はしない)', () => {
   const w = tmp('w-'), l = tmp('l-'); legacyTiles(w); roads(l, { off: 0 });
-  const r = diagnose({ wardDir: w, layersDir: l }); assert.equal(r.verdict.roadOffsetNone, false); assert.ok(r.offsetRoads.best.distM >= 8);
+  const r = diagnose({ wardDir: w, layersDir: l }); assert.ok([false, 'inconclusive-edge'].includes(r.verdict.roadOffsetNone), String(r.verdict.roadOffsetNone)); assert.notEqual(r.verdict.roadOffsetNone, true); assert.ok(r.offsetRoads.best.distM >= 8); // 最良が探索端なら 'inconclusive-edge'(ずれ断定にしない)
 });
 test('別world frame: x反転した道路は frame 不一致(bestHypothesis=flipX)', () => {
   const w = tmp('w-'), l = tmp('l-'); legacyTiles(w); roads(l, { sign: -1 });

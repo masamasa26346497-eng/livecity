@@ -1,0 +1,203 @@
+{
+ "schema": "livecity.local-transform-fit/1",
+ "readOnly": true,
+ "noCorrectionApplied": true,
+ "ward": "sumiyoshi",
+ "params": {
+  "range": 120,
+  "step": 6,
+  "halfW": 2.5
+ },
+ "buildings": 35031,
+ "global": {
+  "verdict": "aligned",
+  "atZero": 2,
+  "best": {
+   "dx": 0,
+   "dz": 0,
+   "hit": 2
+  },
+  "meanHit": 317.2,
+  "dip": 0.994,
+  "gainFromZero": 0,
+  "bestOnEdge": false,
+  "distM": 0
+ },
+ "legacyMetricAtZeroPct": 5.5,
+ "discriminativeAtZeroPct": 0.1,
+ "zones": [
+  {
+   "zone": "-1_-1",
+   "points": 3785,
+   "sampled": 947,
+   "verdict": "aligned",
+   "atZero": 0,
+   "best": {
+    "dx": 0,
+    "dz": 0,
+    "hit": 0
+   },
+   "meanHit": 63.7,
+   "dip": 1,
+   "gainFromZero": 0,
+   "bestOnEdge": false,
+   "distM": 0,
+   "cxKm": -0.7,
+   "czKm": -0.7
+  },
+  {
+   "zone": "-1_0",
+   "points": 4987,
+   "sampled": 998,
+   "verdict": "aligned",
+   "atZero": 0,
+   "best": {
+    "dx": 0,
+    "dz": 0,
+    "hit": 0
+   },
+   "meanHit": 7,
+   "dip": 1,
+   "gainFromZero": 0,
+   "bestOnEdge": false,
+   "distM": 0,
+   "cxKm": -0.7,
+   "czKm": 0.8
+  },
+  {
+   "zone": "-2_-1",
+   "points": 10546,
+   "sampled": 1172,
+   "verdict": "aligned",
+   "atZero": 1,
+   "best": {
+    "dx": 0,
+    "dz": 0,
+    "hit": 1
+   },
+   "meanHit": 174.4,
+   "dip": 0.994,
+   "gainFromZero": 0,
+   "bestOnEdge": false,
+   "distM": 0,
+   "cxKm": -2.2,
+   "czKm": -0.7
+  },
+  {
+   "zone": "-2_-2",
+   "points": 4086,
+   "sampled": 1022,
+   "verdict": "aligned",
+   "atZero": 1,
+   "best": {
+    "dx": 0,
+    "dz": 0,
+    "hit": 1
+   },
+   "meanHit": 77.9,
+   "dip": 0.987,
+   "gainFromZero": 0,
+   "bestOnEdge": false,
+   "distM": 0,
+   "cxKm": -2.2,
+   "czKm": -2.2
+  },
+  {
+   "zone": "-2_0",
+   "points": 7906,
+   "sampled": 1130,
+   "verdict": "aligned",
+   "atZero": 0,
+   "best": {
+    "dx": 0,
+    "dz": 0,
+    "hit": 0
+   },
+   "meanHit": 43,
+   "dip": 1,
+   "gainFromZero": 0,
+   "bestOnEdge": false,
+   "distM": 0,
+   "cxKm": -2.2,
+   "czKm": 0.8
+  },
+  {
+   "zone": "-2_1",
+   "points": 395,
+   "sampled": 395,
+   "verdict": "aligned",
+   "atZero": 0,
+   "best": {
+    "dx": 0,
+    "dz": 0,
+    "hit": 0
+   },
+   "meanHit": 0,
+   "dip": 0,
+   "gainFromZero": 0,
+   "bestOnEdge": false,
+   "distM": 0,
+   "cxKm": -2.2,
+   "czKm": 2.3
+  },
+  {
+   "zone": "-3_-1",
+   "points": 1449,
+   "sampled": 725,
+   "verdict": "aligned",
+   "atZero": 2,
+   "best": {
+    "dx": 0,
+    "dz": 0,
+    "hit": 2
+   },
+   "meanHit": 126.8,
+   "dip": 0.984,
+   "gainFromZero": 0,
+   "bestOnEdge": false,
+   "distM": 0,
+   "cxKm": -3.7,
+   "czKm": -0.7
+  },
+  {
+   "zone": "-3_0",
+   "points": 1723,
+   "sampled": 862,
+   "verdict": "aligned",
+   "atZero": 0,
+   "best": {
+    "dx": 0,
+    "dz": 0,
+    "hit": 0
+   },
+   "meanHit": 45.8,
+   "dip": 1,
+   "gainFromZero": 0,
+   "bestOnEdge": false,
+   "distM": 0,
+   "cxKm": -3.7,
+   "czKm": 0.8
+  }
+ ],
+ "zoneVerdictCounts": {
+  "aligned": 8
+ },
+ "similarityFit": {
+  "fitted": false,
+  "reason": "need>=4 detected zones",
+  "detectedZones": 0
+ },
+ "boundaryReference": {
+  "sampled": 3893,
+  "atZeroPct": 100,
+  "best": {
+   "dx": 0,
+   "dz": 0,
+   "pct": 100
+  },
+  "zeroIsMax": true,
+  "note": "区境付近の建物のみが効く弱い指標。補助"
+ },
+ "status": "measured",
+ "conclusion": "no-offset-detected"
+}
