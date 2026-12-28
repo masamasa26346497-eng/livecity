@@ -1,0 +1,68 @@
+// ローカル S3 互換モック(loopback・ダミー資格情報)だけで、実 S3 クライアント(SigV4)経由の保存/復元/中断再開/破損/並行更新/書込ゲートを検証。実 R2 へは接続しない。
+const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'vs3-'));
+const mk = (files) => { const d = tmp(); for (const [k, v] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(d, k)), { recursive: true }); fs.writeFileSync(path.join(d, k), v); } return d; };
+const NS = 'osaka-test/raw'; let V, S, M;
+test.before(async () => { V = await import('../tools/shared-city/city-vault.mjs'); S = await import('../tools/shared-city/s3-client.mjs'); M = await import('../tools/shared-city/mock-s3-server.mjs'); });
+const setup = async (o = {}) => { const m = await M.startMockS3(o); const be = new S.S3Backend({ endpoint: m.endpoint, bucket: m.bucket, accessKeyId: m.accessKeyId, secretAccessKey: m.secretAccessKey, ...(o.be || {}) }); return { m, be }; };
+
+test('S3: push→verify→activate→restore(別dir)が全件一致、二重実行は no-op、署名は検証される', async () => {
+  const { m, be } = await setup(); try {
+    const src = mk({ 'a.json': 'AAAA', 'b/c.bin': Buffer.alloc(70000, 7), 'z/日本.txt': 'ZZ' });
+    const p = await V.plan({ backend: be, ns: NS, srcDir: src }); assert.equal(p.toPut, 3); assert.equal(m.stats.put, 0);
+    const r = await V.push({ backend: be, ns: NS, version: 'v1', srcDir: src }); assert.equal(r.status, 'committed'); assert.equal(r.put, 3);
+    assert.equal((await V.push({ backend: be, ns: NS, version: 'v1', srcDir: src })).status, 'noop-already-committed');
+    await V.activate({ backend: be, ns: NS, version: 'v1' }); assert.equal((await V.current(be, NS)).version, 'v1');
+    const dest = path.join(tmp(), 'out'); await V.restore({ backend: be, ns: NS, version: 'v1', destDir: dest });
+    assert.deepEqual(V.scanDir(dest).files.map((f) => f.sha256), V.scanDir(src).files.map((f) => f.sha256));
+    assert.equal((await be.list(NS + '/objects')).length, 3);
+    const bad = new S.S3Backend({ endpoint: m.endpoint, bucket: m.bucket, accessKeyId: m.accessKeyId, secretAccessKey: 'WRONG' }); await assert.rejects(() => bad.get('x'), /403/); assert.ok(m.stats.forbidden >= 1);
+  } finally { await m.close(); }
+});
+test('S3: LIST ページング(pageSize=2)と retry(500 を2回返しても成功)', async () => {
+  const { m, be } = await setup({ pageSize: 2 }); try {
+    const src = mk({ a: '1', b: '2', c: '3', d: '4', e: '5' }); m.fault.failNextPuts = 2; m.fault.status = 500;
+    await V.push({ backend: be, ns: NS, version: 'v1', srcDir: src }); assert.ok(be.retries >= 2); assert.equal((await be.list(NS + '/objects')).length, 5); assert.ok(m.stats.list >= 3);
+  } finally { await m.close(); }
+});
+test('S3: 中断(put 失敗)→版未確定・旧版/ポインタ不変→再実行で resume', async () => {
+  const { m, be } = await setup(); try {
+    const s1 = mk({ a: 'A1', b: 'B1' }), s2 = mk({ a: 'A2', b: 'B2', c: 'C2' });
+    await V.push({ backend: be, ns: NS, version: 'v1', srcDir: s1 }); await V.activate({ backend: be, ns: NS, version: 'v1' });
+    be.failAfterPuts = be.puts + 2; await assert.rejects(() => V.push({ backend: be, ns: NS, version: 'v2', srcDir: s2 }), /INJECTED/); be.failAfterPuts = null;
+    assert.equal(await be.head(NS + '/versions/v2.json'), null); assert.equal((await V.current(be, NS)).version, 'v1'); assert.ok((await V.verify({ backend: be, ns: NS, version: 'v1' })).ok);
+    await assert.rejects(() => V.activate({ backend: be, ns: NS, version: 'v2' }));
+    const r = await V.push({ backend: be, ns: NS, version: 'v2', srcDir: s2 }); assert.equal(r.resumed, true); assert.equal(r.status, 'committed'); assert.equal(r.reused, 1); assert.equal(r.put, 2);
+    await V.activate({ backend: be, ns: NS, version: 'v2' }); assert.equal((await V.rollback({ backend: be, ns: NS })).to, 'v1');
+  } finally { await m.close(); }
+});
+test('S3: サーバー側の破損(サイズ不変)を deep verify が検出、restore/activate 拒否、push で修復', async () => {
+  const { m, be } = await setup(); try {
+    const src = mk({ a: 'AAAAAAAA' }); await V.push({ backend: be, ns: NS, version: 'v1', srcDir: src });
+    const h = V.scanDir(src).files[0].sha256, key = `${NS}/objects/${h.slice(0, 2)}/${h}`; m.store.get(key).body = Buffer.from('AAAAAAAB');
+    assert.ok((await V.verify({ backend: be, ns: NS, version: 'v1', deep: false })).ok); assert.equal((await V.verify({ backend: be, ns: NS, version: 'v1' })).ok, false);
+    const dest = path.join(tmp(), 'o'); await assert.rejects(() => V.restore({ backend: be, ns: NS, version: 'v1', destDir: dest }), /破損/); assert.equal(fs.existsSync(dest), false);
+    await assert.rejects(() => V.activate({ backend: be, ns: NS, version: 'v1' }), /検証失敗/);
+    assert.equal((await V.plan({ backend: be, ns: NS, srcDir: src, deep: true })).corruptExisting.length, 1);
+    assert.equal((await V.push({ backend: be, ns: NS, version: 'v1r', srcDir: src })).repairedCorrupt, 1); assert.ok((await V.verify({ backend: be, ns: NS, version: 'v1' })).ok);
+  } finally { await m.close(); }
+});
+test('S3: 並行 activate は条件付き書込(If-Match)で1者だけ成功、他は CONFLICT で何も書かない', async () => {
+  const { m, be } = await setup(); const be2 = new S.S3Backend({ endpoint: m.endpoint, bucket: m.bucket, accessKeyId: m.accessKeyId, secretAccessKey: m.secretAccessKey }); try {
+    for (const v of ['v1', 'v2', 'v3']) await V.push({ backend: be, ns: NS, version: v, srcDir: mk({ f: v }) }); await V.activate({ backend: be, ns: NS, version: 'v1' });
+    const res = await Promise.allSettled([V.activate({ backend: be, ns: NS, version: 'v2' }), V.activate({ backend: be2, ns: NS, version: 'v3' })]);
+    const ok = res.filter((r) => r.status === 'fulfilled'), ng = res.filter((r) => r.status === 'rejected');
+    assert.equal(ok.length, 1); assert.equal(ng.length, 1); assert.equal(ng[0].reason.code, 'CONFLICT'); assert.ok(m.stats.precondFailed >= 1);
+    const cur = (await V.current(be, NS)).version, hist = JSON.parse((await be.get(NS + '/history.json')).toString()); assert.ok(['v2', 'v3'].includes(cur)); assert.deepEqual(hist.map((x) => x.version), ['v1']); // 履歴は二重に積まれない
+    await assert.rejects(() => be.putIf(NS + '/current.json', Buffer.from('{}'), '"stale"'), (e) => e.code === 'CONFLICT');
+    await be.putIf(NS + '/fresh.json', Buffer.from('1'), null); await assert.rejects(() => be.putIf(NS + '/fresh.json', Buffer.from('2'), null), (e) => e.code === 'CONFLICT'); // If-None-Match:*
+  } finally { await m.close(); }
+});
+test('書込ゲート: 承認/設定なしは dry-run のみ、外部 endpoint は拒否、loopback + ダミー設定のみ ready', async () => {
+  assert.equal(V.resolveBackend({}).backend, null); assert.equal(V.resolveBackend({ LIVECITY_VAULT_APPROVED: 'yes' }).mode, 'dry-run-only');
+  const cfg = { LIVECITY_VAULT_APPROVED: 'yes', R2_ACCOUNT_ID: 'dummy', R2_BUCKET: 'test-bucket', R2_ACCESS_KEY_ID: 'DUMMYKEYID', R2_SECRET_ACCESS_KEY: 'DUMMYSECRET' };
+  const g1 = V.resolveBackend(cfg); assert.equal(g1.mode, 'blocked'); assert.equal(g1.backend, null); assert.match(g1.reason, /loopback/); // 既定 endpoint は外部 R2 URL → 拒否(通信もしない)
+  assert.equal(V.resolveBackend({ ...cfg, R2_ENDPOINT: 'https://example.com' }).mode, 'blocked');
+  const g2 = V.resolveBackend({ ...cfg, R2_ENDPOINT: 'http://127.0.0.1:9' }); assert.equal(g2.mode, 'ready-loopback'); assert.ok(!JSON.stringify(g2).includes('DUMMYSECRET'));
+  assert.ok(!JSON.stringify(g2.backend).includes('DUMMYSECRET')); // 資格情報は列挙不可
+});
