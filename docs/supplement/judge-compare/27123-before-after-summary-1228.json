@@ -1,0 +1,66 @@
+{
+ "schema": "judge-version-compare-v1",
+ "ward": "27123",
+ "fixedInput": "同一ジョブ内の同一キャッシュGML(PLATEAU2025 lock内32メッシュ)+Overture 2026-11-18.0+N03",
+ "before": {
+  "logic": "b451439^ (継ぎ目 SEAM_EPS 修正前の rectInUnion)",
+  "chunksDone": 25,
+  "chunksNotJudgeable": 1,
+  "uniqueInWardOutsideRegressionBbox": {
+   "unique": 30641,
+   "matched": 14575,
+   "hold": 15599,
+   "new": 467,
+   "holdByReason": {
+    "possible-offset-of-existing": 244,
+    "no-existing-coverage": 14555,
+    "numerically-ambiguous-boundary": 542,
+    "partial-overlap-unclear": 180,
+    "too-small": 26,
+    "threshold-borderline": 52
+   },
+   "idsInMultipleChunks": 866,
+   "classConflicts": 1
+  },
+  "quarantineTotals": {
+   "buildings": 48,
+   "tiles": 20
+  },
+  "overlay": 467,
+  "duplicateIds": 5
+ },
+ "after": {
+  "logic": "現行 seamfix-1e-4-v1",
+  "chunksDone": 25,
+  "chunksNotJudgeable": 1,
+  "uniqueInWardOutsideRegressionBbox": {
+   "unique": 30632,
+   "matched": 24029,
+   "hold": 5789,
+   "new": 814,
+   "holdByReason": {
+    "possible-offset-of-existing": 413,
+    "numerically-ambiguous-boundary": 870,
+    "partial-overlap-unclear": 318,
+    "too-small": 72,
+    "threshold-borderline": 88,
+    "no-existing-coverage": 4026,
+    "candidate-duplicate": 2
+   },
+   "idsInMultipleChunks": 862,
+   "classConflicts": 7
+  },
+  "quarantineTotals": {
+   "buildings": 48,
+   "tiles": 20
+  },
+  "overlay": 814,
+  "duplicateIds": 15
+ },
+ "pastRecord2026_12_17": {
+  "unique": 30641,
+  "new": 467,
+  "hold": 15599,
+  "matched": 14575
+ }
+}

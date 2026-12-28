@@ -14,6 +14,7 @@ import { exportOverlay, checkOverlayDir } from '../lib/local-overlay.js';
 import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidateIds, unionClasses, nonNewIds, reconcileOverlay, reconcileCacheMeshes, missingGmlMeshes } from '../lib/ward-chunks.js';
 import { buildOvertureArgs, main as compare } from './run-local-compare.mjs';
 import { withBackoff } from '../lib/retry-backoff.js';
+import { overlapHeldIdsForChunk } from './overlap-exclude.mjs';
 
 export const JUDGE_VERSION = 'seamfix-1e-4-v1';
 export const SUMIYOSHI = { code: '27120', regressionBbox: [135.4928, 34.6047, 135.4972, 34.6083] };
@@ -157,7 +158,11 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
     }
     const cl = done.map((id) => { try { return JSON.parse(fs.readFileSync(path.join(workRoot, 'chunk-' + id, 'classes.json'), 'utf8')); } catch { return null; } }).filter(Boolean);
     const classified = new Set(cl.flatMap((c) => [...Object.keys(c.cls || {}), ...Object.keys(c.regCls || {})]));
-    const m = mergeBuildings(files, rings, nonNewIds(cl.flatMap((c) => [c.cls, c.regCls])), classified.size ? classified : null);
+    // 既存2025輪郭と >5% 重なる候補は暫定表示から除外(保留維持・昇格/削除なし)。既存輪郭が無いチャンクは件数のみ記録。
+    const overlapHeld = new Set(); let overlapMissingExisting = 0;
+    for (const id of done) { const r = overlapHeldIdsForChunk(path.join(workRoot, 'chunk-' + id)); for (const x of r.ids) overlapHeld.add(x); overlapMissingExisting += r.missingExisting; }
+    const excl = nonNewIds(cl.flatMap((c) => [c.cls, c.regCls])); for (const x of overlapHeld) excl.add(x);
+    const m = mergeBuildings(files, rings, excl, classified.size ? classified : null);
     const uniqueInWard = unionClasses(cl.map((c) => c.cls));
     const regression = unionClasses(cl.map((c) => c.regCls));
     const sum = (k) => done.reduce((n, id) => n + (state.chunks[id][k] || 0), 0);
@@ -178,7 +183,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       uniqueInWardOutsideRegressionBbox: uniqueInWard, regressionBbox400m: regression,
       inWardTotals: (() => { const t = { overtureInWard: 0, hold: 0, matchedExisting: 0, provisionalNew: 0, heightUnknown: 0, holdByReason: {}, matchedByReason: {} }; for (const id of done) { const w = state.chunks[id].inWard; if (!w) continue; t.overtureInWard += w.overtureInWardOutsideRegression; t.hold += w.hold.n; t.matchedExisting += w.matchedExisting.n; t.provisionalNew += w.provisionalNewAfterRecheck; t.heightUnknown += w.provisionalNewHeightUnknown; for (const [k, v] of Object.entries(w.hold.by)) t.holdByReason[k] = (t.holdByReason[k] || 0) + v; for (const [k, v] of Object.entries(w.matchedExisting.by)) t.matchedByReason[k] = (t.matchedByReason[k] || 0) + v; } return t; })(),
       totals: { existing2025ExtractedSumOverChunks: sum('existing2025Extracted'), overtureCandidatesSumOverChunks: sum('overtureCandidates'), byStatus, provisionalAfterRecheckSumOverChunks: sum('overlayBuildings') },
-      mergedOverlay: { buildings: m.kept, outsideWardCentroid: m.outsideWard, duplicateIds: m.duplicates, heldByCrossChunkClass: m.heldByUnion, notClassifiedExcluded: m.notClassified, publishable: false, reconcile: reconcileOverlay(cl.map((c) => c.cls), m) }, seconds: sum('seconds') };
+      mergedOverlay: { buildings: m.kept, outsideWardCentroid: m.outsideWard, duplicateIds: m.duplicates, heldByCrossChunkClass: m.heldByUnion, heldByExistingOverlapGt5SourceIds: overlapHeld.size, overlapCheckMissingExistingChunks: overlapMissingExisting, notClassifiedExcluded: m.notClassified, publishable: false, reconcile: reconcileOverlay(cl.map((c) => c.cls), m) }, seconds: sum('seconds') };
     fs.writeFileSync(path.join(workRoot, 'ward-summary.json'), JSON.stringify(out, null, 1));
     return out;
   }
