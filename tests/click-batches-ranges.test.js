@@ -17,5 +17,5 @@ test('re-run of the same range is not double counted; fatal batches ignored', ()
 });
 test('wiring: verify + runner expose slice options', () => {
   assert.match(fs.readFileSync('tools/supplement/verify-ward-same-scene.mjs', 'utf8'), /candidate-offset/);
-  const r = fs.readFileSync('tools/supplement/run-click-batches.mjs', 'utf8'); assert.match(r, /--slice/); assert.match(r, /同一チャンクを繰り返さない/);
+  const r = fs.readFileSync('tools/supplement/run-click-batches.mjs', 'utf8'); assert.match(r, /--slice/); assert.match(r, /splitInHalf/);
 });
