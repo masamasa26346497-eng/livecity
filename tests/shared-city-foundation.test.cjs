@@ -431,7 +431,7 @@ test('start-private: 前提チェック・ブラウザ起動コマンド・cmd �
   assert.equal(m.openCommand('http://127.0.0.1:1/', 'win32')[0], 'rundll32');
   const cmd = fs.readFileSync(path.join(ROOT, 'start-livecity-private.cmd'), 'utf8'); assert.ok(/^[\x00-\x7f]*$/.test(cmd), 'ASCII only');
   assert.ok(!/runas|reg add|setx|powershell|curl|bitsadmin/i.test(cmd));
-  const src = fs.readFileSync(path.join(ROOT, 'tools/shared-city/start-private.mjs'), 'utf8'); assert.ok(/listen\(port, '127\.0\.0\.1'/.test(src)); assert.ok(!/0\.0\.0\.0/.test(src));
+  const src = fs.readFileSync(path.join(ROOT, 'tools/shared-city/start-private.mjs'), 'utf8'); assert.ok(/host = '127\.0\.0\.1'/.test(src) && /srv\.listen\(p, host/.test(src)); // 既定ホストは loopback 固定(--host 指定時のみ変更) assert.ok(!/0\.0\.0\.0/.test(src));
   assert.equal(m.DEFAULT_OVERLAY.split(path.sep)[0], 'temp');
 });
 test('start-private --check-only: overlay 未生成なら生成せず NG(exit 1)', async () => {

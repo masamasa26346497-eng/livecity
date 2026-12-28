@@ -66,3 +66,11 @@ test('書込ゲート: 承認/設定なしは dry-run のみ、外部 endpoint �
   const g2 = V.resolveBackend({ ...cfg, R2_ENDPOINT: 'http://127.0.0.1:9' }); assert.equal(g2.mode, 'ready-loopback'); assert.ok(!JSON.stringify(g2).includes('DUMMYSECRET'));
   assert.ok(!JSON.stringify(g2.backend).includes('DUMMYSECRET')); // 資格情報は列挙不可
 });
+test('台帳: 不足6区=検収表の「部分(lock外あり)」と一致し、層ごとの不足が区別される', async () => {
+  const L = (await import('../tools/shared-city/ward-ledger.mjs')).buildLedger(), p = L.totals.partialWards;
+  assert.equal(p.matchesOwnerDefinition, true); assert.deepEqual([...p.codes].sort(), ['27104', '27113', '27114', '27117', '27123', '27125']);
+  for (const w of L.ward.filter((x) => p.codes.includes(x.code))) { assert.ok(w.layers.buildingsPlateau2025.ownOutsideLock > 0); assert.equal(w.layers.supplementOverture.notJudgeableEqualsOwnOutsideLock, true); }
+  for (const w of L.ward.filter((x) => !p.codes.includes(x.code))) assert.equal(w.layers.buildingsPlateau2025.ownOutsideLock, 0);
+  const k = L.ward.find((x) => x.code === '27104'); assert.equal(k.layers.roadsPlateauTran.ownMeshesWithTranInLock < k.layers.roadsPlateauTran.ownMeshes, true);
+  assert.equal(L.ward[0].layers.rivers.status, 'missing');
+});

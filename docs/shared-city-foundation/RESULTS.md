@@ -635,3 +635,10 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - テスト: tests/shared-city-vault.test.cjs 6/6 pass。既存 shared 系 75 件中 74 pass / 1 fail = start-private のソース文字列検査(`listen(port, '127.0.0.1'` 正規表現が `listen(p, host` に不一致)。#77 側の変更由来で本ジョブの変更範囲外・未修正。npm test 全体・html-regression は未再実行。
 - 台帳: `results/vault/ward24-ledger.json`。upstream 確認: PLATEAU/CKAN 更新なし、Overture 2026-12-16.0 が新版(未採用・混在させない)。
 - 未達: 24区全体の再取得(約 8.45GB。区ごとに別ジョブで分割要)、実R2 書込(S3 クライアント未実装・承認前)、「不足6区」の特定、道路/鉄道/河川の区別台帳、福島以外の区の実証。
+
+## 第20段階(2026-12-28): S3 互換クライアント・並行更新・不足6区の層別台帳
+- 基点 `400c80f`(#75)。ブランチ `claude/issue-75-20261228-0502`。実R2接続・実認証情報・課金・公開なし。
+- 試験: `tests/shared-city-vault-s3.test.cjs` 7 件(S3 保存/復元/ページング・再試行/中断再開/破損/並行更新/書込ゲート/台帳の不足6区)+ `tests/shared-city-vault.test.cjs` 6 件、shared 系全体 79/79 pass(前回 fail だった start-private の loopback 検査は、実装の `host = '127.0.0.1'` 既定に合わせて期待値を修正)。
+- 台帳: `results/vault/ledger-0502.json`(層別)。不足6区は検収表と一致。詳細は `VAULT_AND_LEDGER.md` 追補。
+- 福島デモ(`vault-demo.mjs`)は async 化後も同一シナリオで動作(合成 fixture で再確認。福島実データの再生成は今回していない)。
+- 未検証: 実R2、`npm test` 全体(104 既存 fail の差分)、html-regression(skip)、実GPU。
