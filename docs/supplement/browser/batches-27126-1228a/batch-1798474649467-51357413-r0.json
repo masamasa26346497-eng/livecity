@@ -1,0 +1,113 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "batch": {
+  "onlyChunkIds": [
+   "51357413"
+  ],
+  "supplementOnly": true,
+  "populationOverlay": 1414,
+  "assignedToAnyChunk": 537,
+  "unassignedToAnyChunk": 877
+ },
+ "ward": "hirano",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 1414,
+  "tiles": 347,
+  "publishable": false,
+  "sampled": 25
+ },
+ "supplement": {
+  "sampled": 25,
+  "projected": 25,
+  "inView": 25,
+  "onCanvas": 25,
+  "pickedAsSupplement": 25,
+  "clicked": 25,
+  "idMatch": 25,
+  "panelLabelOk": 25,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {},
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 11,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 ward-vector-layer:waterways": 1,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 3050,
+ "optionReadyMs": 33268,
+ "buildingReadyMs": 41,
+ "wardVecReadyMs": 1853,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 19822
+   }
+  }
+ },
+ "waterDrawn": 0,
+ "layersRootSupplied": true,
+ "roadsDrawn": 19822,
+ "supReadyMs": 110,
+ "perChunk": [
+  {
+   "chunk": 1,
+   "chunkId": "51357413",
+   "status": "done",
+   "candidates": 37,
+   "sampled": 25,
+   "range": [
+    0,
+    25
+   ],
+   "projected": 25,
+   "onCanvas": 25,
+   "pickedAsSupplement": 25,
+   "clicked": 25,
+   "idMatch": 25,
+   "panelLabelOk": 25
+  }
+ ],
+ "mismatchDiag": [],
+ "mismatchCauses": {},
+ "sampleOutcome": {
+  "sampled": 25,
+  "idMatchAndPickedSup": 25,
+  "idMatchOnly": 0
+ },
+ "pickTiming": {
+  "sampled": 25,
+  "firstPickSup": 25,
+  "firstPickSelf": 25,
+  "settledAchieved": 25,
+  "settledPickSup": 25,
+  "settledPickSelf": 25,
+  "resolvedBySettle": 0,
+  "regressedAfterSettle": 0,
+  "settledKinds": {
+   "sup": 25
+  },
+  "note": "標本のみ。初回=移動2.5s後、安定後=inflight 0が3回連続後。失敗行は成功に置換しない"
+ },
+ "supPrimitives": {
+  "built": 121,
+  "loadedTiles": 4,
+  "state": "ready"
+ },
+ "supplementOnlyOk": true,
+ "ok": null,
+ "okNote": "--supplement-only: 補完クリックのみ(既存クリック・ON/OFFは未実施。ok判定は検収に使わない)"
+}

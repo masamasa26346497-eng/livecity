@@ -2220,3 +2220,20 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 ### 未達(合格にしない)
 - 福島・西の道路画面空間ID照合の追加小バッチ(真上・斜視)、水面GSI WAの未測定範囲、北の微減原因、増加候補の分棟合棟・欠落判別、全区の本体描画・クリック再測定(旧版証跡は上記7区で現行に流用不可)、実GPU、河川、保留の解決、lock外(A区分6区)、正式採用。
 - 再開: `node tools/supplement/run-all-wards.mjs --wards <code> --quarantine-self-intersections --max-total-mb 2000 --keep-cache --force`(1区約3分、Overture 429 時は待機して再試行)。
+
+## 2026-12-28 平野(27126)現行 overlay 1,414棟の本体Chrome検査・第1バッチ(基点 6f91338、CI・実データ・無償公開データのみ、headless SwiftShader＝実GPUではない)
+入力固定: PLATEAU 大阪市2025(lock内、26メッシュ) / Overture `2026-11-18.0` / N03 2026-01-01。自己交差の隔離あり。旧版クリック証跡は流用せず、現行ロジックで再生成した overlay に対してのみ検査。共通 `verify-ward-same-scene` は未変更(#75 非干渉)。住吉は台帳のみ。publishable=false・採用0・高さ不明・保留昇格なし。完了 0/24 不変。
+
+### 再生成(現行候補の再現)
+- `mission79-run --ward hirano --max-mb 1000`(既定700は inflated 837MB で停止するため引上げ。41秒)→道路層(19,822面、重心in道路 0.11%)→`cp -al`→`run-ward-chunks --ward-code 27126`(157秒、25/25完了)。
+- 一意 47,104 / 一致 12,257 / 保留 33,419 / 新規 1,428 / **overlay 1,414**(区外重心13・重なり>5%除外1。重複ID28)。前回(12-28 現行集計)と**同値**で再現。
+
+### 本体Chrome 第1バッチ(`run-click-batches --slice 25 --point interior --control --persist-probe --layers-root`、28分で打切り)
+- 検査済みチャンク 3/25 を完全検査(51357405: 29/29、51357413: 37/37、51357414: 29/29)、51357415 は 25/50 で途中(25〜50区間は ETIMEDOUT、同一チャンクは繰り返さず次へ)。
+- 標本 **120 / 1,414**(8.5%)。実クリック 120、**ID一致 120、パネル(補完建物表示) 120**。`scene.pick` で補完として取得できたのは 116、**pickMiss 4**(クリック自体は成功し ID 一致。遮蔽/pick 精度の分類は未実施)。notClicked 0、idMismatch 0。
+- 未検査 1,294棟(21チャンク未実行+1チャンク残り)。**全候補の合格ではない**。タイムアウト1(51357415 の候補25〜50)はソフトウェアGL負荷と推定、機能不具合とは区別するが原因は未確認。
+- 欠測・遮蔽の分類(`pickMiss` 4件の既存遮蔽/凹形状別)は今回未実施。集計 `docs/supplement/browser/27126-1228a.json`、`batches-27126-1228a/`(匿名集計のみ)。
+
+### 未達・再開
+- 平野の残り 22 チャンク、西成・港(余力分)は未実施。実GPU、河川、保留、lock外、正式採用も未達。
+- 再開(完了チャンク/区間はスキップ): 再生成(`pip install --user uv`→`mission79-run --ward hirano --max-mb 1000`→`build-ward-road-layer --ward hirano --tran temp/mission79/hirano-work/tran --ward-dir temp/mission79/hirano-2025 --layers-out temp/layers-root/hirano/layers`→`cp -al temp/mission79/hirano-2025 temp/localroot/pc23/hirano-a1`→`run-ward-chunks --ward-code 27126 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`)→`run-click-batches` を同じ `--batch-dir` と新規 `--agg-out` で再実行(`--layers-root` 必須)。
