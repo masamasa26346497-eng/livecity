@@ -1,0 +1,203 @@
+{
+ "schema": "livecity-vault-demo/1",
+ "realR2Contacted": false,
+ "network": "none (ローカルFSのみ)",
+ "gate": {
+  "backend": null,
+  "mode": "dry-run-only",
+  "reason": "LIVECITY_VAULT_APPROVED=yes が未設定(書込は承認が必要)",
+  "missingConfig": [
+   "R2_ACCOUNT_ID",
+   "R2_BUCKET",
+   "R2_ACCESS_KEY_ID",
+   "R2_SECRET_ACCESS_KEY"
+  ]
+ },
+ "dryRun": {
+  "raw": {
+   "ns": "osaka-fukushima/raw",
+   "files": 7,
+   "uniqueObjects": 7,
+   "totalBytes": 175819877,
+   "toPut": 7,
+   "toPutBytes": 175819877,
+   "reused": 0,
+   "reusedBytes": 0,
+   "corruptExisting": [],
+   "denied": [],
+   "estimate": {
+    "classA_PUT": 9,
+    "classB_GET_HEAD_verify": 9,
+    "note": "実測: ファイル数・バイト数。Class A/B は R2 の操作区分に当てはめた算術(未契約・未接続のため請求実績ではない)"
+   }
+  },
+  "processed": {
+   "ns": "osaka-fukushima/processed",
+   "files": 2,
+   "uniqueObjects": 2,
+   "totalBytes": 2638,
+   "toPut": 2,
+   "toPutBytes": 2638,
+   "reused": 0,
+   "reusedBytes": 0,
+   "corruptExisting": [],
+   "denied": [],
+   "estimate": {
+    "classA_PUT": 4,
+    "classB_GET_HEAD_verify": 4,
+    "note": "実測: ファイル数・バイト数。Class A/B は R2 の操作区分に当てはめた算術(未契約・未接続のため請求実績ではない)"
+   }
+  },
+  "storeCreatedByDryRun": false
+ },
+ "push1_raw": {
+  "status": "committed",
+  "version": "plateau2025-v1",
+  "resumed": false,
+  "put": 7,
+  "reused": 0,
+  "repairedCorrupt": 0,
+  "files": 7,
+  "bytes": 175819877,
+  "putOps": 9,
+  "ms": 618
+ },
+ "push1_processed": {
+  "status": "committed",
+  "version": "ovl-v1",
+  "resumed": false,
+  "put": 2,
+  "reused": 0,
+  "repairedCorrupt": 0,
+  "files": 2,
+  "bytes": 2638,
+  "putOps": 4,
+  "ms": 1
+ },
+ "activate1": {
+  "switched": true,
+  "from": null,
+  "to": "ovl-v1"
+ },
+ "ops_after_first": {
+  "puts": 15,
+  "gets": 18,
+  "heads": 20,
+  "lists": 0,
+  "bytesPut": 175824654
+ },
+ "push_twice": {
+  "raw": {
+   "status": "noop-already-committed",
+   "version": "plateau2025-v1",
+   "put": 0
+  },
+  "putsDelta": 0
+ },
+ "plan_v2": {
+  "ns": "osaka-fukushima/processed",
+  "files": 3,
+  "uniqueObjects": 3,
+  "totalBytes": 2648,
+  "toPut": 2,
+  "toPutBytes": 913,
+  "reused": 1,
+  "reusedBytes": 1735,
+  "corruptExisting": [],
+  "denied": [],
+  "estimate": {
+   "classA_PUT": 4,
+   "classB_GET_HEAD_verify": 5,
+   "note": "実測: ファイル数・バイト数。Class A/B は R2 の操作区分に当てはめた算術(未契約・未接続のため請求実績ではない)"
+  }
+ },
+ "failure": {
+  "error": "INJECTED put failure",
+  "v2Committed": false,
+  "journalLeft": true,
+  "currentAfterFail": "ovl-v1",
+  "v1Verify": true
+ },
+ "resume": {
+  "status": "committed",
+  "version": "ovl-v2",
+  "resumed": true,
+  "put": 2,
+  "reused": 1,
+  "repairedCorrupt": 0,
+  "files": 3,
+  "bytes": 2648,
+  "putOps": 4
+ },
+ "activate2": {
+  "switched": true,
+  "from": "ovl-v1",
+  "to": "ovl-v2"
+ },
+ "rollback": {
+  "rolledBack": true,
+  "from": "ovl-v2",
+  "to": "ovl-v1"
+ },
+ "currentAfterRollback": "ovl-v1",
+ "reactivate2": {
+  "switched": true,
+  "from": "ovl-v1",
+  "to": "ovl-v2"
+ },
+ "rollback2": {
+  "rolledBack": true,
+  "from": "ovl-v2",
+  "to": "ovl-v1"
+ },
+ "restore": {
+  "overlay": {
+   "restored": true,
+   "files": 2,
+   "bytes": 2638,
+   "version": "ovl-v1"
+  },
+  "raw": {
+   "restored": true,
+   "files": 7,
+   "bytes": 175819877,
+   "version": "plateau2025-v1"
+  },
+  "overlayIdentical": true,
+  "rawIdentical": true
+ },
+ "corruption": {
+  "sizePreserving": true,
+  "shallowVerifyOk": true,
+  "deepVerifyOk": false,
+  "deepErrors": 1,
+  "restoreRefused": true,
+  "destCreated": false,
+  "activateRefused": true,
+  "currentUnchanged": "ovl-v1",
+  "planDetected": 1,
+  "repairPush": {
+   "put": 1,
+   "repaired": 1
+  },
+  "afterRepairVerifyOk": true
+ },
+ "gates": {
+  "noEnv": "dry-run-only",
+  "approvedButNoConfig": "dry-run-only",
+  "approvedAndConfigured": "blocked"
+ },
+ "secretDenied": true,
+ "storeMeasured": {
+  "objects": 21,
+  "rawBytes": 175821305,
+  "processedBytes": 5532
+ },
+ "ops_total": {
+  "puts": 31,
+  "gets": 87,
+  "heads": 53,
+  "lists": 1,
+  "bytesPut": 175828354
+ }
+}
