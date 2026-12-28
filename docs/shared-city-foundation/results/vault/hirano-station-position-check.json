@@ -1,0 +1,30 @@
+{
+ "schema": "livecity-hirano-position-check/1",
+ "railLines": 18,
+ "railSource": "OSM(公開, ODbL)。座標は znorth-neg-v1(補正なし)へ変換",
+ "hirano": {
+  "buildings": 143,
+  "onTrack": 0,
+  "within3m": 0,
+  "within10m": 1,
+  "within50m": 10,
+  "minDistM": 9.8
+ },
+ "higashisumiyoshi": {
+  "buildings": 194,
+  "onTrack": 0,
+  "within3m": 0,
+  "within10m": 0,
+  "within50m": 23,
+  "minDistM": 13
+ },
+ "border": {
+  "idOverlap": 0,
+  "centroidWithin1m": 0
+ },
+ "notMeasured": [
+  "既存PLATEAU 3D Tiles(平野区・東住吉区)はrepo/CIに無く、既存+補完+道路の同時描画は未測定",
+  "道路層(平野区・東住吉区)未生成のため道路との整合は未測定",
+  "区境での欠測(取りこぼし)は未測定"
+ ]
+}

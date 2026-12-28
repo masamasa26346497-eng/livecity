@@ -675,3 +675,16 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 保存完了と位置検証は別: 本検証は「保存・復元の完全性」と「復元overlayが本体で表示・クリックできること」であり、位置ずれの有無(道路・既存建物との一致)は検証していない。
 - 未検証: 平野駅西側の正確な座標が不明で、選んだチャンク(評価範囲 lat34.600–34.608)に報告地点が含まれるか未確認(駅はより北の51357433付近の可能性)。西区の既存3D Tiles+補完の同時表示、実GPU、実R2挙動。
 - 再現: `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --ward-code 27126 --chunks 51357423 --work-root temp/ward-run/hirano2 --include-regression --quarantine-self-intersections` → `vault-s3-demo.mjs --ns osaka-hirano ...` → `verify-real-overlay-preview.mjs`
+
+## 第24段階(2026-12-28): JR平野駅(大和路線)西側〜東住吉区境の対象メッシュ再算出と模擬S3通し検証(Issue #75, 親 aad72fe)
+- 条件: 固定版(PLATEAU 2025 lock + Overture 2026-11-18.0)を無償CIで再取得。保存は S3Backend(SigV4)→127.0.0.1の模擬S3(ダミー資格情報)。表示は headless Chromium + SwiftShader(実GPU未検証)。実R2・課金・公開なし。座標/ID/形状/画像は保存せず集計のみ。
+- 前回(第23段階)の範囲(lat34.600–34.608)はJR平野駅より約3km南で、対象外だった(合格に使わない)。
+- 駅座標(OSM公開データ, WGS84): JR平野(大和路線) 34.6309,135.5517 → 3次メッシュ 51357454。MapFan概算(34.631,135.551)との差 約68m。地下鉄谷町線平野駅(34.6213,135.5486, 51357443)は別。
+- 線路沿いメッシュ: 平野区側 51357453/51357454、東住吉区側 51357462/51357463。平野区/東住吉区の境は線路上で経度135.5447付近。(`results/vault/hirano-rail-meshes.json`, `tools/shared-city/hirano-rail-meshes.mjs`)
+- 取得: 平野区 {51357453,51357454,51357463} 補完143棟/48タイル、東住吉区 {51357453,51357462,51357463} 補完194棟/53タイル。失敗0、publishable=false。初回は uvx 未導入で失敗→uv導入後に再実行(resume)。
+- 模擬S3: 平野 復元 overlay 49/49・raw 12/12 一致、東住吉 overlay 54/54・raw 16/16 一致。二重実行のサーバーPUT 0。サイズ不変の破損をdeep verifyが検出・restore拒否・再pushで修復(両区)。
+- 本体表示(復元overlay, `?supplement` 相当の verify-real-overlay-preview): 平野 pick 143/143・クリック→パネル **142/143(1件失敗, ok:false)**、東住吉 pick 194/194・パネル **193/194(1件失敗, ok:false)**。JSエラー0。失敗各1件の原因は未調査(隠さず記録)。
+- 位置(`hirano-station-position-check.json`): 補完候補を線路中心線(OSM, znorth-neg-v1補正なし)と照合 → 線路上0、3m以内0、10m以内 平野1/東住吉0、50m以内 10/23。座標変換と線路の整合に矛盾は検出されず。区境: canonicalId重複0、重心1m以内の近接0。
+- **未測定(合格としない)**: 平野区・東住吉区の既存PLATEAU 3D Tilesと道路層がrepo/CIに無いため、既存+補完+道路の同時描画、真上/斜視の位置整合、区切替時の既存建物との重複は未測定。報告された位置ずれは今回再現も否定もできていない。区境での欠測、鉄道層の本体描画、実GPUも未検証。
+- 次: PC側の生成済み24区(既存3D Tiles・道路)を ext45-adapter で取り込むか、tran GML から道路層を生成し、同条件で check-overlay-alignment を実行。クリック失敗各1件の原因調査。
+- 再現: `node tools/shared-city/hirano-rail-meshes.mjs --osm <overpass.json> --out <新規json>` / `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --ward-code 27126 --chunks 51357453,51357454,51357463 --work-root temp/ward-run/hirano-stn --include-regression --quarantine-self-intersections` (東住吉は --ward-code 27121 --chunks 51357453,51357462,51357463) / `node tools/shared-city/vault-s3-demo.mjs --work <work> --restore-root <新規> --ns <ns> --out <新規>` / `node tools/shared-city/hirano-position-check.mjs ...`
