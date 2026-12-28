@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27118",
- "generatedAt": "2026-12-17T00:20:19.301Z",
+ "generatedAt": "2026-12-28T15:05:39.839Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -10,6 +10,7 @@
  "environment": "GitHub Actions (CI). 実GPUではない",
  "adopted": 0,
  "publishable": false,
+ "judgeVersion": "seamfix-1e-4-v1",
  "ward": "城東区",
  "boundary": {
   "source": "国土数値情報 N03 行政区域データ",
@@ -29,57 +30,59 @@
  "cacheMeshes": 24,
  "uniqueInWardOutsideRegressionBbox": {
   "unique": 28120,
-  "matched": 15690,
-  "hold": 11844,
-  "new": 586,
+  "matched": 22977,
+  "hold": 4295,
+  "new": 848,
   "holdByReason": {
-   "too-small": 29,
-   "possible-offset-of-existing": 293,
-   "numerically-ambiguous-boundary": 1816,
-   "threshold-borderline": 49,
-   "partial-overlap-unclear": 209,
-   "no-existing-coverage": 9448
+   "too-small": 37,
+   "possible-offset-of-existing": 454,
+   "numerically-ambiguous-boundary": 3326,
+   "threshold-borderline": 99,
+   "partial-overlap-unclear": 378,
+   "no-existing-coverage": 1
   },
   "idsInMultipleChunks": 732,
-  "classConflicts": 3
+  "classConflicts": 8
  },
  "inWardTotals": {
   "overtureInWard": 28852,
-  "hold": 12186,
-  "matchedExisting": 16070,
-  "provisionalNew": 596,
-  "heightUnknown": 573,
+  "hold": 4411,
+  "matchedExisting": 23573,
+  "provisionalNew": 868,
+  "heightUnknown": 845,
   "holdByReason": {
-   "too-small": 29,
-   "possible-offset-of-existing": 297,
-   "numerically-ambiguous-boundary": 1844,
-   "threshold-borderline": 53,
-   "partial-overlap-unclear": 211,
-   "no-existing-coverage": 9752
+   "too-small": 37,
+   "possible-offset-of-existing": 462,
+   "numerically-ambiguous-boundary": 3416,
+   "threshold-borderline": 104,
+   "partial-overlap-unclear": 384,
+   "no-existing-coverage": 8
   },
   "matchedByReason": {
-   "existing-overlap": 12581,
-   "existing-contained-by-existing": 1649,
-   "existing-split-or-merged": 1756,
-   "existing-contains-existing": 84
+   "existing-overlap": 18028,
+   "existing-contained-by-existing": 2160,
+   "existing-split-or-merged": 3253,
+   "existing-contains-existing": 132
   }
  },
- "seconds": 135,
+ "seconds": 124,
  "mergedOverlayCounts": {
-  "buildings": 584,
+  "buildings": 846,
   "outsideWardCentroid": 2,
-  "duplicateIds": 10,
-  "heldByCrossChunkClass": 0,
-  "notClassifiedExcluded": 692,
+  "duplicateIds": 19,
+  "heldByCrossChunkClass": 2,
+  "notClassifiedExcluded": 715,
+  "heldByExistingOverlapGt5SourceIds": 1,
+  "overlapCheckMissingExistingChunks": 0,
   "reconcile": {
-   "uniqueNew": 586,
-   "inOverlay": 584,
+   "uniqueNew": 848,
+   "inOverlay": 846,
    "outsideCentroidOnly": 2,
    "notEmittedByRecheck": 0,
    "emittedOtherReason": 0,
    "keptNotUniqueNew": 0,
-   "overlayBuildings": 584,
-   "overlaySourceIds": 584,
+   "overlayBuildings": 846,
+   "overlaySourceIds": 846,
    "overlayMinusUniqueSourceIds": -2
   },
   "measuredWithFixedKeys": true
