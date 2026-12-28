@@ -2237,3 +2237,40 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 ### 未達・再開
 - 平野の残り 22 チャンク、西成・港(余力分)は未実施。実GPU、河川、保留、lock外、正式採用も未達。
 - 再開(完了チャンク/区間はスキップ): 再生成(`pip install --user uv`→`mission79-run --ward hirano --max-mb 1000`→`build-ward-road-layer --ward hirano --tran temp/mission79/hirano-work/tran --ward-dir temp/mission79/hirano-2025 --layers-out temp/layers-root/hirano/layers`→`cp -al temp/mission79/hirano-2025 temp/localroot/pc23/hirano-a1`→`run-ward-chunks --ward-code 27126 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`)→`run-click-batches` を同じ `--batch-dir` と新規 `--agg-out` で再実行(`--layers-root` 必須)。
+
+## 2026-12-28 福島・西 道路の画面空間ID照合(標本拡大)＋GSI WA水面 真上/斜視小バッチ＋平野 検収表同期(基点 c375f91、CI・実データ・無償公開データのみ・headless SwiftShader＝実GPUではない・loopback・本体HTML、補正なし)
+入力固定: PLATEAU 大阪市2025(lock内) / GSI optimal_bvmap-v1 z16 WA(水域面。河川中心線ではない) / N03。住吉は対象・対照外(台帳のみ)。本体HTML・共通 `verify-ward-same-scene`(#75)は未変更。znorth-neg-v1・canonicalId・高さ不明・publishable=false・採用0・保留昇格なし不変。完了 0/24 不変。
+
+### 1. 平野(27126) 現行1,414棟の検収表同期(`a8c2616`)
+- `ward24-acceptance.mjs` に、`docs/supplement/browser/<区>-<MMDD><a-z>.json`(population/perChunk/untestedCandidates付き)を読む経路を追加。区ごとに辞書順最新1件のみ採用(同一 batch-dir 再開の累計を足し合わせて重複計上しないため)。
+- 平野の表示: 【現行overlay 1,414棟・標本のみ】全チャンク検査済み3/25・**検査120・ID一致120・パネル120・pickMiss4**(クリックは成功、scene.pick で補完を取れず。分類未実施)・idMismatch0・notClicked0・**未検査1,294棟**。旧版証跡(測定時overlay 1,168棟、ID一致68/70)は別ラベルのまま残し、現行候補の合格には使わない。ゲート・完了判定は不変。回帰テスト `tests/ward24-acceptance-current-batch.test.js`(1件)。
+- 平野のタイムアウト区間(51357415 の候補25〜50 等)の小分割再開は**今回未実施**(福島・西の測定に時間を使った)。
+
+### 2. 道路の画面空間ID照合(層内標本を拡大。`road-idmatch/fuk-1228b.json`・`nishi-1228b.json`)
+再生成(mission79 福島/西 各約1分)→道路層(福島7,970面・西8,786面、重心in道路 0.34%/0.55%=前回と同値)→GSI水面(67/77面)→`verify-render-vs-lonlat --road-only 1 --idmatch 1 --px-step 8 --road-translucent 0`(各約25分、並列2本)。判定は「最前面 pick が対象道路ID の画素」と、元 tran GML 経緯度を同一カメラで投影した凸包の画面空間比較(PROJ 非経由)。
+- **福島**: 道路6標本×3視点(真上/北斜/南斜)=18視点。aligned **16**、`few-matched` **2**(標本2の北斜・南斜: 凸包内一致画素が10〜11と少なく判定不能。precision 0.91、recall 0.91〜1.0、最尤シフト 0〜0.71m で**ずれの兆候はない**が、画素数不足のため aligned とは言わない)。最大シフト 0.71m、precision 最小 0.79、recall 最小 0.91。欠測(absent)合計10画素、遮蔽(occluded)0。
+- **西**: 道路5標本×3視点=15視点、**全 aligned**。最大シフト 0.71m、precision 最小 0.77、recall 最小 0.85。欠測6画素、遮蔽 6(`bld`=建物が道路を覆う)。
+- 区切替後(afterSwitch): 両区とも道路・建物とも aligned(西の北斜の建物 recall 0.51 は 27画素が他建物に遮蔽されたため=ずれではない)。JSエラー0。
+- 前回(福島3・西2標本)から福島 +3・西 +3 標本。それでも層内の 0.1% 未満の標本で、**道路位置を全域で証明したものではない**。8px格子(約0.5m分解能)。**平行移動・回転を示す差なし。本体の不具合は実証されず修正なし・一律移動なし**。PC 2024タイル×45I は未再現。
+- 旧集計(`fuk-1228.json`/`nishi-1228.json`)は残置。検収表の道路欄は辞書順で新しい `*-1228b` を参照する。
+
+### 3. GSI WA 水面×建物の真上/斜視小バッチ(`water-scene/27103-1228b.json`・`27106-1228b.json`。水面層は本体の既存区別レイヤー経路 `waterways.json` kind:area)
+標本=重心が水面内の建物 + 水面縁50m以内(重心は水面外)。足元(h=0)と最寄り水面縁を投影し、画面距離/(px/m)と実距離の差、屋根pickのID一致を記録。
+|  区 |  標本(水面内/50m以内) |  真上 pick / ID一致 |  真上 足元−水面縁差 p50 / 最大 |  斜め45° ID一致 |  斜め45° 差 p50 / 最大(高さ視差含む参考) |
+|---|---|---|---|---|---|
+|  福島 |  20(10/10。水面内の全数10) |  19 / **19**(inWater 10/10, near50 9/9。1件は pick 自体が他物) |  0 / 0.07m |  17/20 |  −1.14m / 16.86m |
+|  西 |  14(4/10。水面内の全数4) |  14 / **14** |  0 / 0.09m |  13/14 |  −1.04m / 15.96m |
+- 不一致の分類: 斜め45°の ID不一致は全て `roof-occlusion-by-taller-neighbor`(自建物は drillPick に含まれ、高さ+5.4〜29.9m の隣接建物の屋根が手前。高さ視差)=福島2・西1。福島の `covered-by-non-building-layer` 1件(真上・斜め各1。**同一標本と推定、未確認**)は、自建物は drillPick にあるが最前面が建物以外。これまでの診断で最前面の非建物は施設POIマーカーだったが、今回の標本ではPOI/水面の別は**未区別**。
+- 水面の位置: 真上の足元−水面縁差は最大0.09m以内=画面投影上、水面層と建物の相対位置は一致。**GSI WA 自体の位置精度は未検証**(水域面で中心線ではない。河川整合ゲートは未測定維持)。斜視の差は高さ視差・縦縮みを含む参考値で位置ずれの判定には使わない。
+- 標本は福島20(水面内は全数10)・西14(水面内は全数4)。near50 は福島632・西1,033棟中の10件ずつで、近傍全体の網羅ではない。
+
+### 4. 西の水面ID不一致1件(以前の 真上 9/10)の診断(`water-scene/27106-lowconf-1228b.json`)
+- 前回と同条件(10標本)で**同一値を再現**(決定的): nadir 9/10。不一致は near50 の1件のみ(水面内ではない)。
+- 自建物は 9.4m²・直径4.4m・高さ3m(4頂点)。pick は 271.4m 離れた別建物(面積5,807m²・最大径524m・高さ8.9m)を返した。再pick5回は5/5が自建物(`repick.self=5`)、drillPick では自建物が2番目(index1/長さ2)。
+- 分類は `hit-outside-picked-footprint`: ray命中点(自建物上, 高さ0)は picked 建物の輪郭から137m外。カバレッジ走査(576点)で picked ID が輪郭外8m超で当たる点は0=picked ID の描画メッシュが輪郭を大きく越えて広がっている証拠は得られなかった。
+- 結論(**原因は未確定**): 位置ずれの証拠なし(自建物の ray 命中は自輪郭内)。初回pickだけ最前面が他IDになる現象で、再pickでは解消する。巨大な picked 輪郭(524m)の描画/ID対応の疑いはあるが**実証していないため修正せず**(一律移動・補正なし)。水面とは無関係(標本は水面外・drillPick に水面なし)。
+- 次の最小実験: picked 側の巨大建物の輪郭(凹形状/複合形状)と頂点数を匿名集計で確認し、タイル内のID↔メッシュ対応(feature id の振り先)を検証する。
+
+### 未達(合格にしない)
+- 道路の全域・全標本での画面空間照合、福島の `few-matched` 2視点の再測定(より大きい標本点または近接視点)、斜視の遮蔽内訳の拡大、河川中心線(ソースなし・未測定)、GSI WA 自体の位置精度、実GPU、wardgroups、補完×水面の独立測定、平野の残り22チャンクとタイムアウト区間、保留、lock外、正式採用。
+- 再開(福島):`pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers/fukushima/layers`→`measure-ward-water-alignment --ward fukushima --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers/fukushima/layers`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`verify-render-vs-lonlat --ward fukushima --bldg-dir temp/mission79/fukushima-work/bldg --jsonl temp/mission79/fukushima-work/fukushima.jsonl --tran temp/mission79/fukushima-work/tran --local-root temp/localroot --layers-root temp/layers --road-only 1 --idmatch 1 --px-step 8 --road-translucent 0 --road-n 6 --budget-min 24 --out <新規>`、水面は `measure-water-building-scene --ward fukushima --local-root temp/localroot --layers-root temp/layers --ward-dir temp/mission79/fukushima-2025 --n-in 14 --n-near 10 --out <新規>`。西は ward 名を nishi に(road-n 5、lowconf は `diagnose-lowconf-pick --jsonl temp/mission79/nishi-work/nishi.jsonl`)。

@@ -1,0 +1,101 @@
+{
+ "schema": "livecity.water-building-scene/1",
+ "ward": "nishi",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層",
+ "waterLayerFilePresent": true,
+ "waterFeatures": 77,
+ "inWaterTotal": 4,
+ "near50Total": 1033,
+ "sampled": 14,
+ "sampledInWater": 4,
+ "views": {
+  "nadir": {
+   "pitchDeg": -90,
+   "tried": 14,
+   "statusCounts": {
+    "picked": 14
+   },
+   "picked": 14,
+   "idMatch": 14,
+   "byKind": {
+    "inWater": {
+     "tried": 4,
+     "picked": 4,
+     "idMatch": 4
+    },
+    "near50": {
+     "tried": 10,
+     "picked": 10,
+     "idMatch": 10
+    }
+   },
+   "mismatchCauses": {},
+   "mismatchDetail": [],
+   "projected": 14,
+   "baseWaterDiff_m": {
+    "p50": 0,
+    "p90abs": 0.06,
+    "maxAbs": 0.09
+   },
+   "heightsP50": 7.2
+  },
+  "oblique45": {
+   "pitchDeg": -45,
+   "tried": 14,
+   "statusCounts": {
+    "picked": 14
+   },
+   "picked": 14,
+   "idMatch": 13,
+   "byKind": {
+    "inWater": {
+     "tried": 4,
+     "picked": 4,
+     "idMatch": 4
+    },
+    "near50": {
+     "tried": 10,
+     "picked": 10,
+     "idMatch": 9
+    }
+   },
+   "mismatchCauses": {
+    "roof-occlusion-by-taller-neighbor": 1
+   },
+   "mismatchDetail": [
+    {
+     "kind": "near50",
+     "status": "picked",
+     "cause": "roof-occlusion-by-taller-neighbor",
+     "ownInDrill": true,
+     "neighborDistM": 18.9,
+     "neighborHeightDiffM": 29.9
+    }
+   ],
+   "projected": 14,
+   "baseWaterDiff_m": {
+    "p50": -1.04,
+    "p90abs": 5.17,
+    "maxAbs": 15.96
+   },
+   "heightsP50": 7.2
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 6670,
+ "optionReadyMs": 71942,
+ "buildingReadyMs": 542,
+ "wardVecReadyMs": 9,
+ "scene": "ready/ready",
+ "wardVecLayers": {
+  "roads": 8786,
+  "waterways": 77
+ },
+ "ok": true,
+ "note": "真上(nadir)では足元-水面縁の画面距離/実距離が一致するはず。斜めは縦方向が縮むため参考値(pxPer10mは東西方向基準)。標本のみ・全建物ではない。足元の見た目(接地/前後関係)は目視していない。"
+}

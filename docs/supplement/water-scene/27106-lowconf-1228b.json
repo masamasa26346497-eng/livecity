@@ -1,0 +1,65 @@
+{
+ "schema": "livecity.lowconf-pick-diagnosis/1",
+ "ward": "nishi",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1",
+ "sampled": 10,
+ "footprintsLoaded": 12603,
+ "buildings": 12603,
+ "views": {
+  "nadir": {
+   "tried": 10,
+   "picked": 10,
+   "idMatch": 9,
+   "mismatches": 1,
+   "farMismatches": 1,
+   "classCounts": {
+    "hit-outside-picked-footprint(ray/ID-mapping suspect)": 1
+   },
+   "mismatchDetail": [
+    {
+     "kind": "near50",
+     "ownInDrill": true,
+     "ownDrillIndex": 1,
+     "drillLen": 2,
+     "ownFp": {
+      "areaM2": 9.4,
+      "maxDiamM": 4.4,
+      "verts": 4,
+      "repInside": true
+     },
+     "coverageProbe": {
+      "grid": 576,
+      "cellM": 21,
+      "camAltM": 807,
+      "pickedIdHits": 15,
+      "hitsOutsidePolygonGt8m": 0,
+      "hitsOutsidePolygonGt50m": 0,
+      "maxHitDistOutsideM": 0.4,
+      "note": "ID一致=pick結果がpicked建物。輪郭外で当たる=描画メッシュが輪郭より広い(三角分割の疑い)"
+     },
+     "repick": {
+      "n": 5,
+      "self": 5,
+      "samePicked": 0,
+      "other": 0
+     },
+     "distRepM": 271.4,
+     "pickedFp": true,
+     "pickedMaxDiamM": 524,
+     "pickedAreaM2": 5807.2,
+     "pickedHeight": 8.9,
+     "ownHeight": 3,
+     "hitToPickedM": 137.3,
+     "hitToOwnM": 0,
+     "hitAltM": 0,
+     "ownRoofM": 3,
+     "far": true,
+     "class": "hit-outside-picked-footprint(ray/ID-mapping suspect)"
+    }
+   ]
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "ok": true
+}

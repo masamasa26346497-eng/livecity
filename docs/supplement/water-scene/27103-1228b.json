@@ -1,0 +1,127 @@
+{
+ "schema": "livecity.water-building-scene/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層",
+ "waterLayerFilePresent": true,
+ "waterFeatures": 67,
+ "inWaterTotal": 10,
+ "near50Total": 632,
+ "sampled": 20,
+ "sampledInWater": 10,
+ "views": {
+  "nadir": {
+   "pitchDeg": -90,
+   "tried": 20,
+   "statusCounts": {
+    "picked": 19,
+    "pick-other": 1
+   },
+   "picked": 19,
+   "idMatch": 19,
+   "byKind": {
+    "inWater": {
+     "tried": 10,
+     "picked": 10,
+     "idMatch": 10
+    },
+    "near50": {
+     "tried": 10,
+     "picked": 9,
+     "idMatch": 9
+    }
+   },
+   "mismatchCauses": {
+    "covered-by-non-building-layer": 1
+   },
+   "mismatchDetail": [
+    {
+     "kind": "near50",
+     "status": "pick-other",
+     "cause": "covered-by-non-building-layer",
+     "ownInDrill": true
+    }
+   ],
+   "projected": 20,
+   "baseWaterDiff_m": {
+    "p50": 0,
+    "p90abs": 0.07,
+    "maxAbs": 0.07
+   },
+   "heightsP50": 10.9
+  },
+  "oblique45": {
+   "pitchDeg": -45,
+   "tried": 20,
+   "statusCounts": {
+    "picked": 19,
+    "pick-other": 1
+   },
+   "picked": 19,
+   "idMatch": 17,
+   "byKind": {
+    "inWater": {
+     "tried": 10,
+     "picked": 10,
+     "idMatch": 10
+    },
+    "near50": {
+     "tried": 10,
+     "picked": 9,
+     "idMatch": 7
+    }
+   },
+   "mismatchCauses": {
+    "roof-occlusion-by-taller-neighbor": 2,
+    "covered-by-non-building-layer": 1
+   },
+   "mismatchDetail": [
+    {
+     "kind": "near50",
+     "status": "picked",
+     "cause": "roof-occlusion-by-taller-neighbor",
+     "ownInDrill": true,
+     "neighborDistM": 10.3,
+     "neighborHeightDiffM": 5.4
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "cause": "roof-occlusion-by-taller-neighbor",
+     "ownInDrill": true,
+     "neighborDistM": 15.2,
+     "neighborHeightDiffM": 12.5
+    },
+    {
+     "kind": "near50",
+     "status": "pick-other",
+     "cause": "covered-by-non-building-layer",
+     "ownInDrill": true
+    }
+   ],
+   "projected": 20,
+   "baseWaterDiff_m": {
+    "p50": -1.14,
+    "p90abs": 9.95,
+    "maxAbs": 16.86
+   },
+   "heightsP50": 10.9
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 6235,
+ "optionReadyMs": 71842,
+ "buildingReadyMs": 54,
+ "wardVecReadyMs": 6928,
+ "scene": "ready/ready",
+ "wardVecLayers": {
+  "roads": 7970,
+  "waterways": 67
+ },
+ "ok": true,
+ "note": "真上(nadir)では足元-水面縁の画面距離/実距離が一致するはず。斜めは縦方向が縮むため参考値(pxPer10mは東西方向基準)。標本のみ・全建物ではない。足元の見た目(接地/前後関係)は目視していない。"
+}
