@@ -1,0 +1,415 @@
+{
+ "schema": "livecity.road-mount-probe/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1",
+ "coordinateConvention": "znorth-neg-v1",
+ "note": "頂点比較は Cesium 投入頂点(GeometryInstance 構築時の ECEF)と元 tran GML 経緯度。GPU バッファ読戻しではない。地表深度は不使用。",
+ "sampleSize": 4,
+ "candidateRoads": 588,
+ "candidatesNotInLayer": 559,
+ "layerFeatures": 7970,
+ "modes": {
+  "vcull0": {
+   "rows": [
+    {
+     "n": 1,
+     "tries": 1,
+     "pick": "picked-top",
+     "mounted": true,
+     "primitive": {
+      "ready": true,
+      "show": true,
+      "attrShow": null,
+      "hasColor": true,
+      "translucent": true
+     },
+     "areaPrimitives": {
+      "total": 4,
+      "ready": 4,
+      "show": 4
+     },
+     "topKind": "roadsjson",
+     "polyHeight": 1.0999999999999999,
+     "holes": 0,
+     "vcull": {
+      "on": false,
+      "residentCells": 0,
+      "indexedCells": 0,
+      "residentVertices": 0,
+      "pending": 0
+     },
+     "vertices": {
+      "renderedToSource": {
+       "n": 10,
+       "p50": 0.05,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "sourceToRendered": {
+       "n": 10,
+       "p50": 0.05,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "renderedVertices": 10,
+      "sourceVertices": 10,
+      "verdict": "aligned"
+     }
+    },
+    {
+     "n": 2,
+     "tries": 1,
+     "pick": "picked-top",
+     "mounted": true,
+     "primitive": {
+      "ready": true,
+      "show": true,
+      "attrShow": null,
+      "hasColor": true,
+      "translucent": true
+     },
+     "areaPrimitives": {
+      "total": 4,
+      "ready": 4,
+      "show": 4
+     },
+     "topKind": "roadsjson",
+     "polyHeight": 1.0999999999999999,
+     "holes": 0,
+     "vcull": {
+      "on": false,
+      "residentCells": 0,
+      "indexedCells": 0,
+      "residentVertices": 0,
+      "pending": 0
+     },
+     "vertices": {
+      "renderedToSource": {
+       "n": 12,
+       "p50": 0.04,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "sourceToRendered": {
+       "n": 12,
+       "p50": 0.04,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "renderedVertices": 12,
+      "sourceVertices": 12,
+      "verdict": "aligned"
+     }
+    },
+    {
+     "n": 3,
+     "tries": 1,
+     "pick": "picked-top",
+     "mounted": true,
+     "primitive": {
+      "ready": true,
+      "show": true,
+      "attrShow": null,
+      "hasColor": true,
+      "translucent": true
+     },
+     "areaPrimitives": {
+      "total": 4,
+      "ready": 4,
+      "show": 4
+     },
+     "topKind": "roadsjson",
+     "polyHeight": 1.0999999999999999,
+     "holes": 0,
+     "vcull": {
+      "on": false,
+      "residentCells": 0,
+      "indexedCells": 0,
+      "residentVertices": 0,
+      "pending": 0
+     },
+     "vertices": {
+      "renderedToSource": {
+       "n": 6,
+       "p50": 0.04,
+       "p90": 0.07,
+       "max": 0.07
+      },
+      "sourceToRendered": {
+       "n": 6,
+       "p50": 0.04,
+       "p90": 0.07,
+       "max": 0.07
+      },
+      "renderedVertices": 6,
+      "sourceVertices": 6,
+      "verdict": "aligned"
+     }
+    },
+    {
+     "n": 4,
+     "tries": 1,
+     "pick": "picked-top",
+     "mounted": true,
+     "primitive": {
+      "ready": true,
+      "show": true,
+      "attrShow": null,
+      "hasColor": true,
+      "translucent": true
+     },
+     "areaPrimitives": {
+      "total": 4,
+      "ready": 4,
+      "show": 4
+     },
+     "topKind": "roadsjson",
+     "polyHeight": 1.0999999999999999,
+     "holes": 0,
+     "vcull": {
+      "on": false,
+      "residentCells": 0,
+      "indexedCells": 0,
+      "residentVertices": 0,
+      "pending": 0
+     },
+     "vertices": {
+      "renderedToSource": {
+       "n": 5,
+       "p50": 0.04,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "sourceToRendered": {
+       "n": 5,
+       "p50": 0.04,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "renderedVertices": 5,
+      "sourceVertices": 5,
+      "verdict": "aligned"
+     }
+    }
+   ],
+   "load": {
+    "viewerMs": 1790,
+    "optionMs": 17537,
+    "buildingMs": 2300,
+    "vecMs": 846,
+    "wardVec": {
+     "state": "ready",
+     "layers": {
+      "roads": 7970
+     }
+    },
+    "recorderWrapped": true,
+    "roadInstancesAfterLoad": 7970
+   },
+   "pickVerdicts": {
+    "picked-top": 4
+   },
+   "vertexVerdicts": {
+    "aligned": 4
+   },
+   "mountedCount": 4,
+   "roadInstancesAtEnd": 7970
+  },
+  "vcull1": {
+   "rows": [
+    {
+     "n": 1,
+     "tries": 1,
+     "pick": "picked-top",
+     "mounted": true,
+     "primitive": {
+      "ready": true,
+      "show": true,
+      "attrShow": null,
+      "hasColor": true,
+      "translucent": true
+     },
+     "areaPrimitives": {
+      "total": 4,
+      "ready": 4,
+      "show": 4
+     },
+     "topKind": "roadsjson",
+     "polyHeight": 1.0999999999999999,
+     "holes": 0,
+     "vcull": null,
+     "vertices": {
+      "renderedToSource": {
+       "n": 10,
+       "p50": 0.05,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "sourceToRendered": {
+       "n": 10,
+       "p50": 0.05,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "renderedVertices": 10,
+      "sourceVertices": 10,
+      "verdict": "aligned"
+     }
+    },
+    {
+     "n": 2,
+     "tries": 1,
+     "pick": "picked-top",
+     "mounted": true,
+     "primitive": {
+      "ready": true,
+      "show": true,
+      "attrShow": null,
+      "hasColor": true,
+      "translucent": true
+     },
+     "areaPrimitives": {
+      "total": 4,
+      "ready": 4,
+      "show": 4
+     },
+     "topKind": "roadsjson",
+     "polyHeight": 1.0999999999999999,
+     "holes": 0,
+     "vcull": null,
+     "vertices": {
+      "renderedToSource": {
+       "n": 12,
+       "p50": 0.04,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "sourceToRendered": {
+       "n": 12,
+       "p50": 0.04,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "renderedVertices": 12,
+      "sourceVertices": 12,
+      "verdict": "aligned"
+     }
+    },
+    {
+     "n": 3,
+     "tries": 1,
+     "pick": "picked-top",
+     "mounted": true,
+     "primitive": {
+      "ready": true,
+      "show": true,
+      "attrShow": null,
+      "hasColor": true,
+      "translucent": true
+     },
+     "areaPrimitives": {
+      "total": 4,
+      "ready": 4,
+      "show": 4
+     },
+     "topKind": "roadsjson",
+     "polyHeight": 1.0999999999999999,
+     "holes": 0,
+     "vcull": null,
+     "vertices": {
+      "renderedToSource": {
+       "n": 6,
+       "p50": 0.04,
+       "p90": 0.07,
+       "max": 0.07
+      },
+      "sourceToRendered": {
+       "n": 6,
+       "p50": 0.04,
+       "p90": 0.07,
+       "max": 0.07
+      },
+      "renderedVertices": 6,
+      "sourceVertices": 6,
+      "verdict": "aligned"
+     }
+    },
+    {
+     "n": 4,
+     "tries": 1,
+     "pick": "picked-top",
+     "mounted": true,
+     "primitive": {
+      "ready": true,
+      "show": true,
+      "attrShow": null,
+      "hasColor": true,
+      "translucent": true
+     },
+     "areaPrimitives": {
+      "total": 4,
+      "ready": 4,
+      "show": 4
+     },
+     "topKind": "roadsjson",
+     "polyHeight": 1.0999999999999999,
+     "holes": 0,
+     "vcull": null,
+     "vertices": {
+      "renderedToSource": {
+       "n": 5,
+       "p50": 0.04,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "sourceToRendered": {
+       "n": 5,
+       "p50": 0.04,
+       "p90": 0.06,
+       "max": 0.06
+      },
+      "renderedVertices": 5,
+      "sourceVertices": 5,
+      "verdict": "aligned"
+     }
+    }
+   ],
+   "load": {
+    "viewerMs": 1247,
+    "optionMs": 19526,
+    "buildingMs": 1470,
+    "vecMs": 1156,
+    "wardVec": {
+     "state": "ready",
+     "layers": {
+      "roads": 7970
+     }
+    },
+    "recorderWrapped": true,
+    "roadInstancesAfterLoad": 0
+   },
+   "pickVerdicts": {
+    "picked-top": 4
+   },
+   "vertexVerdicts": {
+    "aligned": 4
+   },
+   "mountedCount": 4,
+   "roadInstancesAtEnd": 4790
+  }
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 2,
+  "404 towns-data": 4,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 2,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 24,
+  "404 ward-vector-layer:waterways": 2,
+  "404 ward-vector-layer:parks": 2,
+  "404 ward-vector-layer:railways": 2
+ },
+ "noCorrectionApplied": true,
+ "publishable": false,
+ "ok": true
+}
