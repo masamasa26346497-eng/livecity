@@ -2274,3 +2274,22 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 ### 未達(合格にしない)
 - 道路の全域・全標本での画面空間照合、福島の `few-matched` 2視点の再測定(より大きい標本点または近接視点)、斜視の遮蔽内訳の拡大、河川中心線(ソースなし・未測定)、GSI WA 自体の位置精度、実GPU、wardgroups、補完×水面の独立測定、平野の残り22チャンクとタイムアウト区間、保留、lock外、正式採用。
 - 再開(福島):`pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers/fukushima/layers`→`measure-ward-water-alignment --ward fukushima --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers/fukushima/layers`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`verify-render-vs-lonlat --ward fukushima --bldg-dir temp/mission79/fukushima-work/bldg --jsonl temp/mission79/fukushima-work/fukushima.jsonl --tran temp/mission79/fukushima-work/tran --local-root temp/localroot --layers-root temp/layers --road-only 1 --idmatch 1 --px-step 8 --road-translucent 0 --road-n 6 --budget-min 24 --out <新規>`、水面は `measure-water-building-scene --ward fukushima --local-root temp/localroot --layers-root temp/layers --ward-dir temp/mission79/fukushima-2025 --n-in 14 --n-near 10 --out <新規>`。西は ward 名を nishi に(road-n 5、lowconf は `diagnose-lowconf-pick --jsonl temp/mission79/nishi-work/nishi.jsonl`)。
+
+## 2026-12-28 平野(27126)現行1,414棟の本体Chrome検査 第2バッチ(基点 64d8647、CI・実データ・無償公開データのみ、headless SwiftShader＝実GPUではない)
+入力固定: PLATEAU 大阪市2025(lock内、26メッシュ) / Overture `2026-11-18.0` / N03。自己交差の隔離あり。共通 `verify-ward-same-scene` は未変更(#75 非干渉)。publishable=false・採用0・高さ不明・保留昇格なし。完了 0/24 不変。
+
+### 版・範囲の照合(前回120件を流用してよいかの確認)
+- 現行ロジックで overlay を再生成(`mission79-run --max-mb 1000`→道路層→`run-ward-chunks`、159秒)。**overlay 1,414棟・一意新規1,428で前回と同値**。チャンクごとの候補数も前回バッチと一致(51357405=29、51357413=37、51357414=29、51357415=50)。母数・チャンク割当が同一のため、前回の完了チャンク区間(51357405/13/14 と 51357415 の0〜25)を現行版として引き継いだ。旧版(overlay 1,168棟)の証跡は流用していない。
+
+### 実装(`tools/lib/range-split.js`・`tools/supplement/run-click-batches.mjs`)
+- 未カバー区間の穴埋め再開(従来は先頭からの連続区間のみ)、`--batch-timeout-min`、失敗(ETIMEDOUT等)区間の**自動二分割**(最小幅`--min-split`既定3。成功した部分結果は保持、最小幅で失敗した区間は `failedRanges` に記録し次へ、同一チャンクで2区間失敗したら打切り)。回帰テスト `tests/range-split.test.js`(+既存 click-batches 系、15/15 pass)。
+
+### 本体Chrome 第2バッチ(`--slice 10 --point interior --control --persist-probe --layers-root`、22分枠)
+- 累計(第1バッチ120を含む、重複計上なし): 標本 **197 / 1,414**(13.9%)、実クリック197、**ID一致197、パネル197**、`scene.pick` で補完取得 190 → **pickMiss 7**(クリックは成功しID一致。pick と ID一致・パネルは別集計。遮蔽/凹形状の分類は今回未実施)、notClicked 0、idMismatch 0。**未検査 1,217棟**。
+- チャンク別: 完全検査 5/25(51357405: 29、51357413: 37、51357414: 29、**51357415: 50(前回タイムアウト区間25〜50を10件ずつで完了、ETIMEDOUTなし)**、51357416: 22)。51357423 は 30/43 で途中。
+- 失敗: 51357423 の候補30〜40が ETIMEDOUT(6分、ソフトウェアGL負荷と推定、機能不具合とは断定しない)。自動二分割 1回(結果の子区間は予算切れ前の分のみ)。最小幅失敗(failedRanges)は 0。
+- 集計: `docs/supplement/browser/27126-1228b.json`、`batches-27126-1228b/`(匿名のみ)。検収表は同ファイル(辞書順最新)を採用=標本のみ・未検査併記。
+
+### 未達(合格にしない)
+- 平野の未検査 1,217棟(20チャンク+51357423 の残り)、既存の pickMiss(前回4+今回3=計7)の原因分類、実GPU、河川、保留、lock外、正式採用。標本の成功を全候補の合格とはしない。
+- 再開: 同じ `--batch-dir`(`batches-27126-1228b` をコピー)と新規 `--agg-out` で `run-click-batches ... --slice 10 --batch-timeout-min 6` を再実行(完了区間はスキップ、失敗区間は再び未カバーとして再試行)。
