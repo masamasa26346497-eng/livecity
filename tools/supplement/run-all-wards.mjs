@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { isMainModule } from '../lib/paths.js';
+import { JUDGE_VERSION } from './run-ward-chunks.mjs';
 
 /** 区の処理が「完了」か。失敗/予算スキップ/未実行が残る区は完了扱いにせず再開で再実行する。判定不能・converter-skipは記録済みの最終状態。 */
 /** 完了=全チャンクが done。判定不能(lock外)・converter-skip停止・失敗・予算スキップ・未実行・実行中が1つでもあれば完了扱いにしない(=再開時に再評価対象)。 */
@@ -22,7 +23,7 @@ export const WARD_CODES = ['27102','27103','27104','27106','27107','27108','2710
 const KEEP = ['ward','boundary','chunksTotal','unionMeshes','unionMB','chunksDone','chunksFailed','chunksNotJudgeable','chunksBlockedConverterSkip','chunksSkippedBudget','chunksNotRun','cacheMB','cacheMeshes','uniqueInWardOutsideRegressionBbox','inWardTotals','seconds'];
 /** ward-summary → 匿名集計(許可キーのみ。chunks配列はIDを含まない集計のみ)。 */
 export function anonymize(code, summary, state) {
-  const o = { schema: 'ward-supplement-aggregate-v1', wardCode: code, generatedAt: new Date().toISOString(), inputs: { plateau: 'PLATEAU Osaka 2025 (source-lock)', overture: '2026-11-18.0', boundary: 'N03 2026-01-01' }, environment: 'GitHub Actions (CI). 実GPUではない', adopted: 0, publishable: false };
+  const o = { schema: 'ward-supplement-aggregate-v1', wardCode: code, generatedAt: new Date().toISOString(), inputs: { plateau: 'PLATEAU Osaka 2025 (source-lock)', overture: '2026-11-18.0', boundary: 'N03 2026-01-01' }, environment: 'GitHub Actions (CI). 実GPUではない', adopted: 0, publishable: false, judgeVersion: JUDGE_VERSION };
   for (const k of KEEP) if (k in summary) o[k] = summary[k];
   // 区bbox・入れ子の mergedOverlay(パス/タイル座標を含み得る) は出さず、件数のみをフラットに出す。boundary は出典と基準日のみ。
   if (o.boundary) o.boundary = { source: o.boundary.source, referenceDate: o.boundary.referenceDate, kind: o.boundary.kind };
@@ -46,8 +47,11 @@ if (isMainModule(import.meta.url)) {
       const prev = JSON.parse(fs.readFileSync(f, 'utf8'));
       // --recount-unfixed: 旧anonymize誤キー集計(measuredWithFixedKeys無し)は無効なので、完了済みでも再実行する。
       const stale = process.argv.includes('--recount-unfixed') && !('notClassifiedExcluded' in (prev.mergedOverlayCounts || {}));
-      if (!stale && isWardComplete(prev)) { console.log(code, 'skip(done)'); continue; }
+      // --recount-judge: 判定ロジック版(JUDGE_VERSION)が現行と異なる/記録なし、または重なり除外の集計キーが無い旧記録は完了済みでも再実行(旧値は .before-judge.json に退避)。--force: 無条件に再実行。
+      const judgeStale = (process.argv.includes('--recount-judge') && (prev.judgeVersion !== JUDGE_VERSION || !('heldByExistingOverlapGt5SourceIds' in (prev.mergedOverlayCounts || {})))) || process.argv.includes('--force');
+      if (!stale && !judgeStale && isWardComplete(prev)) { console.log(code, 'skip(done)'); continue; }
       if (stale) fs.copyFileSync(f, path.join(outDir, code + '.before-recount2.json'));
+      else if (judgeStale) fs.copyFileSync(f, path.join(outDir, code + '.before-judge.json'));
     }
     if (Date.now() - t0 > budgetMs) { console.log(code, 'skip(time budget)'); continue; }
     const r = spawnSync(process.execPath, ['tools/supplement/run-ward-chunks.mjs', '--ward-code', code, '--release', '2026-11-18.0', '--max-total-mb', maxMb, ...(process.argv.includes('--quarantine-self-intersections') ? ['--quarantine-self-intersections'] : [])], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });

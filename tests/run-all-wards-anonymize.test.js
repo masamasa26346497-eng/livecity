@@ -30,3 +30,11 @@ test('anonymize: run-ward-chunks の実キー(outsideWardCentroid/duplicateIds)�
   assert.equal(o.mergedOverlayCounts.duplicateIds, 13);
   assert.equal(o.mergedOverlayCounts.heldByCrossChunkClass, 1);
 });
+
+test('anonymize: judgeVersion と重なり除外キーを集計に出す(--recount-judge の判定材料)', async () => {
+  const { anonymize } = await import('../tools/supplement/run-all-wards.mjs');
+  const { JUDGE_VERSION } = await import('../tools/supplement/run-ward-chunks.mjs');
+  const o = anonymize('27126', { mergedOverlay: { buildings: 1, heldByExistingOverlapGt5SourceIds: 2 } }, { chunks: {} });
+  assert.equal(o.judgeVersion, JUDGE_VERSION);
+  assert.equal(o.mergedOverlayCounts.heldByExistingOverlapGt5SourceIds, 2);
+});
