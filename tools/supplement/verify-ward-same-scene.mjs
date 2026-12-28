@@ -145,6 +145,27 @@ try {
       const oblique = await ev(probe);
       (R.__localDiag = R.__localDiag || []).push({ chunk: s.chunk ?? null, chunkId: s.chunkId ?? null, expectedId: s.id, sourceId: s.sid || null, heightKnown: s.known, local: { x: +usePt.x.toFixed(2), z: +usePt.z.toFixed(2), px: pj ? { x: +(pj.x).toFixed(1), y: +(pj.y).toFixed(1) } : null }, clickedId: row.diag && row.diag.clickedOtherCandidate ? 'other' : null, nadir, oblique });
     }
+    // 1228(#75 第26段階): --road-toggle / --oblique-all。真上と斜視(pitch-45°)で、補完の実ポリゴン内点を pick し、道路/面ボタンOFFの対照で「道路面が最前面か」を切り分ける。
+    // 失敗行(!idMatch または初回pickが自己でない)は全数、それ以外は --probe-every N 件に1件。ID/座標は出さず集計(種別・自己判定)のみ。補正・透過選択はしない(対照はON/OFF切替のみ)。
+    if ((opt('road-toggle') || opt('oblique-all')) && pj && pj.inView) {
+      const failRow = !row.idMatch || !row.firstPickSelf, every = +opt('probe-every', 4);
+      if (failRow || (rows.length % every === 0)) {
+        const lI = toLL(ip.x, ip.z), hh = s.known ? 3 : 0.5;
+        const pickJS = `(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene;const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${lI.lon},${lI.lat},${hh}));if(!p)return null;const pk=sc.pick(p);const k=!pk?'none':(pk.id&&pk.id.layer==='supplement'?'sup':(typeof pk.getProperty==='function'?'existing':'other'));return {k,self:k==='sup'&&pk.id.featureId===${JSON.stringify(s.id)},cls:k==='other'?((pk.primitive&&pk.primitive.constructor&&pk.primitive.constructor.name)||'?'):null}})()`;
+        const roadBtn = (want) => ev(`(()=>{const b=[...document.querySelectorAll('button')].find((x)=>/^道路\\/面/.test(x.textContent));if(!b)return 'nobtn';const on=/ON/.test(b.textContent);if(on!==${want})b.click();return /ON/.test(b.textContent)?'on':'off'})()`);
+        const SP = R.sceneProbe = R.sceneProbe || { schema: 'livecity.scene-probe/1', note: '補完の実ポリゴン内点(外れる場合は代表点)でのpick。ID/座標なし。対照は道路/面ボタンのON/OFFのみ', rows: 0, buttonFound: null, nadir: {}, oblique: {}, nadirRoadOff: {}, obliqueRoadOff: {}, failRows: [] };
+        const bump = (o, r) => { const k = !r ? 'null' : r.k + (r.cls ? ':' + r.cls : ''); o[k] = (o[k] || 0) + 1; if (r && r.self) o.self = (o.self || 0) + 1; o.n = (o.n || 0) + 1; };
+        const pr = { heightKnown: s.known, interiorInside: ip.inside, centroidInRoadArea: inRoadArea(s.x, s.z), interiorInRoadArea: inRoadArea(ip.x, ip.z), fail: failRow };
+        await fly(lI.lon, lI.lat, 200); await sleep(2500);
+        pr.nadir = await ev(pickJS);
+        if (opt('road-toggle')) { const st = await roadBtn(false); SP.buttonFound = st !== 'nobtn'; await sleep(1500); pr.nadirRoadOff = await ev(pickJS); await roadBtn(true); await sleep(800); }
+        const dLat2 = 200 / 111320; await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.setView({destination:C.Cartesian3.fromDegrees(${lI.lon},${lI.lat - dLat2},200),orientation:{heading:0,pitch:-Math.PI/4,roll:0}});v.scene.requestRender();})()`); await sleep(3500);
+        pr.oblique = await ev(pickJS);
+        if (opt('road-toggle')) { await roadBtn(false); await sleep(1500); pr.obliqueRoadOff = await ev(pickJS); await roadBtn(true); await sleep(800); }
+        SP.rows++; bump(SP.nadir, pr.nadir); bump(SP.oblique, pr.oblique); if (pr.nadirRoadOff) bump(SP.nadirRoadOff, pr.nadirRoadOff); if (pr.obliqueRoadOff) bump(SP.obliqueRoadOff, pr.obliqueRoadOff);
+        if (failRow) SP.failRows.push({ chunk: s.chunk ?? null, heightKnown: pr.heightKnown, interiorInside: pr.interiorInside, centroidInRoadArea: pr.centroidInRoadArea, interiorInRoadArea: pr.interiorInRoadArea, nadirTop: pr.nadir && (pr.nadir.k + (pr.nadir.cls ? ':' + pr.nadir.cls : '')), nadirSelf: !!(pr.nadir && pr.nadir.self), nadirRoadOffTop: pr.nadirRoadOff ? pr.nadirRoadOff.k : null, nadirRoadOffSelf: !!(pr.nadirRoadOff && pr.nadirRoadOff.self), obliqueTop: pr.oblique && pr.oblique.k, obliqueSelf: !!(pr.oblique && pr.oblique.self), obliqueRoadOffSelf: !!(pr.obliqueRoadOff && pr.obliqueRoadOff.self), rowClickOk: row.idMatch });
+      }
+    }
     rows.push(row);
   }
   const n = (f) => rows.filter(f).length;
