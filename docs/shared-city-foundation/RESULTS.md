@@ -647,3 +647,15 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 親 c88629f。(1) push の版確定を条件付き新規作成(If-None-Match:*)に変更。同一ns/版名への並行確定は、同内容=冪等 no-op(raceResolved)、異内容=CONFLICT で先着を保持。修正前は後着が無条件上書き(テストが "Missing expected rejection" で再現)。
 - (2) activate/rollback は current.json 1 つだけを単一CASで更新し、履歴は current.history に内包。history.json は新規に書かず、旧形式は読取互換。PUT 失敗注入で現行・履歴とも不変、再試行で成功、同時 rollback/activate は1者のみ成功。
 - shared 系 90/90 pass(新規2件含む)。福島1チャンクの再生成・本体表示は今回未実施(約175MBの公開データ再取得が必要。未確認)。実R2・実認証情報は不使用。
+
+## 第22段階(2026-12-28): 福島区の実データを S3Backend(SigV4)経由で通し検証
+基点 `8092b9e`。実R2接続・実認証情報・課金・公開なし。ローカルFSバックエンドは**使用していない**(`tools/shared-city/vault-s3-demo.mjs`、`mock-s3-server.mjs` 127.0.0.1・ダミー資格情報、`resolveBackend` が `ready-loopback`)。
+- 実データ: 福島区チャンク 52350349 を PLATEAU 2025 + Overture 2026-11-18.0(固定)から無償CIで再取得→生成(12秒、overlay 2棟/1タイル、publishable=false、raw 7ファイル 175.8MB)。
+- plan(backend なし)はサーバー接続 0。raw push: put 7 + 版manifest等で サーバー PUT 9。overlay push: put 2(サーバー PUT 4)。
+- 重複実行: クライアント put 0 / サーバー PUT 0。同内容の別版名: オブジェクト put 0・reused 7、サーバー PUT 2(manifest のみ)。
+- 別ディレクトリへ復元: overlay 2/2・raw 7/7 全件 sha256・サイズ一致。復元時サーバー GET 11、PUT 0。
+- 破損(サーバー上でサイズ不変の改ざん): deep verify 検出、restore 拒否(復元先未作成)、再 push で自己修復(put 1)→ verify OK。
+- サーバー合計: PUT 20 / GET 83 / HEAD 40 / LIST 0、403・412 は 0、再試行 0、保存 19 オブジェクト 175.8MB。
+- 復元 overlay を既存本体 HTML で読込(Chrome, SwiftShader): built 2・projected 2・picked 2・実クリック→パネル 2/2・JS errors 0(`results/vault/fukushima-s3-restored-browser.json`)。集計のみ(座標・ID・画像なし)。
+- 結果 JSON: `results/vault/fukushima-s3-demo.json`。テスト vault 系 pass(今回テスト変更なし)。
+- 未達/限界: 模擬サーバーでの検証であり実R2固有挙動は未検証。福島以外の区、24区全体は未実施。実GPU未検証。
