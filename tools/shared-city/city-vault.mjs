@@ -2,7 +2,7 @@
 //  レイアウト(S3 互換キー): <ns>/objects/<sha256 先頭2>/<sha256>   内容アドレス(版をまたいで重複排除=差分保存)
 //                          <ns>/versions/<v>.json                  版 manifest(全ファイルの path/sha256/bytes。これが書かれて初めて「確定」)
 //                          <ns>/journal/<v>.json                   アップロード途中記録(再開用。確定前のみ)
-//                          <ns>/current.json / history.json        可変ポインタ(切替・切戻し)
+//                          <ns>/current.json                       可変ポインタ(切替・切戻し。history を内包し単一CASで更新。旧 history.json は読取互換のみ)
 //  不変条件: 全オブジェクトを再取得して sha256 検証した後にだけ版 manifest を書く / ポインタは確定済み+検証済みの版にしか向けない /
 //            版 manifest は不変(同一内容の再実行は no-op、別内容は拒否) / 失敗時は旧版・旧ポインタ不変。
 //  書込ゲート: 実バックエンドは LIVECITY_VAULT_APPROVED=yes と必要設定名が全て揃わない限り resolveBackend が書込を拒否(既定は dry-run)。
@@ -65,7 +65,13 @@ export async function push({ backend, ns, version, srcDir, meta = {}, deep = tru
   const seen = new Set(); let put = 0, reused = 0, repaired = 0;
   for (const f of files) { if (seen.has(f.sha256)) continue; seen.add(f.sha256); const key = objKey(ns, f.sha256), hd = await backend.head(key); if (hd && hd.bytes === f.bytes) { if (!deep) { reused++; continue; } const b = await backend.get(key); if (b && sha256(b) === f.sha256) { reused++; continue; } repaired++; } const buf = fs.readFileSync(path.join(srcDir, f.path)); if (sha256(buf) !== f.sha256) throw new Error('取得中に元ファイルが変化: ' + f.path); await backend.put(key, buf); put++; }
   const bad = []; for (const h of seen) { const b = await backend.get(objKey(ns, h)); if (!b || sha256(b) !== h) bad.push(h.slice(0, 12)); } if (bad.length) throw new Error('保存後検証に失敗(版は確定しない): ' + bad.slice(0, 3).join(','));
-  await backend.put(verKey(ns, version), Buffer.from(JSON.stringify(m, null, 1) + '\n')); // 確定
+  try { await backend.putIf(verKey(ns, version), Buffer.from(JSON.stringify(m, null, 1) + '\n'), null); } // 確定: 条件付き新規作成(If-None-Match:*)。同一ns/版名への並行確定で後着が先着を上書きしない
+  catch (e) {
+    if (e.code !== 'CONFLICT') throw e;
+    const w = await readJ(backend, verKey(ns, version)); // 先に確定した者がいる: 同内容なら冪等、異内容は競合
+    if (w && !w.__corrupt && manifestHash(w) === manifestHash(m)) return { status: 'noop-already-committed', version, put, raceResolved: true };
+    throw new VaultConflict(verKey(ns, version));
+  }
   return { status: 'committed', version, resumed, put, reused, repairedCorrupt: repaired, files: files.length, bytes: m.bytes, putOps: backend.puts - p0 };
 }
 export async function verify({ backend, ns, version, deep = true }) {
@@ -79,21 +85,28 @@ export async function restore({ backend, ns, version, destDir }) {
   try { for (const f of m.files) { if (!safeRel(f.path)) throw new Error('不正パス'); const b = await backend.get(objKey(ns, f.sha256)); if (!b) throw new Error('欠落: ' + f.path); if (sha256(b) !== f.sha256 || b.length !== f.bytes) throw new Error('破損検出: ' + f.path); const o = path.join(tmp, f.path); fs.mkdirSync(path.dirname(o), { recursive: true }); fs.writeFileSync(o, b); } fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.renameSync(fs.existsSync(tmp) ? tmp : (fs.mkdirSync(tmp, { recursive: true }), tmp), dest); } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); throw e; }
   return { restored: true, files: m.files.length, bytes: m.bytes, version };
 }
-// 可変ポインタ(history/current)は条件付き書込(CAS: If-Match / If-None-Match)で更新。並行更新は先に history を取った1者だけが成功し、他は CONFLICT で中止(何も書かない)。
+// 可変ポインタ: current.json 1 つだけを条件付き書込(CAS: If-Match / If-None-Match)で更新する。履歴は current.json の `history` に含めるので、
+// 「現行」と「履歴」は単一 PUT で原子的に変わる(途中失敗しても直前版を失わない)。旧形式(history.json 別ファイル)は読取互換: current に history が無ければ history.json を初期値にする(以後 history.json は更新しない)。
 const readTagged = async (be, key) => { const r = await be.getTagged(key); if (!r) return { obj: null, tag: null }; try { return { obj: JSON.parse(r.buf.toString('utf8')), tag: r.tag }; } catch { return { obj: { __corrupt: true }, tag: r.tag }; } };
+const readPointer = async (be, ns) => {
+  const c = await readTagged(be, `${ns}/current.json`), cur = c.obj; let h;
+  if (cur && !cur.__corrupt && Array.isArray(cur.history)) h = cur.history.slice();
+  else { const lh = await readTagged(be, `${ns}/history.json`); h = Array.isArray(lh.obj) ? lh.obj.slice() : []; }
+  return { cur, tag: c.tag, history: h };
+};
+const putCurrent = (be, ns, body, tag) => be.putIf(`${ns}/current.json`, Buffer.from(JSON.stringify(body)), tag);
+export async function history(backend, ns) { return (await readPointer(backend, ns)).history; }
 export async function activate({ backend, ns, version }) {
   const r = await verify({ backend, ns, version }); if (!r.ok) throw new Error('検証失敗のため切替しない: ' + r.errors.slice(0, 2).join(' | '));
-  const c = await readTagged(backend, `${ns}/current.json`), cur = c.obj; if (cur && cur.version === version) return { switched: false, reason: '既に現行' };
-  const hh = await readTagged(backend, `${ns}/history.json`), h = Array.isArray(hh.obj) ? hh.obj : []; if (cur && !cur.__corrupt) h.push({ version: cur.version, switchedAwayAt: new Date().toISOString() });
-  await backend.putIf(`${ns}/history.json`, Buffer.from(JSON.stringify(h)), hh.tag); // 先に history を CAS(ここで並行者を1者に絞る)
-  await backend.putIf(`${ns}/current.json`, Buffer.from(JSON.stringify({ version, switchedAt: new Date().toISOString(), cacheControl: 'max-age=60, must-revalidate' })), c.tag);
+  const { cur, tag, history: h } = await readPointer(backend, ns); if (cur && cur.version === version) return { switched: false, reason: '既に現行' };
+  if (cur && !cur.__corrupt) h.push({ version: cur.version, switchedAwayAt: new Date().toISOString() });
+  await putCurrent(backend, ns, { version, switchedAt: new Date().toISOString(), cacheControl: 'max-age=60, must-revalidate', history: h }, tag); // 単一 CAS
   return { switched: true, from: cur && cur.version || null, to: version };
 }
 export async function rollback({ backend, ns }) {
-  const hh = await readTagged(backend, `${ns}/history.json`), h = Array.isArray(hh.obj) ? hh.obj : []; const prev = h[h.length - 1]; if (!prev) throw new Error('rollback 先なし');
-  const r = await verify({ backend, ns, version: prev.version }); if (!r.ok) throw new Error('旧版が不完全で rollback 不可'); const c = await readTagged(backend, `${ns}/current.json`), cur = c.obj; h.pop();
-  await backend.putIf(`${ns}/history.json`, Buffer.from(JSON.stringify(h)), hh.tag);
-  await backend.putIf(`${ns}/current.json`, Buffer.from(JSON.stringify({ version: prev.version, rolledBackFrom: cur && cur.version, switchedAt: new Date().toISOString() })), c.tag);
+  const { cur, tag, history: h } = await readPointer(backend, ns); const prev = h[h.length - 1]; if (!prev) throw new Error('rollback 先なし');
+  const r = await verify({ backend, ns, version: prev.version }); if (!r.ok) throw new Error('旧版が不完全で rollback 不可'); h.pop();
+  await putCurrent(backend, ns, { version: prev.version, rolledBackFrom: cur && cur.version, switchedAt: new Date().toISOString(), cacheControl: 'max-age=60, must-revalidate', history: h }, tag);
   return { rolledBack: true, from: cur && cur.version, to: prev.version };
 }
 export const current = async (backend, ns) => readJ(backend, `${ns}/current.json`);

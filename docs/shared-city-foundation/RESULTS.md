@@ -642,3 +642,8 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 台帳: `results/vault/ledger-0502.json`(層別)。不足6区は検収表と一致。詳細は `VAULT_AND_LEDGER.md` 追補。
 - 福島デモ(`vault-demo.mjs`)は async 化後も同一シナリオで動作(合成 fixture で再確認。福島実データの再生成は今回していない)。
 - 未検証: 実R2、`npm test` 全体(104 既存 fail の差分)、html-regression(skip)、実GPU。
+
+## 第21段階: vault レビュー指摘2点の修正(ローカル模擬S3・ダミー認証のみ)
+- 親 c88629f。(1) push の版確定を条件付き新規作成(If-None-Match:*)に変更。同一ns/版名への並行確定は、同内容=冪等 no-op(raceResolved)、異内容=CONFLICT で先着を保持。修正前は後着が無条件上書き(テストが "Missing expected rejection" で再現)。
+- (2) activate/rollback は current.json 1 つだけを単一CASで更新し、履歴は current.history に内包。history.json は新規に書かず、旧形式は読取互換。PUT 失敗注入で現行・履歴とも不変、再試行で成功、同時 rollback/activate は1者のみ成功。
+- shared 系 90/90 pass(新規2件含む)。福島1チャンクの再生成・本体表示は今回未実施(約175MBの公開データ再取得が必要。未確認)。実R2・実認証情報は不使用。
