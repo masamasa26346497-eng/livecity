@@ -56,6 +56,6 @@ if (isMainModule(import.meta.url)) {
       const sum = JSON.parse(fs.readFileSync(path.join(work, 'ward-summary.json'), 'utf8')), st = JSON.parse(fs.readFileSync(path.join(work, 'state.json'), 'utf8'));
       fs.writeFileSync(f, JSON.stringify(anonymize(code, sum, st), null, 1)); console.log(code, 'exit', r.status, 'done', sum.chunksDone + '/' + sum.chunksTotal, 'new', sum.inWardTotals?.provisionalNew);
     } catch (e) { console.log(code, 'no-summary exit', r.status, String(r.stdout).slice(-300)); }
-    if (!get('keep-cache')) { fs.rmSync(path.join(work, 'cache-bldg'), { recursive: true, force: true }); for (const d of fs.existsSync(work) ? fs.readdirSync(work) : []) if (d.startsWith('chunk-')) { fs.rmSync(path.join(work, d, 'gml'), { recursive: true, force: true }); fs.rmSync(path.join(work, d, 'existing-2025.jsonl'), { force: true }); } }
+    if (!args.includes('--keep-cache')) { fs.rmSync(path.join(work, 'cache-bldg'), { recursive: true, force: true }); for (const d of fs.existsSync(work) ? fs.readdirSync(work) : []) if (d.startsWith('chunk-')) { fs.rmSync(path.join(work, d, 'gml'), { recursive: true, force: true }); fs.rmSync(path.join(work, d, 'existing-2025.jsonl'), { force: true }); } }
   }
 }

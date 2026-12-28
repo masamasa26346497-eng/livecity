@@ -1,0 +1,29 @@
+{
+ "schema": "livecity.chunk-overlay-overlap-agg/1",
+ "wardCode": "27117",
+ "ward": "旭区",
+ "overtureRelease": "2026-11-18.0",
+ "plateau": "PLATEAU Osaka 2025 (source-lock, lock内のみ)",
+ "environment": "GitHub Actions CI(2026-12-28)。実GPUではない",
+ "publishable": false,
+ "adopted": 0,
+ "notes": "ID・座標・形状なし。重なり判定は元GML由来2025輪郭との同一座標系(znorth-neg-v1)比較。昇格・削除なし。",
+ "chunksAnalyzed": 15,
+ "candidates": 4034,
+ "existing2025Compared": 336958,
+ "centroidInsideExisting": 0,
+ "cov": {
+  "gt50": 0,
+  "gt5": 1,
+  "gt0": 65,
+  "zero": 3969
+ },
+ "nearZero": 244,
+ "codes": {
+  "no-overlap": 4033,
+  "partial-overlap-shape-approximation-hold": 1
+ },
+ "quarantineBoxes": 0,
+ "existing2025Compared_note": "チャンク評価範囲ごとの既存棟数の和(隣接チャンクで重複計上あり)。",
+ "candidates_note": "チャンク別overlay(評価範囲内、区外・隣接チャンク重複を含む)の和。区統合のoverlayは606棟、一意の暫定新規は608(wards/27117.json)。この値と比較しない。"
+}
