@@ -1,0 +1,219 @@
+{
+ "schema": "livecity.render-vs-lonlat/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1",
+ "coordinateConvention": "znorth-neg-v1",
+ "truth": {
+  "building": "元 bldg GML lod0FootPrint(緯度 経度、PROJ 非経由)",
+  "road": "元 tran GML lod1MultiSurface 外周(PROJ 非経由)",
+  "supplement": "overlay 局所座標の逆変換(builder 式の逆。生 Overture ではなく独立度は低い)"
+ },
+ "params": {
+  "roadDiv": 11,
+  "roadTranslucentDepth": false,
+  "roadOnly": true,
+  "idMatch": true,
+  "pxStep": 4
+ },
+ "populationFilter": {
+  "bldInTileset": [
+   5770,
+   17392
+  ],
+  "roadCandidates": [
+   29,
+   588
+  ]
+ },
+ "sampleSizes": {
+  "building": 12,
+  "road": 1,
+  "supplement": 0
+ },
+ "rows": [
+  {
+   "n": 1,
+   "kind": "road",
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "cause": "error:Internal error",
+     "verdict": "error"
+    },
+    "oblique-N": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.28,
+     "grid": 837,
+     "hullPixels": 43,
+     "matched": 45,
+     "matchedInHull": 41,
+     "recall": 0.95,
+     "precision": 0.91,
+     "occludedBy": 0,
+     "absent": 2,
+     "topAmongMissing": {
+      "roads.json": 2
+     },
+     "drillSampled": 2,
+     "fit": {
+      "n": 45,
+      "insideFracAt0": 0.91,
+      "outsideM": {
+       "p50": 0,
+       "max": 0.45
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": 0
+      },
+      "shiftM": 0,
+      "gain": 0
+     },
+     "verdict": "aligned",
+     "shiftM": 0,
+     "insideFracAt0": 0.91
+    },
+    "oblique-S": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.28,
+     "grid": 837,
+     "hullPixels": 43,
+     "matched": 44,
+     "matchedInHull": 41,
+     "recall": 0.95,
+     "precision": 0.93,
+     "occludedBy": 0,
+     "absent": 2,
+     "topAmongMissing": {
+      "roads.json": 2
+     },
+     "drillSampled": 2,
+     "fit": {
+      "n": 44,
+      "insideFracAt0": 0.93,
+      "outsideM": {
+       "p50": 0,
+       "max": 0.16
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": 0
+      },
+      "shiftM": 0,
+      "gain": 0
+     },
+     "verdict": "aligned",
+     "shiftM": 0,
+     "insideFracAt0": 0.93
+    }
+   }
+  }
+ ],
+ "summary": {},
+ "afterSwitch": {
+  "buildingReadyMs": 13,
+  "rows": [
+   {
+    "kind": "building",
+    "views": {
+     "nadir": {
+      "cause": "measured-id",
+      "tries": 1,
+      "ppm": 4.43,
+      "grid": 1088,
+      "hullPixels": 113,
+      "matched": 119,
+      "matchedInHull": 111,
+      "recall": 0.98,
+      "precision": 0.93,
+      "occludedBy": 0,
+      "absent": 2,
+      "topAmongMissing": {
+       "none": 2
+      },
+      "drillSampled": 2,
+      "fit": {
+       "n": 119,
+       "insideFracAt0": 0.93,
+       "outsideM": {
+        "p50": 0,
+        "max": 0.22
+       },
+       "bestShiftM": {
+        "x": 0,
+        "y": 0
+       },
+       "shiftM": 0,
+       "gain": 0
+      },
+      "verdict": "aligned",
+      "shiftM": 0,
+      "insideFracAt0": 0.93
+     },
+     "oblique-N": {
+      "cause": "measured-id",
+      "tries": 1,
+      "ppm": 4.26,
+      "grid": 992,
+      "hullPixels": 98,
+      "matched": 105,
+      "matchedInHull": 95,
+      "recall": 0.97,
+      "precision": 0.9,
+      "occludedBy": 1,
+      "absent": 2,
+      "topAmongMissing": {
+       "none": 2,
+       "waterways.json": 1
+      },
+      "drillSampled": 3,
+      "fit": {
+       "n": 105,
+       "insideFracAt0": 0.9,
+       "outsideM": {
+        "p50": 0,
+        "max": 0.32
+       },
+       "bestShiftM": {
+        "x": -0.5,
+        "y": 0
+       },
+       "shiftM": 0.5,
+       "gain": 0.02
+      },
+      "verdict": "aligned",
+      "shiftM": 0.5,
+      "insideFracAt0": 0.9
+     }
+    }
+   }
+  ]
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 15,
+  "404 ward-vector-layer:parks": 2,
+  "404 ward-vector-layer:railways": 2
+ },
+ "noCorrectionApplied": true,
+ "publishable": false,
+ "viewerReadyMs": 5866,
+ "optionReadyMs": 79026,
+ "buildingReadyMs": 1285,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970,
+    "waterways": 67
+   }
+  }
+ }
+}
