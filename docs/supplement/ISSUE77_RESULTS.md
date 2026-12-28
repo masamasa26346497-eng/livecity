@@ -2060,3 +2060,22 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 未実施: 補完輪郭/fill の precision 診断(時間のため。前回の補完 precision 0.4〜0.87 の原因は未解明のまま)、遮蔽の内訳、標本拡大、河川、実GPU、wardgroups、保留、lock外、正式採用。完了 0/24 不変。
 - 集計: `docs/supplement/road-idmatch/fuk-1228.json`・`nishi-1228.json`(ID・座標なし。`sampleSizes` の building は road-only のため未使用)。
 - 再開点: 福島は上記 mission79→build-ward-road-layer→cp -al→`verify-render-vs-lonlat ... --road-only 1 --idmatch 1 --px-step 8 --road-n 3`(約15分)。西は `--road-n 2`(約8分)。次は補完 `--sup-n` で輪郭/fill の precision を内部代表点つきで診断。
+
+## 2026-12-28 福島(27103) 補完輪郭/fill の precision 0.4〜0.87 の原因切分けと前回報告の訂正(親 ba1559d、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 ba1559d(`claude/issue-77-20261228-0126`)。リモートに他の新規稼働ブランチは確認せず(0026 は旧)。住吉対象外。本体HTML・補完アダプタ無変更。znorth-neg-v1/canonicalId/高さ/権利ゲート維持・publishable=false・採用0。完了 0/24 不変。
+
+### 前回報告の訂正(JSON `road-idmatch/*.json` の再集計)
+- **福島 道路の遮蔽は 0 ではなかった**: 9視点中 3視点で occludedBy>0(row1 北斜1画素、row2 真上1画素・北斜2画素)。計4画素。欠測(absent)は計35画素(row1 真上15・北斜8・南斜9 が大半。`topAmongMissing` は none/roads.json/other)。前回の「遮蔽は道路標本では 0」は誤り。判定はいずれも aligned(最大シフト0.71m)で結論は変わらないが、遮蔽・欠測ありの視点を明記する。
+- **西 afterSwitch の北斜 recall 0.51 は道路ではなく kind=building**: occludedBy=27、absent=0、`topAmongMissing`={bld:27}(他の建物が手前)。道路の欠測ではなく、建物が建物に隠れた結果。西の道路(afterSwitch 含む)の recall は 0.94〜1.0、遮蔽は道路6視点中1視点(1画素)。
+- 道路実測は**ゲート外**として `ward24-acceptance.md` の「道路層/河川」列に追記(標本のみ・全道路/河川は未測定)。ゲート・0/24 は不変。`ward24-acceptance.mjs` 再生成で消える手追記(福島 道路重なり保留)は手で復元済み。
+
+### 補完 precision 低下の切分け(`verify-render-vs-lonlat --idmatch`、福島 補完6標本=高さ不明の輪郭のみ・単一部品・穴なし)
+ハーネスに補完専用の内訳を追加: 一致画素を**線(Polyline)/面(fill)**に分け、凸包/実ポリゴン(非凸)/他高さのリング別に内外を数え、外側距離(px)・格子と実ポリゴンの幾何(面積/周長/一致の重複なし件数)を出す。
+- **線(Polyline)で一致した画素は全標本・全視点で 0**。一致はすべて当たり判定 fill(z0+2.2m)。→ 「線幅2px+pick許容」が原因という仮説は**否定**(線は最前面にならない)。
+- **真上(6標本)**: precision 0.40〜0.92(0.4/0.54/0.68/0.75/0.75/0.92)。外側画素は全て実ポリゴンから **≤2.6px(=0.6m以内)**。特に最低の標本5(0.4)は 30画素中 18 が外側だが**全て ≤0.95px**(標本5は面積1216px²・4頂点の画面軸にほぼ平行な矩形で、8px格子の列が辺上に並ぶ)。→ **辺上に載る格子点の内外判定(<1px)**と pick の±1px許容が原因で、位置ずれではない。**凸包=実ポリゴン**の標本が多く(面積一致 5/6)、凸包と実ポリゴンの違いが効いたのは 標本2(凹形、面積973 vs 凸1206)のみ。
+- **斜視(北斜)**: 実ポリゴン(fill高さ)の外側は最大 7.25px(≈1.7m)。標本3(大きい建物)は fill高さのリング内57/65、**z0のリング内50/65、どちらかの高さのリング内61/65**。→ 画素の一部が z0+2.2 の面より下の位置(z0側)にも載る。fill の見かけの高さ方向(縦)の揺れで、**水平シフトの証拠はない**(真上の外側は≤0.6m)。なぜ fill 高さのリングから縦にはみ出るか(pick 許容と透視、または描画面の実高さの差)は**未特定**。
+- 遮蔽: 補完6標本のうち北斜・南斜で occluded 判定が 標本1/4/5/6 に出る(隣接既存建物が手前、drillPick で背後に自己あり)。欠測(absent)は 0〜4画素。
+- **結論**: 実証された本体/アダプタの欠陥はなし(コード修正なし)。precision の低さは主に**計測の格子アーチファクト(辺上<1px)**。評価は precision 単独でなく「外側距離の最大 px」「線/面の別」で行う。許容を `outside ≤ 1.5px` などの形で入れるかは未実施(基準を緩めず記録のみ)。
+- 範囲の限定: 6標本・福島のみ・西は未実施。「元ソース独立投影」は overlay の逆変換(独立度は低い)。生 Overture を権利確認済みローカルで独立投影する比較は未実施。高さ既知の補完(Overture由来15件)は標本に入らず、屋根/足元の区別は未測定。実GPU未確認。
+- 集計: `docs/supplement/sup-precision/fuk-sup-1228.json`(3視点)・`fuk-sup2.json`(真上+幾何)・`fuk-sup3.json`(北斜+他高さリング)。ID・座標なし。
+- 再開点: `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer ... --layers-out temp/layers-root/fukushima/layers`→`cp -al ... temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`→`verify-render-vs-lonlat --ward fukushima --bldg-dir temp/mission79/fukushima-work/bldg --jsonl temp/mission79/fukushima-work/fukushima.jsonl --tran ... --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27103/overlay-merged --idmatch 1 --px-step 8 --bldg-n 0 --road-n 0 --sup-n 6 [--views nadir]`(約10分)。次: 西で同手順、`--px-step 4` で格子アーチファクトの確認、高さ既知の補完標本。

@@ -96,7 +96,8 @@ export function roadText(r) {
   const ok = r.roads.status === 'ok', drawn = r.mainE2E && r.mainE2E.wardVec && r.mainE2E.wardVec.layers && r.mainE2E.wardVec.layers.roads;
   const riv = r.waterways && r.waterways.status === 'ok' ? '河川あり' : '河川=ソース無/未測定';
   const ws = r.waterScene ? `/水面(GSI WA)同一シーン標本: 本体描画${r.waterScene.drawnInMain}面・真上pick ${r.waterScene.nadirPick}/${r.waterScene.sampled}・ID一致${r.waterScene.nadirIdMatch}(ゲート外。河川整合は未測定維持)` : '';
-  return `道路${ok ? r.roads.features + '面' : '未生成'}${drawn ? '(本体描画' + drawn + ')' : ''}/重心in道路${r.alignment && r.alignment.insideRoadPct}%/${riv}${ws}`;
+  const ri = r.roadIdmatch ? `/道路 画面空間idmatch(ゲート外): 標本${r.roadIdmatch.n}×3視点=${r.roadIdmatch.views}視点 aligned ${r.roadIdmatch.aligned}・遮蔽あり${r.roadIdmatch.occludedViews}視点(計${r.roadIdmatch.occludedPx}画素)・欠測${r.roadIdmatch.absentPx}画素・最大シフト${r.roadIdmatch.maxShiftM}m(標本のみ。全道路・河川は未測定)` : '';
+  return `道路${ok ? r.roads.features + '面' : '未生成'}${drawn ? '(本体描画' + drawn + ')' : ''}/重心in道路${r.alignment && r.alignment.insideRoadPct}%/${riv}${ws}${ri}`;
 }
 const sym = { pass: 'OK', fail: 'NG', unmeasured: '未測定' };
 export function toMarkdown(rows) {
@@ -127,6 +128,8 @@ export function loadAll(root = '.') {
   const latestCum = {}; for (const f of cumFiles) latestCum[f.slice(0, 5)] = f; // 区ごとに最後(辞書順最新)だけを現行値とし、古い累計は置換済み参考として明示
   if (fs.existsSync(bdir)) for (const f of cumFiles) { const m = f.match(/^(\d{5})-allcandidates-cumulative.*\.json$/); if (!m) continue; const j = rd(`${bdir}/${f}`); (chunkRecheck[m[1]] = chunkRecheck[m[1]] || []).push({ label: `${latestCum[m[1]] === f ? '' : '【置換済・参考値、現行は最新累計】'}累計(${f.replace(/^\d{5}-allcandidates-cumulative-?/, '').replace(/\.json$/, '') || 'base'}・チャンク互いに素)失敗 pickMiss${j.failed.pickMiss}+idMismatch${j.failed.idMismatch}(pickMissとidMismatchは別事象で候補が重複しうる。件数を足して失敗候補数とはしない)保持・${j.firstVsSettled ? fvsText(j.firstVsSettled) : '初回/安定後未取得'}`, sampled: j.sampled, idMatch: j.idMatch, picked: j.pickedAsSupplement, untested: j.untestedCandidates, ok: false }); }
   if (fs.existsSync(bdir)) for (const f of fs.readdirSync(bdir).sort()) { const m = f.match(/^(\d{5})-allcandidates-resume.*\.json$/); if (!m) continue; const j = rd(`${bdir}/${f}`); (chunkRecheck[m[1]] = chunkRecheck[m[1]] || []).push({ label: `全候補検査済み${j.chunksFullyChecked}/${j.chunksTotal}チャンク(重複計上なし)`, sampled: j.sampled, idMatch: j.idMatch, picked: j.pickedAsSupplement, untested: j.untestedCandidates, ok: false }); }
+  const ridir = `${root}/docs/supplement/road-idmatch`; const nameToCode = { fukushima: '27103', nishi: '27106' };
+  if (fs.existsSync(ridir)) for (const f of fs.readdirSync(ridir).sort()) { const j = rd(`${ridir}/${f}`); const code = j && nameToCode[j.ward]; if (!code || !j.rows) continue; const vs = j.rows.filter((x) => x.kind === 'road').flatMap((x) => Object.values(x.views || {})); roads[code] = roads[code] || {}; roads[code].roadIdmatch = { n: j.rows.filter((x) => x.kind === 'road').length, views: vs.length, aligned: vs.filter((v) => v.verdict === 'aligned').length, occludedViews: vs.filter((v) => v.occludedBy > 0).length, occludedPx: vs.reduce((a, v) => a + (v.occludedBy || 0), 0), absentPx: vs.reduce((a, v) => a + (v.absent || 0), 0), maxShiftM: Math.max(...vs.map((v) => v.shiftM || 0)) }; }
   return { wardAggs, browser, e2e, ex, cov, roads, sameScene, chunkRecheck };
 }
 if (isMainModule(import.meta.url)) {
