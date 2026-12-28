@@ -115,3 +115,10 @@ test('単一チャンク限定再検査は別欄で、ゲートも完了も変�
   assert.equal(r.complete, false);
   assert.match(__tm(rows), /単一チャンク限定再検査/);
 });
+
+import fsw from 'node:fs';
+test('検収表: 測定時overlayと現行overlayが違う標本は旧版証跡と明記する(配線)', () => {
+  const s = fsw.readFileSync('tools/supplement/ward24-acceptance.mjs', 'utf8');
+  assert.match(s, /【旧版証跡】測定時overlay/);
+  assert.match(s, /ss\.overlay\.buildings !== mo/);
+});
