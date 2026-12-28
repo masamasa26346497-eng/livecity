@@ -710,3 +710,16 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 未実施: wardgroups区切替の実測(今回は走らせていない)、鉄道層、実GPU、全数クリック。
 - 次の一手: ボタン探索の修正、または pick された primitive を直接 `show=false` にして再pickする対照へ変更し、道路面かどうかを確定。確定後に、見えているのに選べない場合のみ局所修正。
 - 結果: `results/hirano-same-scene/{hirano,higashisumiyoshi}-probe26.json`。
+
+## 第27段階(再測定・平野のみ): 道路ON/OFF対照が有効になった結果(1228)
+
+- 基点 `3e5761c`。固定版: PLATEAU 2025(lock)・Overture 2026-11-18.0、`--include-regression --quarantine-self-intersections`、補完は `publishable=false`。無償CI・headless SwiftShader・loopback(実GPU未検証)。座標・ID・形状・画像は保存せず集計のみ。結果: `results/hirano-same-scene/hirano-probe27.json`。
+- 対象: 平野 51357453/54。補完80標本、クリック80、ID一致78/80、JSエラー0(前回と同数)。
+- **道路対照は有効化**: 「道路/面」ボタン検出あり(`?perf=1`)。OFF 40/40・ON 40/40 回で有効、OFFで最大31 primitive が show=false(可視 8823→8792)。
+- 失敗2件(高さ不明・実ポリゴン内点・ともに真上pickで自分以外が最前面):
+  - 真上の最前面はクラス `xr` の primitive で、**識別済み道路primitiveではない**(isRoad=false)。道路OFFにしても最前面は変わらず(補完は選べない)。つまり真上の遮蔽物は道路面ではなく未特定。前回の「道路面との重なり」推定は**支持されなかった**。
+  - 斜視45°: 1件は最前面が道路primitive(isRoad=true)で、道路OFFにすると補完が選択できた(=この1件の斜視遮蔽は道路面)。もう1件は斜視で補完が選べた。
+- **復元検証は未確定**: `restoreMismatch=31` はON側の比較基準がOFF状態のスナップショットなので、ハーネスの比較基準の不備(ON後にOFF前と一致するかは見ていない)。復元が成功したとは言えない。要修正。
+- **修正は入れていない**: 真上で見えているのに選べない原因(xr の正体)を未特定のため。透過選択・建物移動はしていない。
+- **未実施(時間切れ)**: 東住吉の1件の道路対照、xr primitive の正体特定、復元比較の修正、wardgroups区切替、実GPU。
+- 再現: 第26段階のコマンドに `--control --road-toggle --oblique-all --probe-every 4` を付ける(`--layers-root temp/layers-root`、`temp/localroot/pc23/hirano-a1` は `cp -al temp/mission79/hirano-2025` で作成)。
