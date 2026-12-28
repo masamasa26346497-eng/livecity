@@ -1,0 +1,180 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "batch": {
+  "onlyChunkIds": null,
+  "supplementOnly": false,
+  "populationOverlay": 146,
+  "assignedToAnyChunk": 6,
+  "unassignedToAnyChunk": 140
+ },
+ "ward": "higashisumiyoshi",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 146,
+  "tiles": 40,
+  "publishable": false,
+  "sampled": 6
+ },
+ "supplement": {
+  "sampled": 6,
+  "projected": 6,
+  "inView": 6,
+  "onCanvas": 6,
+  "pickedAsSupplement": 6,
+  "clicked": 6,
+  "idMatch": 6,
+  "panelLabelOk": 6,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 22,
+  "scanRetried": false,
+  "denseCell": null,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 13,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 ward-vector-layer:waterways": 1,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 2909,
+ "optionReadyMs": 35703,
+ "buildingReadyMs": 1464,
+ "wardVecReadyMs": 529,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 2123
+   }
+  }
+ },
+ "waterDrawn": 0,
+ "layersRootSupplied": true,
+ "roadsDrawn": 2123,
+ "supReadyMs": 24,
+ "perChunk": [
+  {
+   "chunk": 0,
+   "chunkId": "51357462",
+   "status": "done",
+   "candidates": 80,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  },
+  {
+   "chunk": 1,
+   "chunkId": "51357463",
+   "status": "done",
+   "candidates": 66,
+   "sampled": 3,
+   "projected": 3,
+   "onCanvas": 3,
+   "pickedAsSupplement": 3,
+   "clicked": 3,
+   "idMatch": 3,
+   "panelLabelOk": 3
+  }
+ ],
+ "mismatchDiag": [],
+ "mismatchCauses": {},
+ "sampleOutcome": {
+  "sampled": 6,
+  "idMatchAndPickedSup": 6,
+  "idMatchOnly": 0
+ },
+ "pickTiming": {
+  "sampled": 6,
+  "firstPickSup": 6,
+  "firstPickSelf": 6,
+  "settledAchieved": 6,
+  "settledPickSup": 6,
+  "settledPickSelf": 6,
+  "resolvedBySettle": 0,
+  "regressedAfterSettle": 0,
+  "settledKinds": {
+   "sup": 6
+  },
+  "note": "標本のみ。初回=移動2.5s後、安定後=inflight 0が3回連続後。失敗行は成功に置換しない"
+ },
+ "supPrimitives": {
+  "built": 238,
+  "loadedTiles": 13,
+  "state": "ready"
+ },
+ "toggle": {
+  "settleOn": {
+   "settled": true,
+   "count": 65,
+   "polls": 3
+  },
+  "primitivesOn": 65,
+  "pickOn": true,
+  "primitivesOff": 48,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "settleOff": null,
+  "settleRe": {
+   "settled": true,
+   "count": 61,
+   "polls": 3
+  },
+  "primitivesRe": 61,
+  "pickRe": true,
+  "reEqualsOn": false,
+  "restored": true
+ },
+ "fillAlignment": {
+  "tried": 6,
+  "picked": 6,
+  "dxAbsMax": 0,
+  "dzAbsMax": 0,
+  "heightOutlineOnly": {
+   "n": 6,
+   "p50": 2.2
+  },
+  "note": "nadir視点・内部代表点。持上げ+2.2mは水平位置を変えない(斜め視点では視差<=2.2m*tan(傾き)。未測定)。補正なし。"
+ },
+ "renderedVsAttrs": {
+  "sampled": 53,
+  "matched": 53,
+  "dx": {
+   "p10": -14.22,
+   "p50": -0.49,
+   "p90": 5.15
+  },
+  "dz": {
+   "p10": -13.85,
+   "p50": -0.95,
+   "p90": 4.43
+  },
+  "roofMinusAttrH": {
+   "n": 53,
+   "p10": -6.14,
+   "p50": 0,
+   "p90": 0
+  },
+  "note": "pickPosition は屋根/壁面の可視点。重心との定義差で p10〜p90 は散る。系統的な平行移動は p50 のずれで見る。補正は未実施。"
+ },
+ "ok": true
+}
