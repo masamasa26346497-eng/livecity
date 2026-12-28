@@ -1,0 +1,189 @@
+{
+ "schema": "livecity.lock-gap-classification/1",
+ "zipEntriesBldgMeshes": 270,
+ "lockBldgMeshes": 270,
+ "lockEqualsZip": true,
+ "overtureRelease": "2026-11-18.0",
+ "wards": [
+  {
+   "ward": "konohana",
+   "code": "27104",
+   "ownMeshes": 43,
+   "ownOutsideLock": 8,
+   "meshes": [
+    {
+     "mesh": "51357247",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 35.69,
+     "overtureInMeshTotal": 2,
+     "overtureInWardInMesh": 2,
+     "overtureError": null,
+     "class": "plateau-absent-overture-present"
+    },
+    {
+     "mesh": "51357248",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 10.38,
+     "overtureInMeshTotal": 0,
+     "overtureInWardInMesh": 0,
+     "overtureError": null,
+     "class": "no-overture-evidence"
+    },
+    {
+     "mesh": "51357257",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 7.88,
+     "overtureInMeshTotal": 0,
+     "overtureInWardInMesh": 0,
+     "overtureError": null,
+     "class": "no-overture-evidence"
+    },
+    {
+     "mesh": "51357258",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 42.81,
+     "overtureInMeshTotal": 0,
+     "overtureInWardInMesh": 0,
+     "overtureError": null,
+     "class": "no-overture-evidence"
+    },
+    {
+     "mesh": "51357259",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 0.25,
+     "overtureInMeshTotal": null,
+     "overtureInWardInMesh": null,
+     "overtureError": null,
+     "class": "no-ward-area"
+    },
+    {
+     "mesh": "51357268",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 0.38,
+     "overtureInMeshTotal": null,
+     "overtureInWardInMesh": null,
+     "overtureError": null,
+     "class": "no-ward-area"
+    },
+    {
+     "mesh": "51357279",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 0.38,
+     "overtureInMeshTotal": null,
+     "overtureInWardInMesh": null,
+     "overtureError": null,
+     "class": "no-ward-area"
+    },
+    {
+     "mesh": "51357289",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 6,
+     "overtureInMeshTotal": 0,
+     "overtureInWardInMesh": 0,
+     "overtureError": null,
+     "class": "no-overture-evidence"
+    }
+   ]
+  },
+  {
+   "ward": "nishiyodogawa",
+   "code": "27113",
+   "ownMeshes": 25,
+   "ownOutsideLock": 1,
+   "meshes": [
+    {
+     "mesh": "52350342",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 2.56,
+     "overtureInMeshTotal": 203,
+     "overtureInWardInMesh": 0,
+     "overtureError": null,
+     "class": "no-overture-evidence"
+    }
+   ]
+  },
+  {
+   "ward": "yodogawa",
+   "code": "27123",
+   "ownMeshes": 26,
+   "ownOutsideLock": 1,
+   "meshes": [
+    {
+     "mesh": "52350385",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 1.56,
+     "overtureInMeshTotal": null,
+     "overtureInWardInMesh": null,
+     "overtureError": null,
+     "class": "no-ward-area"
+    }
+   ]
+  },
+  {
+   "ward": "higashiyodogawa",
+   "code": "27114",
+   "ownMeshes": 25,
+   "ownOutsideLock": 1,
+   "meshes": [
+    {
+     "mesh": "52351401",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 0.19,
+     "overtureInMeshTotal": null,
+     "overtureInWardInMesh": null,
+     "overtureError": null,
+     "class": "no-ward-area"
+    }
+   ]
+  },
+  {
+   "ward": "asahi",
+   "code": "27117",
+   "ownMeshes": 16,
+   "ownOutsideLock": 1,
+   "meshes": [
+    {
+     "mesh": "52350475",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 0,
+     "overtureInMeshTotal": null,
+     "overtureInWardInMesh": null,
+     "overtureError": null,
+     "class": "no-ward-area"
+    }
+   ]
+  },
+  {
+   "ward": "suminoe",
+   "code": "27125",
+   "ownMeshes": 42,
+   "ownOutsideLock": 2,
+   "meshes": [
+    {
+     "mesh": "51357317",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 0.38,
+     "overtureInMeshTotal": null,
+     "overtureInWardInMesh": null,
+     "overtureError": null,
+     "class": "no-ward-area"
+    },
+    {
+     "mesh": "51357325",
+     "inZipIndex": false,
+     "wardAreaInMeshHa": 2.25,
+     "overtureInMeshTotal": 44,
+     "overtureInWardInMesh": 0,
+     "overtureError": null,
+     "class": "no-overture-evidence"
+    }
+   ]
+  }
+ ],
+ "totalsByClass": {
+  "plateau-absent-overture-present": 1,
+  "no-overture-evidence": 6,
+  "no-ward-area": 7
+ },
+ "note": "集計のみ。座標・形状・建物ID・パスは含まない。Overture件数は区ポリゴン内メッシュ内の重心数で、PLATEAU欠落の確定ではない。"
+}

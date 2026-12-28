@@ -2079,3 +2079,14 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 範囲の限定: 6標本・福島のみ・西は未実施。「元ソース独立投影」は overlay の逆変換(独立度は低い)。生 Overture を権利確認済みローカルで独立投影する比較は未実施。高さ既知の補完(Overture由来15件)は標本に入らず、屋根/足元の区別は未測定。実GPU未確認。
 - 集計: `docs/supplement/sup-precision/fuk-sup-1228.json`(3視点)・`fuk-sup2.json`(真上+幾何)・`fuk-sup3.json`(北斜+他高さリング)。ID・座標なし。
 - 再開点: `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer ... --layers-out temp/layers-root/fukushima/layers`→`cp -al ... temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`→`verify-render-vs-lonlat --ward fukushima --bldg-dir temp/mission79/fukushima-work/bldg --jsonl temp/mission79/fukushima-work/fukushima.jsonl --tran ... --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27103/overlay-merged --idmatch 1 --px-step 8 --bldg-n 0 --road-n 0 --sup-n 6 [--views nadir]`(約10分)。次: 西で同手順、`--px-step 4` で格子アーチファクトの確認、高さ既知の補完標本。
+
+## 2026-12-28 lock外14メッシュの未判定を証拠で分類(基点 bdb7934)
+- 方法: 公式 PLATEAU 大阪市2025 原本ZIP(1,580,421,888 B)の**中央ディレクトリだけ**を HTTP Range で読み(全体DLなし、7,152エントリ)、bldg メッシュ索引を作成。lock(270)と照合。ledger-0502 の区別 ownOutsideLock(此花8/西淀川1/淀川1/東淀川1/旭1/住之江2=14)と N03 で区ポリゴンを再計算。
+- **事実**: 原本ZIPの bldg メッシュは 270 で、lock と完全一致(lockEqualsZip=true)。lock外14メッシュは**取得設定漏れではなく、原本に存在しない**。追加で取得できる「別候補版」メッシュは無い(同一2025版内)。別年度は混ぜていない。
+- 分類(`tools/supplement/classify-lock-gap.mjs`、集計 `docs/supplement/lock-gap/classification-1228.json`):
+  - no-ward-area(区が細片、<2ha): 7(此花3・淀川1・東淀川1・旭1・住之江1)。除外はせず未判定のまま。
+  - no-overture-evidence(区内にOverture建物0=水面/空白の可能性が高い。建物0の確定ではない): 6(此花4・西淀川1・住之江1)。
+  - plateau-absent-overture-present(原本に無いが区内にOverture建物あり): 1(此花51357247、区内重心2棟)。PLATEAU欠落の疑い。既存と照合できる基準が無く「新規」とは確定不可。保留・publishable=false・overlayに入れない。
+  - zip-has-mesh(設定漏れ): 0。
+- 未実施: 14チャンクの既存照合/補完/重複検査(既存2025が無いため照合不能。実行しても意味のある判定にならない)、他年度版(2024等)の有無確認(CKAN検索が非JSONで失敗、未確認)、24区の差分取得の再開台帳更新、ブラウザ検証。完了 0/24 不変。
+- テスト: tests/classify-lock-gap.test.js 4/4 pass(fixture+集計の匿名性)。
