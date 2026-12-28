@@ -1,0 +1,102 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27121",
+ "generatedAt": "2026-12-28T15:30:41.190Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "judgeVersion": "seamfix-1e-4-v1",
+ "ward": "東住吉区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 20,
+ "unionMeshes": 38,
+ "unionMB": 1640.44,
+ "chunksDone": 20,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 0,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 1640.44,
+ "cacheMeshes": 38,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 38427,
+  "matched": 20099,
+  "hold": 17527,
+  "new": 801,
+  "holdByReason": {
+   "numerically-ambiguous-boundary": 16527,
+   "partial-overlap-unclear": 519,
+   "possible-offset-of-existing": 314,
+   "threshold-borderline": 118,
+   "too-small": 20,
+   "no-existing-coverage": 28,
+   "candidate-duplicate": 1
+  },
+  "idsInMultipleChunks": 910,
+  "classConflicts": 74
+ },
+ "inWardTotals": {
+  "overtureInWard": 39337,
+  "hold": 17955,
+  "matchedExisting": 20564,
+  "provisionalNew": 818,
+  "heightUnknown": 801,
+  "holdByReason": {
+   "numerically-ambiguous-boundary": 16888,
+   "partial-overlap-unclear": 530,
+   "possible-offset-of-existing": 320,
+   "threshold-borderline": 122,
+   "too-small": 20,
+   "no-existing-coverage": 74,
+   "candidate-duplicate": 1
+  },
+  "matchedByReason": {
+   "existing-overlap": 16835,
+   "existing-split-or-merged": 2155,
+   "existing-contained-by-existing": 1488,
+   "existing-contains-existing": 86
+  }
+ },
+ "seconds": 162,
+ "mergedOverlayCounts": {
+  "buildings": 799,
+  "outsideWardCentroid": 2,
+  "duplicateIds": 17,
+  "heldByCrossChunkClass": 0,
+  "notClassifiedExcluded": 2433,
+  "heldByExistingOverlapGt5SourceIds": 0,
+  "overlapCheckMissingExistingChunks": 0,
+  "reconcile": {
+   "uniqueNew": 801,
+   "inOverlay": 799,
+   "outsideCentroidOnly": 2,
+   "notEmittedByRecheck": 0,
+   "emittedOtherReason": 0,
+   "keptNotUniqueNew": 0,
+   "overlayBuildings": 799,
+   "overlaySourceIds": 799,
+   "overlayMinusUniqueSourceIds": -2
+  },
+  "measuredWithFixedKeys": true
+ },
+ "chunkStatus": {
+  "done": 20
+ },
+ "notJudgeableReasons": [],
+ "quarantineTotals": {
+  "buildings": 0,
+  "tiles": 0
+ },
+ "blockedSkipTotals": {},
+ "failures": []
+}
