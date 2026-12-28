@@ -7,7 +7,7 @@ const a = process.argv.slice(2), opt = (k) => { const i = a.indexOf('--' + k); r
 const work = path.resolve(opt('work')), rr = path.resolve(opt('restore-root')), out = opt('out');
 if (!out || fs.existsSync(out)) { console.error('--out は新規ファイルのみ'); process.exit(2); }
 if (fs.existsSync(rr)) { console.error('restore-root は未作成であること'); process.exit(2); }
-const raw = path.join(work, 'cache-bldg'), ovl = path.join(work, 'overlay-merged'), NSR = 'osaka-fukushima/raw', NSP = 'osaka-fukushima/processed';
+const raw = path.join(work, 'cache-bldg'), ovl = path.join(work, 'overlay-merged'), NSB = opt('ns') || 'osaka-fukushima', NSR = NSB + '/raw', NSP = NSB + '/processed';
 const srv = await startMockS3({ pageSize: 5 });
 const env = { LIVECITY_VAULT_APPROVED: 'yes', R2_ACCOUNT_ID: 'dummy', R2_BUCKET: srv.bucket, R2_ACCESS_KEY_ID: srv.accessKeyId, R2_SECRET_ACCESS_KEY: srv.secretAccessKey, R2_ENDPOINT: srv.endpoint };
 const gate = V.resolveBackend(env), be = gate.backend; if (!be) { console.error('gate closed: ' + gate.reason); await srv.close(); process.exit(1); }
