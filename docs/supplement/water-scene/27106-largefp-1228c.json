@@ -1,0 +1,27 @@
+{
+ "schema": "livecity.large-footprint-tiles/1",
+ "provenance": "measured-in-ci",
+ "summary": {
+  "population": 42060,
+  "thresholdDiamM": 200,
+  "large": 13,
+  "verts": {
+   ">20": 9,
+   "7-20": 3,
+   "<=6": 1
+  },
+  "concavity": {
+   "lt0_2": 1,
+   "0_2to0_5": 4,
+   "ge0_5": 8
+  },
+  "tileMembership": {
+   "inTileset": 4,
+   "notInTileset": 9
+  },
+  "populationInTileset": 12603,
+  "heightKnown": 13
+ },
+ "noIdsOrCoordinates": true,
+ "publishable": false
+}
