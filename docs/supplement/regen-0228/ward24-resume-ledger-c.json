@@ -1,0 +1,1211 @@
+{
+ "schema": "livecity.ward24-resume-ledger/1",
+ "generatedAt": "2026-12-28T13:30:17.801Z",
+ "publishable": false,
+ "adopted": 0,
+ "note": "匿名集計のみ(ID・座標・形状・パスなし)。measuredThisRun=今回CI再生成の実測 / pastRecord=過去の保存記録 / ciFilesNow=このジョブ内の作業ファイル(終了後に消える)。3者を混ぜない。",
+ "totals": {
+  "wards": 24,
+  "byResumeState": {
+   "complete-chunks": 17,
+   "partial-lock-gap": 7
+  },
+  "recountRecommended": [
+   "27107",
+   "27108",
+   "27109",
+   "27115",
+   "27118",
+   "27119",
+   "27120",
+   "27121",
+   "27122",
+   "27124",
+   "27126",
+   "27127",
+   "27128"
+  ]
+ },
+ "wards": [
+  {
+   "wardCode": "27102",
+   "ward": "miyakojima",
+   "lockCoverage": {
+    "wardMeshes": 14,
+    "inLock": 14,
+    "outsideLock": 0
+   },
+   "measuredThisRun": {
+    "generatedAt": "2026-12-28T13:24:48.246Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 14,
+    "chunksDone": 14,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 28,
+    "unionMB": 1140.34,
+    "uniqueNew": 438,
+    "uniqueHold": 1365,
+    "overlayBuildings": 436,
+    "measuredWithFixedKeys": true,
+    "source": "ci-regeneration-0228"
+   },
+   "pastRecord": {
+    "generatedAt": "2026-12-28T13:24:48.246Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 14,
+    "chunksDone": 14,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 28,
+    "unionMB": 1140.34,
+    "uniqueNew": 438,
+    "uniqueHold": 1365,
+    "overlayBuildings": 436,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": true,
+    "stateJson": true,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "measuredThisRun",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27103",
+   "ward": "fukushima",
+   "lockCoverage": {
+    "wardMeshes": 13,
+    "inLock": 13,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-19T04:53:50.874Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 13,
+    "chunksDone": 13,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 20,
+    "unionMB": 702.24,
+    "uniqueNew": 325,
+    "uniqueHold": 766,
+    "overlayBuildings": 324,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27104",
+   "ward": "konohana",
+   "lockCoverage": {
+    "wardMeshes": 43,
+    "inLock": 35,
+    "outsideLock": 8
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-19T10:32:54.276Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 43,
+    "chunksDone": 35,
+    "chunksNotJudgeable": 8,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 55,
+    "unionMB": 802.37,
+    "uniqueNew": 1510,
+    "uniqueHold": 962,
+    "overlayBuildings": 1510,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "partial-lock-gap",
+    "action": "none-fetchable",
+    "reason": "残 8 チャンクは lock外(原本に無い)の未判定。取得では解けない",
+    "notJudgeable": 8,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": false
+   },
+   "hold": {
+    "konohanaPlateauAbsentOvertureHeldBuildings": 2,
+    "rule": "PLATEAU原本に無いメッシュ内のOverture建物。新規確定せず保留・publishable=false・overlayに入れない"
+   }
+  },
+  {
+   "wardCode": "27106",
+   "ward": "nishi",
+   "lockCoverage": {
+    "wardMeshes": 10,
+    "inLock": 10,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-19T04:53:51.124Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 10,
+    "chunksDone": 10,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 24,
+    "unionMB": 953.94,
+    "uniqueNew": 310,
+    "uniqueHold": 1121,
+    "overlayBuildings": 310,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27107",
+   "ward": "minato",
+   "lockCoverage": {
+    "wardMeshes": 16,
+    "inLock": 16,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-16T23:20:27.702Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 16,
+    "chunksDone": 16,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 29,
+    "unionMB": 644.8,
+    "uniqueNew": 273,
+    "uniqueHold": 4780,
+    "overlayBuildings": 273,
+    "measuredWithFixedKeys": null,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27108",
+   "ward": "taisho",
+   "lockCoverage": {
+    "wardMeshes": 20,
+    "inLock": 20,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-16T23:20:27.730Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 20,
+    "chunksDone": 20,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 27,
+    "unionMB": 676.79,
+    "uniqueNew": 504,
+    "uniqueHold": 3343,
+    "overlayBuildings": 504,
+    "measuredWithFixedKeys": null,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27109",
+   "ward": "tennoji",
+   "lockCoverage": {
+    "wardMeshes": 13,
+    "inLock": 13,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-17T00:24:25.016Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 13,
+    "chunksDone": 13,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 15,
+    "unionMB": 743.74,
+    "uniqueNew": 217,
+    "uniqueHold": 7918,
+    "overlayBuildings": 216,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27111",
+   "ward": "naniwa",
+   "lockCoverage": {
+    "wardMeshes": 10,
+    "inLock": 10,
+    "outsideLock": 0
+   },
+   "measuredThisRun": {
+    "generatedAt": "2026-12-28T13:26:27.330Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 10,
+    "chunksDone": 10,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 16,
+    "unionMB": 641.71,
+    "uniqueNew": 295,
+    "uniqueHold": 695,
+    "overlayBuildings": 294,
+    "measuredWithFixedKeys": true,
+    "source": "ci-regeneration-0228"
+   },
+   "pastRecord": {
+    "generatedAt": "2026-12-28T13:26:27.330Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 10,
+    "chunksDone": 10,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 16,
+    "unionMB": 641.71,
+    "uniqueNew": 295,
+    "uniqueHold": 695,
+    "overlayBuildings": 294,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": true,
+    "stateJson": true,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "measuredThisRun",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27113",
+   "ward": "nishiyodogawa",
+   "lockCoverage": {
+    "wardMeshes": 25,
+    "inLock": 24,
+    "outsideLock": 1
+   },
+   "measuredThisRun": {
+    "generatedAt": "2026-12-28T13:18:46.178Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 25,
+    "chunksDone": 24,
+    "chunksNotJudgeable": 1,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 37,
+    "unionMB": 1056.54,
+    "uniqueNew": 1109,
+    "uniqueHold": 1676,
+    "overlayBuildings": 1109,
+    "measuredWithFixedKeys": true,
+    "source": "ci-regeneration-0228"
+   },
+   "pastRecord": {
+    "generatedAt": "2026-12-28T13:18:46.178Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 25,
+    "chunksDone": 24,
+    "chunksNotJudgeable": 1,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 37,
+    "unionMB": 1056.54,
+    "uniqueNew": 1109,
+    "uniqueHold": 1676,
+    "overlayBuildings": 1109,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": true,
+    "stateJson": true,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "partial-lock-gap",
+    "action": "none-fetchable",
+    "reason": "残 1 チャンクは lock外(原本に無い)の未判定。取得では解けない",
+    "notJudgeable": 1,
+    "basis": "measuredThisRun",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27114",
+   "ward": "higashiyodogawa",
+   "lockCoverage": {
+    "wardMeshes": 25,
+    "inLock": 24,
+    "outsideLock": 1
+   },
+   "measuredThisRun": {
+    "generatedAt": "2026-12-28T13:21:48.222Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 25,
+    "chunksDone": 24,
+    "chunksNotJudgeable": 1,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 33,
+    "unionMB": 1028.08,
+    "uniqueNew": 1043,
+    "uniqueHold": 2957,
+    "overlayBuildings": 1043,
+    "measuredWithFixedKeys": true,
+    "source": "ci-regeneration-0228"
+   },
+   "pastRecord": {
+    "generatedAt": "2026-12-28T13:21:48.222Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 25,
+    "chunksDone": 24,
+    "chunksNotJudgeable": 1,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 33,
+    "unionMB": 1028.08,
+    "uniqueNew": 1043,
+    "uniqueHold": 2957,
+    "overlayBuildings": 1043,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": true,
+    "stateJson": true,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "partial-lock-gap",
+    "action": "none-fetchable",
+    "reason": "残 1 チャンクは lock外(原本に無い)の未判定。取得では解けない",
+    "notJudgeable": 1,
+    "basis": "measuredThisRun",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27115",
+   "ward": "higashinari",
+   "lockCoverage": {
+    "wardMeshes": 11,
+    "inLock": 11,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-16T23:20:27.838Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 11,
+    "chunksDone": 11,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 16,
+    "unionMB": 711.04,
+    "uniqueNew": 422,
+    "uniqueHold": 9128,
+    "overlayBuildings": 422,
+    "measuredWithFixedKeys": null,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27116",
+   "ward": "ikuno",
+   "lockCoverage": {
+    "wardMeshes": 15,
+    "inLock": 15,
+    "outsideLock": 0
+   },
+   "measuredThisRun": {
+    "generatedAt": "2026-12-28T13:29:51.495Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 15,
+    "chunksDone": 15,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 29,
+    "unionMB": 1425.69,
+    "uniqueNew": 733,
+    "uniqueHold": 19680,
+    "overlayBuildings": 733,
+    "measuredWithFixedKeys": true,
+    "source": "ci-regeneration-0228"
+   },
+   "pastRecord": {
+    "generatedAt": "2026-12-28T13:29:51.495Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 15,
+    "chunksDone": 15,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 29,
+    "unionMB": 1425.69,
+    "uniqueNew": 733,
+    "uniqueHold": 19680,
+    "overlayBuildings": 733,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": true,
+    "stateJson": true,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "measuredThisRun",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27117",
+   "ward": "asahi",
+   "lockCoverage": {
+    "wardMeshes": 16,
+    "inLock": 15,
+    "outsideLock": 1
+   },
+   "measuredThisRun": {
+    "generatedAt": "2026-12-28T13:15:27.921Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 16,
+    "chunksDone": 15,
+    "chunksNotJudgeable": 1,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 22,
+    "unionMB": 827.87,
+    "uniqueNew": 608,
+    "uniqueHold": 2054,
+    "overlayBuildings": 605,
+    "measuredWithFixedKeys": true,
+    "source": "ci-regeneration-0228"
+   },
+   "pastRecord": {
+    "generatedAt": "2026-12-28T13:15:27.921Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 16,
+    "chunksDone": 15,
+    "chunksNotJudgeable": 1,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 22,
+    "unionMB": 827.87,
+    "uniqueNew": 608,
+    "uniqueHold": 2054,
+    "overlayBuildings": 605,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": true,
+    "stateJson": true,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "partial-lock-gap",
+    "action": "none-fetchable",
+    "reason": "残 1 チャンクは lock外(原本に無い)の未判定。取得では解けない",
+    "notJudgeable": 1,
+    "basis": "measuredThisRun",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27118",
+   "ward": "joto",
+   "lockCoverage": {
+    "wardMeshes": 16,
+    "inLock": 16,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-17T00:20:19.301Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 16,
+    "chunksDone": 16,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 24,
+    "unionMB": 1100.99,
+    "uniqueNew": 586,
+    "uniqueHold": 11844,
+    "overlayBuildings": 584,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27119",
+   "ward": "abeno",
+   "lockCoverage": {
+    "wardMeshes": 14,
+    "inLock": 14,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-17T00:22:48.430Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 14,
+    "chunksDone": 14,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 24,
+    "unionMB": 1400.71,
+    "uniqueNew": 404,
+    "uniqueHold": 8899,
+    "overlayBuildings": 404,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27120",
+   "ward": "sumiyoshi",
+   "lockCoverage": {
+    "wardMeshes": 15,
+    "inLock": 15,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": null,
+    "provenance": "reported",
+    "chunksTotal": 15,
+    "chunksDone": 14,
+    "chunksNotJudgeable": 1,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": null,
+    "unionMB": null,
+    "uniqueNew": 773,
+    "uniqueHold": 11200,
+    "overlayBuildings": 785,
+    "measuredWithFixedKeys": null,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "partial-lock-gap",
+    "action": "none-fetchable",
+    "reason": "残 1 チャンクは lock外(原本に無い)の未判定。取得では解けない",
+    "notJudgeable": 1,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true,
+    "ledgerOnly": true
+   }
+  },
+  {
+   "wardCode": "27121",
+   "ward": "higashisumiyoshi",
+   "lockCoverage": {
+    "wardMeshes": 20,
+    "inLock": 20,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-16T06:40:48.782Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 20,
+    "chunksDone": 20,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 38,
+    "unionMB": 1640.44,
+    "uniqueNew": 644,
+    "uniqueHold": 23202,
+    "overlayBuildings": 643,
+    "measuredWithFixedKeys": null,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27122",
+   "ward": "nishinari",
+   "lockCoverage": {
+    "wardMeshes": 14,
+    "inLock": 14,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-16T23:20:27.783Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 14,
+    "chunksDone": 14,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 24,
+    "unionMB": 1074.88,
+    "uniqueNew": 398,
+    "uniqueHold": 16967,
+    "overlayBuildings": 398,
+    "measuredWithFixedKeys": null,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27123",
+   "ward": "yodogawa",
+   "lockCoverage": {
+    "wardMeshes": 26,
+    "inLock": 25,
+    "outsideLock": 1
+   },
+   "measuredThisRun": {
+    "generatedAt": "2026-12-28T12:31:11.300Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 26,
+    "chunksDone": 25,
+    "chunksNotJudgeable": 1,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 32,
+    "unionMB": 1113.01,
+    "uniqueNew": 814,
+    "uniqueHold": 5789,
+    "overlayBuildings": 814,
+    "measuredWithFixedKeys": true,
+    "source": "ci-regeneration-0228"
+   },
+   "pastRecord": {
+    "generatedAt": "2026-12-28T12:31:11.300Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 26,
+    "chunksDone": 25,
+    "chunksNotJudgeable": 1,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 32,
+    "unionMB": 1113.01,
+    "uniqueNew": 814,
+    "uniqueHold": 5789,
+    "overlayBuildings": 814,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": true,
+    "stateJson": true,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "partial-lock-gap",
+    "action": "none-fetchable",
+    "reason": "残 1 チャンクは lock外(原本に無い)の未判定。取得では解けない",
+    "notJudgeable": 1,
+    "basis": "measuredThisRun",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27124",
+   "ward": "tsurumi",
+   "lockCoverage": {
+    "wardMeshes": 17,
+    "inLock": 17,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-16T23:33:52.876Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 17,
+    "chunksDone": 17,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 19,
+    "unionMB": 593.2,
+    "uniqueNew": 841,
+    "uniqueHold": 5609,
+    "overlayBuildings": 839,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27125",
+   "ward": "suminoe",
+   "lockCoverage": {
+    "wardMeshes": 42,
+    "inLock": 40,
+    "outsideLock": 2
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-19T10:30:48.116Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 42,
+    "chunksDone": 40,
+    "chunksNotJudgeable": 2,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 48,
+    "unionMB": 862.39,
+    "uniqueNew": 1611,
+    "uniqueHold": 7489,
+    "overlayBuildings": 1611,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "partial-lock-gap",
+    "action": "none-fetchable",
+    "reason": "残 2 チャンクは lock外(原本に無い)の未判定。取得では解けない",
+    "notJudgeable": 2,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": false
+   }
+  },
+  {
+   "wardCode": "27126",
+   "ward": "hirano",
+   "lockCoverage": {
+    "wardMeshes": 25,
+    "inLock": 25,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-16T23:29:49.249Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 25,
+    "chunksDone": 25,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 26,
+    "unionMB": 785.37,
+    "uniqueNew": 1181,
+    "uniqueHold": 36252,
+    "overlayBuildings": 1168,
+    "measuredWithFixedKeys": true,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27127",
+   "ward": "kita",
+   "lockCoverage": {
+    "wardMeshes": 20,
+    "inLock": 20,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-16T23:20:27.648Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 20,
+    "chunksDone": 20,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 36,
+    "unionMB": 1342.9,
+    "uniqueNew": 605,
+    "uniqueHold": 2527,
+    "overlayBuildings": 605,
+    "measuredWithFixedKeys": null,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  },
+  {
+   "wardCode": "27128",
+   "ward": "chuo",
+   "lockCoverage": {
+    "wardMeshes": 19,
+    "inLock": 19,
+    "outsideLock": 0
+   },
+   "measuredThisRun": null,
+   "pastRecord": {
+    "generatedAt": "2026-12-16T23:20:27.675Z",
+    "provenance": "measured-in-ci(過去run)",
+    "chunksTotal": 19,
+    "chunksDone": 19,
+    "chunksNotJudgeable": 0,
+    "chunksBlockedConverterSkip": 0,
+    "chunksFailed": 0,
+    "chunksSkippedBudget": 0,
+    "chunksNotRun": 0,
+    "unionMeshes": 25,
+    "unionMB": 1104.65,
+    "uniqueNew": 557,
+    "uniqueHold": 2015,
+    "overlayBuildings": 557,
+    "measuredWithFixedKeys": null,
+    "source": "repo-committed-aggregate(再測定ではない)"
+   },
+   "ciFilesNow": {
+    "present": false,
+    "stateJson": false,
+    "cacheGmlFiles": 0,
+    "cacheMB": 0,
+    "persistsAfterCi": false
+   },
+   "resume": {
+    "state": "complete-chunks",
+    "action": "none",
+    "reason": "補完チャンクは全完了(他ゲートは別)",
+    "notJudgeable": 0,
+    "basis": "pastRecord",
+    "command": null,
+    "recountRecommended": true
+   }
+  }
+ ]
+}
