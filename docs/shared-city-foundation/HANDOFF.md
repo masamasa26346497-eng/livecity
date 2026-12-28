@@ -110,3 +110,8 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 次: ユーザーが PC で `inventory-local.mjs` を実行し totals/comparison/gaps を共有 → 24区を adaptExt45Ward で dry-run → 本体への接続(別承認)。
 
 - [Issue #75 S#1 cold-start] 基点 `685fbd8` → ブランチ `claude/issue-75-20261214-1457`。wg done を fit 飛行終了まで確定しない修正(`wgFlying`)。S#1 cold 5/5、S#1〜4 回帰 既存12/12・補完4/4。詳細は RESULTS.md 第16段階。
+
+## 2026-12-28 24区台帳 + 版別保存(ブランチ claude/issue-75-20261228-0440)
+- 親(基点)SHA: `aa73ceb`(#77 claude/issue-77-20261228-0226、#75 4ed30dc を含む)。#77 には push していない。成果 SHA は報告コメント参照。
+- 追加: city-vault.mjs / vault-demo.mjs / ward-ledger.mjs / tests/shared-city-vault.test.cjs / VAULT_AND_LEDGER.md / results/vault/。実R2 未接続(blocked)。
+- 次: 区ごとの再取得ジョブ分割(8.45GB)、Overture 2026-12-16.0 への一括更新の可否判断、S3 クライアント追加の別承認、「不足6区」の定義確認。

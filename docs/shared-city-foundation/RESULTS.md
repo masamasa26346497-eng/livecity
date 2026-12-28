@@ -623,3 +623,15 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - cmd: CRLF・ASCII・ラベル/goto無し・括弧ブロック内にパス展開無し。全stderrを logs\\launcher.log、Node側出力を logs\\start-private-last.log(redact済み)、失敗時 LAST-ERROR.txt を表示+メモ帳。SHOW-LOG.cmd 追加。
 - Node: readline close で黙って終了しない、子プロセス出力の捕捉、旧フォルダの取得済みデータ検出とコピー移行、uvx は生成時のみ必須。
 - テスト: shared-city-foundation + shared-main-flag 66/66 pass(新規3件)。**Windows実機は未検証**。
+
+## 第19段階: 24区台帳 + 非公開R2互換 版別保存(基点 #77 aa73ceb / ブランチ claude/issue-75-20261228-0440)
+環境: GitHub Actions(無償)。実R2/外部公開なし。実GPU無関係(今回ブラウザは SwiftShader の読込確認のみ)。
+- 福島区(27103)チャンク 52350349 を無償公開データ(PLATEAU 2025 + Overture 2026-11-18.0 固定)で再取得→生成: done、overlay 2棟/1タイル、publishable=false。結果 `results/vault/fukushima-demo.json`。
+- ローカル模擬ストレージ: raw 7 オブジェクト 175.8MB + overlay 2 を push→activate。二重実行 = put 0(noop)。版2(1 追加・1 変更)は plan で put 2 / 再利用 1。
+- 失敗注入(put 途中で例外): 版 manifest 未確定・journal 残・ポインタ旧版・旧版 verify OK → 再実行で resumed=true・確定。切替→切戻し→再切替→切戻しOK。
+- 別ディレクトリ復元: overlay/raw とも全ファイル sha256 一致。復元 raw を新 work-root に置いて run-ward-chunks を再実行 → PLATEAU は全 6 メッシュ「skip(resume)」で**再ダウンロード 0**、再生成 overlay のタイル内容は同一(manifest は acquiredAt のみ差)。
+- 破損試験(サイズ不変のバイト反転): shallow verify は見逃す(OK)/deep verify は検出/restore 拒否(復元先は作られない)/activate 拒否/plan(deep) が検出/push が自己修復(put 1)。
+- 復元 overlay を**既存本体 HTML**で読込(verify-real-overlay-preview, headless SwiftShader): built 2・projected 2・picked 2・実クリック→パネル 2/2・JS errors 0(`results/vault/fukushima-restored-browser.json`、集計のみ)。
+- テスト: tests/shared-city-vault.test.cjs 6/6 pass。既存 shared 系 75 件中 74 pass / 1 fail = start-private のソース文字列検査(`listen(port, '127.0.0.1'` 正規表現が `listen(p, host` に不一致)。#77 側の変更由来で本ジョブの変更範囲外・未修正。npm test 全体・html-regression は未再実行。
+- 台帳: `results/vault/ward24-ledger.json`。upstream 確認: PLATEAU/CKAN 更新なし、Overture 2026-12-16.0 が新版(未採用・混在させない)。
+- 未達: 24区全体の再取得(約 8.45GB。区ごとに別ジョブで分割要)、実R2 書込(S3 クライアント未実装・承認前)、「不足6区」の特定、道路/鉄道/河川の区別台帳、福島以外の区の実証。

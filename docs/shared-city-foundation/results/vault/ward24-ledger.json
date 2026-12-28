@@ -1,0 +1,1057 @@
+{
+ "schema": "livecity-ward24-ledger/1",
+ "generatedFrom": "repo read-only (offline)",
+ "wards": 24,
+ "sources": {
+  "plateau": {
+   "package": {
+    "id": "7eb542fd-f336-45d4-837c-a1af5bcd82a3",
+    "name": "plateau-27100-osaka-shi-2025",
+    "metadataModified": "2026-04-09T07:55:03.436222",
+    "pageUrl": "https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025"
+   },
+   "license": {
+    "id": "plateau",
+    "title": "PLATEAU Site Policy 「３．著作権について」に拠る",
+    "url": "https://www.mlit.go.jp/plateau/site-policy/",
+    "agreement": "Project PLATEAUのサイトポリシーに従って、どなたでも、複製、公衆送信、翻訳・変形等の翻案等、自由に利用できます。商用利用も可能です。（https://www.mlit.go.jp/plateau/site-policy/）\t"
+   },
+   "attribution": "出典：国土交通省 Project PLATEAU（3D都市モデル 大阪市 2025 / CityGML v5）を加工して作成",
+   "zipUrl": "https://assets.cms.plateau.reearth.io/assets/10/a0aecb-67d1-4463-92d5-d67c99f3b8b6/27100_osaka-shi_city_2025_citygml_1_op.zip",
+   "etag": "\"3d62380fdfebb6855b11a53eb6a89909\"",
+   "contentLength": 1580421888,
+   "lastModified": "Tue, 03 Mar 2026 00:15:56 GMT",
+   "lockedAt": "2026-10-31T22:41:28.092Z",
+   "bldgMeshesInLock": 270,
+   "provenance": "lock(mission79)。ZIP 全体の sha256 は未記録=メッシュ単位の sha256 は取得時に fetch-manifest へ記録"
+  },
+  "n03": {
+   "referenceDate": "2026-01-01",
+   "source": "国土数値情報 N03 行政区域データ"
+  },
+  "overture": {
+   "lockedRelease": "2026-11-18.0",
+   "license": "ODbL 1.0 系(Overture buildings。利用条件は CANDIDATE_LICENSE_REVIEW 未確定)",
+   "policy": "版固定。最新版を自動で混在させない(upstream 検査は報告のみ)"
+  }
+ },
+ "totals": {
+  "wardsWithCompleteSupplementRun": 24,
+  "wardsMissingOrPartial": 0,
+  "missingIds": [],
+  "wardsWithNotJudgeableChunks": [
+   "miyakojima:1",
+   "konohana:8",
+   "naniwa:2",
+   "nishiyodogawa:1",
+   "yodogawa:1",
+   "higashiyodogawa:1",
+   "ikuno:1",
+   "asahi:1",
+   "suminoe:2",
+   "sumiyoshi:1"
+  ],
+  "wardsWithoutTilesInRepo": 17,
+  "wardsWithLockGap": [
+   "konohana",
+   "nishiyodogawa",
+   "yodogawa",
+   "higashiyodogawa",
+   "ikuno",
+   "asahi",
+   "tsurumi",
+   "suminoe",
+   "sumiyoshi",
+   "higashisumiyoshi",
+   "hirano"
+  ],
+  "expandedMBSumPerWard_overlapsCounted": 23561.6,
+  "note": "区別合計は隣接区で同一メッシュを重複計上。ユニーク合計は lock 全体(bldg 270 メッシュ)が上限"
+ },
+ "ward": [
+  {
+   "id": "kita",
+   "code": "27127",
+   "name": "北区",
+   "namespace": "osaka-kita",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 36,
+    "lockCoveredMeshes": 36,
+    "lockGapMeshes": 0,
+    "chunks": 20,
+    "expandedMB": 1342.9,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "tiles-partial",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 36 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 20,
+    "done": 20,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:20:27.648Z",
+    "provenance": "reported(docs/supplement の 27127 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "miyakojima",
+   "code": "27102",
+   "name": "都島区",
+   "namespace": "osaka-miyakojima",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 28,
+    "lockCoveredMeshes": 28,
+    "lockGapMeshes": 0,
+    "chunks": 14,
+    "expandedMB": 1140.34,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 28 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 14,
+    "done": 13,
+    "failed": 0,
+    "notJudgeable": 1,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:31:23.476Z",
+    "provenance": "reported(docs/supplement の 27102 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "fukushima",
+   "code": "27103",
+   "name": "福島区",
+   "namespace": "osaka-fukushima",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 20,
+    "lockCoveredMeshes": 20,
+    "lockGapMeshes": 0,
+    "chunks": 13,
+    "expandedMB": 702.24,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 20 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 13,
+    "done": 13,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-19T04:53:50.874Z",
+    "provenance": "reported(docs/supplement の 27103 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "konohana",
+   "code": "27104",
+   "name": "此花区",
+   "namespace": "osaka-konohana",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 82,
+    "lockCoveredMeshes": 55,
+    "lockGapMeshes": 27,
+    "chunks": 43,
+    "expandedMB": 802.37,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 57 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 43,
+    "done": 35,
+    "failed": 0,
+    "notJudgeable": 8,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-19T10:32:54.276Z",
+    "provenance": "reported(docs/supplement の 27104 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "chuo",
+   "code": "27128",
+   "name": "中央区",
+   "namespace": "osaka-chuo",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 25,
+    "lockCoveredMeshes": 25,
+    "lockGapMeshes": 0,
+    "chunks": 19,
+    "expandedMB": 1104.65,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "tiles-partial",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 25 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 19,
+    "done": 19,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:20:27.675Z",
+    "provenance": "reported(docs/supplement の 27128 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "nishi",
+   "code": "27106",
+   "name": "西区",
+   "namespace": "osaka-nishi",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 24,
+    "lockCoveredMeshes": 24,
+    "lockGapMeshes": 0,
+    "chunks": 10,
+    "expandedMB": 953.94,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "tiles-partial",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 24 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 10,
+    "done": 10,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-19T04:53:51.124Z",
+    "provenance": "reported(docs/supplement の 27106 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "minato",
+   "code": "27107",
+   "name": "港区",
+   "namespace": "osaka-minato",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 29,
+    "lockCoveredMeshes": 29,
+    "lockGapMeshes": 0,
+    "chunks": 16,
+    "expandedMB": 644.8,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 29 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 16,
+    "done": 16,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:20:27.702Z",
+    "provenance": "reported(docs/supplement の 27107 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "taisho",
+   "code": "27108",
+   "name": "大正区",
+   "namespace": "osaka-taisho",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 27,
+    "lockCoveredMeshes": 27,
+    "lockGapMeshes": 0,
+    "chunks": 20,
+    "expandedMB": 676.79,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 27 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 20,
+    "done": 20,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:20:27.730Z",
+    "provenance": "reported(docs/supplement の 27108 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "tennoji",
+   "code": "27109",
+   "name": "天王寺区",
+   "namespace": "osaka-tennoji",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 15,
+    "lockCoveredMeshes": 15,
+    "lockGapMeshes": 0,
+    "chunks": 13,
+    "expandedMB": 743.74,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "tiles-partial",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 15 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 13,
+    "done": 13,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-17T00:24:25.016Z",
+    "provenance": "reported(docs/supplement の 27109 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "naniwa",
+   "code": "27111",
+   "name": "浪速区",
+   "namespace": "osaka-naniwa",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 16,
+    "lockCoveredMeshes": 16,
+    "lockGapMeshes": 0,
+    "chunks": 10,
+    "expandedMB": 641.71,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 16 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 10,
+    "done": 8,
+    "failed": 0,
+    "notJudgeable": 2,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-17T00:31:57.279Z",
+    "provenance": "reported(docs/supplement の 27111 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "nishiyodogawa",
+   "code": "27113",
+   "name": "西淀川区",
+   "namespace": "osaka-nishiyodogawa",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 43,
+    "lockCoveredMeshes": 37,
+    "lockGapMeshes": 6,
+    "chunks": 25,
+    "expandedMB": 1056.54,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 39 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 25,
+    "done": 24,
+    "failed": 0,
+    "notJudgeable": 1,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-17T00:35:49.298Z",
+    "provenance": "reported(docs/supplement の 27113 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "yodogawa",
+   "code": "27123",
+   "name": "淀川区",
+   "namespace": "osaka-yodogawa",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 39,
+    "lockCoveredMeshes": 32,
+    "lockGapMeshes": 7,
+    "chunks": 26,
+    "expandedMB": 1113.01,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 35 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 26,
+    "done": 25,
+    "failed": 0,
+    "notJudgeable": 1,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-17T00:43:09.630Z",
+    "provenance": "reported(docs/supplement の 27123 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "higashiyodogawa",
+   "code": "27114",
+   "name": "東淀川区",
+   "namespace": "osaka-higashiyodogawa",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 45,
+    "lockCoveredMeshes": 33,
+    "lockGapMeshes": 12,
+    "chunks": 25,
+    "expandedMB": 1028.08,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 37 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 25,
+    "done": 24,
+    "failed": 0,
+    "notJudgeable": 1,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-17T00:40:04.365Z",
+    "provenance": "reported(docs/supplement の 27114 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "higashinari",
+   "code": "27115",
+   "name": "東成区",
+   "namespace": "osaka-higashinari",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 16,
+    "lockCoveredMeshes": 16,
+    "lockGapMeshes": 0,
+    "chunks": 11,
+    "expandedMB": 711.04,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 16 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 11,
+    "done": 11,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:20:27.838Z",
+    "provenance": "reported(docs/supplement の 27115 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "ikuno",
+   "code": "27116",
+   "name": "生野区",
+   "namespace": "osaka-ikuno",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 30,
+    "lockCoveredMeshes": 29,
+    "lockGapMeshes": 1,
+    "chunks": 15,
+    "expandedMB": 1425.69,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 30 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 15,
+    "done": 14,
+    "failed": 0,
+    "notJudgeable": 1,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:20:27.810Z",
+    "provenance": "reported(docs/supplement の 27116 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "asahi",
+   "code": "27117",
+   "name": "旭区",
+   "namespace": "osaka-asahi",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 25,
+    "lockCoveredMeshes": 22,
+    "lockGapMeshes": 3,
+    "chunks": 16,
+    "expandedMB": 827.87,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 23 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 16,
+    "done": 15,
+    "failed": 0,
+    "notJudgeable": 1,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-19T10:28:24.573Z",
+    "provenance": "reported(docs/supplement の 27117 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "joto",
+   "code": "27118",
+   "name": "城東区",
+   "namespace": "osaka-joto",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 24,
+    "lockCoveredMeshes": 24,
+    "lockGapMeshes": 0,
+    "chunks": 16,
+    "expandedMB": 1100.99,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 24 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 16,
+    "done": 16,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-17T00:20:19.301Z",
+    "provenance": "reported(docs/supplement の 27118 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "tsurumi",
+   "code": "27124",
+   "name": "鶴見区",
+   "namespace": "osaka-tsurumi",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 29,
+    "lockCoveredMeshes": 19,
+    "lockGapMeshes": 10,
+    "chunks": 17,
+    "expandedMB": 593.2,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 22 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 17,
+    "done": 17,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:33:52.876Z",
+    "provenance": "reported(docs/supplement の 27124 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "abeno",
+   "code": "27119",
+   "name": "阿倍野区",
+   "namespace": "osaka-abeno",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 24,
+    "lockCoveredMeshes": 24,
+    "lockGapMeshes": 0,
+    "chunks": 14,
+    "expandedMB": 1400.71,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 24 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 14,
+    "done": 14,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-17T00:22:48.430Z",
+    "provenance": "reported(docs/supplement の 27119 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "suminoe",
+   "code": "27125",
+   "name": "住之江区",
+   "namespace": "osaka-suminoe",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 62,
+    "lockCoveredMeshes": 48,
+    "lockGapMeshes": 14,
+    "chunks": 42,
+    "expandedMB": 862.39,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 49 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 42,
+    "done": 40,
+    "failed": 0,
+    "notJudgeable": 2,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-19T10:30:48.116Z",
+    "provenance": "reported(docs/supplement の 27125 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "sumiyoshi",
+   "code": "27120",
+   "name": "住吉区",
+   "namespace": "osaka-sumiyoshi",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 34,
+    "lockCoveredMeshes": 28,
+    "lockGapMeshes": 6,
+    "chunks": 15,
+    "expandedMB": 1187.92,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "tiles-partial",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 28 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 15,
+    "done": 14,
+    "failed": 0,
+    "notJudgeable": 1,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": null,
+    "provenance": "reported(docs/supplement の 27120 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "higashisumiyoshi",
+   "code": "27121",
+   "name": "東住吉区",
+   "namespace": "osaka-higashisumiyoshi",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 40,
+    "lockCoveredMeshes": 38,
+    "lockGapMeshes": 2,
+    "chunks": 20,
+    "expandedMB": 1640.44,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "json-poc-only",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 38 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 20,
+    "done": 20,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T06:40:48.782Z",
+    "provenance": "reported(docs/supplement の 27121 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "hirano",
+   "code": "27126",
+   "name": "平野区",
+   "namespace": "osaka-hirano",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 39,
+    "lockCoveredMeshes": 26,
+    "lockGapMeshes": 13,
+    "chunks": 25,
+    "expandedMB": 785.37,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "json-poc-only",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 31 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 25,
+    "done": 25,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:29:49.249Z",
+    "provenance": "reported(docs/supplement の 27126 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  },
+  {
+   "id": "nishinari",
+   "code": "27122",
+   "name": "西成区",
+   "namespace": "osaka-nishinari",
+   "boundary": {
+    "source": "国土数値情報 N03 行政区域データ",
+    "referenceDate": "2026-01-01",
+    "provenance": "repo 内 N03(measured)"
+   },
+   "plateau2025": {
+    "requiredMeshes": 24,
+    "lockCoveredMeshes": 24,
+    "lockGapMeshes": 0,
+    "chunks": 14,
+    "expandedMB": 1074.88,
+    "provenance": "computed(source-lock + N03 + planWardChunks)"
+   },
+   "availability": {
+    "buildings3dTilesInRepo": "missing",
+    "supplementRun": "complete(reported)",
+    "roads": "missing(repo内に層なし。PLATEAU tran は lock に 24 メッシュ有り=取得可能性のみ)",
+    "railways": "missing(repo内に区別の鉄道層なし。取得元は国土数値情報/OSM 等で別途台帳化が必要)",
+    "rivers": "missing(同上。区別の河川層は #77 の道路・河川検収でローカル生成のみ)"
+   },
+   "supplementRun": {
+    "chunksTotal": 14,
+    "done": 14,
+    "failed": 0,
+    "notJudgeable": 0,
+    "notRun": 0,
+    "skippedBudget": 0,
+    "generatedAt": "2026-12-16T23:20:27.783Z",
+    "provenance": "reported(docs/supplement の 27122 集計 JSON。生成物そのものは repo に無い=履歴であってファイル所在ではない)"
+   },
+   "tiers": {
+    "raw": "PLATEAU 2025 GML(lock の ZIP から Range 取得。repo 外)",
+    "processed": "overlay(Overture 候補。temp のみ・publishable=false・ODbL 未確認)",
+    "delivery": "未生成(24区版 3D Tiles は PC 側 ext-3dtiles。CI から未到達)"
+   }
+  }
+ ]
+}
