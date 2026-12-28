@@ -2048,3 +2048,15 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 範囲の限定(合格にしない): 道路標本は4件(層内全体の0.05%)、真上のみ(斜視・遮蔽は未測定)、頂点整合は「Cesium 投入頂点」までで GPU 描画後の画素位置との比較ではない、西区対照・補完輪郭/fill の precision 診断は**未実施**、実GPU未確認。道路の画面空間 idmatch(凸包比較)は今回再実行していない。完了 0/24 不変(browserAllChunks・道路整合の全区測定・河川・保留・実GPU等が未達)。
 - 集計: `docs/supplement/road-mount-probe/fukushima-1228.json`(ID・座標なし)。テスト: `tests/probe-road-mount.test.js`(3件)+既存 `verify-render-vs-lonlat`(10件) pass、fail 0(fixture)。
 - 再開点: `mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --layers-out temp/layers/fukushima`(`layers/` に配置)→`cp -al`→`probe-road-mount --ward fukushima --tran temp/mission79/fukushima-work/tran --local-root temp/localroot --layers-root temp/layers --out <新規> --road-n 4`。次: 層内標本で `verify-render-vs-lonlat --road-only 1 --idmatch 1`(斜視・画面空間)、西区対照、補完輪郭/fill precision。
+
+## 2026-12-28 道路の画面空間 idmatch(層内標本・真上/北斜/南斜)福島・西(親 b20fe5f、CI・実データ・headless SwiftShader=実GPUではない・loopback・本体HTML、補正なし)
+開始時: 基点 b20fe5f。リモートに新規の稼働ブランチなし。住吉対象外。本体HTML・コード無変更(測定のみ)。znorth-neg-v1/canonicalId/権利ゲート維持・publishable=false・採用0。ゲート外の実測で、検収表のゲート・0/24 は不変。
+- 手順: `mission79-run --ward <w> --max-mb 700` → `build-ward-road-layer`(福島 7,970面・西 8,786面) → `cp -al` → `verify-render-vs-lonlat --road-only 1 --idmatch 1 --px-step 8 --road-translucent 0 --layers-root temp/layers`(標本は層内のみ。層内候補は福島 29/588)。判定は「最前面 `scene.pick` が対象道路ID の画素のみ」を、元 tran GML 経緯度(PROJ 非経由)を同一カメラで投影した凸包と画面空間で比較。入力頂点の整合だけでは合格にしていない。
+- **福島(3標本×3視点=9視点)**: 全て `aligned`(`measured-id`)。最尤シフト 0〜0.71m、precision 0.89〜1.0、recall 0.84〜1.0。欠測(absent)は 0〜15 画素/視点(標本0の真上で15=一部が未マウント/地面の可能性、**未区別**)。前回の「道路 ID が取れない」は標本が描画層外だったためで、層内標本では解消。
+- **西(2標本×3視点=6視点)**: 全て `aligned`。シフト 0〜0.5m、precision 0.8〜0.97、recall 0.94〜1.0、absent 0〜1。
+- 区切替後(afterSwitch): 福島 4視点・西 4視点とも `aligned`(西の斜視 recall 0.51 は一致画素の取りこぼしで、ずれの証拠ではないが理由は**未確認**)。
+- JSエラー 0。404 は既知の未配置のみ(stations/towns/favicon/sidecar/GSI blank/waterways・parks・railways)。
+- 解釈と限界(合格にしない): 標本は福島3・西2(層内の 0.05% 未満)、画面空間は 8px 格子で分解能は約0.5m。遮蔽(occluded)は今回の道路標本では 0。道路面は半透明のため、画素→最前面IDの判定は translucent 無効の pick に依存(深度は不使用)。**道路位置の系統的ずれは検出されず、本体不具合は実証されていないため修正なし**。一律移動なし。実機(PC 2024タイル×45I)の症状は未再現。
+- 未実施: 補完輪郭/fill の precision 診断(時間のため。前回の補完 precision 0.4〜0.87 の原因は未解明のまま)、遮蔽の内訳、標本拡大、河川、実GPU、wardgroups、保留、lock外、正式採用。完了 0/24 不変。
+- 集計: `docs/supplement/road-idmatch/fuk-1228.json`・`nishi-1228.json`(ID・座標なし。`sampleSizes` の building は road-only のため未使用)。
+- 再開点: 福島は上記 mission79→build-ward-road-layer→cp -al→`verify-render-vs-lonlat ... --road-only 1 --idmatch 1 --px-step 8 --road-n 3`(約15分)。西は `--road-n 2`(約8分)。次は補完 `--sup-n` で輪郭/fill の precision を内部代表点つきで診断。

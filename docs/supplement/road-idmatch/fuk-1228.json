@@ -1,0 +1,590 @@
+{
+ "schema": "livecity.render-vs-lonlat/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1",
+ "coordinateConvention": "znorth-neg-v1",
+ "truth": {
+  "building": "元 bldg GML lod0FootPrint(緯度 経度、PROJ 非経由)",
+  "road": "元 tran GML lod1MultiSurface 外周(PROJ 非経由)",
+  "supplement": "overlay 局所座標の逆変換(builder 式の逆。生 Overture ではなく独立度は低い)"
+ },
+ "params": {
+  "roadDiv": 11,
+  "roadTranslucentDepth": false,
+  "roadOnly": true,
+  "idMatch": true,
+  "pxStep": 8
+ },
+ "populationFilter": {
+  "bldInTileset": [
+   5770,
+   17392
+  ],
+  "roadCandidates": [
+   29,
+   588
+  ]
+ },
+ "sampleSizes": {
+  "building": 12,
+  "road": 3,
+  "supplement": 0
+ },
+ "rows": [
+  {
+   "n": 1,
+   "kind": "road",
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.46,
+     "grid": 550,
+     "hullPixels": 95,
+     "matched": 80,
+     "matchedInHull": 80,
+     "recall": 0.84,
+     "precision": 1,
+     "occludedBy": 0,
+     "absent": 15,
+     "topAmongMissing": {
+      "none": 13,
+      "roads.json": 2
+     },
+     "drillSampled": 15,
+     "fit": {
+      "n": 80,
+      "insideFracAt0": 1,
+      "outsideM": {
+       "p50": 0,
+       "max": 0
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": 0
+      },
+      "shiftM": 0,
+      "gain": 0
+     },
+     "verdict": "aligned",
+     "shiftM": 0,
+     "insideFracAt0": 1
+    },
+    "oblique-N": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.28,
+     "grid": 432,
+     "hullPixels": 60,
+     "matched": 53,
+     "matchedInHull": 51,
+     "recall": 0.85,
+     "precision": 0.96,
+     "occludedBy": 1,
+     "absent": 8,
+     "topAmongMissing": {
+      "roads.json": 2,
+      "none": 5,
+      "other": 2
+     },
+     "drillSampled": 9,
+     "fit": {
+      "n": 53,
+      "insideFracAt0": 0.96,
+      "outsideM": {
+       "p50": 0,
+       "max": 0.28
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": -0.5
+      },
+      "shiftM": 0.5,
+      "gain": 0.02
+     },
+     "verdict": "aligned",
+     "shiftM": 0.5,
+     "insideFracAt0": 0.96
+    },
+    "oblique-S": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.28,
+     "grid": 432,
+     "hullPixels": 61,
+     "matched": 54,
+     "matchedInHull": 52,
+     "recall": 0.85,
+     "precision": 0.96,
+     "occludedBy": 0,
+     "absent": 9,
+     "topAmongMissing": {
+      "roads.json": 2,
+      "none": 7
+     },
+     "drillSampled": 9,
+     "fit": {
+      "n": 54,
+      "insideFracAt0": 0.96,
+      "outsideM": {
+       "p50": 0,
+       "max": 0.19
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": 0.5
+      },
+      "shiftM": 0.5,
+      "gain": 0.02
+     },
+     "verdict": "aligned",
+     "shiftM": 0.5,
+     "insideFracAt0": 0.96
+    }
+   }
+  },
+  {
+   "n": 2,
+   "kind": "road",
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.46,
+     "grid": 342,
+     "hullPixels": 48,
+     "matched": 46,
+     "matchedInHull": 46,
+     "recall": 0.96,
+     "precision": 1,
+     "occludedBy": 1,
+     "absent": 1,
+     "topAmongMissing": {
+      "roads.json": 1,
+      "none": 1
+     },
+     "drillSampled": 2,
+     "fit": {
+      "n": 46,
+      "insideFracAt0": 1,
+      "outsideM": {
+       "p50": 0,
+       "max": 0
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": 0
+      },
+      "shiftM": 0,
+      "gain": 0
+     },
+     "verdict": "aligned",
+     "shiftM": 0,
+     "insideFracAt0": 1
+    },
+    "oblique-N": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.28,
+     "grid": 270,
+     "hullPixels": 31,
+     "matched": 32,
+     "matchedInHull": 29,
+     "recall": 0.94,
+     "precision": 0.91,
+     "occludedBy": 2,
+     "absent": 0,
+     "topAmongMissing": {
+      "roads.json": 2
+     },
+     "drillSampled": 2,
+     "fit": {
+      "n": 32,
+      "insideFracAt0": 0.91,
+      "outsideM": {
+       "p50": 0,
+       "max": 0.44
+      },
+      "bestShiftM": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "shiftM": 0.71,
+      "gain": 0.06
+     },
+     "verdict": "aligned",
+     "shiftM": 0.71,
+     "insideFracAt0": 0.91
+    },
+    "oblique-S": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.28,
+     "grid": 270,
+     "hullPixels": 31,
+     "matched": 29,
+     "matchedInHull": 29,
+     "recall": 0.94,
+     "precision": 1,
+     "occludedBy": 0,
+     "absent": 2,
+     "topAmongMissing": {
+      "none": 1,
+      "roads.json": 1
+     },
+     "drillSampled": 2,
+     "fit": {
+      "n": 29,
+      "insideFracAt0": 1,
+      "outsideM": {
+       "p50": 0,
+       "max": 0
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": 0
+      },
+      "shiftM": 0,
+      "gain": 0
+     },
+     "verdict": "aligned",
+     "shiftM": 0,
+     "insideFracAt0": 1
+    }
+   }
+  },
+  {
+   "n": 3,
+   "kind": "road",
+   "heightKnown": false,
+   "views": {
+    "nadir": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.46,
+     "grid": 414,
+     "hullPixels": 52,
+     "matched": 55,
+     "matchedInHull": 52,
+     "recall": 1,
+     "precision": 0.95,
+     "occludedBy": 0,
+     "absent": 0,
+     "topAmongMissing": {},
+     "drillSampled": 0,
+     "fit": {
+      "n": 55,
+      "insideFracAt0": 0.95,
+      "outsideM": {
+       "p50": 0,
+       "max": 0.2
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": 0
+      },
+      "shiftM": 0,
+      "gain": 0
+     },
+     "verdict": "aligned",
+     "shiftM": 0,
+     "insideFracAt0": 0.95
+    },
+    "oblique-N": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.28,
+     "grid": 330,
+     "hullPixels": 34,
+     "matched": 38,
+     "matchedInHull": 34,
+     "recall": 1,
+     "precision": 0.89,
+     "occludedBy": 0,
+     "absent": 0,
+     "topAmongMissing": {},
+     "drillSampled": 0,
+     "fit": {
+      "n": 38,
+      "insideFracAt0": 0.89,
+      "outsideM": {
+       "p50": 0,
+       "max": 0.35
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": 0
+      },
+      "shiftM": 0,
+      "gain": 0
+     },
+     "verdict": "aligned",
+     "shiftM": 0,
+     "insideFracAt0": 0.89
+    },
+    "oblique-S": {
+     "cause": "measured-id",
+     "tries": 1,
+     "ppm": 4.28,
+     "grid": 330,
+     "hullPixels": 34,
+     "matched": 37,
+     "matchedInHull": 34,
+     "recall": 1,
+     "precision": 0.92,
+     "occludedBy": 0,
+     "absent": 0,
+     "topAmongMissing": {},
+     "drillSampled": 0,
+     "fit": {
+      "n": 37,
+      "insideFracAt0": 0.92,
+      "outsideM": {
+       "p50": 0,
+       "max": 0.41
+      },
+      "bestShiftM": {
+       "x": 0,
+       "y": 0
+      },
+      "shiftM": 0,
+      "gain": 0
+     },
+     "verdict": "aligned",
+     "shiftM": 0,
+     "insideFracAt0": 0.92
+    }
+   }
+  }
+ ],
+ "summary": {
+  "road": {
+   "n": 3,
+   "nadir": {
+    "measured": 3,
+    "verdicts": {
+     "aligned": 3
+    },
+    "shiftM": {
+     "p50": 0,
+     "max": 0
+    },
+    "insideFracAt0": {
+     "p50": 1,
+     "min": 0.95
+    },
+    "dHeightP50": null
+   },
+   "oblique-N": {
+    "measured": 3,
+    "verdicts": {
+     "aligned": 3
+    },
+    "shiftM": {
+     "p50": 0.5,
+     "max": 0.71
+    },
+    "insideFracAt0": {
+     "p50": 0.91,
+     "min": 0.89
+    },
+    "dHeightP50": null
+   },
+   "oblique-S": {
+    "measured": 3,
+    "verdicts": {
+     "aligned": 3
+    },
+    "shiftM": {
+     "p50": 0,
+     "max": 0.5
+    },
+    "insideFracAt0": {
+     "p50": 0.96,
+     "min": 0.92
+    },
+    "dHeightP50": null
+   }
+  }
+ },
+ "afterSwitch": {
+  "buildingReadyMs": 507,
+  "rows": [
+   {
+    "kind": "building",
+    "views": {
+     "nadir": {
+      "cause": "measured-id",
+      "tries": 1,
+      "ppm": 4.43,
+      "grid": 272,
+      "hullPixels": 26,
+      "matched": 29,
+      "matchedInHull": 26,
+      "recall": 1,
+      "precision": 0.9,
+      "occludedBy": 0,
+      "absent": 0,
+      "topAmongMissing": {},
+      "drillSampled": 0,
+      "fit": {
+       "n": 29,
+       "insideFracAt0": 0.9,
+       "outsideM": {
+        "p50": 0,
+        "max": 0.16
+       },
+       "bestShiftM": {
+        "x": 0,
+        "y": 0.5
+       },
+       "shiftM": 0.5,
+       "gain": 0.03
+      },
+      "verdict": "aligned",
+      "shiftM": 0.5,
+      "insideFracAt0": 0.9
+     },
+     "oblique-N": {
+      "cause": "measured-id",
+      "tries": 1,
+      "ppm": 4.26,
+      "grid": 256,
+      "hullPixels": 25,
+      "matched": 28,
+      "matchedInHull": 24,
+      "recall": 0.96,
+      "precision": 0.86,
+      "occludedBy": 0,
+      "absent": 1,
+      "topAmongMissing": {
+       "none": 1
+      },
+      "drillSampled": 1,
+      "fit": {
+       "n": 28,
+       "insideFracAt0": 0.86,
+       "outsideM": {
+        "p50": 0,
+        "max": 0.32
+       },
+       "bestShiftM": {
+        "x": -0.5,
+        "y": 0
+       },
+       "shiftM": 0.5,
+       "gain": 0.07
+      },
+      "verdict": "aligned",
+      "shiftM": 0.5,
+      "insideFracAt0": 0.86
+     }
+    }
+   },
+   {
+    "kind": "road",
+    "views": {
+     "nadir": {
+      "cause": "measured-id",
+      "tries": 1,
+      "ppm": 4.46,
+      "grid": 550,
+      "hullPixels": 95,
+      "matched": 80,
+      "matchedInHull": 80,
+      "recall": 0.84,
+      "precision": 1,
+      "occludedBy": 0,
+      "absent": 15,
+      "topAmongMissing": {
+       "none": 13,
+       "roads.json": 2
+      },
+      "drillSampled": 15,
+      "fit": {
+       "n": 80,
+       "insideFracAt0": 1,
+       "outsideM": {
+        "p50": 0,
+        "max": 0
+       },
+       "bestShiftM": {
+        "x": 0,
+        "y": 0
+       },
+       "shiftM": 0,
+       "gain": 0
+      },
+      "verdict": "aligned",
+      "shiftM": 0,
+      "insideFracAt0": 1
+     },
+     "oblique-N": {
+      "cause": "measured-id",
+      "tries": 1,
+      "ppm": 4.28,
+      "grid": 432,
+      "hullPixels": 60,
+      "matched": 53,
+      "matchedInHull": 51,
+      "recall": 0.85,
+      "precision": 0.96,
+      "occludedBy": 1,
+      "absent": 8,
+      "topAmongMissing": {
+       "roads.json": 2,
+       "none": 5,
+       "other": 2
+      },
+      "drillSampled": 9,
+      "fit": {
+       "n": 53,
+       "insideFracAt0": 0.96,
+       "outsideM": {
+        "p50": 0,
+        "max": 0.28
+       },
+       "bestShiftM": {
+        "x": 0,
+        "y": -0.5
+       },
+       "shiftM": 0.5,
+       "gain": 0.02
+      },
+      "verdict": "aligned",
+      "shiftM": 0.5,
+      "insideFracAt0": 0.96
+     }
+    }
+   }
+  ]
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 15,
+  "404 ward-vector-layer:waterways": 2,
+  "404 ward-vector-layer:parks": 2,
+  "404 ward-vector-layer:railways": 2
+ },
+ "noCorrectionApplied": true,
+ "publishable": false,
+ "viewerReadyMs": 3733,
+ "optionReadyMs": 39784,
+ "buildingReadyMs": 96,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970
+   }
+  }
+ },
+ "ok": true
+}
