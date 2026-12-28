@@ -1,0 +1,27 @@
+{
+ "schema": "livecity.chunk-overlay-overlap-agg/1",
+ "wardCode": "27123",
+ "ward": "淀川区",
+ "overtureRelease": "2026-11-18.0",
+ "plateau": "PLATEAU Osaka 2025 (source-lock, lock内のみ)",
+ "environment": "GitHub Actions CI(2026-12-28)。実GPUではない",
+ "publishable": false,
+ "adopted": 0,
+ "notes": "ID・座標・形状なし。昇格・削除なし。",
+ "candidates_note": "チャンク別overlay(評価範囲内、区外・隣接重複を含む)の和。区統合overlayとは比較しない。",
+ "chunksAnalyzed": 25,
+ "candidates": 6229,
+ "existing2025Compared": 422331,
+ "centroidInsideExisting": 0,
+ "cov": {
+  "gt50": 0,
+  "gt5": 0,
+  "gt0": 51,
+  "zero": 6178
+ },
+ "nearZero": 281,
+ "codes": {
+  "no-overlap": 6229
+ },
+ "quarantineBoxes": 0
+}

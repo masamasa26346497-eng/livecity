@@ -1,0 +1,102 @@
+{
+ "schema": "ward-supplement-aggregate-v1",
+ "wardCode": "27123",
+ "generatedAt": "2026-12-28T12:31:11.300Z",
+ "inputs": {
+  "plateau": "PLATEAU Osaka 2025 (source-lock)",
+  "overture": "2026-11-18.0",
+  "boundary": "N03 2026-01-01"
+ },
+ "environment": "GitHub Actions (CI). 実GPUではない",
+ "adopted": 0,
+ "publishable": false,
+ "ward": "淀川区",
+ "boundary": {
+  "source": "国土数値情報 N03 行政区域データ",
+  "referenceDate": "2026-01-01",
+  "kind": "official-n03"
+ },
+ "chunksTotal": 26,
+ "unionMeshes": 32,
+ "unionMB": 1113.01,
+ "chunksDone": 25,
+ "chunksFailed": 0,
+ "chunksNotJudgeable": 1,
+ "chunksBlockedConverterSkip": 0,
+ "chunksSkippedBudget": 0,
+ "chunksNotRun": 0,
+ "cacheMB": 1113.01,
+ "cacheMeshes": 32,
+ "uniqueInWardOutsideRegressionBbox": {
+  "unique": 30632,
+  "matched": 24029,
+  "hold": 5789,
+  "new": 814,
+  "holdByReason": {
+   "possible-offset-of-existing": 413,
+   "numerically-ambiguous-boundary": 870,
+   "partial-overlap-unclear": 318,
+   "too-small": 72,
+   "threshold-borderline": 88,
+   "no-existing-coverage": 4026,
+   "candidate-duplicate": 2
+  },
+  "idsInMultipleChunks": 862,
+  "classConflicts": 7
+ },
+ "inWardTotals": {
+  "overtureInWard": 31510,
+  "hold": 6038,
+  "matchedExisting": 24627,
+  "provisionalNew": 829,
+  "heightUnknown": 765,
+  "holdByReason": {
+   "possible-offset-of-existing": 422,
+   "numerically-ambiguous-boundary": 897,
+   "partial-overlap-unclear": 322,
+   "too-small": 72,
+   "threshold-borderline": 90,
+   "no-existing-coverage": 4228,
+   "candidate-duplicate": 7
+  },
+  "matchedByReason": {
+   "existing-split-or-merged": 2174,
+   "existing-contained-by-existing": 2677,
+   "existing-overlap": 19605,
+   "existing-contains-existing": 171
+  }
+ },
+ "seconds": 161,
+ "mergedOverlayCounts": {
+  "buildings": 814,
+  "outsideWardCentroid": 0,
+  "duplicateIds": 15,
+  "heldByCrossChunkClass": 0,
+  "notClassifiedExcluded": 5400,
+  "reconcile": {
+   "uniqueNew": 814,
+   "inOverlay": 814,
+   "outsideCentroidOnly": 0,
+   "notEmittedByRecheck": 0,
+   "emittedOtherReason": 0,
+   "keptNotUniqueNew": 0,
+   "overlayBuildings": 814,
+   "overlaySourceIds": 814,
+   "overlayMinusUniqueSourceIds": 0
+  },
+  "measuredWithFixedKeys": true
+ },
+ "chunkStatus": {
+  "done": 25,
+  "not-judgeable": 1
+ },
+ "notJudgeableReasons": [
+  "no-judgeable-area"
+ ],
+ "quarantineTotals": {
+  "buildings": 48,
+  "tiles": 20
+ },
+ "blockedSkipTotals": {},
+ "failures": []
+}
