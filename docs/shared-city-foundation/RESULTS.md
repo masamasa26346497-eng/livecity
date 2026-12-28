@@ -699,3 +699,14 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 区境(`border-dup-check.json`): 既存同士の区間canonicalId重複0・重心1m未満の組0。補完の既存建物との重心1m以内0・3m以内0(重複疑いなし。ただし重心近接のみで形状重なりは未評価)。区境での**欠測**は各区の分類が区内のみのため測定不能。
 - **未測定**: 斜視(傾き)での視差・位置検証、鉄道層の本体描画(鉄道は参照のみ。本体で `railways` は 404=未配信)、区切替(wardgroups)操作での再読込、実GPU、全補完のクリック(標本のみ)、337件全数の再クリック。
 - 再現: `node tools/mission79-run.mjs --ward hirano --meshes 51357453,51357454 --max-mb 1200`(東住吉は higashisumiyoshi/51357462,51357463)→ `build-ward-road-layer.mjs --ward <id> --tran temp/mission79/<id>-work/tran --ward-dir temp/mission79/<id>-2025 --layers-out temp/layers-root/<id>/layers` → `cp -al temp/mission79/<id>-2025 temp/localroot/pc23/<id>-a1` → `run-ward-chunks.mjs --ward-code 27126|27121 --release 2026-11-18.0 --chunks <meshes> --quarantine-self-intersections --include-regression` → `verify-ward-same-scene.mjs --ward <id> --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-<code>/overlay-merged --chunk-state .../state.json --per-chunk 40 --point interior [--ward-dir temp/mission79/<id>-2025] --out <新規json>`。
+
+## 第26段階(2026-12-28): 平野駅西側4メッシュの遮蔽切り分け(Issue #75, 親 8ded9d4) — **部分完了・道路OFF対照は無効**
+- 条件: 第25段階と同一の4メッシュ(平野 51357453/54、東住吉 51357462/63)を無償CIで再生成。**使用データ版**: PLATEAU 2025(lock固定、bldg/tran) + Overture 2026-11-18.0(固定、`--include-regression --quarantine-self-intersections`)、補完は publishable=false。#77統合時もこの版の組を揃えること。headless SwiftShader(実GPU未検証)、loopback、座標/ID/形状/画像は保存せず集計のみ。
+- 追加: `verify-ward-same-scene.mjs` に `--road-toggle`/`--oblique-all`/`--probe-every`(補完の実ポリゴン内点で真上と斜視45°をpick、失敗行は全数・他は4件に1件)。補完や建物の補正・移動・透過選択はしていない。
+- 同一scene(各80標本, 道路 平野2126/東住吉2123面描画, JSエラー0): クリック→ID一致 平野 78/80、東住吉 79/80(第25段階と同数。失敗は計3件)。
+- 失敗3件(いずれも高さ不明・実ポリゴン内点): 真上の最前面は補完でも既存建物でもない別primitive(クラス名は難読化: xr/r0)。うち2件は内点が道路面内(平野1・東住吉1)、1件は道路面外(平野)。
+- **斜視(45°)**: 3件中2件(平野1・東住吉1)は斜視では補完自身が最前面に来て選択可能(obliqueSelf)。平野の1件は斜視でも別primitiveが最前面で選べない。標本全体(各20点)の自己pick: 真上 平野18/20・東住吉19/20、斜視 平野16/20・東住吉16/20(斜視の非自己は既存建物2〜3と別primitive各1〜2)。
+- **無効な対照(隠さず記録)**: 「道路/面」ボタンON/OFF対照は `buttonFound=false` で**実際には切替されておらず**、道路OFF側の数値はON側と同一。したがって「最前面が道路面か」は**未確定**(第25段階の推定のまま)。クリック不具合の局所修正は、原因が確定していないため**実施していない**。
+- 未実施: wardgroups区切替の実測(今回は走らせていない)、鉄道層、実GPU、全数クリック。
+- 次の一手: ボタン探索の修正、または pick された primitive を直接 `show=false` にして再pickする対照へ変更し、道路面かどうかを確定。確定後に、見えているのに選べない場合のみ局所修正。
+- 結果: `results/hirano-same-scene/{hirano,higashisumiyoshi}-probe26.json`。
