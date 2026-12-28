@@ -659,3 +659,19 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 復元 overlay を既存本体 HTML で読込(Chrome, SwiftShader): built 2・projected 2・picked 2・実クリック→パネル 2/2・JS errors 0(`results/vault/fukushima-s3-restored-browser.json`)。集計のみ(座標・ID・画像なし)。
 - 結果 JSON: `results/vault/fukushima-s3-demo.json`。テスト vault 系 pass(今回テスト変更なし)。
 - 未達/限界: 模擬サーバーでの検証であり実R2固有挙動は未検証。福島以外の区、24区全体は未実施。実GPU未検証。
+
+## 第23段階: 西区・平野区・東住吉区の模擬S3保存→復元→本体表示(Issue #75, 親 bdb7934)
+実R2・実認証・課金・公開なし。127.0.0.1の模擬S3+ダミー資格情報、S3Backend(SigV4)経由。固定版: PLATEAU2025 lock + Overture 2026-11-18.0。集計のみ(座標/ID/画像なし)。
+| 地域 | チャンク | overlay棟 | raw/overlay復元一致 | 二重実行PUT | 破損検出→修復 | 本体 built/pick/click | JSエラー |
+|---|---|---|---|---|---|---|---|
+| 西区 | 52350339 (※1) | 3 | 7/7, 2/2 | 0 | ○/○ | 3/3/3 | 0 |
+| 平野区 | 51357413 | 37 | 5/5, 5/5 | 0 | ○/○ | 45(※2)/37/37 | 0 |
+| 東住吉区 | 51357413 | 9 | 8/8, 3/3 | 0 | ○/○ | 9/9/9 | 0 |
+| 平野区 | 51357423 | 43 | 7/7, 16/16 | 0 | ○/○ | 135(※2)/43/43 | 0 |
+| 東住吉区 | 51357423 | 46 | 10/10, 17/17 | 0 | ○/○ | 135(※2)/46/46 | 0 |
+- ※1 西区は初回 blocked-converter-skip(自己交差1件)。既存オプション --quarantine-self-intersections で完了。
+- ※2 built は既存建物を含む本体側の数。pick/click は補完候補のみ。
+- 区境(平野|東住吉、同一チャンク): ID重複0、重心1m以内0(`results/vault/hirano-border-check.json`)。区内重心のみ採用する設計のため0は期待通りで、境界の欠測は未測定。
+- 保存完了と位置検証は別: 本検証は「保存・復元の完全性」と「復元overlayが本体で表示・クリックできること」であり、位置ずれの有無(道路・既存建物との一致)は検証していない。
+- 未検証: 平野駅西側の正確な座標が不明で、選んだチャンク(評価範囲 lat34.600–34.608)に報告地点が含まれるか未確認(駅はより北の51357433付近の可能性)。西区の既存3D Tiles+補完の同時表示、実GPU、実R2挙動。
+- 再現: `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --ward-code 27126 --chunks 51357423 --work-root temp/ward-run/hirano2 --include-regression --quarantine-self-intersections` → `vault-s3-demo.mjs --ns osaka-hirano ...` → `verify-real-overlay-preview.mjs`
