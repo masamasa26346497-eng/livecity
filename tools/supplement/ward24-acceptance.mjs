@@ -96,8 +96,9 @@ export function roadText(r) {
   const ok = r.roads.status === 'ok', drawn = r.mainE2E && r.mainE2E.wardVec && r.mainE2E.wardVec.layers && r.mainE2E.wardVec.layers.roads;
   const riv = r.waterways && r.waterways.status === 'ok' ? '河川あり' : '河川=ソース無/未測定';
   const ws = r.waterScene ? `/水面(GSI WA)同一シーン標本: 本体描画${r.waterScene.drawnInMain}面・真上pick ${r.waterScene.nadirPick}/${r.waterScene.sampled}・ID一致${r.waterScene.nadirIdMatch}(ゲート外。河川整合は未測定維持)` : '';
+  const wc = r.waitCompare ? `/西系 初回pick待機比較(標本のみ・ゲート外): ${Object.entries(r.waitCompare).map(([k, v]) => `${k} ${v.self}/${v.tried}(${v.runs}回)`).join('、')}・全域の合格ではない` : '';
   const ri = r.roadIdmatch ? `/道路 画面空間idmatch(ゲート外): 標本${r.roadIdmatch.n}×3視点=${r.roadIdmatch.views}視点 aligned ${r.roadIdmatch.aligned}・遮蔽あり${r.roadIdmatch.occludedViews}視点(計${r.roadIdmatch.occludedPx}画素)・欠測${r.roadIdmatch.absentPx}画素・最大シフト${r.roadIdmatch.maxShiftM}m(標本のみ。全道路・河川は未測定)${r.roadIdmatch.fewMatched ? `・few-matched ${r.roadIdmatch.fewMatched}視点` : ''}${r.roadRecheck ? `/再測定(別ファイル${r.roadRecheck.files}件): aligned ${r.roadRecheck.aligned}・few-matched ${r.roadRecheck.fewMatched}・error ${r.roadRecheck.errors}(error視点は合格に数えない。3視点aligned=全域の証明ではない)` : ''}` : '';
-  return `道路${ok ? r.roads.features + '面' : '未生成'}${drawn ? '(本体描画' + drawn + ')' : ''}/重心in道路${r.alignment && r.alignment.insideRoadPct}%/${riv}${ws}${ri}`;
+  return `道路${ok ? r.roads.features + '面' : '未生成'}${drawn ? '(本体描画' + drawn + ')' : ''}/重心in道路${r.alignment && r.alignment.insideRoadPct}%/${riv}${ws}${wc}${ri}`;
 }
 const sym = { pass: 'OK', fail: 'NG', unmeasured: '未測定' };
 export function toMarkdown(rows) {
@@ -137,6 +138,8 @@ export function loadAll(root = '.') {
     const per = {}; for (const f of fs.readdirSync(ridir).sort()) { const j = rd(`${ridir}/${f}`); const code = j && nameToCode[j.ward]; if (!code || !j.rows) continue; (per[code] = per[code] || []).push({ f, a: agg(j) }); }
     // 主集計は視点数が最大の1ファイル(同数なら後のもの)。他ファイルは再測定として別記し、主集計を上書きしない(error視点は成功に数えない)。
     for (const [code, list] of Object.entries(per)) { const main = list.reduce((m, x) => (x.a.views >= m.a.views ? x : m)); roads[code] = roads[code] || {}; roads[code].roadIdmatch = main.a; const rest = list.filter((x) => x !== main); if (rest.length) roads[code].roadRecheck = { files: rest.length, aligned: rest.reduce((t, x) => t + x.a.aligned, 0), fewMatched: rest.reduce((t, x) => t + x.a.fewMatched, 0), errors: rest.reduce((t, x) => t + x.a.errors, 0) }; } }
+    { const wd = `${root}/docs/supplement/water-scene`; if (fs.existsSync(wd)) { const byCode = {}; for (const f of fs.readdirSync(wd).sort()) { const m = f.match(/^(\d{5})-wait-compare.*\.json$/); if (m) byCode[m[1]] = f; }
+      for (const [code, f] of Object.entries(byCode)) { const j = rd(`${wd}/${f}`); if (!j || !Array.isArray(j.runs)) continue; const g = {}; for (const r of j.runs) { if (r.error) continue; const k = r.mode + (r.param ? `(${r.param})` : ''); g[k] = g[k] || { runs: 0, tried: 0, self: 0 }; g[k].runs++; g[k].tried += r.tried || 0; g[k].self += r.firstPickSelf || 0; } roads[code] = roads[code] || {}; roads[code].waitCompare = g; } } }
   return { wardAggs, browser, e2e, ex, cov, roads, sameScene, chunkRecheck };
 }
 if (isMainModule(import.meta.url)) {
