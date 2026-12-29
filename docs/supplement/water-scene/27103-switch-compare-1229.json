@@ -1,0 +1,79 @@
+{
+ "schema": "livecity.switch-compare/1",
+ "ward": "fukushima",
+ "env": "headless Chromium+SwiftShader(実GPUではない)・loopback・本体HTML・真上・同一標本・同一視点",
+ "noCorrectionApplied": true,
+ "publishable": false,
+ "byWait": {
+  "none": {
+   "runs": 2,
+   "jsErrors": 0,
+   "errors": 0,
+   "before": {
+    "tried": 20,
+    "picked": 17,
+    "finalIdMatch": 15,
+    "firstSelf": 15,
+    "firstOther": 2,
+    "firstNone": 3,
+    "firstTilesNotLoaded": 11,
+    "settleTimeouts": 0
+   },
+   "after": {
+    "tried": 20,
+    "picked": 17,
+    "finalIdMatch": 17,
+    "firstSelf": 17,
+    "firstOther": 0,
+    "firstNone": 3,
+    "firstTilesNotLoaded": 5,
+    "settleTimeouts": 0
+   },
+   "afterReadyMs": [
+    {
+     "building": 555,
+     "wardVec": 33
+    },
+    {
+     "building": 519,
+     "wardVec": 1
+    }
+   ]
+  },
+  "settle": {
+   "runs": 2,
+   "jsErrors": 0,
+   "errors": 0,
+   "before": {
+    "tried": 20,
+    "picked": 20,
+    "finalIdMatch": 20,
+    "firstSelf": 20,
+    "firstOther": 0,
+    "firstNone": 0,
+    "firstTilesNotLoaded": 0,
+    "settleTimeouts": 0
+   },
+   "after": {
+    "tried": 20,
+    "picked": 20,
+    "finalIdMatch": 20,
+    "firstSelf": 20,
+    "firstOther": 0,
+    "firstNone": 0,
+    "firstTilesNotLoaded": 0,
+    "settleTimeouts": 0
+   },
+   "afterReadyMs": [
+    {
+     "building": 504,
+     "wardVec": 1
+    },
+    {
+     "building": 509,
+     "wardVec": 1
+    }
+   ]
+  }
+ }
+}

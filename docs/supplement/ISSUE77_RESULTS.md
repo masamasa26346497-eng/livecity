@@ -2364,3 +2364,23 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 限界: 標本10・1区・真上のみ、実GPU未測定。初回pickを frames のみ/タイルのみで厳密に分離する条件(タイル安定済みでフレーム<3、など)は未実施。
 - 未実施: 福島afterSwitch、平野残り13棟(時間を西の対照に使った)。実GPU、河川中心線、保留、lock外、正式採用は未達。
 - 再現: `mission79-run --ward nishi --max-mb 700`→`build-ward-road-layer`→`measure-ward-water-alignment`→`cp -al temp/mission79/nishi-2025 temp/localroot/pc23/nishi-a1`→`diagnose-lowconf-pick.mjs ... --views nadir --wait none|frames --frames N|fixed --fixed-ms M|settle`(各3回)→`aggregate-wait-modes.mjs`。テスト `tests/diagnose-lowconf-wait-wiring.test.js`、`tests/aggregate-wait-modes.test.js`(fixture)。
+
+## 2026-12-29 福島 区切替前後(afterSwitch)の同一標本・同一視点・初回pick(基点 ed7eb6c、CI・実データ・無償公開データのみ・headless SwiftShader＝実GPUではない・loopback・本体HTML・真上・補正なし)
+開始時確認: `claude/issue-77-*` の最新は ed7eb6c(20261229-1626b)。競合する実行・他の監視指示は確認せず。#75共通ツール・本体HTMLは未変更、住吉は対象外。完了 0/24 不変、publishable=false・採用0。
+### 1. 検収表の同期(西)
+- 実読の指摘どおり、コミット済み `ward24-acceptance.md` には西の「none 14/30・settle 30/30」が**無かった**(ツールは対応済みだが表が未再生成だった)。再生成して反映。さらに `wait-modes` 証跡(最新5条件: none 20/30・frames(3) 26/30・frames(30) 30/30・fixed(2500ms) 27/30・settle 30/30)を別キー `waitModes` として表に追加(`wait-compare` と混ぜず二重計上しない)。いずれも標本10・各3回・ゲート外で全域合格ではない。
+- テスト `tests/acceptance-wait-sync.test.js`(コミット済み表が再生成されていることを検査)。
+### 2. 福島 afterSwitch(`water-scene/27103-switch-compare-1229.json`、新規 `aggregate-switch-compare.mjs`、`diagnose-lowconf-pick.mjs --switch 1`)
+- 福島を再生成(道路7,970面・重心in道路0.34%=前回と同値、GSI WA水面67面)。同一10標本(n-in 6・n-near 4)、真上、同一固定データ。選択解除→再選択後に同じ標本・視点・待機方式で再測定。各待機2回(計20初回pick)、JSエラー0・エラー0。
+
+| 待機 | 区切替前 初回pickで自建物 | 他ID | pick無し | 初回時タイル未ロード標本 | 区切替後 初回pickで自建物 | 他ID | pick無し | 未ロード標本 |
+|---|---|---|---|---|---|---|---|---|
+| none(300ms) | 15/20 | 2 | 3 | 11 | 17/20 | 0 | 3 | 5 |
+| settle(連続2回安定) | **20/20** | 0 | 0 | 0 | **20/20** | 0 | 0 | 0 |
+
+- 解釈(**確定ではない**): settle は切替前後とも20/20。none の切替前後差(15→17)は、切替後は同一セッションでタイルが既に温まっていた(未ロード標本 11→5)ことと整合し、**切替自体が改善・悪化させた証拠ではない**。切替後 `buildingReadyMs` は約0.5秒で、状態が実際に一度リセットされたか(キャッシュ/状態保持)は**未確認**。
+- 今回の afterSwitch では道路・水面の位置整合、補完の描画・クリックは**再測定していない**(前回値の維持: 福島 afterSwitch 道路・建物 aligned は過去記録のまま)。
+- 修正なし(本体不具合は実証されず、根拠のない移動・透過選択なし)。canonicalId・高さ・河川・権利ゲート不変。
+### 未達
+福島afterSwitchでの道路/水面/補完の再測定、ロード完了のリセット有無の確認、実GPU、河川中心線、平野残り13棟、保留、lock外、正式採用。標本のみで全域合格ではない。完了 0/24 不変。
+- 再現: `mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer ... --layers-out temp/layers/fukushima/layers`→`measure-ward-water-alignment`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`diagnose-lowconf-pick --ward fukushima --jsonl temp/mission79/fukushima-work/fukushima.jsonl --n-in 6 --n-near 4 --views nadir --wait none|settle --switch 1 --coverage-probe 0`(各2回)→`aggregate-switch-compare`。テスト `tests/aggregate-switch-compare.test.js`・`tests/diagnose-lowconf-wait-wiring.test.js`(fixture)。
