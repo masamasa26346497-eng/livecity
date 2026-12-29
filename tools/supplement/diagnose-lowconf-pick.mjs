@@ -34,7 +34,8 @@ if (isMainModule(import.meta.url)) {
   const P = CITY_PROJECTION, cos = Math.cos(P.clat * Math.PI / 180);
   const toLL = (x, z) => ({ lon: P.clon + x / (cos * P.metersPerDegree), lat: P.clat - z / P.metersPerDegree });
   const waitMode = opt('wait', 'none'); // none: lookAt直後に1回だけpick(待機最小) / settle: tilesLoaded&&pending=0&&processing=0 が連続2回続くまで待ってからpick
-  if (!['none', 'settle'].includes(waitMode)) { console.error('--wait none|settle'); process.exit(2); }
+  if (!['none', 'settle', 'frames', 'fixed'].includes(waitMode)) { console.error('--wait none|settle|frames|fixed'); process.exit(2); }
+  const framesN = +opt('frames', 3), fixedMs = +opt('fixed-ms', 2500); // frames: lookAt後 postRender をN回待つ(タイル状態は待たない) / fixed: 固定時間のみ待つ
   const wd = path.resolve(opt('ward-dir')), lr = path.resolve(opt('layers-root')), farM = +opt('far-m', 100);
   const wf = path.join(lr, wardId, 'layers', 'waterways.json');
   const feats = JSON.parse(fs.readFileSync(opt('water-json', wf), 'utf8')).features.filter((f) => f.kind === 'area');
@@ -57,6 +58,7 @@ if (isMainModule(import.meta.url)) {
     await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='${w.code}';s.dispatchEvent(new Event('change'));})()`);
     await until('window.__mission37g.buildingState==="ready"', 120000);
     await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
+    await ev(`(()=>{window.__prN=0;window.__lcViewer.scene.postRender.addEventListener(()=>{window.__prN++});})()`);
     const VIEWS = { nadir: -90, oblique45: -45 }, want = opt('views', 'nadir').split(',');
     for (const [vn, pitch] of Object.entries(VIEWS)) {
       if (!want.includes(vn)) continue;
@@ -64,10 +66,12 @@ if (isMainModule(import.meta.url)) {
       for (const s of sample) {
         const ll = toLL(s.x, s.z), hh = s.h >= 200 ? 3 : Math.max(s.h, 1);
         await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.cancelFlight&&v.camera.cancelFlight();v.camera.lookAt(C.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${hh / 2}),new C.HeadingPitchRange(0,${pitch * Math.PI / 180},250));v.camera.lookAtTransform(C.Matrix4.IDENTITY);v.scene.requestRender();})()`);
+        const prBefore = await ev('window.__prN');
         let m = null; const tries = [];
-        const maxT = waitMode === 'none' ? 1 : 6; let settleMs = null, settleTimeout = false;
+        const maxT = ['none', 'frames', 'fixed'].includes(waitMode) ? 1 : 6; let settleMs = null, settleTimeout = false;
         if (waitMode === 'settle') { const t0 = Date.now(); let ok = 0; while (Date.now() - t0 < 60000) { await sleep(1000); const q = await ev(`(()=>{let n=0,l=0,pe=0,pr=0;const P=window.__lcViewer.scene.primitives;for(let i=0;i<P.length;i++){const t=P.get(i);if(t&&t.statistics&&'tilesLoaded' in t){n++;if(t.tilesLoaded)l++;pe+=t.statistics.numberOfPendingRequests||0;pr+=t.statistics.numberOfTilesProcessing||0}}return n>0&&l===n&&pe===0&&pr===0})()`); ok = q === true ? ok + 1 : 0; if (ok >= 2) { settleMs = Date.now() - t0; break; } } if (settleMs == null) settleTimeout = true; }
-        for (let t = 0; t < maxT && !(m && (m.pickedId || m.noProj)); t++) { await sleep(waitMode === 'none' ? 300 : 500);
+        if (waitMode === 'frames') { const t0 = Date.now(); while (Date.now() - t0 < 30000) { const n = await ev('window.__prN'); if (typeof n === 'number' && n - prBefore >= framesN) break; await ev('window.__lcViewer.scene.requestRender()'); await sleep(50); } }
+        for (let t = 0; t < maxT && !(m && (m.pickedId || m.noProj)); t++) { await sleep(waitMode === 'none' ? 300 : waitMode === 'frames' ? 0 : waitMode === 'fixed' ? fixedMs : 500);
           m = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,W=C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates;
             const p=W(sc,C.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${hh}));if(!p)return {noProj:true};
             let pickedId=null,kind='none';const pk=sc.pick(new C.Cartesian2(p.x,p.y));
@@ -75,7 +79,7 @@ if (isMainModule(import.meta.url)) {
             let drill=[];try{drill=sc.drillPick(new C.Cartesian2(p.x,p.y),8).map((q)=>typeof q.getProperty==='function'?(q.getProperty('canonicalId')||'?'):'other')}catch(e){}
             let hit=null;try{const h=sc.pickPosition(new C.Cartesian2(p.x,p.y));if(h){const c=C.Cartographic.fromCartesian(h);hit={lon:C.Math.toDegrees(c.longitude),lat:C.Math.toDegrees(c.latitude),alt:c.height}}}catch(e){}
             let tl={n:0,loaded:0,pend:0,proc:0};try{const P=sc.primitives;for(let i=0;i<P.length;i++){const t=P.get(i);if(t&&t.statistics&&'tilesLoaded' in t){tl.n++;if(t.tilesLoaded)tl.loaded++;tl.pend+=t.statistics.numberOfPendingRequests||0;tl.proc+=t.statistics.numberOfTilesProcessing||0}}}catch(e){}
-            return {kind,pickedId,drill,hit,tl};})()`); (tries.push({ t, id: m && m.pickedId ? (m.pickedId === s.id ? 'self' : 'other') : 'none', tl: m && m.tl || null })); }
+            const cv=sc.canvas,cam={dx:Math.round(p.x-cv.clientWidth/2),dy:Math.round(p.y-cv.clientHeight/2)};return {kind,pickedId,drill,hit,tl,cam,prN:window.__prN};})()`); (tries.push({ t, id: m && m.pickedId ? (m.pickedId === s.id ? 'self' : 'other') : 'none', tl: m && m.tl || null, frames: m && typeof m.prN === 'number' ? m.prN - prBefore : null, cam: m && m.cam || null })); }
         if (!m || m.__err || m.noProj) { rows.push({ status: 'noProjection', waitMode, settleMs, settleTimeout }); continue; }
         const row = { tries, waitMode, settleMs, settleTimeout, first: { id: tries[0] ? tries[0].id : 'none', tl: tries[0] ? tries[0].tl : null }, kind: s.kind, status: m.kind === 'existing' ? 'picked' : 'pick-' + m.kind, idMatch: m.pickedId === s.id, ownInDrill: m.drill.includes(s.id), drillLen: m.drill.length, ownDrillIndex: m.drill.indexOf(s.id) };
         const hx = m.hit ? (m.hit.lon - P.clon) * cos * P.metersPerDegree : null, hz = m.hit ? (P.clat - m.hit.lat) * P.metersPerDegree : null;
@@ -111,7 +115,7 @@ if (isMainModule(import.meta.url)) {
       R.views[vn] = { tried: rows.length, picked: rows.filter((r) => r.status === 'picked').length, idMatch: rows.filter((r) => r.idMatch).length, mismatches: mm.length, farMismatches: mm.filter((r) => r.mismatch.far).length,
         classCounts: mm.reduce((o, r) => (o[r.mismatch.class] = (o[r.mismatch.class] || 0) + 1, o), {}), mismatchDetail: mm.map((r) => ({ tries: r.tries, kind: r.kind, ownInDrill: r.ownInDrill, ownDrillIndex: r.ownDrillIndex, drillLen: r.drillLen, ownFp: r.ownFp, coverageProbe: r.coverageProbe || null, repick: r.repick || null, ...r.mismatch })) };
       // 全標本の匿名記録(ID/座標なし): 初回pick時のロード状態とID一致、settle待ち時間/タイムアウト。
-      R.views[vn].perSample = rows.map((r) => ({ status: r.status, waitMode: r.waitMode, settleMs: r.settleMs ?? null, settleTimeout: !!r.settleTimeout, firstId: r.first ? r.first.id : null, firstTl: r.first ? r.first.tl : null, finalIdMatch: !!r.idMatch }));
+      R.views[vn].perSample = rows.map((r) => ({ status: r.status, waitMode: r.waitMode, settleMs: r.settleMs ?? null, settleTimeout: !!r.settleTimeout, firstId: r.first ? r.first.id : null, firstTl: r.first ? r.first.tl : null, firstFrames: r.tries && r.tries[0] ? r.tries[0].frames : null, firstCam: r.tries && r.tries[0] ? r.tries[0].cam : null, finalIdMatch: !!r.idMatch }));
     }
   } catch (e) { R.error = String(e && e.message || e).slice(0, 200); }
   R.ok = !R.error && R.jsErrors === 0;
