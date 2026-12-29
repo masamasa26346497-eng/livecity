@@ -47,6 +47,7 @@ try {
   R.wardVecReadyMs = await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
   R.scene = await ev('window.__mission37g.buildingState+"/"+(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)');
   const VIEWS = { nadir: -90, oblique45: -45 };
+  const runPass = async (store) => {
   for (const [vn, pitch] of Object.entries(VIEWS)) {
     const rows = [];
     for (const s of sample) {
@@ -80,11 +81,23 @@ try {
       rows.push(row);
     }
     const ok = rows.filter((r) => r.status === 'picked');
-    R.views[vn] = { pitchDeg: pitch, tried: rows.length, statusCounts: rows.reduce((o, r) => (o[r.status] = (o[r.status] || 0) + 1, o), {}), picked: ok.length, idMatch: ok.filter((r) => r.idMatch).length,
+    store[vn] = { pitchDeg: pitch, tried: rows.length, statusCounts: rows.reduce((o, r) => (o[r.status] = (o[r.status] || 0) + 1, o), {}), picked: ok.length, idMatch: ok.filter((r) => r.idMatch).length,
       pickErrH_m: { p50: med(ok.map((r) => r.pickErrH)), p90: q90(ok.map((r) => r.pickErrH)), n: ok.filter((r) => r.pickErrH != null).length }, pickErrV_m: { p50: med(ok.map((r) => r.pickErrV)) },
       roofBaseOverH: { p50: med(rows.map((r) => r.roofBaseOverH)) }, baseRoadDiff_m: { p50: med(rows.map((r) => r.baseRoadDiffM)), p90: q90(rows.map((r) => Math.abs(r.baseRoadDiffM))) },
       heights: { p50: med(rows.map((r) => r.h)) },
       mismatchRows: rows.filter((r) => r.status === 'picked' && !r.idMatch).map((r) => ({ h: r.h, pickErrH: r.pickErrH, diag: r.diag })), matchDiag: rows.filter((r) => r.idMatch).map((r) => ({ pickErrH: r.pickErrH, roofFront: r.diag && r.diag.roof.front, footFront: r.diag && r.diag.foot.front })) };
+  }
+  };
+  await runPass(R.views);
+  // --switch 1: 区の選択を解除→再選択後、同一標本・同一視点で再測定(afterSwitch)。状態リセット有無も記録。
+  if (opt('switch', '0') === '1') {
+    R.beforeSwitchState = await ev('window.__mission37g.buildingState+"/"+(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)');
+    await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='';s.dispatchEvent(new Event('change'));})()`); await sleep(4000);
+    R.stateWhileCleared = await ev('window.__mission37g.buildingState+"/"+(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)');
+    await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='${w.code}';s.dispatchEvent(new Event('change'));})()`);
+    const rb = await until('window.__mission37g.buildingState==="ready"', 120000), rv = await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
+    R.afterSwitch = { buildingReadyMs: rb, wardVecReadyMs: rv, views: {} };
+    await runPass(R.afterSwitch.views);
   }
 } catch (e) { R.error = String(e && e.message || e).slice(0, 200); }
 R.ok = !R.error && R.jsErrors === 0 && Object.values(R.views).every((v) => v.picked > 0);

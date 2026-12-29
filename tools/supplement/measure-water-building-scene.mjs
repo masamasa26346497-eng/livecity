@@ -86,6 +86,7 @@ if (isMainModule(import.meta.url)) {
     R.scene = await ev('window.__mission37g.buildingState+"/"+(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)');
     R.wardVecLayers = await ev('(window.__mission37g.wardVec&&window.__mission37g.wardVec.layers)||null');
     const VIEWS = { nadir: -90, oblique45: -45 }, want = (opt('views', 'nadir,oblique45')).split(',');
+    const runPass = async (store) => {
     for (const [vn, pitch] of Object.entries(VIEWS)) {
       if (!want.includes(vn)) continue;
       const rows = [];
@@ -110,11 +111,23 @@ if (isMainModule(import.meta.url)) {
         rows.push(row);
       }
       const ok = rows.filter((r) => r.status === 'picked'), proj = rows.filter((r) => r.diffM != null);
-      R.views[vn] = { pitchDeg: pitch, tried: rows.length, statusCounts: rows.reduce((o, r) => (o[r.status] = (o[r.status] || 0) + 1, o), {}), picked: ok.length, idMatch: ok.filter((r) => r.idMatch).length,
+      store[vn] = { pitchDeg: pitch, tried: rows.length, statusCounts: rows.reduce((o, r) => (o[r.status] = (o[r.status] || 0) + 1, o), {}), picked: ok.length, idMatch: ok.filter((r) => r.idMatch).length,
         byKind: ['inWater', 'near50'].reduce((o, k) => (o[k] = { tried: rows.filter((r) => r.kind === k).length, picked: ok.filter((r) => r.kind === k).length, idMatch: ok.filter((r) => r.kind === k && r.idMatch).length }, o), {}),
         mismatchCauses: rows.reduce((o, r) => { if (r.mismatch) o[r.mismatch.cause] = (o[r.mismatch.cause] || 0) + 1; return o; }, {}),
         mismatchDetail: rows.filter((r) => r.mismatch).map((r) => ({ kind: r.kind, status: r.status, ...r.mismatch })),
         projected: proj.length, baseWaterDiff_m: { p50: med(proj.map((r) => r.diffM)), p90abs: q90(proj.map((r) => Math.abs(r.diffM))), maxAbs: proj.length ? Math.max(...proj.map((r) => Math.abs(r.diffM))) : null }, heightsP50: med(rows.map((r) => r.h)) };
+    }
+    };
+    await runPass(R.views);
+    // --switch 1: 区の選択を解除→再選択(区切替)後に、同一標本・同一視点で再測定(afterSwitch)。ロード状態のリセット有無も記録。
+    if (opt('switch', '0') === '1') {
+      R.beforeSwitchState = await ev('window.__mission37g.buildingState+"/"+(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)');
+      await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='';s.dispatchEvent(new Event('change'));})()`); await sleep(4000);
+      R.stateWhileCleared = await ev('window.__mission37g.buildingState+"/"+(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)');
+      await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='${w.code}';s.dispatchEvent(new Event('change'));})()`);
+      const rb = await until('window.__mission37g.buildingState==="ready"', 120000), rv = await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
+      R.afterSwitch = { buildingReadyMs: rb, wardVecReadyMs: rv, wardVecLayers: await ev('(window.__mission37g.wardVec&&window.__mission37g.wardVec.layers)||null'), views: {} };
+      await runPass(R.afterSwitch.views);
     }
   } catch (e) { R.error = String(e && e.message || e).slice(0, 200); }
   R.ok = !R.error && R.jsErrors === 0 && Object.values(R.views).length > 0 && Object.values(R.views).every((v) => v.picked > 0);
