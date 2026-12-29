@@ -62,7 +62,7 @@ if (isMainModule(import.meta.url)) {
       for (const s of sample) {
         const ll = toLL(s.x, s.z), hh = s.h >= 200 ? 3 : Math.max(s.h, 1);
         await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.cancelFlight&&v.camera.cancelFlight();v.camera.lookAt(C.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${hh / 2}),new C.HeadingPitchRange(0,${pitch * Math.PI / 180},250));v.camera.lookAtTransform(C.Matrix4.IDENTITY);v.scene.requestRender();})()`);
-        let m = null;
+        let m = null; const tries = [];
         for (let t = 0; t < 6 && !(m && (m.pickedId || m.noProj)); t++) { await sleep(2500);
           m = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,W=C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates;
             const p=W(sc,C.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${hh}));if(!p)return {noProj:true};
@@ -70,9 +70,10 @@ if (isMainModule(import.meta.url)) {
             if(pk){kind=typeof pk.getProperty==='function'?'existing':'other';if(kind==='existing')pickedId=pk.getProperty('canonicalId')||null}
             let drill=[];try{drill=sc.drillPick(new C.Cartesian2(p.x,p.y),8).map((q)=>typeof q.getProperty==='function'?(q.getProperty('canonicalId')||'?'):'other')}catch(e){}
             let hit=null;try{const h=sc.pickPosition(new C.Cartesian2(p.x,p.y));if(h){const c=C.Cartographic.fromCartesian(h);hit={lon:C.Math.toDegrees(c.longitude),lat:C.Math.toDegrees(c.latitude),alt:c.height}}}catch(e){}
-            return {kind,pickedId,drill,hit};})()`); }
+            let tl={n:0,loaded:0,pend:0,proc:0};try{const P=sc.primitives;for(let i=0;i<P.length;i++){const t=P.get(i);if(t&&t.statistics&&'tilesLoaded' in t){tl.n++;if(t.tilesLoaded)tl.loaded++;tl.pend+=t.statistics.numberOfPendingRequests||0;tl.proc+=t.statistics.numberOfTilesProcessing||0}}}catch(e){}
+            return {kind,pickedId,drill,hit,tl};})()`); (tries.push({ t, id: m && m.pickedId ? (m.pickedId === s.id ? 'self' : 'other') : 'none', tl: m && m.tl || null })); }
         if (!m || m.__err || m.noProj) { rows.push({ status: 'noProjection' }); continue; }
-        const row = { kind: s.kind, status: m.kind === 'existing' ? 'picked' : 'pick-' + m.kind, idMatch: m.pickedId === s.id, ownInDrill: m.drill.includes(s.id), drillLen: m.drill.length, ownDrillIndex: m.drill.indexOf(s.id) };
+        const row = { tries, kind: s.kind, status: m.kind === 'existing' ? 'picked' : 'pick-' + m.kind, idMatch: m.pickedId === s.id, ownInDrill: m.drill.includes(s.id), drillLen: m.drill.length, ownDrillIndex: m.drill.indexOf(s.id) };
         const hx = m.hit ? (m.hit.lon - P.clon) * cos * P.metersPerDegree : null, hz = m.hit ? (P.clat - m.hit.lat) * P.metersPerDegree : null;
         const own = fp.get(s.id), pk = m.pickedId && m.pickedId !== s.id ? fp.get(m.pickedId) : null, pr = m.pickedId ? byId.get(m.pickedId) : null;
         row.ownFp = own ? { areaM2: +polyArea(own).toFixed(1), maxDiamM: +polyExtent(own).toFixed(1), verts: own.length, repInside: pip(s.x, s.z, own) } : null;
@@ -104,7 +105,7 @@ if (isMainModule(import.meta.url)) {
       }
       const mm = rows.filter((r) => r.mismatch);
       R.views[vn] = { tried: rows.length, picked: rows.filter((r) => r.status === 'picked').length, idMatch: rows.filter((r) => r.idMatch).length, mismatches: mm.length, farMismatches: mm.filter((r) => r.mismatch.far).length,
-        classCounts: mm.reduce((o, r) => (o[r.mismatch.class] = (o[r.mismatch.class] || 0) + 1, o), {}), mismatchDetail: mm.map((r) => ({ kind: r.kind, ownInDrill: r.ownInDrill, ownDrillIndex: r.ownDrillIndex, drillLen: r.drillLen, ownFp: r.ownFp, coverageProbe: r.coverageProbe || null, repick: r.repick || null, ...r.mismatch })) };
+        classCounts: mm.reduce((o, r) => (o[r.mismatch.class] = (o[r.mismatch.class] || 0) + 1, o), {}), mismatchDetail: mm.map((r) => ({ tries: r.tries, kind: r.kind, ownInDrill: r.ownInDrill, ownDrillIndex: r.ownDrillIndex, drillLen: r.drillLen, ownFp: r.ownFp, coverageProbe: r.coverageProbe || null, repick: r.repick || null, ...r.mismatch })) };
     }
   } catch (e) { R.error = String(e && e.message || e).slice(0, 200); }
   R.ok = !R.error && R.jsErrors === 0;
