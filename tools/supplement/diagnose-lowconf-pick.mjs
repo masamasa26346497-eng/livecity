@@ -60,6 +60,7 @@ if (isMainModule(import.meta.url)) {
     await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
     await ev(`(()=>{window.__prN=0;window.__lcViewer.scene.postRender.addEventListener(()=>{window.__prN++});})()`);
     const VIEWS = { nadir: -90, oblique45: -45 }, want = opt('views', 'nadir').split(',');
+    const runPass = async (store) => {
     for (const [vn, pitch] of Object.entries(VIEWS)) {
       if (!want.includes(vn)) continue;
       const rows = [];
@@ -112,10 +113,21 @@ if (isMainModule(import.meta.url)) {
         rows.push(row);
       }
       const mm = rows.filter((r) => r.mismatch);
-      R.views[vn] = { tried: rows.length, picked: rows.filter((r) => r.status === 'picked').length, idMatch: rows.filter((r) => r.idMatch).length, mismatches: mm.length, farMismatches: mm.filter((r) => r.mismatch.far).length,
+      store[vn] = { tried: rows.length, picked: rows.filter((r) => r.status === 'picked').length, idMatch: rows.filter((r) => r.idMatch).length, mismatches: mm.length, farMismatches: mm.filter((r) => r.mismatch.far).length,
         classCounts: mm.reduce((o, r) => (o[r.mismatch.class] = (o[r.mismatch.class] || 0) + 1, o), {}), mismatchDetail: mm.map((r) => ({ tries: r.tries, kind: r.kind, ownInDrill: r.ownInDrill, ownDrillIndex: r.ownDrillIndex, drillLen: r.drillLen, ownFp: r.ownFp, coverageProbe: r.coverageProbe || null, repick: r.repick || null, ...r.mismatch })) };
       // 全標本の匿名記録(ID/座標なし): 初回pick時のロード状態とID一致、settle待ち時間/タイムアウト。
-      R.views[vn].perSample = rows.map((r) => ({ status: r.status, waitMode: r.waitMode, settleMs: r.settleMs ?? null, settleTimeout: !!r.settleTimeout, firstId: r.first ? r.first.id : null, firstTl: r.first ? r.first.tl : null, firstFrames: r.tries && r.tries[0] ? r.tries[0].frames : null, firstCam: r.tries && r.tries[0] ? r.tries[0].cam : null, finalIdMatch: !!r.idMatch }));
+      store[vn].perSample = rows.map((r) => ({ status: r.status, waitMode: r.waitMode, settleMs: r.settleMs ?? null, settleTimeout: !!r.settleTimeout, firstId: r.first ? r.first.id : null, firstTl: r.first ? r.first.tl : null, firstFrames: r.tries && r.tries[0] ? r.tries[0].frames : null, firstCam: r.tries && r.tries[0] ? r.tries[0].cam : null, finalIdMatch: !!r.idMatch }));
+    }
+    };
+    await runPass(R.views);
+    // --switch 1: 区の選択を解除→再選択(区切替)したあと、同じ標本・同じ視点・同じ待機方式でもう一度測る(afterSwitch)。
+    if (opt('switch', '0') === '1') {
+      await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='';s.dispatchEvent(new Event('change'));})()`); await sleep(4000);
+      await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='${w.code}';s.dispatchEvent(new Event('change'));})()`);
+      const rb = await until('window.__mission37g.buildingState==="ready"', 120000), rv = await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
+      R.afterSwitch = { buildingReadyMs: rb, wardVecReadyMs: rv, views: {} };
+      // postRender カウンタ(window.__prN)は同一 viewer の既存リスナをそのまま使う(二重登録しない)。
+      await runPass(R.afterSwitch.views);
     }
   } catch (e) { R.error = String(e && e.message || e).slice(0, 200); }
   R.ok = !R.error && R.jsErrors === 0;
