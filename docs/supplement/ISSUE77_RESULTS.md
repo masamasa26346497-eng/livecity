@@ -2384,3 +2384,25 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 ### 未達
 福島afterSwitchでの道路/水面/補完の再測定、ロード完了のリセット有無の確認、実GPU、河川中心線、平野残り13棟、保留、lock外、正式採用。標本のみで全域合格ではない。完了 0/24 不変。
 - 再現: `mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer ... --layers-out temp/layers/fukushima/layers`→`measure-ward-water-alignment`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`diagnose-lowconf-pick --ward fukushima --jsonl temp/mission79/fukushima-work/fukushima.jsonl --n-in 6 --n-near 4 --views nadir --wait none|settle --switch 1 --coverage-probe 0`(各2回)→`aggregate-switch-compare`。テスト `tests/aggregate-switch-compare.test.js`・`tests/diagnose-lowconf-wait-wiring.test.js`(fixture)。
+
+## 2026-12-29 福島 区切替前後の道路・水面 同一シーン位置整合(基点 cfc4450、CI・実データ・無償公開データのみ・headless SwiftShader＝実GPUではない・loopback・本体HTML・真上/斜45°・補正なし)
+開始時確認: リモートの `claude/issue-77-*` の最新は cfc4450(20261229-1726)。競合する実行・他の監視指示は確認せず。#75共通ツール・本体HTMLは未変更、住吉は対象外。完了 0/24 不変、publishable=false・採用0。
+### 追加
+- `measure-water-building-scene.mjs` / `measure-road-building-projection.mjs` に `--switch 1`(区選択を解除→再選択後、同一標本・同一視点で再測定、解除中/再選択後の状態を記録)。テスト `tests/switch-compare-wiring.test.js`(配線のみ・fixture)。
+### 実測(福島再生成: 道路7,970面・重心in道路0.34%=前回同値、GSI WA水面67面。集計は `water-scene/27103-switch-water-1229b.json`・`27103-switch-road-1229b.json`)
+| 項目 | 区切替前 | 区切替後 |
+|---|---|---|
+| 水面: 標本(水面内8+縁50m以内4)の pick / ID一致 | 12/12 / 12/12 | 12/12 / 12/12 |
+| 水面: 足元-水面縁の画面距離-実距離 p50 / p90abs / max(m、真上) | 0 / 0.06 / 0.07 | 0 / 0.06 / 0.07 |
+| 道路: 標本6 真上 pick / ID一致 | 6/6 / 6/6 | 6/6 / 6/6 |
+| 道路: pickErrH p50 / 足元-道路差 p50・p90(m、真上) | 0 / -0.18・0.32 | 同値 |
+| 道路: 斜45° pick / ID一致 | 6/6 / 5/6 | 6/6 / 5/6 |
+| 道路: 斜45° pickErrH p90 / 足元-道路差 p90(m) | 33.3 / 2.9 | 同値 |
+- 切替前後で数値は完全一致。JSエラー0。ずれ・平行移動・回転を示す差なし。斜45°の ID一致5/6と pickErrH p90=33m は高さ視差(屋根pick位置と代表点の水平差)による見え方で、原因の個別分類は**未実施**(真上では6/6・0m)。
+- **ロード状態のリセット有無**: 区解除中は `buildingState/wardVec = none/none`(状態は実際にリセットされる)。再選択後の ready は建物約0.5秒・道路水面層約0.004秒で、**タイル/層データはキャッシュが効いている**(再取得ではない)。状態リセットとキャッシュは別物として観測: 前者あり、後者あり。
+### 既存/補完クリックの初回と安定後(既存証跡の再利用、再測定なし)
+- 既存建物 初回pick 自建物: none 切替前15/20→切替後17/20、settle 20/20→20/20(前節 `27103-switch-compare-1229.json`)。切替自体が改善・悪化させた証拠ではなく、切替後はタイルが温まっていた(未ロード標本 11→5)ことと整合。
+- **福島の補完クリックは切替前後とも今回未測定**(補完overlayは福島で10/13チャンク・lock外3は未判定。同一シーンでの再生成に時間が足りず省略)。
+### 未達
+福島 補完の切替前後クリック、斜45°の ID不一致の原因分類、福島の全域、実GPU、河川中心線、平野残り13棟、保留、lock外、正式採用。標本のみで全域合格ではない。canonicalId・高さ・河川・権利ゲート不変、修正なし(不具合は実証されず、根拠なき移動・透過選択なし)。
+- 再現: `mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers/fukushima/layers`→`measure-ward-water-alignment`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`measure-water-building-scene --local-root temp/localroot --layers-root temp/layers --ward-dir ... --n-in 8 --n-near 4 --views nadir --switch 1`・`measure-road-building-projection ... --n 6 --switch 1`。

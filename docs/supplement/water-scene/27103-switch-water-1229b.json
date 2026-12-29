@@ -1,0 +1,102 @@
+{
+ "schema": "livecity.water-building-scene/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層",
+ "waterLayerFilePresent": true,
+ "waterFeatures": 67,
+ "inWaterTotal": 10,
+ "near50Total": 632,
+ "sampled": 12,
+ "sampledInWater": 8,
+ "views": {
+  "nadir": {
+   "pitchDeg": -90,
+   "tried": 12,
+   "statusCounts": {
+    "picked": 12
+   },
+   "picked": 12,
+   "idMatch": 12,
+   "byKind": {
+    "inWater": {
+     "tried": 8,
+     "picked": 8,
+     "idMatch": 8
+    },
+    "near50": {
+     "tried": 4,
+     "picked": 4,
+     "idMatch": 4
+    }
+   },
+   "mismatchCauses": {},
+   "mismatchDetail": [],
+   "projected": 12,
+   "baseWaterDiff_m": {
+    "p50": 0,
+    "p90abs": 0.06,
+    "maxAbs": 0.07
+   },
+   "heightsP50": 12
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 2127,
+ "optionReadyMs": 21675,
+ "buildingReadyMs": 23,
+ "wardVecReadyMs": 1259,
+ "scene": "ready/ready",
+ "wardVecLayers": {
+  "roads": 7970,
+  "waterways": 67
+ },
+ "beforeSwitchState": "ready/ready",
+ "stateWhileCleared": "none/none",
+ "afterSwitch": {
+  "buildingReadyMs": 505,
+  "wardVecReadyMs": 4,
+  "wardVecLayers": {
+   "roads": 7970,
+   "waterways": 67
+  },
+  "views": {
+   "nadir": {
+    "pitchDeg": -90,
+    "tried": 12,
+    "statusCounts": {
+     "picked": 12
+    },
+    "picked": 12,
+    "idMatch": 12,
+    "byKind": {
+     "inWater": {
+      "tried": 8,
+      "picked": 8,
+      "idMatch": 8
+     },
+     "near50": {
+      "tried": 4,
+      "picked": 4,
+      "idMatch": 4
+     }
+    },
+    "mismatchCauses": {},
+    "mismatchDetail": [],
+    "projected": 12,
+    "baseWaterDiff_m": {
+     "p50": 0,
+     "p90abs": 0.06,
+     "maxAbs": 0.07
+    },
+    "heightsP50": 12
+   }
+  }
+ },
+ "ok": true,
+ "note": "真上(nadir)では足元-水面縁の画面距離/実距離が一致するはず。斜めは縦方向が縮むため参考値(pxPer10mは東西方向基準)。標本のみ・全建物ではない。足元の見た目(接地/前後関係)は目視していない。"
+}
