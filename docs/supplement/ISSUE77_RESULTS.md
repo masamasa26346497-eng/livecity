@@ -2343,3 +2343,24 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 修正なし(根拠のない移動・透過選択なし、本体HTML無変更)。canonicalId・高さ・河川・権利ゲート不変。
 - 未実施・未達: 福島afterSwitch、平野残り13棟(時間を西の比較に使った)、フレーム待ちとタイル状態の分離実験、実GPU、全標本以外(標本10のみ)、保留、lock外、正式採用。
 - 再現: `mission79-run --ward nishi --max-mb 700`→道路層→`measure-ward-water-alignment`→`cp -al temp/mission79/nishi-2025 temp/localroot/pc23/nishi-a1`→`diagnose-lowconf-pick.mjs ... --views nadir --wait none|settle`(各3回)。テスト `tests/diagnose-lowconf-wait-wiring.test.js`(fixture)。
+
+## 2026-12-29 西 同一10標本: フレーム反映待ちとタイル安定待ちの分離対照(基点 c9ef914、CI・実データ・無償公開データ・headless SwiftShader＝実GPUではない・loopback・本体HTML・真上・補正なし)
+開始時確認: 基点 c9ef914 はリモートに実在(`claude/issue-77-20261229-1326`)。競合する実行・他の監視指示は確認せず。#75共通ツール・本体HTMLは未変更、住吉は台帳のみ。完了 0/24 不変、publishable=false・採用0。
+- 検収表同期: `ward24-acceptance.mjs` が `water-scene/<code>-wait-compare*.json` を読み、既存の **none 14/30・settle 30/30(標本のみ・ゲート外)** を道路/河川欄に表示(全域合格ではない)。
+- 追加: `diagnose-lowconf-pick.mjs --wait frames --frames N`(lookAt後に postRender をN回待つ。タイル状態は待たない)/`--wait fixed --fixed-ms M`(固定時間のみ)。全標本の初回pick時の postRender 経過数・投影点のcanvas中心からのずれ(カメラ反映の指標)・tilesLoaded/pending/processing を匿名記録。集計 `aggregate-wait-modes.mjs`→`water-scene/27106-wait-modes-1229b.json`(生ID・座標なし)。
+- 同一10標本・同一視点(真上)・各条件3回(計30初回pick/条件)、JSエラー0・settleタイムアウト0:
+
+| 条件 | 初回pickで自建物 | 他ID | pick無し | 初回時 tilesLoaded=false の標本(3回計) |
+|---|---|---|---|---|
+| none(300ms、フレーム<3) | 20/30 | 6 | 4 | 11 |
+| frames 3(postRender 3回) | 26/30 | 3 | 1 | 9 |
+| fixed 2.5秒 | 27/30 | 3 | 0 | 9 |
+| frames 30 | **30/30** | 0 | 0 | 0 |
+| settle(tilesLoaded・pending=0・processing=0 を連続2回) | **30/30** | 0 | 0 | 0 |
+
+- カメラ反映: 全条件・全標本で、投影点は canvas 中心から±2px以内(`firstCamOffCenter`=0)。**カメラ行列の反映遅れでは説明できない**。none はフレーム<3が全標本(postRender 前に pick)。
+- 解釈(**確定ではない**): 初回pickの誤ID/無しは、frames 3 と fixed 2.5秒でも各回「タイルが未ロード(tilesLoaded=false/pending>0)の標本」にだけ現れた(誤りは未ロード9標本中の3、ロード済み標本では0)。フレーム数を増やしてタイルが安定した frames 30 と settle はともに30/30。前回の none 4件が tilesLoaded=true だった点は、none ではフレーム<3(描画反映前)という別要因が重なる、と整合する(両要因の完全な分離ではない: frames 30 は結果的にタイル安定も含む)。
+- 判断: 本体の不具合は実証されず、**修正なし**(根拠なき移動・透過選択なし)。タイル安定前の pick は誤IDになりうる、という挙動の記録。canonicalId・高さ・河川・権利ゲート不変。
+- 限界: 標本10・1区・真上のみ、実GPU未測定。初回pickを frames のみ/タイルのみで厳密に分離する条件(タイル安定済みでフレーム<3、など)は未実施。
+- 未実施: 福島afterSwitch、平野残り13棟(時間を西の対照に使った)。実GPU、河川中心線、保留、lock外、正式採用は未達。
+- 再現: `mission79-run --ward nishi --max-mb 700`→`build-ward-road-layer`→`measure-ward-water-alignment`→`cp -al temp/mission79/nishi-2025 temp/localroot/pc23/nishi-a1`→`diagnose-lowconf-pick.mjs ... --views nadir --wait none|frames --frames N|fixed --fixed-ms M|settle`(各3回)→`aggregate-wait-modes.mjs`。テスト `tests/diagnose-lowconf-wait-wiring.test.js`、`tests/aggregate-wait-modes.test.js`(fixture)。
