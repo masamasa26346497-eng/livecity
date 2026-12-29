@@ -2330,3 +2330,16 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - `ward24-acceptance.mjs`: 道路idmatchの主集計を「視点数が最大のファイル」にし、他ファイルは再測定として別記(従来は最後のファイルが主集計を上書きし、表が古い/失われる不具合)。error視点は合格に数えない。福島の再測定(few-matched標本2: px-step4/6 で3視点aligned、真上px4はエラー)を反映。**標本のみで道路全域の証明ではない**。「再測定(別ファイルN件)」は前回までの別標本を含む合算。
 ### 未実施・未達
 - 福島 afterSwitch、平野 51357423 残り13棟(197/1,414 から再開)は未実施(時間を西の照合に使った)。実GPU、河川中心線、保留、lock外、正式採用も未達。完了 0/24 不変。
+
+## 2026-12-29 西 水面近傍10標本: ロード完了待ちなし/ありの比較(基点 a67782d、CI・実データ・無償公開データ・headless SwiftShader＝実GPUではない・loopback・本体HTML、補正なし)
+開始時確認: `claude/issue-77-*` 最新は a67782d(20261229-0126b)。競合する実行は確認せず。#75共通ツール・本体HTMLは未変更、住吉は台帳のみ。完了 0/24 不変、publishable=false・採用0。
+- 再生成(前回と同値): 西 道路8,786面、GSI WA水面77面。標本は決定的選定の同一10棟、真上(nadir)、固定データ。
+- 追加: `diagnose-lowconf-pick.mjs --wait none|settle`。none=lookAt後300msで1回だけpick。settle=全tilesetが tilesLoaded かつ pending=0 かつ processing=0 を連続2回確認(最大60秒)後に500msでpick。全標本の初回pick時のロード状態とID一致を匿名で `perSample` に記録(生ID・座標なし)。集計 `docs/supplement/water-scene/27106-wait-compare-1229.json`。
+- 結果(各3回、10標本):
+  - settle: **30/30 が初回pickで自建物ID一致**、settleタイムアウト0、欠測0、settle時間の中央値 2.1〜2.6秒、JSエラー0。
+  - none: 3回の初回pick自建物 7/10・7/10・0/10(計14/30)。1・2回目は「他ID」2件+「pick無し」1件、3回目は10件すべて「pick無し」(タイルが処理中=pending/processing>0 または カメラ反映前)。
+  - noneの「他ID」計4件(2件×2回)の初回pick時は **tilesLoaded=true・pending=0・processing=0** だった。つまり「ロード中だから誤る」だけでは説明できない。待機300msでは足りず、settle(連続2回安定+500ms)では全件自建物だった。
+- 解釈(**確定ではない**): 待機なしの誤IDは、カメラ移動直後(LOD/描画反映前)の一過性で、安定後は誤IDにならなかった(settle 30/30)。ただし none の待機は旧手順(2.5秒)より大幅に短く、別要因(描画フレーム反映の遅れ)とタイル状態の寄与は分離できていない。安定後に誤IDが残る例は今回0件。
+- 修正なし(根拠のない移動・透過選択なし、本体HTML無変更)。canonicalId・高さ・河川・権利ゲート不変。
+- 未実施・未達: 福島afterSwitch、平野残り13棟(時間を西の比較に使った)、フレーム待ちとタイル状態の分離実験、実GPU、全標本以外(標本10のみ)、保留、lock外、正式採用。
+- 再現: `mission79-run --ward nishi --max-mb 700`→道路層→`measure-ward-water-alignment`→`cp -al temp/mission79/nishi-2025 temp/localroot/pc23/nishi-a1`→`diagnose-lowconf-pick.mjs ... --views nadir --wait none|settle`(各3回)。テスト `tests/diagnose-lowconf-wait-wiring.test.js`(fixture)。
