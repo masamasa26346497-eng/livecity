@@ -1,0 +1,83 @@
+{
+ "schema": "livecity.large-feature-ids/1",
+ "provenance": "measured-in-ci",
+ "summary": {
+  "thresholdDiamM": 200,
+  "largeInJsonl": 13,
+  "glbs": 34,
+  "glbMismatchDeclared": 0,
+  "glbNonIntegerFid": 0,
+  "glbOutOfRangeFid": 0,
+  "largeInTileset": 4,
+  "perLarge": [
+   {
+    "ord": 2,
+    "kind": "lod",
+    "glbDiagM": 374.7,
+    "fpMaxDiamM": 290.5,
+    "ratio": 1.29,
+    "verts": 20
+   },
+   {
+    "ord": 2,
+    "kind": "tiles",
+    "glbDiagM": 374.6,
+    "fpMaxDiamM": 290.5,
+    "ratio": 1.29,
+    "verts": 1245
+   },
+   {
+    "ord": 3,
+    "kind": "lod",
+    "glbDiagM": 335.9,
+    "fpMaxDiamM": 327,
+    "ratio": 1.027,
+    "verts": 20
+   },
+   {
+    "ord": 3,
+    "kind": "tiles",
+    "glbDiagM": 335.8,
+    "fpMaxDiamM": 327,
+    "ratio": 1.027,
+    "verts": 295
+   },
+   {
+    "ord": 4,
+    "kind": "lod",
+    "glbDiagM": 284.3,
+    "fpMaxDiamM": 201.6,
+    "ratio": 1.41,
+    "verts": 20
+   },
+   {
+    "ord": 4,
+    "kind": "tiles",
+    "glbDiagM": 284.3,
+    "fpMaxDiamM": 201.6,
+    "ratio": 1.41,
+    "verts": 615
+   },
+   {
+    "ord": 7,
+    "kind": "lod",
+    "glbDiagM": 525.5,
+    "fpMaxDiamM": 524,
+    "ratio": 1.003,
+    "verts": 20
+   },
+   {
+    "ord": 7,
+    "kind": "tiles",
+    "glbDiagM": 525.4,
+    "fpMaxDiamM": 524,
+    "ratio": 1.003,
+    "verts": 710
+   }
+  ],
+  "giantFeaturesNotInLargeList": 2,
+  "giantFeaturesTotal": 10
+ },
+ "noIdsOrCoordinates": true,
+ "publishable": false
+}

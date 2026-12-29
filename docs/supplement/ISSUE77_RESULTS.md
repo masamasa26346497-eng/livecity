@@ -2313,3 +2313,11 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 
 ### 未達(合格にしない)
 福島道路の全域・afterSwitch、実GPU、河川中心線、GSI WA位置精度、西の巨大建物ID対応の確定、平野残り、保留、lock外、正式採用。テスト `tests/analyze-large-footprint-tiles.test.js` 1件 pass(fixture)。上の数値は実データ(CI)。
+
+## 2026-12-29 西 巨大4棟の feature ID 割当(基点 a518169、CI・実データ・無償公開データのみ・補正なし)
+開始時に Actions/リモートを確認: `claude/issue-77-*` の最新は a518169(20261228-2326)で競合・重複なし。#75共通ツール・本体HTMLは未変更、住吉は台帳のみ。完了 0/24 不変、publishable=false・採用0。
+### 1. 区内巨大4棟の feature ID 割当(`water-scene/27106-featureids-1229.json`、新規 `analyze-large-feature-ids.mjs`)
+- 西を mission79 で再生成し、tiles/ と lod/ の全34 GLB を読んだ。`EXT_mesh_features(_FEATURE_ID_0)` の宣言件数と propertyTable 件数の不一致 0、非整数の feature ID 0、範囲外 0。
+- 最大径>200m は jsonl 13棟中、区内 tileset に載るのは 4棟(前回と同じ)。4棟とも tiles/ と lod/ の両方に feature として存在し、頂点に割り当てられた水平外接径は元輪郭の最大径の 1.00〜1.41 倍(外接矩形の対角は最大径の最大√2倍まで膨らむため、輪郭より広がる証拠にならない)。
+- 外接径>200m の feature 10件のうち、巨大リスト外が2件。最大径141〜200mの建物が25棟あり外接矩形の対角で超えたものと推定(**未確認**)。
+- 結論: タイルの feature ID 割当(ID↔頂点)に不整合は検出されず、**修正なし**。初回pick誤IDの原因は静的割当では説明できない。
