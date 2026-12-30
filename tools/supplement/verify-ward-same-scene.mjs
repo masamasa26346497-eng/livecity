@@ -147,6 +147,35 @@ try {
     }
     rows.push(row);
   }
+  // 1230: --switch 1 --switch-n N。区の選択を解除→再選択(区切替)した後、同一標本・同一視点・同一待機で補完クリックを再測定する(afterSwitch)。
+  // 切替前は上の標本ループの行(firstPickSelf/settledPickSelf/idMatch/panelLabel)をそのまま使う(再測定で置換しない)。ID/座標は出さず集計のみ。
+  if (opt('switch') === '1' && rows.length) {
+    const SN = Math.min(rows.length, +opt('switch-n', 8)), stp = rows.length / SN, idx = []; for (let i = 0; i < SN; i++) idx.push(Math.floor(i * stp));
+    const SW = { n: idx.length, note: '標本のみ。切替前=同一実行の標本ループの行、切替後=解除→再選択後に同一標本・同一視点(真上200m)・同一待機(fly+2.5s→初回pick→クリック→inflight=0連続3回→安定後pick)で再測定。' };
+    const sup = () => ev('(()=>{const s=window.__lcSup;return s&&s.layer?{state:s.layer.state,inflight:(s.layer.stats&&s.layer.stats.inflight)||0,loadedTiles:(s.layer.stats&&s.layer.stats.loadedTiles)??null}:null})()');
+    const tally = (list) => ({ tried: list.length, projected: list.filter((r) => r.projected).length, onCanvas: list.filter((r) => r.onCanvas).length, firstSelf: list.filter((r) => r.firstPickSelf).length, settledSelf: list.filter((r) => r.settledPickSelf).length, clicked: list.filter((r) => r.clicked).length, idMatch: list.filter((r) => r.idMatch).length, panelLabelOk: list.filter((r) => r.panelLabel).length, realMisfire: list.filter((r) => r.realMisfire).length });
+    SW.before = tally(idx.map((i) => rows[i])); SW.supBefore = await sup();
+    await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='';s.dispatchEvent(new Event('change'));})()`); await sleep(4000);
+    SW.stateWhileCleared = { building: await ev('window.__mission37g.buildingState'), wardVec: await ev('(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)||null'), sup: await sup() };
+    await ev(`(()=>{const s=document.getElementById('sel-bldg-ward');s.value='${w.code}';s.dispatchEvent(new Event('change'));})()`);
+    SW.afterBuildingReadyMs = await until('window.__mission37g.buildingState==="ready"', 120000);
+    SW.afterWardVecReadyMs = await until('["ready","no-layers"].includes(window.__mission37g.wardVec&&window.__mission37g.wardVec.state)', 60000);
+    SW.afterSupReadyMs = await until('(()=>{const s=window.__lcSup;return !!s&&s.layer.state==="ready"})()', 90000);
+    const after = [];
+    for (const i of idx) {
+      const sm = sample[i], ip2 = interiorPoint(sm.ring, sm.x, sm.z, sm.holes), up = opt('point') === 'interior' ? ip2 : { x: sm.x, z: sm.z }, l2 = toLL(up.x, up.z); await fly(l2.lon, l2.lat, 200); await sleep(2500);
+      await ev('window.__mission37g.supplementClick=null;window.__mission37g.selectedCanonicalId=null');
+      const PJ = `(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${l2.lon},${l2.lat},${sm.known ? 3 : 0.5}));if(!p)return null;const inView=p.x>=0&&p.y>=0&&p.x<rc.width&&p.y<rc.height;const pk=sc.pick(p);const el=document.elementFromPoint(rc.left+p.x,rc.top+p.y);return {x:p.x,y:p.y,inView,onCanvas:!!el&&el===cv,sup:!!(pk&&pk.id&&pk.id.layer==='supplement'),id:(pk&&pk.id&&pk.id.layer==='supplement')?(pk.id.featureId||null):null}})()`;
+      const q = await ev(PJ), r2 = { projected: !!q && !q.__err, onCanvas: !!(q && q.inView && q.onCanvas), firstPickSelf: !!(q && q.sup && q.id === sm.id) };
+      if (q && q.inView && q.onCanvas) { await click(q.x, q.y); await sleep(1500); r2.clicked = true;
+        const c = await ev('(()=>{const sc=window.__mission37g.supplementClick;return {id:sc&&sc.id||null,text:["lc-usage","lb-ward","lb-h","lb-note","lc-photo-slot"].map((k)=>(document.getElementById(k)||{}).textContent||"").join(" | "),real:window.__mission37g.selectedCanonicalId||null}})()');
+        r2.idMatch = c.id === sm.id; r2.panelLabel = /補完建物/.test(c.text || ''); r2.realMisfire = !!c.real; }
+      let calm = 0; for (let k = 0; k < 20 && calm < 3; k++) { await sleep(1000); const f = await ev('(window.__lcSup&&window.__lcSup.layer.stats&&window.__lcSup.layer.stats.inflight)||0'); calm = f === 0 ? calm + 1 : 0; }
+      const q2 = await ev(PJ); r2.settledPickSelf = !!(q2 && q2.sup && q2.id === sm.id); after.push(r2);
+    }
+    SW.after = tally(after); SW.supAfter = await sup();
+    R.switchSupplement = SW;
+  }
   const n = (f) => rows.filter(f).length;
   if (chunkRows.length) R.perChunk = chunkRows.map((c) => { const rs = rows.filter((r) => r.chunk === c.chunk); return { ...c, projected: rs.filter((r) => r.projected).length, onCanvas: rs.filter((r) => r.onCanvas).length, pickedAsSupplement: rs.filter((r) => r.pickedSup).length, clicked: rs.filter((r) => r.clicked).length, idMatch: rs.filter((r) => r.idMatch).length, panelLabelOk: rs.filter((r) => r.panelLabel).length }; });
   R.mismatchDiag = rows.filter((r) => r.diag).map((r) => ({ chunk: r.chunk, chunkId: (sample.find((q) => q.chunk === r.chunk) || {}).chunkId ?? null, ...r.diag })); R.mismatchCauses = R.mismatchDiag.reduce((a, d) => (a[d.cause] = (a[d.cause] || 0) + 1, a), {}); R.sampleOutcome = { sampled: rows.length, idMatchAndPickedSup: rows.filter((r) => r.idMatch && r.pickedSup).length, idMatchOnly: rows.filter((r) => r.idMatch && !r.pickedSup).length }; R.pickTiming = { sampled: rows.length, firstPickSup: n((r) => r.pickedSup), firstPickSelf: n((r) => r.firstPickSelf), settledAchieved: n((r) => r.settledAchieved), settledPickSup: n((r) => r.settledPickSup), settledPickSelf: n((r) => r.settledPickSelf), resolvedBySettle: n((r) => !r.pickedSup && r.settledPickSup), regressedAfterSettle: n((r) => r.pickedSup && !r.settledPickSup), settledKinds: rows.reduce((o, r) => (o[r.settledKind || 'n/a'] = (o[r.settledKind || 'n/a'] || 0) + 1, o), {}), note: '標本のみ。初回=移動2.5s後、安定後=inflight 0が3回連続後。失敗行は成功に置換しない' }; R.supplement = { sampled: rows.length, projected: n((r) => r.projected), inView: n((r) => r.inView), onCanvas: n((r) => r.onCanvas), pickedAsSupplement: n((r) => r.pickedSup), clicked: n((r) => r.clicked), idMatch: n((r) => r.idMatch), panelLabelOk: n((r) => r.panelLabel), realMisfire: n((r) => r.realMisfire), note: '標本のみ。全候補のクリックではない' };
