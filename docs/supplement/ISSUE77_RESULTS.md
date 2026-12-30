@@ -2435,3 +2435,21 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 ### 未達
 斜45°不一致(5/6)の遮蔽/視差の対照診断(時間の都合で未実施)、福島の全候補クリック(既存 319/324 は別集計)、判定不能3チャンク(lock外)、河川中心線(未測定維持)、canonicalId独立突合・高さ突合、実GPU、保留、正式採用。標本のみで全域合格ではない。canonicalId・高さ・権利ゲート不変、根拠なき移動・透過選択なし。
 - 再現: `mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`measure-ward-water-alignment ... --layers-out temp/layers-root/fukushima/layers`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`→`verify-ward-same-scene --ward fukushima --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27103/overlay-merged --out <新規> --samples 12 --existing-clicks 5 --point interior --switch 1 --switch-n 12`(約6分)。
+
+## 2026-12-30 福島 斜45°道路ID不一致1標本の切り分け(基点 1dd45fe、CI・実データ・無償公開データのみ・headless SwiftShader＝実GPUではない・loopback・本体HTML・補正なし)
+開始時確認: リモートの `claude/issue-77-*` 最新は 1dd45fe(20261230-0126)。それより新しい競合ブランチ・他指示なし。#75・本体HTML・住吉は未変更。完了 0/24 不変、publishable=false・採用0。検収表の福島切替 12/12→12/12、旧319/324、西304/310 は変更なし(検収表を再生成しても差分なし)。
+### 再現(福島再生成: 既存3D 13,412棟、道路7,970面。標本6・道路30m以内h>=8m・等間隔、決定的)
+- 真上: pick 6/6・ID 6/6・pickErrH 0m。斜45°: pick 6/6・**ID 5/6**。不一致は毎回同一の1標本(h=9.3m、区切替前後とも同一: `water-scene/27103-switch-road-1230a.json`)。計3回再現。
+### 原因分類(遮蔽。位置ずれではない)
+- 不一致標本: 屋根点の drillPick は 4件で自己は rank1(最前面は別の既存建物)。足元点でも自己は rank1、足元pick位置と代表点の水平差は 0.55m。
+- 最前面の別建物は attrs で特定(出力は相対量のみ): 高さ 41.8m、代表点は南へ49.7m・東へ3.9m。屋根pick高さ(h+pickErrV=9.3+32.46=41.76m)と、その別建物の屋根高 41.8m の差 **0.04m**(`heightConsistencyM`)。pickErrH 33.3m は「視線が45°で屋根点から南へ戻って高さ41.8mに達する水平距離(32.5m)」と一致。
+- 解釈: 斜45°の視線が手前の高層(約42m)の屋根に先に当たった遮蔽。自己建物の位置は足元で0.55m以内で一致しており、位置ずれ・平行移動・回転を示す証拠なし。**原因確定は上記の幾何整合に基づく(重心近似を含む。footprint 厳密判定ではない)。**他5標本は最前面が自己。
+- 局所修正なし(本体は正しく最前面を選んでいる)。根拠なき移動・透過選択は行っていない。
+### 追加(測定ハーネス/ツール)
+- `measure-road-building-projection.mjs`: 不一致時に別建物の相対量(h・dx・dz・`heightConsistencyM`)と pickErrV を記録(ID・絶対座標は出さない)。
+- `classify-oblique-occlusion.mjs`: attrs のみで視線上の高い建物を数えるブラウザ非依存の目安。**重心近似のため判別力は低い**(ext=17〜25m では一致標本も多数フラグされる)。独立座標の対照としては限定的で、主証拠は上の屋根高さ整合。テスト `tests/oblique-occlusion-classify.test.js`(fixture)。
+### 河川中心線(無償公式データの利用可否のみ確認。取得・掲載なし)
+- 国土地理院 基盤地図情報FAQ: 水涯線は提供項目。**河川中心線は当該ページに記載なし(提供の有無・被覆は未確認)**。出典・商用可否の明示もなく、「各データのメタデータ・測量成果の複製使用手続き」を要確認。国土数値情報 W05 は 2009年・非商用(前回記録)。中心線と水面は別物で混同していない。独立照合の小標本は**未実施**(データ未取得)。
+### 未達
+斜45°の遮蔽が他区でも主因かの横展開、福島の全域、河川中心線の独立照合、実GPU、保留、lock外、正式採用。標本のみで全域合格ではない。canonicalId・高さ・河川・権利ゲート不変。
+- 再現: `mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer ...`→`cp -al ... temp/localroot/pc23/fukushima-a1`→`measure-road-building-projection --ward fukushima --local-root temp/localroot --layers-root temp/layers-root --ward-dir temp/mission79/fukushima-2025 --out <新規> --n 6 --switch 1`。
