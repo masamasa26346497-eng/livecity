@@ -63,8 +63,11 @@ if (isMainModule(import.meta.url)) {
   const feats = JSON.parse(fs.readFileSync(wj, 'utf8')).features.filter((f) => f.kind === 'area');
   const all = []; for (const f of fs.readdirSync(path.join(wd, 'attrs'))) { const j = JSON.parse(fs.readFileSync(path.join(wd, 'attrs', f), 'utf8')); for (const e of Object.entries(j.byId)) all.push(e); }
   const byId = new Map(all);
+  const waitMode = opt('wait', 'legacy'); // legacy: 2.5秒待ち×最大6回 / settle: 全tilesetが tilesLoaded かつ pending=0 かつ processing=0 を連続2回確認(最大60秒)してから pick
+  const topmost = opt('topmost', '0') === '1'; // 1: 屋根点と足元点で最前面primitiveの種別(建物/他+primitive型)と同点の再pick3回を記録
+  const fpById = new Map(); if (opt('jsonl')) for (const line of fs.readFileSync(path.resolve(opt('jsonl')), 'utf8').split('\n')) { if (!line) continue; try { const r = JSON.parse(line); if (byId.has(r.id) && r.fp) fpById.set(r.id, r.fp); } catch { /* noop */ } }
   const sel = selectSamples(all, feats, +opt('n-in', 14), +opt('n-near', 6)), sample = sel.samples;
-  const R = { schema: 'livecity.water-building-scene/1', ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層', waterLayerFilePresent: waterOn, waterFeatures: feats.length,
+  const R = { schema: 'livecity.water-building-scene/1', waitMode, topmost, ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層', waterLayerFilePresent: waterOn, waterFeatures: feats.length,
     inWaterTotal: sel.inWaterTotal, near50Total: sel.near50Total, sampled: sample.length, sampledInWater: sample.filter((s) => s.kind === 'inWater').length, views: {}, jsErrors: 0, noCorrectionApplied: true };
   const reg = loadRegistry(ROOT), w = reg.wards.find((x) => x.id === wardId); if (!w) { console.error('unknown ward'); process.exit(2); }
   const d = discoverLocalWards({ tilesRoot: path.resolve(opt('local-root')), layersRoot: lr, registry: reg }), lwards = toServerWards(d);
@@ -93,8 +96,9 @@ if (isMainModule(import.meta.url)) {
       for (const s of sample) {
         const ll = toLL(s.x, s.z), ql = toLL(s.e.x, s.e.z), hh = s.h >= 200 ? 3 : Math.max(s.h, 1);
         await ev(`(()=>{const v=window.__lcViewer,C=Cesium;v.camera.cancelFlight&&v.camera.cancelFlight();v.camera.lookAt(C.Cartesian3.fromDegrees(${ll.lon},${ll.lat},${hh / 2}),new C.HeadingPitchRange(0,${pitch * Math.PI / 180},250));v.camera.lookAtTransform(C.Matrix4.IDENTITY);v.scene.requestRender();})()`);
-        let m = null;
-        for (let t = 0; t < 6 && !(m && (m.pickedId || m.noProj)); t++) { await sleep(2500);
+        let m = null, settleMs = null, settleTimeout = false;
+        if (waitMode === 'settle') { const t0 = Date.now(); let okc = 0; while (Date.now() - t0 < 60000) { await sleep(1000); const q = await ev(`(()=>{let n=0,l=0,pe=0,pr=0;const P=window.__lcViewer.scene.primitives;for(let i=0;i<P.length;i++){const t=P.get(i);if(t&&t.statistics&&'tilesLoaded' in t){n++;if(t.tilesLoaded)l++;pe+=t.statistics.numberOfPendingRequests||0;pr+=t.statistics.numberOfTilesProcessing||0}}return n>0&&l===n&&pe===0&&pr===0})()`); okc = q === true ? okc + 1 : 0; if (okc >= 2) { settleMs = Date.now() - t0; break; } } if (settleMs == null) settleTimeout = true; await sleep(500); }
+        for (let t = 0; t < (waitMode === 'settle' ? 1 : 6) && !(m && (m.pickedId || m.noProj)); t++) { if (waitMode !== 'settle') await sleep(2500);
           m = await ev(`(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,W=C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates;
             const pr=(lon,lat,h)=>{const p=W(sc,C.Cartesian3.fromDegrees(lon,lat,h));return p?{x:p.x,y:p.y}:null};
             const B=pr(${ll.lon},${ll.lat},0),R=pr(${ll.lon},${ll.lat},${hh}),Q=pr(${ql.lon},${ql.lat},0.5),B10=pr(${ll.lon + 10 / (cos * P.metersPerDegree)},${ll.lat},0);
@@ -103,18 +107,27 @@ if (isMainModule(import.meta.url)) {
             let pickedId=null,kind='none';const pk=sc.pick(new C.Cartesian2(R.x,R.y));
             if(pk){kind=typeof pk.getProperty==='function'?'existing':'other';if(kind==='existing'){pickedId=pk.getProperty('canonicalId')||null}}
             let drill=[];try{drill=sc.drillPick(new C.Cartesian2(R.x,R.y),8).map((q)=>typeof q.getProperty==='function'?(q.getProperty('canonicalId')||'?'):'other')}catch(e){}
-            return {inView,kind,pickedId,drill,pxPer10m:Math.hypot(B10.x-B.x,B10.y-B.y),baseWater:{dx:B.x-Q.x,dy:B.y-Q.y}};})()`); }
+            const cls=(q)=>typeof q.getProperty==='function'?'building':('other:'+((q.primitive&&q.primitive.constructor&&q.primitive.constructor.name)||(q.collection&&q.collection.constructor&&q.collection.constructor.name)||typeof q));
+            let drillK=[],foot=null,reps=[];if(${topmost}){try{drillK=sc.drillPick(new C.Cartesian2(R.x,R.y),8).map(cls)}catch(e){}
+              try{const f=sc.pick(new C.Cartesian2(B.x,B.y));foot=f?(typeof f.getProperty==='function'?{k:'building',id:f.getProperty('canonicalId')||null}:{k:cls(f)}):{k:'none'}}catch(e){}
+              for(let i=0;i<3;i++){const r=sc.pick(new C.Cartesian2(R.x,R.y));reps.push(r?(typeof r.getProperty==='function'?(r.getProperty('canonicalId')||'?'):cls(r)):null)}}
+            return {inView,kind,pickedId,drill,drillK,foot,reps,pxPer10m:Math.hypot(B10.x-B.x,B10.y-B.y),baseWater:{dx:B.x-Q.x,dy:B.y-Q.y}};})()`); }
         if (!m || m.__err || m.noProj) { rows.push({ status: 'noProjection', kind: s.kind }); continue; }
         const ppm = m.pxPer10m / 10, row = { kind: s.kind, status: !m.inView ? 'offscreen' : (m.kind === 'existing' ? 'picked' : 'pick-' + m.kind), idMatch: m.pickedId === s.id, h: s.h };
         row.baseWaterScreenM = +(Math.hypot(m.baseWater.dx, m.baseWater.dy) / ppm).toFixed(2); row.baseWaterTrueM = +s.e.d.toFixed(2); row.diffM = +(row.baseWaterScreenM - row.baseWaterTrueM).toFixed(2);
         const cls = classifyMismatch(s, m, byId); if (cls) row.mismatch = cls;
+        row.wait = { mode: waitMode, settleMs, settleTimeout };
+        if (topmost) { row.topmost = { roofTop: m.drillK && m.drillK[0] || null, drillKinds: m.drillK || [], ownRank: (m.drill || []).indexOf(s.id), footPick: m.foot ? (m.foot.k === 'building' ? (m.foot.id === s.id ? 'self' : 'other-building') : m.foot.k) : null, repick: { n: (m.reps || []).length, self: (m.reps || []).filter((x) => x === s.id).length } };
+          const fp = fpById.get(s.id); if (fp) { const feats2 = feats; const cx = s.x, cz = s.z; const vin = fp.filter(([x, z]) => inWater(feats2, x, z)).length; let dmin = Infinity; for (const [x, z] of fp) { const e = nearestWaterEdge(feats2, x, z, 150); if (e) dmin = Math.min(dmin, e.d); }
+            row.footprintControl = { verts: fp.length, vertsInWater: vin, repInWater: inWater(feats2, cx, cz), minVertToWaterEdgeM: Number.isFinite(dmin) ? +dmin.toFixed(2) : null }; } }
         rows.push(row);
       }
       const ok = rows.filter((r) => r.status === 'picked'), proj = rows.filter((r) => r.diffM != null);
       store[vn] = { pitchDeg: pitch, tried: rows.length, statusCounts: rows.reduce((o, r) => (o[r.status] = (o[r.status] || 0) + 1, o), {}), picked: ok.length, idMatch: ok.filter((r) => r.idMatch).length,
         byKind: ['inWater', 'near50'].reduce((o, k) => (o[k] = { tried: rows.filter((r) => r.kind === k).length, picked: ok.filter((r) => r.kind === k).length, idMatch: ok.filter((r) => r.kind === k && r.idMatch).length }, o), {}),
         mismatchCauses: rows.reduce((o, r) => { if (r.mismatch) o[r.mismatch.cause] = (o[r.mismatch.cause] || 0) + 1; return o; }, {}),
-        mismatchDetail: rows.filter((r) => r.mismatch).map((r) => ({ kind: r.kind, status: r.status, ...r.mismatch })),
+        mismatchDetail: rows.filter((r) => r.mismatch).map((r) => ({ kind: r.kind, status: r.status, ...r.mismatch, wait: r.wait, topmost: r.topmost, footprintControl: r.footprintControl })),
+        perSample: topmost ? rows.map((r) => ({ kind: r.kind, status: r.status, idMatch: !!r.idMatch, wait: r.wait, topmost: r.topmost, footprintControl: r.footprintControl })) : undefined,
         projected: proj.length, baseWaterDiff_m: { p50: med(proj.map((r) => r.diffM)), p90abs: q90(proj.map((r) => Math.abs(r.diffM))), maxAbs: proj.length ? Math.max(...proj.map((r) => Math.abs(r.diffM))) : null }, heightsP50: med(rows.map((r) => r.h)) };
     }
     };
