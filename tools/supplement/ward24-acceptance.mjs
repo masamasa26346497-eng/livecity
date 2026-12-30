@@ -99,7 +99,8 @@ export function roadText(r) {
   const wc = r.waitCompare ? `/西系 初回pick待機比較(標本のみ・ゲート外): ${Object.entries(r.waitCompare).map(([k, v]) => `${k} ${v.self}/${v.tried}(${v.runs}回)`).join('、')}・全域の合格ではない` : '';
   const wm = r.waitModes ? `/西系 初回pick待機5条件(標本10・各3回・真上・ゲート外): ${Object.entries(r.waitModes).map(([k, v]) => `${k} ${v.self}/${v.tried}(${v.runs}回)`).join('、')}・全域の合格ではない` : '';
   const ri = r.roadIdmatch ? `/道路 画面空間idmatch(ゲート外): 標本${r.roadIdmatch.n}×3視点=${r.roadIdmatch.views}視点 aligned ${r.roadIdmatch.aligned}・遮蔽あり${r.roadIdmatch.occludedViews}視点(計${r.roadIdmatch.occludedPx}画素)・欠測${r.roadIdmatch.absentPx}画素・最大シフト${r.roadIdmatch.maxShiftM}m(標本のみ。全道路・河川は未測定)${r.roadIdmatch.fewMatched ? `・few-matched ${r.roadIdmatch.fewMatched}視点` : ''}${r.roadRecheck ? `/再測定(別ファイル${r.roadRecheck.files}件): aligned ${r.roadRecheck.aligned}・few-matched ${r.roadRecheck.fewMatched}・error ${r.roadRecheck.errors}(error視点は合格に数えない。3視点aligned=全域の証明ではない)` : ''}` : '';
-  return `道路${ok ? r.roads.features + '面' : '未生成'}${drawn ? '(本体描画' + drawn + ')' : ''}/重心in道路${r.alignment && r.alignment.insideRoadPct}%/${riv}${ws}${wc}${wm}${ri}`;
+  const sw = r.switchEvidence ? (() => { const e = r.switchEvidence; const fm = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join('/'); return `/区切替前後(標本のみ・ゲート外・全域合格ではない): ` + [e.road ? `道路 前[${fm(e.road.before)}]後[${fm(e.road.after)}]解除中状態${e.road.cleared}` : '', e.water ? `水面 前[${fm(e.water.before)}]後[${fm(e.water.after)}]` : '', e.compare ? `既存初回pick ${Object.entries(e.compare).map(([w, v]) => `${w} 前${v.before}→後${v.after}(${v.runs}回)`).join('、')}` : ''].filter(Boolean).join('、'); })() : '';
+  return `道路${ok ? r.roads.features + '面' : '未生成'}${drawn ? '(本体描画' + drawn + ')' : ''}/重心in道路${r.alignment && r.alignment.insideRoadPct}%/${riv}${ws}${wc}${wm}${sw}${ri}`;
 }
 const sym = { pass: 'OK', fail: 'NG', unmeasured: '未測定' };
 export function toMarkdown(rows) {
@@ -145,6 +146,14 @@ export function loadAll(root = '.') {
         const byCode = {}; const re = new RegExp(`^(\\d{5})-${kind}.*\\.json$`);
         for (const f of fs.readdirSync(wd).sort()) { const m = f.match(re); if (m) byCode[m[1]] = f; }
         for (const [code, f] of Object.entries(byCode)) { const j = rd(`${wd}/${f}`); if (!j || !Array.isArray(j.runs)) continue; const g = {}; for (const r of j.runs) { if (r.error) continue; const k = r.mode + (r.param ? `(${r.param})` : ''); g[k] = g[k] || { runs: 0, tried: 0, self: 0 }; g[k].runs++; g[k].tried += r.tried || 0; g[k].self += r.firstPickSelf || 0; } roads[code] = roads[code] || {}; roads[code][key] = g; } } } }
+  // 区切替前後(--switch)の匿名証跡。最新(辞書順)の1ファイルだけを採用し、waitCompare/waitModes とは別キー(switchEvidence)で保持する。標本のみ・ゲート外。
+  { const wd = `${root}/docs/supplement/water-scene`; if (fs.existsSync(wd)) {
+    const latest = {}; for (const f of fs.readdirSync(wd).sort()) { const m = f.match(/^(\d{5})-switch-(compare|road|water)-.*\.json$/); if (m) latest[`${m[1]}:${m[2]}`] = f; }
+    for (const [k, f] of Object.entries(latest)) { const [code, kind] = k.split(':'); const j = rd(`${wd}/${f}`); if (!j) continue; roads[code] = roads[code] || {}; const se = roads[code].switchEvidence = roads[code].switchEvidence || {};
+      if (kind === 'compare' && j.byWait) { se.compare = Object.fromEntries(Object.entries(j.byWait).map(([w, v]) => [w, { runs: v.runs, before: `${v.before.firstSelf}/${v.before.tried}`, after: `${v.after.firstSelf}/${v.after.tried}` }])); }
+      if (kind === 'road' && j.views && j.afterSwitch && j.afterSwitch.views) { const f2 = (v) => `${v.picked}/${v.tried}・ID${v.idMatch}`; se.road = { before: Object.fromEntries(Object.entries(j.views).map(([n, v]) => [n, f2(v)])), after: Object.fromEntries(Object.entries(j.afterSwitch.views).map(([n, v]) => [n, f2(v)])), cleared: j.stateWhileCleared }; }
+      if (kind === 'water' && j.views && j.afterSwitch && j.afterSwitch.views) { const f2 = (v) => `${v.picked}/${v.tried}・ID${v.idMatch}`; se.water = { before: Object.fromEntries(Object.entries(j.views).map(([n, v]) => [n, f2(v)])), after: Object.fromEntries(Object.entries(j.afterSwitch.views).map(([n, v]) => [n, f2(v)])) }; }
+    } } }
   return { wardAggs, browser, e2e, ex, cov, roads, sameScene, chunkRecheck };
 }
 if (isMainModule(import.meta.url)) {
