@@ -1,0 +1,460 @@
+{
+ "schema": "livecity.water-building-scene/1",
+ "waitMode": "legacy",
+ "topmost": true,
+ "ward": "nishi",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層",
+ "waterLayerFilePresent": true,
+ "waterFeatures": 77,
+ "inWaterTotal": 4,
+ "near50Total": 1033,
+ "sampled": 14,
+ "sampledInWater": 4,
+ "views": {
+  "nadir": {
+   "pitchDeg": -90,
+   "tried": 14,
+   "statusCounts": {
+    "picked": 14
+   },
+   "picked": 14,
+   "idMatch": 14,
+   "byKind": {
+    "inWater": {
+     "tried": 4,
+     "picked": 4,
+     "idMatch": 4
+    },
+    "near50": {
+     "tried": 10,
+     "picked": 10,
+     "idMatch": 10
+    }
+   },
+   "mismatchCauses": {},
+   "mismatchDetail": [],
+   "perSample": [
+    {
+     "kind": "inWater",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building",
+       "other:yr"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 4,
+      "vertsInWater": 4,
+      "repInWater": true,
+      "minVertToWaterEdgeM": 0.86
+     }
+    },
+    {
+     "kind": "inWater",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building",
+       "other:yr"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 13,
+      "vertsInWater": 0,
+      "repInWater": true,
+      "minVertToWaterEdgeM": 5.16
+     }
+    },
+    {
+     "kind": "inWater",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building",
+       "other:yr"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 10,
+      "vertsInWater": 0,
+      "repInWater": true,
+      "minVertToWaterEdgeM": 4.27
+     }
+    },
+    {
+     "kind": "inWater",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building",
+       "other:yr"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 12,
+      "vertsInWater": 0,
+      "repInWater": true,
+      "minVertToWaterEdgeM": 2.97
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 4,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 28.48
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 4,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 3.81
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 4,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 18.04
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 4,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 26.93
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 11,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 8.69
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 4,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 6.54
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 4,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 46.02
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 4,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 45.01
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 4,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 9.03
+     }
+    },
+    {
+     "kind": "near50",
+     "status": "picked",
+     "idMatch": true,
+     "wait": {
+      "mode": "legacy",
+      "settleMs": null,
+      "settleTimeout": false
+     },
+     "topmost": {
+      "roofTop": "building",
+      "drillKinds": [
+       "building"
+      ],
+      "ownRank": 0,
+      "footPick": "self",
+      "repick": {
+       "n": 3,
+       "self": 3
+      }
+     },
+     "footprintControl": {
+      "verts": 8,
+      "vertsInWater": 0,
+      "repInWater": false,
+      "minVertToWaterEdgeM": 9.74
+     }
+    }
+   ],
+   "projected": 14,
+   "baseWaterDiff_m": {
+    "p50": 0,
+    "p90abs": 0.06,
+    "maxAbs": 0.09
+   },
+   "heightsP50": 7.2
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "viewerReadyMs": 3877,
+ "optionReadyMs": 41391,
+ "buildingReadyMs": 734,
+ "wardVecReadyMs": 1542,
+ "scene": "ready/ready",
+ "wardVecLayers": {
+  "roads": 8786,
+  "waterways": 77
+ },
+ "ok": true,
+ "note": "真上(nadir)では足元-水面縁の画面距離/実距離が一致するはず。斜めは縦方向が縮むため参考値(pxPer10mは東西方向基準)。標本のみ・全建物ではない。足元の見た目(接地/前後関係)は目視していない。"
+}

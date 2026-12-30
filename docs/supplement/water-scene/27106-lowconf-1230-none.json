@@ -1,0 +1,317 @@
+{
+ "schema": "livecity.lowconf-pick-diagnosis/1",
+ "ward": "nishi",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1",
+ "sampled": 10,
+ "footprintsLoaded": 12603,
+ "buildings": 12603,
+ "views": {
+  "nadir": {
+   "tried": 10,
+   "picked": 8,
+   "idMatch": 6,
+   "mismatches": 2,
+   "farMismatches": 1,
+   "classCounts": {
+    "hit-outside-picked-footprint(ray/ID-mapping suspect)": 2
+   },
+   "mismatchDetail": [
+    {
+     "tries": [
+      {
+       "t": 0,
+       "id": "other",
+       "tl": {
+        "n": 1,
+        "loaded": 1,
+        "pend": 0,
+        "proc": 0
+       },
+       "frames": 1,
+       "cam": {
+        "dx": 0,
+        "dy": 0
+       }
+      }
+     ],
+     "kind": "near50",
+     "ownInDrill": true,
+     "ownDrillIndex": 1,
+     "drillLen": 2,
+     "ownFp": {
+      "areaM2": 9.4,
+      "maxDiamM": 4.4,
+      "verts": 4,
+      "repInside": true
+     },
+     "coverageProbe": {
+      "grid": 576,
+      "cellM": 21,
+      "camAltM": 807,
+      "pickedIdHits": 15,
+      "hitsOutsidePolygonGt8m": 0,
+      "hitsOutsidePolygonGt50m": 0,
+      "maxHitDistOutsideM": 0.4,
+      "note": "ID一致=pick結果がpicked建物。輪郭外で当たる=描画メッシュが輪郭より広い(三角分割の疑い)"
+     },
+     "repick": {
+      "n": 5,
+      "self": 4,
+      "samePicked": 1,
+      "other": 0
+     },
+     "distRepM": 271.4,
+     "pickedFp": true,
+     "pickedMaxDiamM": 524,
+     "pickedAreaM2": 5807.2,
+     "pickedHeight": 8.9,
+     "ownHeight": 3,
+     "hitToPickedM": 137.3,
+     "hitToOwnM": 0,
+     "hitAltM": -0.9,
+     "ownRoofM": 3,
+     "far": true,
+     "class": "hit-outside-picked-footprint(ray/ID-mapping suspect)"
+    },
+    {
+     "tries": [
+      {
+       "t": 0,
+       "id": "other",
+       "tl": {
+        "n": 1,
+        "loaded": 1,
+        "pend": 0,
+        "proc": 0
+       },
+       "frames": 0,
+       "cam": {
+        "dx": 0,
+        "dy": 0
+       }
+      }
+     ],
+     "kind": "near50",
+     "ownInDrill": true,
+     "ownDrillIndex": 1,
+     "drillLen": 2,
+     "ownFp": {
+      "areaM2": 23.4,
+      "maxDiamM": 7.7,
+      "verts": 4,
+      "repInside": true
+     },
+     "coverageProbe": null,
+     "repick": null,
+     "distRepM": 15.3,
+     "pickedFp": true,
+     "pickedMaxDiamM": 42,
+     "pickedAreaM2": 724.1,
+     "pickedHeight": 48.2,
+     "ownHeight": 3.7,
+     "hitToPickedM": 1.7,
+     "hitToOwnM": 0,
+     "hitAltM": 0,
+     "ownRoofM": 3.7,
+     "far": false,
+     "class": "hit-outside-picked-footprint(ray/ID-mapping suspect)"
+    }
+   ],
+   "perSample": [
+    {
+     "status": "pick-none",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "none",
+     "firstTl": {
+      "n": 1,
+      "loaded": 0,
+      "pend": 0,
+      "proc": 4
+     },
+     "firstFrames": 0,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": false
+    },
+    {
+     "status": "pick-other",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "none",
+     "firstTl": {
+      "n": 1,
+      "loaded": 0,
+      "pend": 0,
+      "proc": 4
+     },
+     "firstFrames": 1,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": false
+    },
+    {
+     "status": "picked",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "self",
+     "firstTl": {
+      "n": 1,
+      "loaded": 0,
+      "pend": 0,
+      "proc": 6
+     },
+     "firstFrames": 0,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": true
+    },
+    {
+     "status": "picked",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "self",
+     "firstTl": {
+      "n": 1,
+      "loaded": 0,
+      "pend": 0,
+      "proc": 6
+     },
+     "firstFrames": 1,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": true
+    },
+    {
+     "status": "picked",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "other",
+     "firstTl": {
+      "n": 1,
+      "loaded": 1,
+      "pend": 0,
+      "proc": 0
+     },
+     "firstFrames": 1,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": false
+    },
+    {
+     "status": "picked",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "self",
+     "firstTl": {
+      "n": 1,
+      "loaded": 1,
+      "pend": 0,
+      "proc": 0
+     },
+     "firstFrames": 1,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": true
+    },
+    {
+     "status": "picked",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "self",
+     "firstTl": {
+      "n": 1,
+      "loaded": 1,
+      "pend": 0,
+      "proc": 0
+     },
+     "firstFrames": 0,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": true
+    },
+    {
+     "status": "picked",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "other",
+     "firstTl": {
+      "n": 1,
+      "loaded": 1,
+      "pend": 0,
+      "proc": 0
+     },
+     "firstFrames": 0,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": false
+    },
+    {
+     "status": "picked",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "self",
+     "firstTl": {
+      "n": 1,
+      "loaded": 1,
+      "pend": 0,
+      "proc": 0
+     },
+     "firstFrames": 0,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": true
+    },
+    {
+     "status": "picked",
+     "waitMode": "none",
+     "settleMs": null,
+     "settleTimeout": false,
+     "firstId": "self",
+     "firstTl": {
+      "n": 1,
+      "loaded": 1,
+      "pend": 0,
+      "proc": 0
+     },
+     "firstFrames": 0,
+     "firstCam": {
+      "dx": 0,
+      "dy": 0
+     },
+     "finalIdMatch": true
+    }
+   ]
+  }
+ },
+ "jsErrors": 0,
+ "noCorrectionApplied": true,
+ "ok": true
+}
