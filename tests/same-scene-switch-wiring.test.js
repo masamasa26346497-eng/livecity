@@ -8,7 +8,7 @@ test('same-scene ハーネスは --switch 1 で補完クリックを区切替前
   assert.match(src, /R\.switchSupplement = SW/);
   assert.match(src, /SW\.before = tally\(idx\.map\(\(i\) => rows\[i\]\)\)/, '切替前は標本ループの行を使う');
   for (const k of ['firstPickSelf', 'settledPickSelf', 'idMatch', 'panelLabel', 'realMisfire']) assert.ok(src.includes(k));
-  assert.ok(src.indexOf("opt('switch') === '1'") < src.indexOf("a.includes('--supplement-only')"), '--supplement-only の打切りより前に切替測定を行う');
+  assert.ok(src.indexOf("opt('switch') === '1'") < src.indexOf("if (a.includes('--supplement-only')) {"), '--supplement-only の打切りより前に切替測定を行う');
 });
 test('切替測定は座標補正・透過選択を行わない(ID/座標は出力しない)', () => {
   const blk = src.slice(src.indexOf("opt('switch') === '1'"), src.indexOf('R.switchSupplement = SW'));
