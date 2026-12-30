@@ -23,8 +23,8 @@ const wd = path.resolve(opt('ward-dir')), roads = JSON.parse(fs.readFileSync(pat
 const rv = []; for (const f of roads) for (const q of f.p) rv.push(q);
 const G = 40, grid = new Map(); for (const q of rv) { const k = Math.floor(q[0] / G) + ',' + Math.floor(q[1] / G); (grid.get(k) || grid.set(k, []).get(k)).push(q); }
 const nearRoad = (x, z) => { let best = null; const gx = Math.floor(x / G), gz = Math.floor(z / G); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of grid.get((gx + i) + ',' + (gz + j)) || []) { const d = Math.hypot(q[0] - x, q[1] - z); if (!best || d < best.d) best = { d, x: q[0], z: q[1] }; } return best && best.d <= 30 ? best : null; };
-const cand = [];
-for (const f of fs.readdirSync(path.join(wd, 'attrs'))) { const j = JSON.parse(fs.readFileSync(path.join(wd, 'attrs', f), 'utf8')); for (const [id, v] of Object.entries(j.byId)) { const [h, , x, z] = v; if (!(h >= 8 && h < 200)) continue; const r = nearRoad(x, z); if (r) cand.push({ id, h, x, z, r }); } }
+const cand = [], byIdAll = new Map();
+for (const f of fs.readdirSync(path.join(wd, 'attrs'))) { const j = JSON.parse(fs.readFileSync(path.join(wd, 'attrs', f), 'utf8')); for (const [id, v] of Object.entries(j.byId)) { const [h, , x, z] = v; byIdAll.set(id, { h, x, z }); if (!(h >= 8 && h < 200)) continue; const r = nearRoad(x, z); if (r) cand.push({ id, h, x, z, r }); } }
 cand.sort((p, q) => p.x - q.x || p.z - q.z);
 const step = Math.max(1, Math.floor(cand.length / N)), sample = []; for (let i = Math.floor(step / 2); i < cand.length && sample.length < N; i += step) sample.push(cand[i]);
 const R = { schema: 'livecity.road-building-projection/1', ward: wardId, env: 'headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1・2025再生成既存3D+tran道路層', candidatesNearRoad: cand.length, sampled: sample.length, views: {}, jsErrors: 0, noCorrectionApplied: true };
@@ -71,6 +71,7 @@ try {
       if (!m || m.__err || m.noProj) { rows.push({ status: 'noProjection' }); continue; }
       const ppm = m.pxPer10m / 10, row = { status: !m.inView ? 'offscreen' : (m.kind === 'existing' ? 'picked' : 'pick-' + m.kind), inView: m.inView, idMatch: m.pickedId === s.id, pxPerM: +ppm.toFixed(3), h: s.h };
       if (m.pos) { const L = toLocal(m.pos.lon, m.pos.lat); row.pickErrH = +Math.hypot(L.x - s.x, L.z - s.z).toFixed(2); row.pickErrV = +(m.pos.h - s.h).toFixed(2); }
+      if (m.pickedId && m.pickedId !== s.id) { const o = byIdAll.get(m.pickedId); if (o) row.pickedOther = { h: o.h, dx: +(o.x - s.x).toFixed(1), dz: +(o.z - s.z).toFixed(1), heightConsistencyM: row.pickErrV != null ? +Math.abs(s.h + row.pickErrV - o.h).toFixed(2) : null }; } // 屋根pick高さ(s.h+pickErrV)が別建物の屋根高と一致=その屋根面に当たった(遮蔽)証拠。相対量のみ出力
       row.roofBaseOffsetM = +(Math.hypot(m.roofBase.dx, m.roofBase.dy) / ppm).toFixed(2); row.roofBaseOverH = +(row.roofBaseOffsetM / s.h).toFixed(3);
       // 足元-道路: 画面距離を px/m で割った値(斜め時は画面縦方向が cos 縮むので縦成分は参考値)。実距離は s.r.d
       row.baseRoadScreenM = +(Math.hypot(m.baseRoad.dx, m.baseRoad.dy) / ppm).toFixed(2); row.baseRoadTrueM = +s.r.d.toFixed(2); row.baseRoadDiffM = +(row.baseRoadScreenM - row.baseRoadTrueM).toFixed(2);
@@ -85,7 +86,7 @@ try {
       pickErrH_m: { p50: med(ok.map((r) => r.pickErrH)), p90: q90(ok.map((r) => r.pickErrH)), n: ok.filter((r) => r.pickErrH != null).length }, pickErrV_m: { p50: med(ok.map((r) => r.pickErrV)) },
       roofBaseOverH: { p50: med(rows.map((r) => r.roofBaseOverH)) }, baseRoadDiff_m: { p50: med(rows.map((r) => r.baseRoadDiffM)), p90: q90(rows.map((r) => Math.abs(r.baseRoadDiffM))) },
       heights: { p50: med(rows.map((r) => r.h)) },
-      mismatchRows: rows.filter((r) => r.status === 'picked' && !r.idMatch).map((r) => ({ h: r.h, pickErrH: r.pickErrH, diag: r.diag })), matchDiag: rows.filter((r) => r.idMatch).map((r) => ({ pickErrH: r.pickErrH, roofFront: r.diag && r.diag.roof.front, footFront: r.diag && r.diag.foot.front })) };
+      mismatchRows: rows.filter((r) => r.status === 'picked' && !r.idMatch).map((r) => ({ h: r.h, pickErrH: r.pickErrH, pickErrV: r.pickErrV, pickedOther: r.pickedOther, diag: r.diag })), matchDiag: rows.filter((r) => r.idMatch).map((r) => ({ pickErrH: r.pickErrH, roofFront: r.diag && r.diag.roof.front, footFront: r.diag && r.diag.foot.front })) };
   }
   };
   await runPass(R.views);
