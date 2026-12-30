@@ -1,0 +1,100 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "jsErrors": 0,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970,
+    "waterways": 67
+   }
+  }
+ },
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 11,
+  "404 ward-vector-layer:parks": 8,
+  "404 ward-vector-layer:railways": 8
+ },
+ "sampleOutcome": {
+  "sampled": 12,
+  "idMatchAndPickedSup": 11,
+  "idMatchOnly": 1
+ },
+ "supplement": {
+  "sampled": 12,
+  "projected": 12,
+  "inView": 12,
+  "onCanvas": 12,
+  "pickedAsSupplement": 11,
+  "clicked": 12,
+  "idMatch": 12,
+  "panelLabelOk": 12,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 48,
+  "scanRetried": false,
+  "denseCell": null,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "switchSupplement": {
+  "n": 12,
+  "note": "標本のみ。切替前=同一実行の標本ループの行、切替後=解除→再選択後に同一標本・同一視点(真上200m)・同一待機(fly+2.5s→初回pick→クリック→inflight=0連続3回→安定後pick)で再測定。",
+  "before": {
+   "tried": 12,
+   "projected": 12,
+   "onCanvas": 12,
+   "firstSelf": 11,
+   "settledSelf": 12,
+   "clicked": 12,
+   "idMatch": 12,
+   "panelLabelOk": 12,
+   "realMisfire": 0
+  },
+  "supBefore": {
+   "state": "ready",
+   "inflight": 0,
+   "loadedTiles": 10
+  },
+  "stateWhileCleared": {
+   "building": "none",
+   "wardVec": "none",
+   "sup": {
+    "state": "ready",
+    "inflight": 0,
+    "loadedTiles": 10
+   }
+  },
+  "afterBuildingReadyMs": 577,
+  "afterWardVecReadyMs": 4,
+  "afterSupReadyMs": 1,
+  "after": {
+   "tried": 12,
+   "projected": 12,
+   "onCanvas": 12,
+   "firstSelf": 12,
+   "settledSelf": 12,
+   "clicked": 12,
+   "idMatch": 1,
+   "panelLabelOk": 3,
+   "realMisfire": 5
+  },
+  "supAfter": {
+   "state": "ready",
+   "inflight": 0,
+   "loadedTiles": 10
+  }
+ },
+ "ok": true
+}

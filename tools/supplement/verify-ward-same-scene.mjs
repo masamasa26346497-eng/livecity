@@ -166,14 +166,19 @@ try {
       const sm = sample[i], ip2 = interiorPoint(sm.ring, sm.x, sm.z, sm.holes), up = opt('point') === 'interior' ? ip2 : { x: sm.x, z: sm.z }, l2 = toLL(up.x, up.z); await fly(l2.lon, l2.lat, 200); await sleep(2500);
       await ev('window.__mission37g.supplementClick=null;window.__mission37g.selectedCanonicalId=null');
       const PJ = `(()=>{const v=window.__lcViewer,C=Cesium,sc=v.scene,cv=sc.canvas,rc=cv.getBoundingClientRect();const p=(C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates)(sc,C.Cartesian3.fromDegrees(${l2.lon},${l2.lat},${sm.known ? 3 : 0.5}));if(!p)return null;const inView=p.x>=0&&p.y>=0&&p.x<rc.width&&p.y<rc.height;const pk=sc.pick(p);const el=document.elementFromPoint(rc.left+p.x,rc.top+p.y);return {x:p.x,y:p.y,inView,onCanvas:!!el&&el===cv,sup:!!(pk&&pk.id&&pk.id.layer==='supplement'),id:(pk&&pk.id&&pk.id.layer==='supplement')?(pk.id.featureId||null):null}})()`;
-      const q = await ev(PJ), r2 = { projected: !!q && !q.__err, onCanvas: !!(q && q.inView && q.onCanvas), firstPickSelf: !!(q && q.sup && q.id === sm.id) };
+      const TL = `(()=>{let n=0,l=0,pe=0,pr=0;const P=window.__lcViewer.scene.primitives;for(let i=0;i<P.length;i++){const t=P.get(i);if(t&&t.statistics&&'tilesLoaded' in t){n++;if(t.tilesLoaded)l++;pe+=t.statistics.numberOfPendingRequests||0;pr+=t.statistics.numberOfTilesProcessing||0}}return {n,loaded:l,pend:pe,proc:pr,stable:l===n&&pe===0&&pr===0}})()`, tl0 = await ev(TL);
+      const q = await ev(PJ), r2 = { projected: !!q && !q.__err, onCanvas: !!(q && q.inView && q.onCanvas), firstPickSelf: !!(q && q.sup && q.id === sm.id), tilesStableAtFirstPick: !!(tl0 && tl0.stable) };
       if (q && q.inView && q.onCanvas) { await click(q.x, q.y); await sleep(1500); r2.clicked = true;
         const c = await ev('(()=>{const sc=window.__mission37g.supplementClick;return {id:sc&&sc.id||null,text:["lc-usage","lb-ward","lb-h","lb-note","lc-photo-slot"].map((k)=>(document.getElementById(k)||{}).textContent||"").join(" | "),real:window.__mission37g.selectedCanonicalId||null}})()');
-        r2.idMatch = c.id === sm.id; r2.panelLabel = /補完建物/.test(c.text || ''); r2.realMisfire = !!c.real; }
+        r2.idMatch = c.id === sm.id; r2.panelLabel = /補完建物/.test(c.text || ''); r2.realMisfire = !!c.real; r2.clickNone = !c.id && !c.real;
+        // 対照(行は失敗のまま置換しない): 既存3Dタイルの安定(全 tileset の tilesLoaded・pending0・processing0 を連続2回)を待って同一点を再クリックし、安定後に自己を選べるかを別記する。
+        if (!r2.idMatch) { let okc = 0; const t0 = Date.now(); while (Date.now() - t0 < 60000 && okc < 2) { await sleep(1000); const t2 = await ev(TL); okc = t2 && t2.stable ? okc + 1 : 0; }
+          await ev('window.__mission37g.supplementClick=null;window.__mission37g.selectedCanonicalId=null'); const q3 = await ev(PJ);
+          if (q3 && q3.inView && q3.onCanvas) { await click(q3.x, q3.y); await sleep(1500); const c3 = await ev('(()=>{const sc=window.__mission37g.supplementClick;return {id:sc&&sc.id||null,real:window.__mission37g.selectedCanonicalId||null}})()'); r2.reclickAfterStable = { stable: okc >= 2, self: c3.id === sm.id, real: !!c3.real, none: !c3.id && !c3.real, pickSelf: !!(q3.sup && q3.id === sm.id) }; } } }
       let calm = 0; for (let k = 0; k < 20 && calm < 3; k++) { await sleep(1000); const f = await ev('(window.__lcSup&&window.__lcSup.layer.stats&&window.__lcSup.layer.stats.inflight)||0'); calm = f === 0 ? calm + 1 : 0; }
       const q2 = await ev(PJ); r2.settledPickSelf = !!(q2 && q2.sup && q2.id === sm.id); after.push(r2);
     }
-    SW.after = tally(after); SW.supAfter = await sup();
+    SW.after = tally(after); SW.afterDetail = { tilesStableAtFirstPick: after.filter((r) => r.tilesStableAtFirstPick).length, clickNone: after.filter((r) => r.clickNone).length, mismatchRows: after.filter((r) => r.clicked && !r.idMatch).length, reclickAfterStable: after.filter((r) => r.reclickAfterStable).length, reclickSelf: after.filter((r) => r.reclickAfterStable && r.reclickAfterStable.self).length, reclickReal: after.filter((r) => r.reclickAfterStable && r.reclickAfterStable.real).length, reclickNone: after.filter((r) => r.reclickAfterStable && r.reclickAfterStable.none).length, reclickStableAchieved: after.filter((r) => r.reclickAfterStable && r.reclickAfterStable.stable).length }; SW.supAfter = await sup();
     R.switchSupplement = SW;
   }
   const n = (f) => rows.filter(f).length;
