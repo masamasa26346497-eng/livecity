@@ -2406,3 +2406,32 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 ### 未達
 福島 補完の切替前後クリック、斜45°の ID不一致の原因分類、福島の全域、実GPU、河川中心線、平野残り13棟、保留、lock外、正式採用。標本のみで全域合格ではない。canonicalId・高さ・河川・権利ゲート不変、修正なし(不具合は実証されず、根拠なき移動・透過選択なし)。
 - 再現: `mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers/fukushima/layers`→`measure-ward-water-alignment`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`measure-water-building-scene --local-root temp/localroot --layers-root temp/layers --ward-dir ... --n-in 8 --n-near 4 --views nadir --switch 1`・`measure-road-building-projection ... --n 6 --switch 1`。
+
+## 2026-12-30 福島 補完overlay324棟の区切替前後クリック(基点 4fa414d、CI・実データ・無償公開データのみ・headless SwiftShader＝実GPUではない・loopback・本体HTML・補正なし)
+開始時確認: `claude/issue-77-20261229-2026`(4fa414d)を基点に再作成(起動時のブランチは main 起点で tools/supplement が無かったため)。稼働中は自分の run のみ・他の監視指示は確認せず。#75共通ツール・本体HTML・住吉は未変更。完了 0/24 不変、publishable=false・採用0。
+### 1. 検収表の同期(`934b8b9`)
+- `ward24-acceptance.mjs` が `water-scene/<code>-switch-{compare,road,water}-*.json`(各最新1件)を別キー `switchEvidence` で読み、福島の区切替前後(道路 nadir 6/6・ID6、斜45° 6/6・ID5、水面 12/12・ID12、既存初回pick none 前15/20→後17/20・settle 20/20→20/20、解除中状態 none/none)を「標本のみ・ゲート外・全域合格ではない」として表示。`wait-compare/wait-modes` と混ぜない。テスト `tests/acceptance-wait-sync.test.js`。
+### 2. 補完overlay324棟の復元と切替前後クリック
+- 復元(既存手順): mission79(福島 51秒)→道路層7,970面(重心in道路0.34%、前回同値)→GSI水面→`cp -al`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections`(83秒)→overlay **324棟**(overlaySourceIds 324、区外重心のみ1、前回固定版と同一母集団)。既存の 319/324 証跡(`browser/27103-allcandidates-cumulative-*`)は変更せず、本節は別集計。
+- `verify-ward-same-scene.mjs --switch 1 --switch-n N` を追加(切替前=同一実行の標本ループの行、切替後=選択解除→再選択後に同一標本・同一視点・同一待機で再測定。ID/座標は出さない)。
+- **現行実測 `browser/27103-switch-supplement-1230b.json`(標本12・内部代表点・全候補ではない)**:
+
+| 項目 | 切替前 | 切替後 |
+|---|---|---|
+| 投影 / canvas到達 | 12 / 12 | 12 / 12 |
+| 初回pick 自己 | 12/12 | 12/12 |
+| 安定後pick 自己 | 12/12 | 12/12 |
+| 実クリック → ID(canonicalId相当 supp:ID)一致 | 12/12 | 12/12 |
+| パネル「補完建物」 | 12/12 | 12/12 |
+| 既存建物への誤発火(selectedCanonicalId) | 0 | 0 |
+
+- 補完 layer 状態: 解除中 `buildingState/wardVec = none/none` だが補完 layer は `ready` のまま(loadedTiles 10 維持)。再選択後 ready は建物約0.5秒・補完 layer 約0.001秒=**補完タイルはキャッシュ保持**(再取得ではない)。同一シーンの既存建物クリック 5/5(補完への誤発火0)、JSエラー0。
+### 3. 無効化した実測(失敗記録は保持)
+- 最初の2回(`1230a`、および同一条件の再実行)で切替後 ID一致 **1/12**(realMisfire 5・クリック無反応6)となった。**原因はハーネス不具合で本体不具合ではない**: 切替後フェーズだけキャンバス座標でクリックしており、キャンバスが画面上端から52px下にあったためクリック位置が−52px(handlerのpick位置とprobe位置の差を実測)ずれ、道路面/既存/無しに当たった。pick は自己12/12(安定待機後も)だったため、タイル未安定ではない。
+- 修正: 切替後フェーズの座標を window 座標(rc.left/top込み)に変更し回帰テスト `tests/same-scene-switch-wiring.test.js` を追加。`1230a` は `invalidated:true`・理由付きで残し、検収表は無効化済みを採用しない。
+- 注意: 切替前フェーズ(既存の標本ループ)は従来から window 座標で正しく動作していた(12/12)。
+### 4. 検収表
+- 福島行に「補完クリック(標本12のみ) ID一致 前12/12→後12/12」を追加(ゲート外)。ゲート・完了は不変で **完了 0/24**。
+### 未達
+斜45°不一致(5/6)の遮蔽/視差の対照診断(時間の都合で未実施)、福島の全候補クリック(既存 319/324 は別集計)、判定不能3チャンク(lock外)、河川中心線(未測定維持)、canonicalId独立突合・高さ突合、実GPU、保留、正式採用。標本のみで全域合格ではない。canonicalId・高さ・権利ゲート不変、根拠なき移動・透過選択なし。
+- 再現: `mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`measure-ward-water-alignment ... --layers-out temp/layers-root/fukushima/layers`→`cp -al temp/mission79/fukushima-2025 temp/localroot/pc23/fukushima-a1`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`→`verify-ward-same-scene --ward fukushima --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-27103/overlay-merged --out <新規> --samples 12 --existing-clicks 5 --point interior --switch 1 --switch-n 12`(約6分)。

@@ -1,0 +1,122 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "ward": "fukushima",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "jsErrors": 0,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 7970,
+    "waterways": 67
+   }
+  }
+ },
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 13,
+  "404 ward-vector-layer:parks": 2,
+  "404 ward-vector-layer:railways": 2
+ },
+ "sampleOutcome": {
+  "sampled": 12,
+  "idMatchAndPickedSup": 12,
+  "idMatchOnly": 0
+ },
+ "supplement": {
+  "sampled": 12,
+  "projected": 12,
+  "inView": 12,
+  "onCanvas": 12,
+  "pickedAsSupplement": 12,
+  "clicked": 12,
+  "idMatch": 12,
+  "panelLabelOk": 12,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 48,
+  "scanRetried": false,
+  "denseCell": null,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "switchSupplement": {
+  "n": 12,
+  "note": "標本のみ。切替前=同一実行の標本ループの行、切替後=解除→再選択後に同一標本・同一視点(真上200m)・同一待機(fly+2.5s→初回pick→クリック→inflight=0連続3回→安定後pick)で再測定。",
+  "canvasOffsetBefore": {
+   "left": 0,
+   "top": 52
+  },
+  "before": {
+   "tried": 12,
+   "projected": 12,
+   "onCanvas": 12,
+   "firstSelf": 12,
+   "settledSelf": 12,
+   "clicked": 12,
+   "idMatch": 12,
+   "panelLabelOk": 12,
+   "realMisfire": 0
+  },
+  "supBefore": {
+   "state": "ready",
+   "inflight": 0,
+   "loadedTiles": 10
+  },
+  "stateWhileCleared": {
+   "building": "none",
+   "wardVec": "none",
+   "sup": {
+    "state": "ready",
+    "inflight": 0,
+    "loadedTiles": 10
+   }
+  },
+  "afterBuildingReadyMs": 14,
+  "afterWardVecReadyMs": 508,
+  "afterSupReadyMs": 3,
+  "canvasOffsetAfter": {
+   "left": 0,
+   "top": 52
+  },
+  "after": {
+   "tried": 12,
+   "projected": 12,
+   "onCanvas": 12,
+   "firstSelf": 12,
+   "settledSelf": 12,
+   "clicked": 12,
+   "idMatch": 12,
+   "panelLabelOk": 12,
+   "realMisfire": 0
+  },
+  "afterDetail": {
+   "tilesStableAtFirstPick": 12,
+   "clickNone": 0,
+   "mismatchRows": 0,
+   "reclickAfterStable": 0,
+   "reclickSelf": 0,
+   "reclickReal": 0,
+   "reclickNone": 0,
+   "handlerPickKinds": {},
+   "postClick": [],
+   "handlerCallsPerClick": [],
+   "reclickStableAchieved": 0
+  },
+  "supAfter": {
+   "state": "ready",
+   "inflight": 0,
+   "loadedTiles": 10
+  }
+ },
+ "ok": true,
+ "note": "福島 補完overlay324棟(固定版・再生成)。標本12(全候補ではない)。切替前=同一実行の標本ループ、切替後=選択解除→再選択後に同一標本・同一視点・同一待機で再測定。CI headless SwiftShader(実GPUではない)。補正・透過選択なし。"
+}
