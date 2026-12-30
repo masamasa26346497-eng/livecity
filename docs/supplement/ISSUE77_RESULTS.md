@@ -2463,3 +2463,20 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 結論(**標本のみ・確定は限定的**): 西の水面近傍で見えた初回pick不一致は、(1)最前面primitiveが水面層である標本は無く、(2)位置ずれ(足元・水涯線距離)の証拠も無く、(3)待機を安定まで取れば消える、というロード待機起因の一過性として分類。タイル待機とカメラ反映の完全分離は未実施。**本体は修正なし**(根拠なき移動・透過選択なし)。ただし「1/10」自体は今回の測定ツール(2.5秒以上待機)では再現せず、旧ツールの none 待機でのみ再現(6/10)。
 - 未実施: 福島/西の補完候補の canonicalId・高さの独立元データ突合(時間の都合)、実GPU、河川中心線、全域、保留、lock外、正式採用。標本のみで全域合格ではない。
 - 再現: `mission79-run --ward nishi --max-mb 700`→`build-ward-road-layer --ward nishi --tran temp/mission79/nishi-work/tran --ward-dir temp/mission79/nishi-2025 --layers-out temp/layers-root/nishi/layers`→`measure-ward-water-alignment ... --layers-out temp/layers-root/nishi/layers`→`cp -al temp/mission79/nishi-2025 temp/localroot/pc23/nishi-a1`→`measure-water-building-scene --ward nishi --local-root temp/localroot --layers-root temp/layers-root --ward-dir temp/mission79/nishi-2025 --jsonl temp/mission79/nishi-work/nishi.jsonl --n-in 14 --n-near 10 --views nadir --wait settle|legacy --topmost 1 --out <新規>`、`diagnose-lowconf-pick ... --wait none|settle`。
+
+## 2026-12-30 福島・西 補完候補の canonicalId/高さ 突合(基点 052899b、CI・実データ・無償公開データのみ・実GPUではない、補正なし)
+開始時確認: `claude/issue-77-20261230-0926`(052899b)に合わせ直し(起動時ブランチは main 起点)。競合ブランチ・他指示は確認していない。#75・本体HTML・住吉は未変更。完了 0/24 不変、publishable=false・採用0。
+- 追加: `tools/supplement/crosscheck-candidates.mjs`(overlay の canonicalId=`supp:overture-buildings:<uuid>`・高さ・面積・重心を、チャンクの生 overture.geojson と突合。匿名集計のみ)、`tests/crosscheck-candidates.test.js`(2件 pass、fixture)。
+- **独立性の限界**: 生Overtureは overlay と同一上流(同一release 2026-11-18.0)。ID・高さ・形状の「変換経路の健全性」のみ検証でき、**高さの独立した別出典は無い**(PLATEAU 2025 は候補が未収録=定義上突合先なし)。`independentHeight: unavailable`。sourceDatasets は OSM/Microsoft ML/Zenodo 由来が混在し、これらは Overture 内で重複する出典で独立証拠ではない。
+- 実測(標本のみ、各区 sourceId昇順の等間隔、`docs/supplement/crosscheck/<code>-1230.json`):
+
+| 区 | 突合した overlay 棟数 | 標本 | 生Overture発見 | ID一致 | 接頭辞OK | 高さ(両方unknown) | 面積相対誤差max | 重心差max |
+|---|---|---|---|---|---|---|---|---|
+| 福島27103 | 3(**部分**: 再生成が429で中断、完了チャンク12/13のうち統合overlayは3チャンク時点のまま) | 3 | 3 | 3 | 3 | 3 | 0.08% | 1.28m |
+| 西27106 | 35(**部分**: 完了チャンク 1/10) | 10 | 10 | 10 | 10 | 10 | 0.17% | 1.88m |
+
+- 不一致は0(標本内)。ただし **福島は標本3(目標10に未達)、西は完了1/10チャンクのみ**で、区全体の代表性は無い。高さは全標本で overlay・生Overture とも欠測(`h=null`、`heightSource:unknown`)で、高さの突合は「欠測の一致」の確認にとどまり高さ値の検証はできていない。重心差は頂点平均の定義差を含む(座標ずれの証拠ではない)。
+- Overture の HTTP 429 が断続し(5回待機でも停止するチャンクあり)、福島・西の並行実行が悪化させた可能性がある(以後は逐次)。429 は尊重し回避していない。統合overlayは中断のため最終状態ではない。
+- 検収表同期: **未実施**(西水面近傍 settle 14/14 の標本列追加は時間切れ)。西の settle 14/14 は標本のみ・河川中心線は未測定のまま(`water-scene/27106-topmost-*-1230.json`)。
+- 未達: 福島の標本10到達、西の全チャンク、検収表同期、高さの独立出典、河川中心線、実GPU、保留、lock外、正式採用。標本のみで全域合格ではない。
+- 再現: `pip install --user uv`→`run-ward-chunks --ward-code 27103|27106 --release 2026-11-18.0 --quarantine-self-intersections`(逐次・429時は再実行)→`crosscheck-candidates --ward-code <c> --work-dir temp/ward-run/ward-<c> --n 10 --out <新規.json>`

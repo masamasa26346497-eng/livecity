@@ -1,0 +1,29 @@
+{
+ "wardCode": "27106",
+ "overlayBuildings": 35,
+ "rawIndexed": 3009,
+ "sampleSelection": "sourceId昇順の等間隔(決定的)",
+ "sourceDatasets": {
+  "Microsoft ML Buildings": 1,
+  "doi:10.5281/zenodo.8174931": 5,
+  "OpenStreetMap": 4
+ },
+ "heightUnit": "m(overlay h / Overture properties.height とも)",
+ "overlayHeightUnknown": 35,
+ "publishable": false,
+ "note": "ID・座標・形状は出力しない。標本のみで全域合格ではない。",
+ "n": 10,
+ "rawFound": 10,
+ "idMatch": 10,
+ "prefixOk": 10,
+ "heightClass": {
+  "both-unknown": 10
+ },
+ "areaRelErrMax": 0.0016979180764109978,
+ "areaMeasured": 10,
+ "centroidOffsetMaxM": 1.8802644655723821,
+ "centroidMeasured": 10,
+ "mismatches": 0,
+ "independentHeight": "unavailable",
+ "independence": "same-upstream(Overture same release); id/height/geometry pipeline integrity only"
+}
