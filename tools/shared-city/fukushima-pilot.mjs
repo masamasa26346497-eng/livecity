@@ -6,7 +6,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import crypto from 'node:crypto';
 export const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024;
 export const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
-const ALLOW_TOP = new Set(['tileset.json', 'source.json']);
+const ALLOW_TOP = new Set(['tileset.json', 'source.json', 'build-report.json']);
 const ALLOW_DIRS = new Set(['tiles', 'lod', 'ids', 'attrs']);
 const SECRETISH = /(^|\/)(\.env|.*\.(pem|key|p12)|id_rsa.*|.*secret.*|.*credential.*)$/i;
 
@@ -61,7 +61,7 @@ export function verifyExtracted(dir) {
   const onDisk = walk(dir).filter((r) => r !== 'manifest.json'); const listed = new Set(man.files.map((f) => f.path));
   return { listed: man.files.length, ok, bad, unlisted: onDisk.filter((r) => !listed.has(r)).length, publishable: man.publishable };
 }
-export function contentDigest(assets) { const h = crypto.createHash('sha256'); for (const a of assets.filter((x) => x.path !== 'existing3d/source.json' && x.path !== 'supplement/manifest.json').sort((x, y) => (x.path < y.path ? -1 : 1))) h.update(a.path + '\0' + a.sha256 + '\n'); return h.digest('hex'); }
+export function contentDigest(assets) { const h = crypto.createHash('sha256'); for (const a of assets.filter((x) => x.path !== "existing3d/source.json" && x.path !== "supplement/manifest.json").sort((x, y) => (x.path < y.path ? -1 : 1))) h.update(a.path + '\0' + a.sha256 + '\n'); return h.digest('hex'); }
 export function build({ wardDir, overlayDir, statePath, outDir, fixedSha, now = new Date() }) {
   if (!/^[0-9a-f]{40}$/.test(fixedSha || '')) throw new Error('--fixed-sha は40桁hex');
   if (fs.existsSync(outDir) && fs.readdirSync(outDir).length) throw new Error('out-dir は空/未作成であること');
