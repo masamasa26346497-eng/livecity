@@ -2,19 +2,25 @@
 # (Claude's GitHub App cannot write .github/workflows; this file is intentionally non-executable .yml.txt.)
 # Livecity 福島区(27103) 非公開パイロット: 1アーカイブを R2 private へ 1回だけ書込み→1回読戻し(バイト照合)。
 # 既定は dry-run(R2へ一切通信しない)。mode=upload を明示選択したときのみ送信する。
+# リポジトリは public。実データ(生成物)は GitHub artifact / cache / ログ / summary のいずれにも一切残さない(upload-artifact・cache 不使用)。
 #
-# 構成(2ジョブ、権限分離):
-#  1) build  : contents:read のみ。固定40桁SHA(下記 PINNED_SHA)の実装を checkout(persist-credentials:false)。
-#              R2 secrets は一切参照しない。無償公開データから再生成し、同一入力で2回生成して contentDigest が
-#              一致しなければ失敗(再現できなければ送信不可)。成果物(固定名ファイル2つ)のみ artifact へ。
-#  2) upload : permissions {}。checkout なし・artifact の展開なし・コード実行なし。固定名の単一通常ファイルを
-#              サイズ上限(24MiB。絶対上限256MiB)とsha256で検証し、既存4 Secrets は専用 step の env のみ。
-#              固定の公式 R2 HTTPS endpoint / bucket livecity-osaka / region auto。
-#              put-object --if-none-match '*' を1回、成功時のみ get-object を1回、cmp 照合。
-#              retry・delete・list・上書き・公開・本番切替なし。応答/生エラー/秘密は出力しない(成否と集計のみ)。
+# 構成(1ジョブ=1 ubuntu runner。実データは runner 内の一時領域にのみ存在し、ジョブ終了で消える):
+#  1) 固定40桁SHA(PINNED_SHA)を checkout(persist-credentials:false, contents:read)し、`git archive` した tar だけを作る。
+#  2) 隔離 Docker で生成: コンテナには 認証情報・GITHUB_*/ACTIONS_* 環境・Actions 制御ファイル・.git・docker.sock を渡さない。
+#       渡すのは (a) git archive の tar(読取専用 mount) と (b) 出力専用の空ディレクトリ(書込 mount)のみ。
+#       --read-only / --cap-drop ALL / no-new-privileges / 非root(runner と同uid) / メモリ・pids 制限 / 実行時間制限。
+#       クラウドのメタデータ endpoint(169.254.169.254, 168.63.129.16)は DOCKER-USER で遮断。生成ログは破棄(終了コードのみ表示)。
+#       コンテナ内で 2回生成→contentDigest 一致(再現性)と、前実測(既存13,412棟/GLB31/補完324棟/13チャンク)との照合を行い、
+#       不一致・不完全なら出力を作らず失敗(= 送信不可)。
+#  3) コンテナ終了後、ホストは出力を「展開も実行もしない」。通常ファイル2つのみ・symlink/ハードリンク拒否・
+#       サイズ 24MiB 上限(絶対上限256MiB)・sha256 検証のみ。
+#  4) R2 secrets は最後の専用 step の env のみ(mode=upload 時だけ通信)。固定の公式 R2 HTTPS endpoint / bucket livecity-osaka / region auto。
+#       put-object --if-none-match '*' を1回、成功時のみ get-object を1回、cmp 照合。
+#       retry・delete・list・上書き・公開・本番切替なし。応答/生エラー/秘密は出力しない(成否と集計のみ)。
 # PINNED_SHA は、この workflow が使う実装(tools/shared-city/fukushima-pilot*.{mjs,sh} と mission79/supplement 一式)を
 # 含むコミットの40桁SHAに固定してある。更新する場合はオーナーのレビューの上で書き換えること。
 # 注意: put-object --if-none-match は新しめの AWS CLI が必要。古い場合は書込なしで FAIL(安全側)。
+# 注意: Docker ベースイメージ(node:22-bookworm)と apt/pip の uv は取得時点の最新(タグ参照)。より厳格にするなら digest 固定すること。
 # 注意: アクションは repo 既存の慣例(タグ参照)に合わせている。より厳格にするなら各 uses を検証済み commit SHA に固定すること。
 name: Livecity R2 Fukushima private pilot
 on:
@@ -27,86 +33,92 @@ on:
         default: dry-run
 permissions: {}
 env:
-  PINNED_SHA: 8d2dcb77469e0c7088299d41d434097fb142a950
+  PINNED_SHA: 161abb967f8277ef2d0527eef5e2f1412b873ac6
+  EXPECT_EXISTING: "13412"
+  EXPECT_OVERLAY: "324"
+  EXPECT_GLB: "31"
+  EXPECT_CHUNKS: "13"
 jobs:
-  build:
+  pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     if: github.repository == 'masamasa26346497-eng/livecity' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
-    outputs:
-      bytes: ${{ steps.meta.outputs.bytes }}
-      sha256: ${{ steps.meta.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.PINNED_SHA }}
           persist-credentials: false
           fetch-depth: 1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: generate (no R2 secrets; reproducibility gate)
+      - name: git archive of the pinned commit only (host runs no repo code)
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$PINNED_SHA"
-          bash tools/shared-city/fukushima-pilot-ci.sh "$RUNNER_TEMP/pilot-out" "$PINNED_SHA"
-      - name: validate artifact files
+          mkdir -p "$RUNNER_TEMP/src" "$RUNNER_TEMP/out"
+          git archive --format=tar -o "$RUNNER_TEMP/src/src.tar" HEAD
+          test "$(ls -A "$RUNNER_TEMP/src")" = "src.tar"
+          chmod 0444 "$RUNNER_TEMP/src/src.tar"
+          echo "OK: archive bytes=$(stat -c %s "$RUNNER_TEMP/src/src.tar") (aggregate only)"
+      - name: block cloud metadata endpoints from containers
+        run: |
+          set -euo pipefail
+          for ip in 169.254.169.254 168.63.129.16; do
+            sudo iptables -I DOCKER-USER -d "$ip" -j DROP
+          done
+          echo "OK: metadata endpoints blocked for containers"
+      - name: build generator image (workflow-defined Dockerfile, no repo code)
+        run: |
+          set -euo pipefail
+          docker build -q -t livecity-fk-gen - >/dev/null <<'DOCKERFILE'
+          FROM node:22-bookworm
+          RUN apt-get update >/dev/null && apt-get install -y --no-install-recommends python3-pip >/dev/null \
+           && pip install --break-system-packages -q uv \
+           && mkdir -p /work && chmod 1777 /work && rm -rf /var/lib/apt/lists/*
+          DOCKERFILE
+          echo "OK: image built"
+      - name: isolated generation (no secrets, no credentials, logs discarded)
+        id: gen
+        run: |
+          set -u
+          set +e
+          timeout --signal=KILL 1800 docker run --rm --name livecity-fk-gen \
+            --user "$(id -u):$(id -g)" --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 1024 --memory 10g --memory-swap 10g \
+            -v "$RUNNER_TEMP/src:/in:ro" -v "$RUNNER_TEMP/out:/out:rw" -v /work \
+            -e PINNED_SHA="$PINNED_SHA" -e EXPECT_EXISTING="$EXPECT_EXISTING" -e EXPECT_OVERLAY="$EXPECT_OVERLAY" \
+            -e EXPECT_GLB="$EXPECT_GLB" -e EXPECT_CHUNKS="$EXPECT_CHUNKS" \
+            livecity-fk-gen bash -c 'set -euo pipefail; export HOME=/work/home TMPDIR=/work/tmp; mkdir -p "$HOME" "$TMPDIR" /work/src; tar -x -f /in/src.tar -C /work/src; cd /work/src; bash tools/shared-city/fukushima-pilot-ci.sh /work/pilot-out "$PINNED_SHA"; cp /work/pilot-out/fukushima-27103-pilot.tar.gz /work/pilot-out/fukushima-27103-pilot.tar.gz.sha256 /out/' >/dev/null 2>&1
+          rc=$?
+          docker rm -f livecity-fk-gen >/dev/null 2>&1 || true
+          case "$rc" in
+            0) echo "OK: isolated generation finished (log discarded)";;
+            3) echo "FAIL(3): not reproducible - upload forbidden"; exit 1;;
+            4) echo "FAIL(4): output differs from previous measurement (incomplete data) - upload forbidden"; exit 1;;
+            *) echo "FAIL($rc): generation failed (log discarded) - upload forbidden"; exit 1;;
+          esac
+      - name: validate output on host (no extraction, no execution)
         id: meta
         run: |
           set -euo pipefail
-          d="$RUNNER_TEMP/pilot-out"
-          test "$(ls -A "$d" | wc -l)" = "2"
+          d="$RUNNER_TEMP/out"
+          test "$(ls -A "$d" | sort | tr '\n' ' ')" = "fukushima-27103-pilot.tar.gz fukushima-27103-pilot.tar.gz.sha256 "
           f="$d/fukushima-27103-pilot.tar.gz"; h="$d/fukushima-27103-pilot.tar.gz.sha256"
-          if [ ! -f "$f" ] || [ -L "$f" ] || [ ! -f "$h" ] || [ -L "$h" ]; then echo "FAIL: not regular files"; exit 1; fi
+          for x in "$f" "$h"; do
+            if [ ! -f "$x" ] || [ -L "$x" ]; then echo "FAIL: not a regular file"; exit 1; fi
+            if [ "$(stat -c %h "$x")" != "1" ]; then echo "FAIL: hard link refused"; exit 1; fi
+          done
           bytes="$(stat -c %s "$f")"
-          if [ "$bytes" -le 0 ] || [ "$bytes" -gt 25165824 ]; then echo "FAIL: size out of range"; exit 1; fi   # 24MiB(実測 約7.1MB。絶対上限256MiB)
+          if [ "$bytes" -le 0 ] || [ "$bytes" -gt 25165824 ] || [ "$bytes" -gt 268435456 ]; then echo "FAIL: size out of range"; exit 1; fi   # 24MiB(実測 約7.1MB。絶対上限256MiB)
           sha="$(sha256sum "$f" | cut -d' ' -f1)"
           printf '%s' "$sha" | grep -Eq '^[0-9a-f]{64}$'
           test "$(cut -d' ' -f1 "$h")" = "$sha"
           echo "bytes=$bytes" >> "$GITHUB_OUTPUT"; echo "sha256=$sha" >> "$GITHUB_OUTPUT"
-          echo "OK: archive bytes=$bytes (aggregate only)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fukushima-pilot
-          path: |
-            ${{ runner.temp }}/pilot-out/fukushima-27103-pilot.tar.gz
-            ${{ runner.temp }}/pilot-out/fukushima-27103-pilot.tar.gz.sha256
-          if-no-files-found: error
-          retention-days: 1
-  upload:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    if: github.repository == 'masamasa26346497-eng/livecity' && github.ref == 'refs/heads/main'
-    permissions: {}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: fukushima-pilot
-          path: ${{ runner.temp }}/in
-      - name: verify fixed file only (no extraction, no code execution)
-        id: verify
-        env:
-          EXP_BYTES: ${{ needs.build.outputs.bytes }}
-          EXP_SHA: ${{ needs.build.outputs.sha256 }}
-        run: |
-          set -euo pipefail
-          d="$RUNNER_TEMP/in"
-          printf '%s' "$EXP_BYTES" | grep -Eq '^[0-9]{1,9}$'
-          printf '%s' "$EXP_SHA" | grep -Eq '^[0-9a-f]{64}$'
-          test "$(ls -A "$d" | sort | tr '\n' ' ')" = "fukushima-27103-pilot.tar.gz fukushima-27103-pilot.tar.gz.sha256 "
-          f="$d/fukushima-27103-pilot.tar.gz"
-          if [ ! -f "$f" ] || [ -L "$f" ]; then echo "FAIL: not a regular file"; exit 1; fi
-          b="$(stat -c %s "$f")"
-          if [ "$b" != "$EXP_BYTES" ] || [ "$b" -gt 25165824 ] || [ "$b" -gt 268435456 ]; then echo "FAIL: size mismatch/over cap"; exit 1; fi
-          test "$(sha256sum "$f" | cut -d' ' -f1)" = "$EXP_SHA"
-          echo "OK: file verified (bytes=$b, sha256 matches build job)."
+          echo "OK: archive bytes=$bytes (aggregate only, nothing extracted)"
       - name: R2 private put + get (single attempt each; upload mode only)
         env:
           MODE: ${{ inputs.mode }}
-          EXP_SHA: ${{ needs.build.outputs.sha256 }}
+          EXP_SHA: ${{ steps.meta.outputs.sha256 }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -147,7 +159,7 @@ jobs:
             echo "DRY-RUN: preconditions OK; no network access to R2, nothing sent. Select mode=upload to send."
             exit 0
           fi
-          f="$RUNNER_TEMP/in/fukushima-27103-pilot.tar.gz"
+          f="$RUNNER_TEMP/out/fukushima-27103-pilot.tar.gz"
           test "$(sha256sum "$f" | cut -d' ' -f1)" = "$EXP_SHA" || { echo "FAIL: file changed after verification."; exit 1; }
           export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
           export AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
