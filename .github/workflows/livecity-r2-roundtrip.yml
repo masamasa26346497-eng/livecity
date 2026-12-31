@@ -1,0 +1,90 @@
+# INSTALL BY OWNER (GitHub Web) as .github/workflows/livecity-r2-roundtrip.yml on main
+# (Claude's GitHub App cannot write .github/workflows; this file is intentionally non-executable .yml.txt.)
+# Manual-only, no inputs. Private R2 write + read-back check.
+# Safety: workflow_dispatch only; runs only on main of this repo; permissions {}; no checkout;
+# no third-party actions; secrets only in the single step env; fixed official Cloudflare HTTPS
+# S3 endpoint (no external input/URL); exactly one put-object (--if-none-match '*', never
+# overwrites) to a key unique to this run_id/attempt under _checks/, then (only if PUT succeeded)
+# exactly one get-object and a byte comparison. No retries, delete, list, or overwrite.
+# Responses / raw errors / secrets are never printed (status only).
+# Note: --if-none-match on put-object needs a recent AWS CLI (v2 with conditional-write support);
+# if the runner CLI is too old the PUT fails closed (nothing is written) and a FAIL status is shown.
+name: Livecity R2 roundtrip
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  r2-roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.repository == 'masamasa26346497-eng/livecity' && github.ref == 'refs/heads/main'
+    steps:
+      - name: put-object + get-object roundtrip (single attempt each)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -u
+          missing=""
+          for n in R2_ACCOUNT_ID R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            v="${!n}"
+            if [ -z "$v" ]; then missing="$missing $n"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "FAIL: missing secrets (names only):$missing"
+            exit 1
+          fi
+          echo "::add-mask::$R2_ACCESS_KEY_ID"
+          echo "::add-mask::$R2_SECRET_ACCESS_KEY"
+          echo "::add-mask::$R2_ACCOUNT_ID"
+          if ! printf '%s' "$R2_ACCOUNT_ID" | grep -Eq '^[0-9a-f]{32}$'; then
+            echo "FAIL: R2_ACCOUNT_ID format invalid (expected 32 lowercase hex chars)."
+            exit 1
+          fi
+          if [ "$R2_BUCKET" != "livecity-osaka" ]; then
+            echo "FAIL: R2_BUCKET is not the expected bucket name."
+            exit 1
+          fi
+          if printf '%s%s' "$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" | grep -Eq '[[:space:]]'; then
+            echo "FAIL: credential contains whitespace/newline."
+            exit 1
+          fi
+          run_id="${GITHUB_RUN_ID:-}"
+          attempt="${GITHUB_RUN_ATTEMPT:-}"
+          if ! printf '%s' "$run_id" | grep -Eq '^[0-9]{1,20}$' || ! printf '%s' "$attempt" | grep -Eq '^[0-9]{1,5}$'; then
+            echo "FAIL: run id / attempt invalid."
+            exit 1
+          fi
+          export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
+          export AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
+          export AWS_DEFAULT_REGION=auto
+          export AWS_MAX_ATTEMPTS=1
+          export AWS_RETRY_MODE=standard
+          export AWS_EC2_METADATA_DISABLED=true
+          unset AWS_SESSION_TOKEN AWS_PROFILE AWS_ENDPOINT_URL AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          key="_checks/roundtrip-${run_id}-${attempt}.txt"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          printf 'livecity r2 roundtrip check v1\n' > "$work/body.txt"
+          if aws s3api put-object --bucket "livecity-osaka" --key "$key" --body "$work/body.txt" \
+               --content-type "text/plain" --if-none-match '*' --endpoint-url "$endpoint" \
+               --cli-connect-timeout 10 --cli-read-timeout 20 >/dev/null 2>&1; then
+            echo "OK: put-object succeeded (new unique key under _checks/)."
+          else
+            echo "FAIL: put-object did not succeed (details suppressed). Nothing was retried or overwritten."
+            exit 1
+          fi
+          if ! aws s3api get-object --bucket "livecity-osaka" --key "$key" --endpoint-url "$endpoint" \
+               --cli-connect-timeout 10 --cli-read-timeout 20 "$work/back.txt" >/dev/null 2>&1; then
+            echo "FAIL: get-object did not succeed (details suppressed)."
+            exit 1
+          fi
+          if cmp -s "$work/body.txt" "$work/back.txt"; then
+            echo "OK: read-back bytes match. Roundtrip succeeded. Nothing deleted, listed or overwritten."
+          else
+            echo "FAIL: read-back bytes differ from what was written."
+            exit 1
+          fi
