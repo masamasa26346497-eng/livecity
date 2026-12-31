@@ -1,0 +1,181 @@
+# INSTALL BY OWNER (GitHub Web) as .github/workflows/livecity-r2-fukushima.yml on main
+# (Claude's GitHub App cannot write .github/workflows; this file is intentionally non-executable .yml.txt.)
+# Livecity 福島区(27103) 非公開パイロット: 1アーカイブを R2 private へ 1回だけ書込み→1回読戻し(バイト照合)。
+# 既定は dry-run(R2へ一切通信しない)。mode=upload を明示選択したときのみ送信する。
+#
+# 構成(2ジョブ、権限分離):
+#  1) build  : contents:read のみ。固定40桁SHA(下記 PINNED_SHA)の実装を checkout(persist-credentials:false)。
+#              R2 secrets は一切参照しない。無償公開データから再生成し、同一入力で2回生成して contentDigest が
+#              一致しなければ失敗(再現できなければ送信不可)。成果物(固定名ファイル2つ)のみ artifact へ。
+#  2) upload : permissions {}。checkout なし・artifact の展開なし・コード実行なし。固定名の単一通常ファイルを
+#              サイズ上限(24MiB。絶対上限256MiB)とsha256で検証し、既存4 Secrets は専用 step の env のみ。
+#              固定の公式 R2 HTTPS endpoint / bucket livecity-osaka / region auto。
+#              put-object --if-none-match '*' を1回、成功時のみ get-object を1回、cmp 照合。
+#              retry・delete・list・上書き・公開・本番切替なし。応答/生エラー/秘密は出力しない(成否と集計のみ)。
+# PINNED_SHA は、この workflow が使う実装(tools/shared-city/fukushima-pilot*.{mjs,sh} と mission79/supplement 一式)を
+# 含むコミットの40桁SHAに固定してある。更新する場合はオーナーのレビューの上で書き換えること。
+# 注意: put-object --if-none-match は新しめの AWS CLI が必要。古い場合は書込なしで FAIL(安全側)。
+# 注意: アクションは repo 既存の慣例(タグ参照)に合わせている。より厳格にするなら各 uses を検証済み commit SHA に固定すること。
+name: Livecity R2 Fukushima private pilot
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run(既定: R2へ通信しない) / upload(明示選択時のみ R2 へ1回PUT+1回GET)"
+        type: choice
+        options: [dry-run, upload]
+        default: dry-run
+permissions: {}
+env:
+  PINNED_SHA: 8d2dcb77469e0c7088299d41d434097fb142a950
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.repository == 'masamasa26346497-eng/livecity' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    outputs:
+      bytes: ${{ steps.meta.outputs.bytes }}
+      sha256: ${{ steps.meta.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PINNED_SHA }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: generate (no R2 secrets; reproducibility gate)
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PINNED_SHA"
+          bash tools/shared-city/fukushima-pilot-ci.sh "$RUNNER_TEMP/pilot-out" "$PINNED_SHA"
+      - name: validate artifact files
+        id: meta
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/pilot-out"
+          test "$(ls -A "$d" | wc -l)" = "2"
+          f="$d/fukushima-27103-pilot.tar.gz"; h="$d/fukushima-27103-pilot.tar.gz.sha256"
+          if [ ! -f "$f" ] || [ -L "$f" ] || [ ! -f "$h" ] || [ -L "$h" ]; then echo "FAIL: not regular files"; exit 1; fi
+          bytes="$(stat -c %s "$f")"
+          if [ "$bytes" -le 0 ] || [ "$bytes" -gt 25165824 ]; then echo "FAIL: size out of range"; exit 1; fi   # 24MiB(実測 約7.1MB。絶対上限256MiB)
+          sha="$(sha256sum "$f" | cut -d' ' -f1)"
+          printf '%s' "$sha" | grep -Eq '^[0-9a-f]{64}$'
+          test "$(cut -d' ' -f1 "$h")" = "$sha"
+          echo "bytes=$bytes" >> "$GITHUB_OUTPUT"; echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "OK: archive bytes=$bytes (aggregate only)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fukushima-pilot
+          path: |
+            ${{ runner.temp }}/pilot-out/fukushima-27103-pilot.tar.gz
+            ${{ runner.temp }}/pilot-out/fukushima-27103-pilot.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 1
+  upload:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.repository == 'masamasa26346497-eng/livecity' && github.ref == 'refs/heads/main'
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fukushima-pilot
+          path: ${{ runner.temp }}/in
+      - name: verify fixed file only (no extraction, no code execution)
+        id: verify
+        env:
+          EXP_BYTES: ${{ needs.build.outputs.bytes }}
+          EXP_SHA: ${{ needs.build.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/in"
+          printf '%s' "$EXP_BYTES" | grep -Eq '^[0-9]{1,9}$'
+          printf '%s' "$EXP_SHA" | grep -Eq '^[0-9a-f]{64}$'
+          test "$(ls -A "$d" | sort | tr '\n' ' ')" = "fukushima-27103-pilot.tar.gz fukushima-27103-pilot.tar.gz.sha256 "
+          f="$d/fukushima-27103-pilot.tar.gz"
+          if [ ! -f "$f" ] || [ -L "$f" ]; then echo "FAIL: not a regular file"; exit 1; fi
+          b="$(stat -c %s "$f")"
+          if [ "$b" != "$EXP_BYTES" ] || [ "$b" -gt 25165824 ] || [ "$b" -gt 268435456 ]; then echo "FAIL: size mismatch/over cap"; exit 1; fi
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = "$EXP_SHA"
+          echo "OK: file verified (bytes=$b, sha256 matches build job)."
+      - name: R2 private put + get (single attempt each; upload mode only)
+        env:
+          MODE: ${{ inputs.mode }}
+          EXP_SHA: ${{ needs.build.outputs.sha256 }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -u
+          missing=""
+          for n in R2_ACCOUNT_ID R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            v="${!n}"
+            if [ -z "$v" ]; then missing="$missing $n"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "FAIL: missing secrets (names only):$missing"
+            exit 1
+          fi
+          echo "::add-mask::$R2_ACCESS_KEY_ID"
+          echo "::add-mask::$R2_SECRET_ACCESS_KEY"
+          echo "::add-mask::$R2_ACCOUNT_ID"
+          if ! printf '%s' "$R2_ACCOUNT_ID" | grep -Eq '^[0-9a-f]{32}$'; then
+            echo "FAIL: R2_ACCOUNT_ID format invalid (expected 32 lowercase hex chars)."
+            exit 1
+          fi
+          if [ "$R2_BUCKET" != "livecity-osaka" ]; then
+            echo "FAIL: R2_BUCKET is not the expected bucket name."
+            exit 1
+          fi
+          if printf '%s%s' "$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" | grep -Eq '[[:space:]]'; then
+            echo "FAIL: credential contains whitespace/newline."
+            exit 1
+          fi
+          run_id="${GITHUB_RUN_ID:-}"
+          attempt="${GITHUB_RUN_ATTEMPT:-}"
+          if ! printf '%s' "$run_id" | grep -Eq '^[0-9]{1,20}$' || ! printf '%s' "$attempt" | grep -Eq '^[0-9]{1,5}$'; then
+            echo "FAIL: run id / attempt invalid."
+            exit 1
+          fi
+          if [ "$MODE" != "upload" ]; then
+            echo "DRY-RUN: preconditions OK; no network access to R2, nothing sent. Select mode=upload to send."
+            exit 0
+          fi
+          f="$RUNNER_TEMP/in/fukushima-27103-pilot.tar.gz"
+          test "$(sha256sum "$f" | cut -d' ' -f1)" = "$EXP_SHA" || { echo "FAIL: file changed after verification."; exit 1; }
+          export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
+          export AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
+          export AWS_DEFAULT_REGION=auto
+          export AWS_MAX_ATTEMPTS=1
+          export AWS_RETRY_MODE=standard
+          export AWS_EC2_METADATA_DISABLED=true
+          unset AWS_SESSION_TOKEN AWS_PROFILE AWS_ENDPOINT_URL AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          key="_pilot/osaka-fukushima-27103/${run_id}-${attempt}-${EXP_SHA:0:12}.tar.gz"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          if aws s3api put-object --bucket "livecity-osaka" --key "$key" --body "$f" \
+               --content-type "application/gzip" --if-none-match '*' --endpoint-url "$endpoint" \
+               --cli-connect-timeout 10 --cli-read-timeout 120 >/dev/null 2>&1; then
+            echo "OK: put-object succeeded (new unique private key under _pilot/)."
+          else
+            echo "FAIL: put-object did not succeed (details suppressed). Nothing was retried or overwritten."
+            exit 1
+          fi
+          if ! aws s3api get-object --bucket "livecity-osaka" --key "$key" --endpoint-url "$endpoint" \
+               --cli-connect-timeout 10 --cli-read-timeout 120 "$work/back.bin" >/dev/null 2>&1; then
+            echo "FAIL: get-object did not succeed (details suppressed)."
+            exit 1
+          fi
+          if cmp -s "$f" "$work/back.bin"; then
+            echo "OK: read-back bytes match. Nothing deleted, listed, overwritten or published."
+          else
+            echo "FAIL: read-back bytes differ from what was written."
+            exit 1
+          fi

@@ -1,0 +1,47 @@
+{
+ "schema": "livecity-fukushima-pilot-roundtrip/1",
+ "realR2Contacted": false,
+ "backend": "S3Backend(SigV4) → mock S3 127.0.0.1",
+ "archiveBytes": 7127499,
+ "preExists": false,
+ "putOnce": {
+  "puts": 1
+ },
+ "secondPutBlocked": true,
+ "getOnce": {
+  "gets": 1,
+  "byteIdentical": true,
+  "sha256Match": true
+ },
+ "extracted": {
+  "files": 185
+ },
+ "verify": {
+  "listed": 184,
+  "ok": 184,
+  "bad": 0,
+  "unlisted": 0,
+  "publishable": false
+ },
+ "corruption": {
+  "detected": true,
+  "extractedDespiteMismatch": false
+ },
+ "server": {
+  "put": 2,
+  "get": 2,
+  "head": 1,
+  "list": 0,
+  "forbidden": 0,
+  "precondFailed": 1,
+  "objects": 1,
+  "bytesStored": 7127499
+ },
+ "client": {
+  "puts": 1,
+  "gets": 2,
+  "heads": 1,
+  "lists": 0,
+  "retries": 0
+ }
+}
