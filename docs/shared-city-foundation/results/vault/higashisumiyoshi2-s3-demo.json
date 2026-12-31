@@ -1,0 +1,122 @@
+{
+ "schema": "livecity-vault-s3-demo/1",
+ "realR2Contacted": false,
+ "backend": "S3Backend(SigV4) → mock S3 127.0.0.1",
+ "gateMode": "ready-loopback",
+ "localFsBackendUsed": false,
+ "dryRunNoBackend": {
+  "stats": {
+   "put": 0,
+   "get": 0,
+   "head": 0,
+   "list": 0,
+   "forbidden": 0,
+   "precondFailed": 0
+  },
+  "plan": {
+   "ns": "osaka-higashisumiyoshi/raw",
+   "files": 10,
+   "uniqueObjects": 10,
+   "totalBytes": 317151262,
+   "toPut": 10,
+   "toPutBytes": 317151262,
+   "reused": 0,
+   "reusedBytes": 0,
+   "corruptExisting": [],
+   "denied": [],
+   "estimate": {
+    "classA_PUT": 12,
+    "classB_GET_HEAD_verify": 12,
+    "note": "実測: ファイル数・バイト数。Class A/B は R2 の操作区分に当てはめた算術(未契約・未接続のため請求実績ではない)"
+   }
+  },
+  "serverContacted": false
+ },
+ "push_raw": {
+  "put": 10,
+  "reused": 0,
+  "server": {
+   "put": 12,
+   "get": 12,
+   "head": 10,
+   "list": 0,
+   "forbidden": 0,
+   "precondFailed": 0
+  }
+ },
+ "push_overlay": {
+  "put": 17,
+  "reused": 0,
+  "server": {
+   "put": 19,
+   "get": 19,
+   "head": 17,
+   "list": 0,
+   "forbidden": 0,
+   "precondFailed": 0
+  }
+ },
+ "activate": {
+  "switched": true,
+  "from": null,
+  "to": "ovl-v1"
+ },
+ "duplicateRun": {
+  "rawPutDelta": 0,
+  "overlayPutDelta": 0,
+  "serverPutDelta": 0
+ },
+ "sameContentNewVersion": {
+  "put": 0,
+  "reused": 10,
+  "serverPutDelta": 2,
+  "note": "manifest のみ新規(内容アドレスで重複排除)"
+ },
+ "verify": {
+  "raw": true,
+  "overlay": true
+ },
+ "restore": {
+  "overlay": {
+   "files": 17,
+   "identical": true
+  },
+  "raw": {
+   "files": 10,
+   "identical": true
+  },
+  "server": {
+   "put": 0,
+   "get": 29,
+   "head": 0,
+   "list": 0,
+   "forbidden": 0,
+   "precondFailed": 0
+  }
+ },
+ "corruption": {
+  "deepVerifyOk": false,
+  "restoreRefused": true,
+  "destCreated": false,
+  "repairPut": 1,
+  "afterRepairVerifyOk": true
+ },
+ "serverTotals": {
+  "put": 38,
+  "get": 221,
+  "head": 142,
+  "list": 0,
+  "forbidden": 0,
+  "precondFailed": 0,
+  "objects": 37,
+  "bytesStored": 317200647
+ },
+ "clientOps": {
+  "puts": 38,
+  "gets": 221,
+  "heads": 142,
+  "lists": 0,
+  "retries": 0,
+  "bytesPut": 317202683
+ }
+}

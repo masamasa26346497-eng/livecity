@@ -1,0 +1,36 @@
+{
+ "schema": "livecity-border-check/2",
+ "note": "区ごと overlay は区内重心のみ採用のため重複0は設計通り。欠測(境界での取りこぼし)は未測定。平野駅の正確な座標は未確認で、駅西側がこの評価範囲に含まれるかは未検証。",
+ "pairs": [
+  {
+   "chunk": "51357413",
+   "hirano": 37,
+   "higashisumiyoshi": 9,
+   "idOverlap": 0,
+   "centroidWithin1m": 0,
+   "hiranoXrange": [
+    1704,
+    2278
+   ],
+   "higashiXrange": [
+    1162,
+    1311
+   ]
+  },
+  {
+   "chunk": "51357423",
+   "hirano": 43,
+   "higashisumiyoshi": 46,
+   "idOverlap": 0,
+   "centroidWithin1m": 0,
+   "hiranoXrange": [
+    1717,
+    2228
+   ],
+   "higashiXrange": [
+    1137,
+    1687
+   ]
+  }
+ ]
+}

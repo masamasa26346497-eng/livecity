@@ -1,0 +1,21 @@
+{
+ "schema": "livecity.hirano-border-dup/1",
+ "provenance": "measured-in-ci",
+ "note": "集計のみ。補正なし。重心近接=重複疑いの目安で、同一建物の確証ではない",
+ "existing": {
+  "hirano": 5778,
+  "higashisumiyoshi": 6308,
+  "crossWardIdDup": 0,
+  "crossWardCentroidPairsLt1m": 0
+ },
+ "hirano": {
+  "supplement": 139,
+  "existingCentroidWithin1m": 0,
+  "within3m": 0
+ },
+ "higashisumiyoshi": {
+  "supplement": 146,
+  "existingCentroidWithin1m": 0,
+  "within3m": 0
+ }
+}

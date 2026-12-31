@@ -659,3 +659,67 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 復元 overlay を既存本体 HTML で読込(Chrome, SwiftShader): built 2・projected 2・picked 2・実クリック→パネル 2/2・JS errors 0(`results/vault/fukushima-s3-restored-browser.json`)。集計のみ(座標・ID・画像なし)。
 - 結果 JSON: `results/vault/fukushima-s3-demo.json`。テスト vault 系 pass(今回テスト変更なし)。
 - 未達/限界: 模擬サーバーでの検証であり実R2固有挙動は未検証。福島以外の区、24区全体は未実施。実GPU未検証。
+
+## 第23段階: 西区・平野区・東住吉区の模擬S3保存→復元→本体表示(Issue #75, 親 bdb7934)
+実R2・実認証・課金・公開なし。127.0.0.1の模擬S3+ダミー資格情報、S3Backend(SigV4)経由。固定版: PLATEAU2025 lock + Overture 2026-11-18.0。集計のみ(座標/ID/画像なし)。
+| 地域 | チャンク | overlay棟 | raw/overlay復元一致 | 二重実行PUT | 破損検出→修復 | 本体 built/pick/click | JSエラー |
+|---|---|---|---|---|---|---|---|
+| 西区 | 52350339 (※1) | 3 | 7/7, 2/2 | 0 | ○/○ | 3/3/3 | 0 |
+| 平野区 | 51357413 | 37 | 5/5, 5/5 | 0 | ○/○ | 45(※2)/37/37 | 0 |
+| 東住吉区 | 51357413 | 9 | 8/8, 3/3 | 0 | ○/○ | 9/9/9 | 0 |
+| 平野区 | 51357423 | 43 | 7/7, 16/16 | 0 | ○/○ | 135(※2)/43/43 | 0 |
+| 東住吉区 | 51357423 | 46 | 10/10, 17/17 | 0 | ○/○ | 135(※2)/46/46 | 0 |
+- ※1 西区は初回 blocked-converter-skip(自己交差1件)。既存オプション --quarantine-self-intersections で完了。
+- ※2 built は既存建物を含む本体側の数。pick/click は補完候補のみ。
+- 区境(平野|東住吉、同一チャンク): ID重複0、重心1m以内0(`results/vault/hirano-border-check.json`)。区内重心のみ採用する設計のため0は期待通りで、境界の欠測は未測定。
+- 保存完了と位置検証は別: 本検証は「保存・復元の完全性」と「復元overlayが本体で表示・クリックできること」であり、位置ずれの有無(道路・既存建物との一致)は検証していない。
+- 未検証: 平野駅西側の正確な座標が不明で、選んだチャンク(評価範囲 lat34.600–34.608)に報告地点が含まれるか未確認(駅はより北の51357433付近の可能性)。西区の既存3D Tiles+補完の同時表示、実GPU、実R2挙動。
+- 再現: `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --ward-code 27126 --chunks 51357423 --work-root temp/ward-run/hirano2 --include-regression --quarantine-self-intersections` → `vault-s3-demo.mjs --ns osaka-hirano ...` → `verify-real-overlay-preview.mjs`
+
+## 第24段階(2026-12-28): JR平野駅(大和路線)西側〜東住吉区境の対象メッシュ再算出と模擬S3通し検証(Issue #75, 親 aad72fe)
+- 条件: 固定版(PLATEAU 2025 lock + Overture 2026-11-18.0)を無償CIで再取得。保存は S3Backend(SigV4)→127.0.0.1の模擬S3(ダミー資格情報)。表示は headless Chromium + SwiftShader(実GPU未検証)。実R2・課金・公開なし。座標/ID/形状/画像は保存せず集計のみ。
+- 前回(第23段階)の範囲(lat34.600–34.608)はJR平野駅より約3km南で、対象外だった(合格に使わない)。
+- 駅座標(OSM公開データ, WGS84): JR平野(大和路線) 34.6309,135.5517 → 3次メッシュ 51357454。MapFan概算(34.631,135.551)との差 約68m。地下鉄谷町線平野駅(34.6213,135.5486, 51357443)は別。
+- 線路沿いメッシュ: 平野区側 51357453/51357454、東住吉区側 51357462/51357463。平野区/東住吉区の境は線路上で経度135.5447付近。(`results/vault/hirano-rail-meshes.json`, `tools/shared-city/hirano-rail-meshes.mjs`)
+- 取得: 平野区 {51357453,51357454,51357463} 補完143棟/48タイル、東住吉区 {51357453,51357462,51357463} 補完194棟/53タイル。失敗0、publishable=false。初回は uvx 未導入で失敗→uv導入後に再実行(resume)。
+- 模擬S3: 平野 復元 overlay 49/49・raw 12/12 一致、東住吉 overlay 54/54・raw 16/16 一致。二重実行のサーバーPUT 0。サイズ不変の破損をdeep verifyが検出・restore拒否・再pushで修復(両区)。
+- 本体表示(復元overlay, `?supplement` 相当の verify-real-overlay-preview): 平野 pick 143/143・クリック→パネル **142/143(1件失敗, ok:false)**、東住吉 pick 194/194・パネル **193/194(1件失敗, ok:false)**。JSエラー0。失敗各1件の原因は未調査(隠さず記録)。
+- 位置(`hirano-station-position-check.json`): 補完候補を線路中心線(OSM, znorth-neg-v1補正なし)と照合 → 線路上0、3m以内0、10m以内 平野1/東住吉0、50m以内 10/23。座標変換と線路の整合に矛盾は検出されず。区境: canonicalId重複0、重心1m以内の近接0。
+- **未測定(合格としない)**: 平野区・東住吉区の既存PLATEAU 3D Tilesと道路層がrepo/CIに無いため、既存+補完+道路の同時描画、真上/斜視の位置整合、区切替時の既存建物との重複は未測定。報告された位置ずれは今回再現も否定もできていない。区境での欠測、鉄道層の本体描画、実GPUも未検証。
+- 次: PC側の生成済み24区(既存3D Tiles・道路)を ext45-adapter で取り込むか、tran GML から道路層を生成し、同条件で check-overlay-alignment を実行。クリック失敗各1件の原因調査。
+- 再現: `node tools/shared-city/hirano-rail-meshes.mjs --osm <overpass.json> --out <新規json>` / `node tools/supplement/run-ward-chunks.mjs --release 2026-11-18.0 --ward-code 27126 --chunks 51357453,51357454,51357463 --work-root temp/ward-run/hirano-stn --include-regression --quarantine-self-intersections` (東住吉は --ward-code 27121 --chunks 51357453,51357462,51357463) / `node tools/shared-city/vault-s3-demo.mjs --work <work> --restore-root <新規> --ns <ns> --out <新規>` / `node tools/shared-city/hirano-position-check.mjs ...`
+
+## 第25段階(2026-12-28): 平野駅西側〜東住吉区境 既存3D+道路+補完の同一scene実測(Issue #75, 親 5fdc729)
+- 条件: PLATEAU2025(固定lock)の bldg/tran を `mission79-run --meshes`(平野 51357453/54、東住吉 51357462/63)で無償CIから再生成 → `build-ward-road-layer`(道路面。平野2126/東住吉2123) → 補完は `run-ward-chunks --chunks 同メッシュ --quarantine-self-intersections --include-regression`(Overture 2026-11-18.0固定)→ 本体HTML `verify-ward-same-scene`(既存3D=local-wards経由+道路層+補完overlayメモリ配信)。headless SwiftShader(実GPU未検証)、loopback、座標・ID・形状・画像は保存せず集計のみ。実R2・課金・公開なし。生成物はgit追跡外 temp/。
+- 既存3D: 平野5,778棟、東住吉6,308棟(attrs実測)。補完: 平野139棟/45タイル、東住吉146棟/40タイル(publishable=false)。
+- 同一sceneクリック(各区80標本, `*-same-scene.json`): 既存 5/5・5/5(パネルID一致)、補完 平野 click80/idMatch78、東住吉 click80/idMatch79。JSエラー0。道路層は両区 ready で描画(2126/2123面)。補完ON→OFF→ON: 復元(pick/primitive 復元)。
+- **クリック不一致3件(平野2・東住吉1)＋一過性1件(東住吉)**: 3件は高さ不明(輪郭のみ・+2.2m持上げ)の補完で、最前面pickが「既存建物でも補完でもない物体」(道路面など区レイヤー)。うち2件は重心が道路面内、1件は道路面外(未特定)。補完が道路面の下になるため、補完の不具合(クリック処理)ではなく**道路面との重なり**が原因と推定(未確定)。東住吉の1件は再pickで自己ヒットする一過性(settle待ちの揺れ)。いずれも成功に置換せず、補完は補正・削除していない。ok:false(idMatch<clicked)のまま。
+- 位置(nadir, `*-align.json`, 補正なし): 描画後ワールド位置−属性代表点 平野 dx p50 +1.06m / dz p50 +0.29m(n=74)、東住吉 dx p50 −0.49 / dz p50 −0.95(n=53)。p10〜p90は±数m〜−14m(屋根/壁の可視点と重心の定義差)。**系統的な平行移動は検出されず**。補完の fill 位置 dx/dz 最大0(n=12)。
+- 道路との整合: 建物代表点のうち道路面内は平野0.22%・東住吉0.19%(道路と建物の位置ずれ再発の兆候なし)。
+- 区境(`border-dup-check.json`): 既存同士の区間canonicalId重複0・重心1m未満の組0。補完の既存建物との重心1m以内0・3m以内0(重複疑いなし。ただし重心近接のみで形状重なりは未評価)。区境での**欠測**は各区の分類が区内のみのため測定不能。
+- **未測定**: 斜視(傾き)での視差・位置検証、鉄道層の本体描画(鉄道は参照のみ。本体で `railways` は 404=未配信)、区切替(wardgroups)操作での再読込、実GPU、全補完のクリック(標本のみ)、337件全数の再クリック。
+- 再現: `node tools/mission79-run.mjs --ward hirano --meshes 51357453,51357454 --max-mb 1200`(東住吉は higashisumiyoshi/51357462,51357463)→ `build-ward-road-layer.mjs --ward <id> --tran temp/mission79/<id>-work/tran --ward-dir temp/mission79/<id>-2025 --layers-out temp/layers-root/<id>/layers` → `cp -al temp/mission79/<id>-2025 temp/localroot/pc23/<id>-a1` → `run-ward-chunks.mjs --ward-code 27126|27121 --release 2026-11-18.0 --chunks <meshes> --quarantine-self-intersections --include-regression` → `verify-ward-same-scene.mjs --ward <id> --local-root temp/localroot --layers-root temp/layers-root --overlay-dir temp/ward-run/ward-<code>/overlay-merged --chunk-state .../state.json --per-chunk 40 --point interior [--ward-dir temp/mission79/<id>-2025] --out <新規json>`。
+
+## 第26段階(2026-12-28): 平野駅西側4メッシュの遮蔽切り分け(Issue #75, 親 8ded9d4) — **部分完了・道路OFF対照は無効**
+- 条件: 第25段階と同一の4メッシュ(平野 51357453/54、東住吉 51357462/63)を無償CIで再生成。**使用データ版**: PLATEAU 2025(lock固定、bldg/tran) + Overture 2026-11-18.0(固定、`--include-regression --quarantine-self-intersections`)、補完は publishable=false。#77統合時もこの版の組を揃えること。headless SwiftShader(実GPU未検証)、loopback、座標/ID/形状/画像は保存せず集計のみ。
+- 追加: `verify-ward-same-scene.mjs` に `--road-toggle`/`--oblique-all`/`--probe-every`(補完の実ポリゴン内点で真上と斜視45°をpick、失敗行は全数・他は4件に1件)。補完や建物の補正・移動・透過選択はしていない。
+- 同一scene(各80標本, 道路 平野2126/東住吉2123面描画, JSエラー0): クリック→ID一致 平野 78/80、東住吉 79/80(第25段階と同数。失敗は計3件)。
+- 失敗3件(いずれも高さ不明・実ポリゴン内点): 真上の最前面は補完でも既存建物でもない別primitive(クラス名は難読化: xr/r0)。うち2件は内点が道路面内(平野1・東住吉1)、1件は道路面外(平野)。
+- **斜視(45°)**: 3件中2件(平野1・東住吉1)は斜視では補完自身が最前面に来て選択可能(obliqueSelf)。平野の1件は斜視でも別primitiveが最前面で選べない。標本全体(各20点)の自己pick: 真上 平野18/20・東住吉19/20、斜視 平野16/20・東住吉16/20(斜視の非自己は既存建物2〜3と別primitive各1〜2)。
+- **無効な対照(隠さず記録)**: 「道路/面」ボタンON/OFF対照は `buttonFound=false` で**実際には切替されておらず**、道路OFF側の数値はON側と同一。したがって「最前面が道路面か」は**未確定**(第25段階の推定のまま)。クリック不具合の局所修正は、原因が確定していないため**実施していない**。
+- 未実施: wardgroups区切替の実測(今回は走らせていない)、鉄道層、実GPU、全数クリック。
+- 次の一手: ボタン探索の修正、または pick された primitive を直接 `show=false` にして再pickする対照へ変更し、道路面かどうかを確定。確定後に、見えているのに選べない場合のみ局所修正。
+- 結果: `results/hirano-same-scene/{hirano,higashisumiyoshi}-probe26.json`。
+
+## 第27段階(再測定・平野のみ): 道路ON/OFF対照が有効になった結果(1228)
+
+- 基点 `3e5761c`。固定版: PLATEAU 2025(lock)・Overture 2026-11-18.0、`--include-regression --quarantine-self-intersections`、補完は `publishable=false`。無償CI・headless SwiftShader・loopback(実GPU未検証)。座標・ID・形状・画像は保存せず集計のみ。結果: `results/hirano-same-scene/hirano-probe27.json`。
+- 対象: 平野 51357453/54。補完80標本、クリック80、ID一致78/80、JSエラー0(前回と同数)。
+- **道路対照は有効化**: 「道路/面」ボタン検出あり(`?perf=1`)。OFF 40/40・ON 40/40 回で有効、OFFで最大31 primitive が show=false(可視 8823→8792)。
+- 失敗2件(高さ不明・実ポリゴン内点・ともに真上pickで自分以外が最前面):
+  - 真上の最前面はクラス `xr` の primitive で、**識別済み道路primitiveではない**(isRoad=false)。道路OFFにしても最前面は変わらず(補完は選べない)。つまり真上の遮蔽物は道路面ではなく未特定。前回の「道路面との重なり」推定は**支持されなかった**。
+  - 斜視45°: 1件は最前面が道路primitive(isRoad=true)で、道路OFFにすると補完が選択できた(=この1件の斜視遮蔽は道路面)。もう1件は斜視で補完が選べた。
+- **復元検証は未確定**: `restoreMismatch=31` はON側の比較基準がOFF状態のスナップショットなので、ハーネスの比較基準の不備(ON後にOFF前と一致するかは見ていない)。復元が成功したとは言えない。要修正。
+- **修正は入れていない**: 真上で見えているのに選べない原因(xr の正体)を未特定のため。透過選択・建物移動はしていない。
+- **未実施(時間切れ)**: 東住吉の1件の道路対照、xr primitive の正体特定、復元比較の修正、wardgroups区切替、実GPU。
+- 再現: 第26段階のコマンドに `--control --road-toggle --oblique-all --probe-every 4` を付ける(`--layers-root temp/layers-root`、`temp/localroot/pc23/hirano-a1` は `cp -al temp/mission79/hirano-2025` で作成)。

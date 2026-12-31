@@ -1,0 +1,251 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "batch": {
+  "onlyChunkIds": null,
+  "supplementOnly": false,
+  "populationOverlay": 146,
+  "assignedToAnyChunk": 80,
+  "unassignedToAnyChunk": 66
+ },
+ "ward": "higashisumiyoshi",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "overlay": {
+  "buildings": 146,
+  "tiles": 40,
+  "publishable": false,
+  "sampled": 80
+ },
+ "supplement": {
+  "sampled": 80,
+  "projected": 80,
+  "inView": 80,
+  "onCanvas": 80,
+  "pickedAsSupplement": 78,
+  "clicked": 80,
+  "idMatch": 79,
+  "panelLabelOk": 80,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 22,
+  "scanRetried": false,
+  "denseCell": null,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "jsErrors": 0,
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 11,
+  "404 ward-vector-layer:waterways": 1,
+  "404 ward-vector-layer:parks": 1,
+  "404 ward-vector-layer:railways": 1
+ },
+ "localWards": {
+  "adopted": 2,
+  "rejected": 0
+ },
+ "viewerReadyMs": 2758,
+ "optionReadyMs": 34422,
+ "buildingReadyMs": 505,
+ "wardVecReadyMs": 2,
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "ready",
+   "layers": {
+    "roads": 2123
+   }
+  }
+ },
+ "waterDrawn": 0,
+ "layersRootSupplied": true,
+ "roadsDrawn": 2123,
+ "supReadyMs": 1,
+ "failRowsSeen": 2,
+ "perChunk": [
+  {
+   "chunk": 0,
+   "chunkId": "51357462",
+   "status": "done",
+   "candidates": 80,
+   "sampled": 40,
+   "projected": 40,
+   "onCanvas": 40,
+   "pickedAsSupplement": 39,
+   "clicked": 40,
+   "idMatch": 40,
+   "panelLabelOk": 40
+  },
+  {
+   "chunk": 1,
+   "chunkId": "51357463",
+   "status": "done",
+   "candidates": 66,
+   "sampled": 40,
+   "projected": 40,
+   "onCanvas": 40,
+   "pickedAsSupplement": 39,
+   "clicked": 40,
+   "idMatch": 39,
+   "panelLabelOk": 40
+  }
+ ],
+ "mismatchDiag": [
+  {
+   "chunk": 0,
+   "chunkId": "51357462",
+   "pickedKind": "none",
+   "pickedSupIsSelf": false,
+   "clickedIsNearestCandidate": false,
+   "clickedOtherCandidate": false,
+   "clickedNone": false,
+   "drillKinds": [],
+   "drillContainsSelf": false,
+   "nearestCandidateM": 46.26,
+   "heightKnown": false,
+   "edgeProbe": null,
+   "repickAfterClick": {
+    "sup": true,
+    "self": true
+   },
+   "centroidInsideFootprint": true,
+   "centroidInRoadArea": false,
+   "roadAreasLoaded": 2123,
+   "clickPoint": "interior",
+   "interiorProbe": null,
+   "retryProbe": null,
+   "inflightTiles": 0,
+   "sameSourceIdDifferentId": false,
+   "cause": "pick-transient(click-ok,repick-self)"
+  },
+  {
+   "chunk": 1,
+   "chunkId": "51357463",
+   "pickedKind": "other",
+   "pickedSupIsSelf": false,
+   "clickedIsNearestCandidate": false,
+   "clickedOtherCandidate": false,
+   "clickedNone": true,
+   "drillKinds": [
+    "other",
+    "sup",
+    "other"
+   ],
+   "drillContainsSelf": true,
+   "nearestCandidateM": 99.6,
+   "heightKnown": false,
+   "edgeProbe": {
+    "sup": true,
+    "self": true
+   },
+   "repickAfterClick": {
+    "sup": false,
+    "self": false
+   },
+   "centroidInsideFootprint": true,
+   "centroidInRoadArea": true,
+   "roadAreasLoaded": 2123,
+   "clickPoint": "interior",
+   "interiorProbe": null,
+   "retryProbe": {
+    "sup": false,
+    "self": false,
+    "tilesReady": 7
+   },
+   "inflightTiles": 0,
+   "sameSourceIdDifferentId": false,
+   "cause": "pick-miss(centroid-outside-outline-or-height-unknown)"
+  }
+ ],
+ "mismatchCauses": {
+  "pick-transient(click-ok,repick-self)": 1,
+  "pick-miss(centroid-outside-outline-or-height-unknown)": 1
+ },
+ "sampleOutcome": {
+  "sampled": 80,
+  "idMatchAndPickedSup": 78,
+  "idMatchOnly": 1
+ },
+ "pickTiming": {
+  "sampled": 80,
+  "firstPickSup": 78,
+  "firstPickSelf": 78,
+  "settledAchieved": 80,
+  "settledPickSup": 79,
+  "settledPickSelf": 79,
+  "resolvedBySettle": 1,
+  "regressedAfterSettle": 0,
+  "settledKinds": {
+   "sup": 79,
+   "other": 1
+  },
+  "note": "標本のみ。初回=移動2.5s後、安定後=inflight 0が3回連続後。失敗行は成功に置換しない"
+ },
+ "supPrimitives": {
+  "built": 544,
+  "loadedTiles": 18,
+  "state": "ready"
+ },
+ "toggle": {
+  "settleOn": {
+   "settled": true,
+   "count": 64,
+   "polls": 3
+  },
+  "primitivesOn": 64,
+  "pickOn": true,
+  "primitivesOff": 48,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "settleOff": null,
+  "settleRe": {
+   "settled": true,
+   "count": 63,
+   "polls": 3
+  },
+  "primitivesRe": 63,
+  "pickRe": true,
+  "reEqualsOn": false,
+  "restored": true
+ },
+ "fillAlignment": {
+  "tried": 12,
+  "picked": 12,
+  "dxAbsMax": 0,
+  "dzAbsMax": 0,
+  "heightOutlineOnly": {
+   "n": 11,
+   "p50": 2.2
+  },
+  "note": "nadir視点・内部代表点。持上げ+2.2mは水平位置を変えない(斜め視点では視差<=2.2m*tan(傾き)。未測定)。補正なし。"
+ },
+ "renderedVsAttrs": {
+  "sampled": 53,
+  "matched": 0,
+  "dx": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "dz": {
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "roofMinusAttrH": {
+   "n": 0,
+   "p10": null,
+   "p50": null,
+   "p90": null
+  },
+  "note": "pickPosition は屋根/壁面の可視点。重心との定義差で p10〜p90 は散る。系統的な平行移動は p50 のずれで見る。補正は未実施。"
+ },
+ "ok": false
+}

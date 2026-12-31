@@ -1,0 +1,101 @@
+{
+ "schema": "livecity-hirano-rail-meshes/1",
+ "source": "OpenStreetMap (ODbL, 公開・ローカル入力のみ。形状は保存しない)",
+ "datum": "WGS84(OSM)=世界測地系。国土地理院/PLATEAUのJGD2011と実用上同一(数cm)",
+ "jrHirano": {
+  "lat": 34.6309179,
+  "lon": 135.5517451,
+  "mesh": "51357454",
+  "ward": "hirano"
+ },
+ "subwayHirano": {
+  "lat": 34.6212962,
+  "lon": 135.5486432,
+  "mesh": "51357443",
+  "note": "地下鉄谷町線平野駅。JR平野駅とは別"
+ },
+ "mapfanApprox": {
+  "lat": 34.631,
+  "lon": 135.551,
+  "mesh": "51357454",
+  "diffToOsmM": 68
+ },
+ "priorRunRange": {
+  "latRange": [
+   34.6,
+   34.608
+  ],
+  "note": "JR駅より約3km南"
+ },
+ "railWays": 18,
+ "railLonSpan": [
+  135.52,
+  135.5557
+ ],
+ "meshes": [
+  {
+   "mesh": "51357453",
+   "n": 122,
+   "hirano": 122,
+   "higashisumiyoshi": 0,
+   "other": 0
+  },
+  {
+   "mesh": "51357454",
+   "n": 130,
+   "hirano": 130,
+   "higashisumiyoshi": 0,
+   "other": 0
+  },
+  {
+   "mesh": "51357462",
+   "n": 147,
+   "hirano": 0,
+   "higashisumiyoshi": 136,
+   "other": 11
+  },
+  {
+   "mesh": "51357463",
+   "n": 123,
+   "hirano": 0,
+   "higashisumiyoshi": 123,
+   "other": 0
+  },
+  {
+   "mesh": "51357471",
+   "n": 70,
+   "hirano": 0,
+   "higashisumiyoshi": 0,
+   "other": 70
+  },
+  {
+   "mesh": "51357472",
+   "n": 49,
+   "hirano": 0,
+   "higashisumiyoshi": 11,
+   "other": 38
+  }
+ ],
+ "wardBorderCrossings": [
+  {
+   "lon": 135.52819,
+   "from": "other",
+   "to": "higashisumiyoshi"
+  },
+  {
+   "lon": 135.53491,
+   "from": "higashisumiyoshi",
+   "to": "other"
+  },
+  {
+   "lon": 135.5354,
+   "from": "other",
+   "to": "higashisumiyoshi"
+  },
+  {
+   "lon": 135.54465,
+   "from": "higashisumiyoshi",
+   "to": "hirano"
+  }
+ ]
+}
