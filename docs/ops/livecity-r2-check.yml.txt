@@ -1,0 +1,64 @@
+# INSTALL BY OWNER (GitHub Web) as .github/workflows/livecity-r2-check.yml
+# (Claude's GitHub App cannot write .github/workflows; this file is intentionally non-executable .yml.txt.)
+# Manual-only, no inputs, read-only connectivity check for the private R2 bucket.
+# Safety: workflow_dispatch only; runs only on main of this repo; permissions {}; no checkout;
+# no third-party actions; secrets only in the single check step env; fixed official Cloudflare
+# HTTPS S3 endpoint (no external input/URL); one `aws s3api head-bucket`, no retries, output
+# suppressed (status only). No write / list / data transfer.
+name: Livecity R2 check
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  r2-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.repository == 'masamasa26346497-eng/livecity' && github.ref == 'refs/heads/main'
+    steps:
+      - name: head-bucket (read-only, single attempt)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -u
+          missing=""
+          for n in R2_ACCOUNT_ID R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            v="${!n}"
+            if [ -z "$v" ]; then missing="$missing $n"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "FAIL: missing secrets (names only):$missing"
+            exit 1
+          fi
+          echo "::add-mask::$R2_ACCESS_KEY_ID"
+          echo "::add-mask::$R2_SECRET_ACCESS_KEY"
+          echo "::add-mask::$R2_ACCOUNT_ID"
+          if ! printf '%s' "$R2_ACCOUNT_ID" | grep -Eq '^[0-9a-f]{32}$'; then
+            echo "FAIL: R2_ACCOUNT_ID format invalid (expected 32 lowercase hex chars)."
+            exit 1
+          fi
+          if [ "$R2_BUCKET" != "livecity-osaka" ]; then
+            echo "FAIL: R2_BUCKET is not the expected bucket name."
+            exit 1
+          fi
+          if printf '%s%s' "$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" | grep -Eq '[[:space:]]'; then
+            echo "FAIL: credential contains whitespace/newline."
+            exit 1
+          fi
+          export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
+          export AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
+          export AWS_DEFAULT_REGION=auto
+          export AWS_MAX_ATTEMPTS=1
+          export AWS_RETRY_MODE=standard
+          export AWS_EC2_METADATA_DISABLED=true
+          unset AWS_SESSION_TOKEN AWS_PROFILE AWS_ENDPOINT_URL AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          if aws s3api head-bucket --bucket "livecity-osaka" --endpoint-url "$endpoint" \
+               --cli-connect-timeout 10 --cli-read-timeout 20 --no-paginate >/dev/null 2>&1; then
+            echo "OK: head-bucket succeeded (bucket reachable with the registered credentials). Nothing written or listed."
+          else
+            echo "FAIL: head-bucket did not succeed (details suppressed). Check credentials / bucket / permissions."
+            exit 1
+          fi
