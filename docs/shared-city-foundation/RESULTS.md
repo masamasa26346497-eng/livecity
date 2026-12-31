@@ -723,3 +723,16 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - **修正は入れていない**: 真上で見えているのに選べない原因(xr の正体)を未特定のため。透過選択・建物移動はしていない。
 - **未実施(時間切れ)**: 東住吉の1件の道路対照、xr primitive の正体特定、復元比較の修正、wardgroups区切替、実GPU。
 - 再現: 第26段階のコマンドに `--control --road-toggle --oblique-all --probe-every 4` を付ける(`--layers-root temp/layers-root`、`temp/localroot/pc23/hirano-a1` は `cp -al temp/mission79/hirano-2025` で作成)。
+
+## 第28段階(2026-12-31): 福島区27103 非公開パイロット(アーカイブ/模擬S3/R2用workflow案)
+**親**: #77 `2d37d92` + #75 `c6b0b23`(マージ)。main `56955fb` は `-s ours` で系譜結合のみ(main のファイルは取り込まず、#77/#75 既存ブランチへは push していない)。CI・無償公開データのみ・実R2非接続・公開なし。
+
+- **再生成(固定版)**: PLATEAU 2025(lock)の既存3D = 13,412棟・GLB31・tileset 参照欠落0/逸脱0(`fukushima-pilot.mjs build`)。Overture 2026-11-18.0 補完: 13/13チャンク完了・判定不能0・一意12,186・一致11,095・**保留766**(内訳 possible-offset 164 / ambiguous-boundary 445 / partial-overlap 109 / borderline 21 / too-small 27)・暫定新規325・**overlay 324棟**(区外重心1・ID重複7・未分類除外164)。#77 の報告値(324/766/13)と一致。`publishable=false`・採用0・高さ未確定(source 由来のみ)。
+- **再現性**: フル再取得の独立2回で contentDigest 一致(生成時刻を含む source.json / overlay manifest.json を除外)。アーカイブ全体のsha256は生成時刻のため一致しない。
+- **アーカイブ**: `fukushima-27103-pilot.tar.gz` 約7.13MB(非圧縮 約20.8MB、185ファイル: 既存3D 20.4MB / 補完 0.29MB)。raw GML(約703MB)・候補原データ・hold は含まない。manifest に出典・版・各ファイルsha256・`publishable:false`。上限256MiB以内(workflow は 24MiB で運用)。
+- **模擬S3往復**(S3Backend/SigV4→127.0.0.1、ダミー認証): 条件付きPUT1回+GET1回でバイト一致、2回目PUTは412で拒否(上書き不可)、安全な自前展開(通常ファイルのみ・パス逸脱拒否)後に manifest 185/185 sha256一致、サイズ不変の破損は検出。`results/fukushima-pilot/roundtrip-mock-s3.json`。
+- **本体での表示(headless SwiftShader、実GPU未検証、道路層なし)**: 復元したアーカイブ(`browser-attempt2.json`)から既存3D+補完を同一シーンに。既存建物クリック **5/5**(ID・パネル一致)、補完クリック **18/18** ID一致(うち最前面が補完 17/18。標本のみ)、JS errors 0、補完 OFF→ON で pick が復元。道路層・町名・駅は配信対象外のため 404/no-layers(既存の仕様)。
+  - attempt1(`browser-attempt1.json`)は失敗記録: build-report.json がアーカイブに無く本体が既存3Dを採用せず(localWards adopted=0)、補完のみ。アーカイブに build-report.json を追加して解消。
+- **workflow案** `docs/ops/livecity-r2-fukushima.yml.txt`(オーナー設置用、未実行): dispatch のみ・main限定・既定dry-run。build ジョブ(contents:read、固定SHA checkout、secrets なし、2回生成の再現性ゲート)→ upload ジョブ(permissions {}、artifact は固定名の単一通常ファイルのみ、展開・コード実行なし、サイズ/sha256検証、4 Secrets は専用stepのみ、固定R2 endpoint/bucket、PUT1回+GET1回cmp、再試行/削除/一覧/上書きなし)。オフライン試験 `tests/r2-fukushima-workflow.test.cjs` 8/8(試験が `&&` 連鎖の set -e すり抜けを検出し修正済み)。
+- **未検証/未達**: 実Actions上でのworkflow実行、実R2・R2固有の If-None-Match 挙動、AWS CLI版差、実GPU、道路層/鉄道/河川を含む同時表示、補完全数クリック(標本18)、区境(福島の隣接区データなし)、既存3Dと補完の形状重なり。`npm test` 全体は未再実行。
+- 再現: `node tools/mission79-run.mjs --ward fukushima --max-mb 1200` → `node tools/supplement/run-ward-chunks.mjs --ward-code 27103 --release 2026-11-18.0 --work-root temp/ward-run/fukushima27103 --quarantine-self-intersections --include-regression` → `node tools/shared-city/fukushima-pilot.mjs build ...` / `roundtrip ...`(または `bash tools/shared-city/fukushima-pilot-ci.sh <新規dir> <40桁SHA>`)。

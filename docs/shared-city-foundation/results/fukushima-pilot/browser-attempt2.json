@@ -1,0 +1,97 @@
+{
+ "schema": "livecity.ward-same-scene/1",
+ "env": "headless Chromium + SwiftShader(実GPUではない)・loopback・本体HTML ?ext45=1&supplement=1・overlayはメモリ配信",
+ "ward": "fukushima",
+ "note": "attempt2: 復元アーカイブ(build-report込み)から既存3D+補完を同一本体シーンへ。道路層なし(配信対象外)",
+ "jsErrors": 0,
+ "overlay": {
+  "buildings": 324,
+  "tiles": 92,
+  "publishable": false,
+  "sampled": 18
+ },
+ "supplement": {
+  "sampled": 18,
+  "projected": 18,
+  "inView": 18,
+  "onCanvas": 18,
+  "pickedAsSupplement": 17,
+  "clicked": 18,
+  "idMatch": 18,
+  "panelLabelOk": 18,
+  "realMisfire": 0,
+  "note": "標本のみ。全候補のクリックではない"
+ },
+ "existing": {
+  "candidates": 51,
+  "scanRetried": false,
+  "denseCell": null,
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5,
+  "supplementMisfire": 0
+ },
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "scene": {
+  "buildingState": "ready",
+  "wardVec": {
+   "state": "no-layers",
+   "layers": {}
+  }
+ },
+ "supPrimitives": {
+  "built": 466,
+  "loadedTiles": 5,
+  "state": "ready"
+ },
+ "toggle": {
+  "settleOn": {
+   "settled": true,
+   "count": 34,
+   "polls": 3
+  },
+  "primitivesOn": 34,
+  "pickOn": true,
+  "primitivesOff": 21,
+  "pickOff": false,
+  "reEnableState": "ready",
+  "settleOff": null,
+  "settleRe": {
+   "settled": true,
+   "count": 32,
+   "polls": 3
+  },
+  "primitivesRe": 32,
+  "pickRe": true,
+  "reEqualsOn": false,
+  "restored": true
+ },
+ "sampleOutcome": {
+  "sampled": 18,
+  "idMatchAndPickedSup": 17,
+  "idMatchOnly": 1
+ },
+ "fillAlignment": {
+  "tried": 12,
+  "picked": 12,
+  "dxAbsMax": 0,
+  "dzAbsMax": 0,
+  "heightOutlineOnly": {
+   "n": 12,
+   "p50": 2.2
+  },
+  "note": "nadir視点・内部代表点。持上げ+2.2mは水平位置を変えない(斜め視点では視差<=2.2m*tan(傾き)。未測定)。補正なし。"
+ },
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 11
+ },
+ "ok": true,
+ "buildingReadyMs": 1291
+}
