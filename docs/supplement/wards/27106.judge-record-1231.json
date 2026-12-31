@@ -1,0 +1,128 @@
+{
+ "schema": "ward-judge-record-v1",
+ "wardCode": "27106",
+ "date": "2026-12-31",
+ "inputs": "PLATEAU2025 lock内24メッシュ953.94MB・Overture 2026-11-18.0・N03",
+ "environment": "GitHub Actions CI",
+ "http429": 0,
+ "chunksDone": 10,
+ "chunksNotJudgeable": 0,
+ "unique": 11912,
+ "matched": 10481,
+ "hold": 1121,
+ "holdNoExistingCoverage": 453,
+ "new": 310,
+ "overlay": 310,
+ "overlayDuplicateIds": 9,
+ "overlayOutsideCentroid": 0,
+ "heightUnknownNote": "高さは不明のまま(採用0)",
+ "publishable": false,
+ "adopted": 0,
+ "partialJudgeChunks": [
+  "52350328",
+  "52350329"
+ ],
+ "chunks": [
+  {
+   "chunk": "52350307",
+   "status": "done",
+   "judge": {
+    "evalTiles": 42,
+    "judgeableTiles": 42,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350308",
+   "status": "done",
+   "judge": {
+    "evalTiles": 36,
+    "judgeableTiles": 36,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350309",
+   "status": "done",
+   "judge": {
+    "evalTiles": 36,
+    "judgeableTiles": 36,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350316",
+   "status": "done",
+   "judge": {
+    "evalTiles": 6,
+    "judgeableTiles": 6,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350317",
+   "status": "done",
+   "judge": {
+    "evalTiles": 42,
+    "judgeableTiles": 42,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350318",
+   "status": "done",
+   "judge": {
+    "evalTiles": 36,
+    "judgeableTiles": 36,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350319",
+   "status": "done",
+   "judge": {
+    "evalTiles": 36,
+    "judgeableTiles": 36,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350328",
+   "status": "done",
+   "judge": {
+    "evalTiles": 30,
+    "judgeableTiles": 27,
+    "judgeableRatio": 0.9,
+    "partial": true
+   }
+  },
+  {
+   "chunk": "52350329",
+   "status": "done",
+   "judge": {
+    "evalTiles": 30,
+    "judgeableTiles": 21,
+    "judgeableRatio": 0.7,
+    "partial": true
+   }
+  },
+  {
+   "chunk": "52350339",
+   "status": "done",
+   "judge": {
+    "evalTiles": 12,
+    "judgeableTiles": 12,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  }
+ ],
+ "note": "既存集計と完全一致(再現)。判定可能0.7〜0.9の2チャンクの未判定タイル内候補は no-existing-coverage で保留(新規に数えない)。"
+}
