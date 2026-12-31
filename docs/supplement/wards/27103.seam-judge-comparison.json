@@ -1,0 +1,276 @@
+{
+ "schema": "ward-judge-comparison-v1",
+ "wardCode": "27103",
+ "date": "2026-12-31",
+ "inputs": "同一入力(PLATEAU2025 lock内 20メッシュ 702MB・Overture 2026-11-18.0・N03)。差は SEAM_EPS のみ(old=0, new=1e-4m)",
+ "environment": "GitHub Actions CI",
+ "publishable": false,
+ "adopted": 0,
+ "old": {
+  "chunksDone": 10,
+  "chunksNotJudgeable": 3,
+  "unique": 12186,
+  "matched": 9662,
+  "hold": 2243,
+  "holdNoExistingCoverage": 1583,
+  "new": 281,
+  "overlay": 281
+ },
+ "new": {
+  "chunksDone": 13,
+  "chunksNotJudgeable": 0,
+  "unique": 12186,
+  "matched": 11095,
+  "hold": 766,
+  "holdNoExistingCoverage": 0,
+  "new": 325,
+  "overlay": 324
+ },
+ "delta": {
+  "newCandidates": 44,
+  "overlay": 43,
+  "holdReduced": 1477,
+  "matchedIncreased": 1433
+ },
+ "partialJudgeChunksNew": 1,
+ "partialJudgeTilesNew": {
+  "chunk": "52350328",
+  "evalTiles": 30,
+  "judgeableTiles": 27
+ },
+ "chunks": [
+  {
+   "chunk": "52350317",
+   "fetchedMeshes": 6,
+   "gmlFiles": 6,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 21,
+    "judgeableTiles": 15,
+    "judgeableRatio": 0.714,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 21,
+    "judgeableTiles": 21,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350318",
+   "fetchedMeshes": 6,
+   "gmlFiles": 6,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 18,
+    "judgeableTiles": 12,
+    "judgeableRatio": 0.667,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 18,
+    "judgeableTiles": 18,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350326",
+   "fetchedMeshes": 6,
+   "gmlFiles": 6,
+   "oldStatus": "not-judgeable",
+   "oldJudge": null,
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 5,
+    "judgeableTiles": 5,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350327",
+   "fetchedMeshes": 9,
+   "gmlFiles": 9,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 35,
+    "judgeableTiles": 25,
+    "judgeableRatio": 0.714,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 35,
+    "judgeableTiles": 35,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350328",
+   "fetchedMeshes": 9,
+   "gmlFiles": 9,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 30,
+    "judgeableTiles": 20,
+    "judgeableRatio": 0.667,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 30,
+    "judgeableTiles": 27,
+    "judgeableRatio": 0.9,
+    "partial": true
+   }
+  },
+  {
+   "chunk": "52350336",
+   "fetchedMeshes": 6,
+   "gmlFiles": 6,
+   "oldStatus": "not-judgeable",
+   "oldJudge": null,
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 6,
+    "judgeableTiles": 6,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350337",
+   "fetchedMeshes": 9,
+   "gmlFiles": 9,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 42,
+    "judgeableTiles": 30,
+    "judgeableRatio": 0.714,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 42,
+    "judgeableTiles": 42,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350338",
+   "fetchedMeshes": 9,
+   "gmlFiles": 9,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 36,
+    "judgeableTiles": 24,
+    "judgeableRatio": 0.667,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 36,
+    "judgeableTiles": 36,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350339",
+   "fetchedMeshes": 6,
+   "gmlFiles": 6,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 18,
+    "judgeableTiles": 6,
+    "judgeableRatio": 0.333,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 18,
+    "judgeableTiles": 18,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350346",
+   "fetchedMeshes": 6,
+   "gmlFiles": 6,
+   "oldStatus": "not-judgeable",
+   "oldJudge": null,
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 5,
+    "judgeableTiles": 5,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350347",
+   "fetchedMeshes": 9,
+   "gmlFiles": 9,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 35,
+    "judgeableTiles": 25,
+    "judgeableRatio": 0.714,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 35,
+    "judgeableTiles": 35,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350348",
+   "fetchedMeshes": 9,
+   "gmlFiles": 9,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 30,
+    "judgeableTiles": 20,
+    "judgeableRatio": 0.667,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 30,
+    "judgeableTiles": 30,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  },
+  {
+   "chunk": "52350349",
+   "fetchedMeshes": 6,
+   "gmlFiles": 6,
+   "oldStatus": "done",
+   "oldJudge": {
+    "evalTiles": 15,
+    "judgeableTiles": 5,
+    "judgeableRatio": 0.333,
+    "partial": true
+   },
+   "newStatus": "done",
+   "newJudge": {
+    "evalTiles": 15,
+    "judgeableTiles": 15,
+    "judgeableRatio": 1,
+    "partial": false
+   }
+  }
+ ],
+ "note": "3チャンクは取得完了(実GML全数)だったが継ぎ目の浮動小数誤差で判定可能0だった=lock外ではない。旧は過小(保留に倒れた)で、入力欠損を新規に数えた事例ではない。"
+}
