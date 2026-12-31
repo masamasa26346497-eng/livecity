@@ -63,9 +63,9 @@ jobs:
       - name: block cloud metadata endpoints from containers
         run: |
           set -euo pipefail
-          for ip in 169.254.169.254 168.63.129.16; do
-            sudo iptables -I DOCKER-USER -d "$ip" -j DROP
-          done
+          # 168.63.129.16 は Azure の DNS 兼 WireServer。DNS(53)は生成に必要なので許可し、WireServer の 80/32526 のみ遮断する。
+          sudo iptables -I DOCKER-USER -d 169.254.169.254 -j DROP
+          sudo iptables -I DOCKER-USER -d 168.63.129.16 -p tcp -m multiport --dports 80,32526 -j DROP
           echo "OK: metadata endpoints blocked for containers"
       - name: build generator image (workflow-defined Dockerfile, no repo code)
         run: |

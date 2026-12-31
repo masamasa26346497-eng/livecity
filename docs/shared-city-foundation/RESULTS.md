@@ -736,3 +736,12 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - **workflow案** `docs/ops/livecity-r2-fukushima.yml.txt`(オーナー設置用、未実行): dispatch のみ・main限定・既定dry-run。build ジョブ(contents:read、固定SHA checkout、secrets なし、2回生成の再現性ゲート)→ upload ジョブ(permissions {}、artifact は固定名の単一通常ファイルのみ、展開・コード実行なし、サイズ/sha256検証、4 Secrets は専用stepのみ、固定R2 endpoint/bucket、PUT1回+GET1回cmp、再試行/削除/一覧/上書きなし)。オフライン試験 `tests/r2-fukushima-workflow.test.cjs` 8/8(試験が `&&` 連鎖の set -e すり抜けを検出し修正済み)。
 - **未検証/未達**: 実Actions上でのworkflow実行、実R2・R2固有の If-None-Match 挙動、AWS CLI版差、実GPU、道路層/鉄道/河川を含む同時表示、補完全数クリック(標本18)、区境(福島の隣接区データなし)、既存3Dと補完の形状重なり。`npm test` 全体は未再実行。
 - 再現: `node tools/mission79-run.mjs --ward fukushima --max-mb 1200` → `node tools/supplement/run-ward-chunks.mjs --ward-code 27103 --release 2026-11-18.0 --work-root temp/ward-run/fukushima27103 --quarantine-self-intersections --include-regression` → `node tools/shared-city/fukushima-pilot.mjs build ...` / `roundtrip ...`(または `bash tools/shared-city/fukushima-pilot-ci.sh <新規dir> <40桁SHA>`)。
+
+## 第29段階(2026-12-31): 福島pilot workflow を単一ジョブ+隔離Docker生成へ(artifact/cache 廃止)
+**親**: #75 `f17235d`(claude/issue-75-20261231-1329)。repo は public のため、実データを artifact/cache/ログに残さない構成に変更。実R2・Secrets 非接続。
+- workflow `docs/ops/livecity-r2-fukushima.yml.txt`: 1ジョブ。固定SHAを checkout→`git archive` の tar のみ生成→隔離Dockerで生成(認証情報/GITHUB_*/.git/docker.sock なし、in:ro と空out:rw のみ、read-only・cap-drop ALL・非root・メモリ/pids/時間制限、メタデータ endpoint 遮断、ログ破棄)→ホストは展開・実行せず通常ファイル2つ/ハードリンク・symlink拒否/24MiB上限/sha256のみ検査→R2 secrets は最後の専用stepのみ(mode=upload時だけ通信)。
+- 生成スクリプトに前実測(既存13,412棟・GLB31・補完324棟・13/13チャンク・tileset参照欠落0)との照合を追加。不一致=exit4、再現不能=exit3 で出力なし(送信不可)。
+- **実データでの隔離生成(模擬ではなく実Docker・実公開データ)**: 本サンドボックスで workflow の各 step を実際に実行。コンテナ exit 0、212秒、アーカイブ 7,127,405 B(前回 7,127,351 B。差は生成時刻を含むファイルのみ)、出力は通常ファイル2つ。`results/fukushima-pilot/isolated-docker-run.json`。
+- **実行で見つかった不具合**: 168.63.129.16 を全遮断するとコンテナの DNS が不通(apt が停止)。DNS は許可し WireServer(tcp 80/32526)のみ遮断へ修正して通過。
+- オフライン試験 `tests/r2-fukushima-workflow.test.cjs` 9/9(単一ジョブ・artifact/cache不使用・secretsは最終stepのみ・隔離フラグ・終了コード→fail closed・ハードリンク拒否 等。stub のみ=模擬)。
+- 未検証: 実Actions上の実行(iptables/DOCKER-USER の効果、Docker pull)、node:22-bookworm の digest 固定、実R2、AWS CLI版差。

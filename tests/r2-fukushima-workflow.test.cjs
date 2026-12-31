@@ -48,7 +48,7 @@ test('static safety (single job, isolated docker, no artifact/cache)', () => {
   for (const f of ['--read-only', '--cap-drop ALL', 'no-new-privileges', '--pids-limit', '--memory ', '--user "$(id -u):$(id -g)"', ':/in:ro', ':/out:rw', '--name livecity-fk-gen']) assert.ok(genRun.includes(f), f);
   assert.doesNotMatch(genRun, /docker\.sock|--privileged|--network host|--env-file|GITHUB_|ACTIONS_|\.git\b|-v "?\$(GITHUB_WORKSPACE|HOME|PWD)|secrets|R2_/);
   assert.equal((genRun.match(/ -v /g) || []).length, 3, 'mount は in:ro / out:rw / 匿名work のみ'); assert.match(genRun, />\/dev\/null 2>&1/);
-  assert.match(body, /169\.254\.169\.254/); assert.match(archRun, /git archive/);
+  assert.match(body, /169\.254\.169\.254/); assert.match(body, /168\.63\.129\.16 -p tcp -m multiport --dports 80,32526/); assert.doesNotMatch(body, /-d 168\.63\.129\.16 -j DROP/, 'DNS(53)は遮断しない'); assert.match(archRun, /git archive/);
   assert.doesNotMatch(body, /delete-object|list-objects|\bs3 (rm|ls|sync|cp)\b|--debug|set -x|--endpoint-url \$\{\{|inputs\.(url|endpoint)/);
   assert.equal((body.match(/s3api put-object/g) || []).length, 1); assert.equal((body.match(/s3api get-object/g) || []).length, 1);
   assert.match(body, /--if-none-match '\*'/); assert.match(body, /AWS_MAX_ATTEMPTS=1/);

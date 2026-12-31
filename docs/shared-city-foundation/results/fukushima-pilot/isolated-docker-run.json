@@ -1,0 +1,13 @@
+{
+ "schema": "livecity-fukushima-isolated-run/1",
+ "kind": "REAL (not mock): actual workflow steps run in CI sandbox with real Docker and real public data; no R2 contact, no Secrets",
+ "pinnedSha": "161abb967f8277ef2d0527eef5e2f1412b873ac6",
+ "hostSteps": ["git archive (452,894,720 B)", "metadata block", "docker build", "isolated generation", "host validate"],
+ "isolation": {"mounts": "in:ro (git archive tar only), out:rw (empty dir), anonymous /work volume", "readOnlyRoot": true, "capDropAll": true, "noNewPrivileges": true, "nonRootSameUidAsRunner": true, "credentialsOrActionsEnvPassed": false, "dockerSock": false, ".git": false, "logsDiscarded": true},
+ "generationWallSeconds": 212,
+ "containerExitCode": 0,
+ "gates": {"reproducibleTwoRuns": true, "matchesPreviousMeasurement": {"existingBuildings": 13412, "overlayBuildings": 324, "glb": 31, "chunks": "13/13"}},
+ "output": {"files": 2, "archiveBytes": 7127405, "previousMeasuredBytes": 7127351, "sha256": "d7a5851b0dafcefd622c33bb3a95fbfd19e7b295d7582a721935755d642905ac", "regularFilesOnly": true, "hardlinks": 0, "symlinks": 0, "underCap24MiB": true},
+ "findings": ["168.63.129.16 を全遮断するとコンテナのDNSが失敗(apt-get が停止)。DNS(53)は許可し WireServer の tcp 80/32526 のみ遮断に修正して通過"],
+ "notVerified": ["実GitHub Actions上での実行", "iptables DOCKER-USER が Actions runner で同様に効くか(本サンドボックスで確認)", "AWS CLI版差・実R2", "docker pull の node:22-bookworm 等は未digest固定"]
+}
