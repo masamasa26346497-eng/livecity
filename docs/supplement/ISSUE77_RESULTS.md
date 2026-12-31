@@ -2480,3 +2480,12 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 検収表同期: **未実施**(西水面近傍 settle 14/14 の標本列追加は時間切れ)。西の settle 14/14 は標本のみ・河川中心線は未測定のまま(`water-scene/27106-topmost-*-1230.json`)。
 - 未達: 福島の標本10到達、西の全チャンク、検収表同期、高さの独立出典、河川中心線、実GPU、保留、lock外、正式採用。標本のみで全域合格ではない。
 - 再現: `pip install --user uv`→`run-ward-chunks --ward-code 27103|27106 --release 2026-11-18.0 --quarantine-self-intersections`(逐次・429時は再実行)→`crosscheck-candidates --ward-code <c> --work-dir temp/ward-run/ward-<c> --n 10 --out <新規.json>`
+
+## 2026-12-31 検収表への標本同期と福島 canonicalId/高さ突合の10標本化(基点 351a4bb、CI・実データ・無償公開データ・headless＝実GPUではない、補正なし)
+開始時確認: リモート最新 `claude/issue-77-20261230-2323b`(351a4bb)に合わせ直し(起動時ブランチは main 起点)。より新しい競合 `claude/issue-77-*` なし。#75・本体HTML・住吉は未変更。完了 0/24 不変、publishable=false・採用0。
+- 検収表(ward24-acceptance)へ同期(ゲート外の標本列。旧全域集計・旧突合ファイル `27103-1230.json`/`27106-1230.json` は保持): 西 水面近傍 settle 待機 pick 14/14・ID一致14/14(河川中心線は未測定)、福島/西 canonicalId・高さ突合。突合は同一上流(Overture同一release)のため独立高さは未取得、both-unknown の一致は高さ検証に数えない。テスト `tests/ward24-acceptance.test.js` 15/15 pass(fixture)。
+- 福島(27103): 固定版(PLATEAU2025 lock内・Overture 2026-11-18.0)で逐次再実行(キャッシュ空のため全取得 702MB、約99秒、HTTP 429 なし、失敗0)。13/13チャンク完了、一意12,186・一致11,095・保留766・暫定新規325・統合overlay **324棟**(前回報告値と完全一致、区外重心1・ID重複7・未分類除外164)。overlay の高さ unknown は 320/324(4棟は Overture 由来の高さ値あり=確定値ではない)。
+- 突合(`docs/supplement/crosscheck/27103-1231.json`、統合overlay完全版・標本10・sourceId昇順等間隔): 生Overture発見10/10・ID一致10/10・接頭辞OK10・面積相対誤差max 0.18%・重心差max 2.49m(頂点平均の定義差を含む)・不一致0・高さは全標本 both-unknown(**高さ値の検証は未実施**)。前回の部分overlay 3標本は 10標本へ拡張。標本は324棟の3.1%で全候補ではない。
+- 西は余力対象外のため未実行(同時取得もしていない)。河川中心線は未測定のまま。
+- 未達: 西の全チャンク統合overlay、高さの独立出典、河川中心線、実GPU、保留、lock外(福島は今回の逐次実行では not-judgeable 0 と報告されたが、過去の run-all-wards では lock外3チャンクとされていた。判定条件の差は**未調査**で、lock外解消とは扱わない)、正式採用。
+- 再現: `pip install --user uv`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections`→`crosscheck-candidates --ward-code 27103 --work-dir temp/ward-run/ward-27103 --n 10 --out <新規.json>`
