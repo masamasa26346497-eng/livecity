@@ -16,6 +16,12 @@ import { buildOvertureArgs, main as compare } from './run-local-compare.mjs';
 import { withBackoff } from '../lib/retry-backoff.js';
 import { overlapHeldIdsForChunk } from './overlap-exclude.mjs';
 
+/** 取得完了と判定可能を区別する記録。evalTiles=評価範囲が触れるタイル数、judgeableTiles=3×3近傍が全て被覆済みのタイル数。 */
+export function judgeSummary(st) {
+  const e = Number(st && st.evalTiles), j = Number(st && st.judgeableTiles);
+  if (!Number.isFinite(e) || !Number.isFinite(j) || e <= 0) return { evalTiles: null, judgeableTiles: null, judgeableRatio: null, partial: null };
+  return { evalTiles: e, judgeableTiles: j, judgeableRatio: Math.round(j / e * 1000) / 1000, partial: j < e };
+}
 export const JUDGE_VERSION = 'seamfix-1e-4-v1';
 export const SUMIYOSHI = { code: '27120', regressionBbox: [135.4928, 34.6047, 135.4972, 34.6083] };
 /** 区ごとの回帰bbox(400m評価範囲)。実測で確立済みの区のみ。他区は null(=区全域チャンクのみ。住吉の値や候補を流用しない)。--regression-bbox w,s,e,n で明示指定も可。 */
@@ -103,7 +109,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       const miss = missingGmlMeshes(ch.fetchMeshes, names);
       if (miss.length) throw new SupplementInputError('cache-incomplete', '申告メッシュの実GMLが不足（判定を中止）', { missing: miss.length });
       for (const f of names) linkOrCopy(path.join(cache, f), path.join(gml, f));
-      rec.gmlFiles = names.length;
+      rec.gmlFiles = names.length; rec.fetchComplete = true; // 取得完了(実GML全数)。判定可能タイル数は比較後に rec.judge へ別記録(取得完了≠判定可能)
       const jsonl = path.join(dir, 'existing-2025.jsonl');
       run(process.execPath, [path.join(root, 'tools', 'mission36k-convert-citygml-runtime.mjs'), '--input', gml, '--output', jsonl], root);
       const cand = path.join(dir, 'overture.geojson');
@@ -134,7 +140,7 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       fs.writeFileSync(path.join(dir, 'classes.json'), JSON.stringify({ cls, regCls }));
       rec.inWard = { overtureInWardOutsideRegression: inW.ids.size, overtureInRegressionBboxExcluded: inW.excludedRegression, overtureOutsideWard: inW.total - inW.ids.size - inW.excludedRegression, hold: holdW, matchedExisting: matchW, provisionalNewAfterRecheck: newW, provisionalNewHeightUnknown: newHeightUnknown };
       Object.assign(rec, { status: 'done', counts: summary.counts, byStatus: summary.byStatus, holdByReason: summary.holdByReason, matchedByReason: summary.matchedByReason,
-        existing2025Extracted: summary.inputs.existing2025.extractedBuildings, quarantine: { buildings: (summary.inputs.existing2025.stats || {}).quarantinedBuildings || 0, tiles: (summary.inputs.existing2025.stats || {}).quarantinedTiles || 0 }, overtureCandidates: summary.inputs.candidates.count,
+        existing2025Extracted: summary.inputs.existing2025.extractedBuildings, judge: judgeSummary(summary.inputs.existing2025.stats), quarantine: { buildings: (summary.inputs.existing2025.stats || {}).quarantinedBuildings || 0, tiles: (summary.inputs.existing2025.stats || {}).quarantinedTiles || 0 }, overtureCandidates: summary.inputs.candidates.count,
         recheck: { status: summary.recheck.status, provisional: summary.recheck.provisional, afterByDecision: summary.recheck.afterSummary && summary.recheck.afterSummary.byDecision, gmlScan: summary.recheck.gmlScan },
         overlayBuildings: ov ? ov.buildings : null, overlayTiles: ov ? ov.tiles : null, droppedByRecheck: ov ? ov.droppedByRecheck : null, seconds: Math.round((Date.now() - t0) / 1000) });
     } catch (e) {
