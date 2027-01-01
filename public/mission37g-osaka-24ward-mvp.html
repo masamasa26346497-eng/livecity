@@ -483,7 +483,9 @@
   const q = new URLSearchParams(location.search);
   const SET = q.get('set') || 'osaka-sumiyoshi-9tile';
   // Mission 219B: ?wardgroups=1 — 起動時は詳細3D 0区。地域グループを選んだときだけ、その所属区の詳細(LOD1/LOD2・道路等)を遅延ロードする。既定(未指定)の挙動は不変。
-  const WG_ON = q.get('wardgroups') === '1' && typeof LC219B !== 'undefined';
+  // Issue #75: ?osaka24=1 は旧建物の取得・生成・更新を入口で抑止する（全市のみを osaka24-core.js が同一 viewer に1度だけ生成）。?osaka24 を外せば旧モードに完全に戻る。
+  const OSAKA24 = q.get('osaka24') === '1';
+  const WG_ON = !OSAKA24 && q.get('wardgroups') === '1' && typeof LC219B !== 'undefined';
   if (WG_ON) { try { performance.setResourceTimingBufferSize(20000); } catch (e) { /* 診断用: 既定 250 件だと要求数を数え落とす */ } }
   const SSE0 = [8, 16, 32].includes(+q.get('sse')) ? +q.get('sse') : 16;
   const TILES_BASE = 'mission37b-3dtiles/' + SET + '/';   // Mission 37B の生成物（読むだけ）
@@ -1604,6 +1606,7 @@
   }
   // wardCode: 区コード / null: 建物を表示しない。配信が無い区は何も mount しない（false を返す）。
   async function setBuildingWard(wardCode) {
+    if (OSAKA24) return false;   // #75: 全市モードでは旧建物を生成しない
     const gen = ++bldgGen;
     unmountBuildings(); bldgWard = null; stats.buildingWard = null; stats.buildingState = 'none'; stats.buildingFirstMs = null;
     $('hs-bldg').textContent = '0';
@@ -1795,7 +1798,7 @@
     clearTimeout(allT); allT = setTimeout(allTick, 200);
   }
   async function setAllMode(on) {
-    if (on === allMode) return;
+    if (OSAKA24 || on === allMode) return;
     ++bldgGen;   // 進行中の mount を全て無効化
     unmountBuildings(); bldgWard = null; stats.buildingWard = null;
     allSets.clear(); allMode = on; stats.allMode.on = on; stats.allMode.mounted = {}; stats.allMode.buildings = 0;
@@ -2240,7 +2243,7 @@
     });
   }
   async function cityLod0Sync() {
-    if (!cityLod0Uri) return;
+    if (OSAKA24 || !cityLod0Uri) return;
     // 視覚FAIL修正: 旧既定2500mだと斜め視で手前の実LOD1/2の上にも模式ブロックが常時重なり街を格子で覆った。暫定で15000mへ上げていたが、根本対策としてセル単位置換(cityLod0SwapInstall)を入れたため既定は2500mへ戻した。
     const minH = Number(q.get('citylod0min')) || 2500;
     const camH = viewer.camera.positionCartographic ? viewer.camera.positionCartographic.height : 0;
@@ -4402,7 +4405,8 @@
       stats.status = 'error';
     }
     // 39B: 区境界が読めなかったときだけ、住吉区の建物を従来どおり既定で出す（空の地図で止めない）
-    if (!cityHome) { await setBuildingWard(BASE_WARD); resetCamera(); }
+    if (OSAKA24) { /* #75: 旧建物は取得・生成しない */ }
+    else if (!cityHome) { await setBuildingWard(BASE_WARD); resetCamera(); }
     else if (WG_ON) { await wgStart(); }   // 219B: グループモード(起動時は詳細0区)
     else if (q.get('bw')) { await setBuildingWard(q.get('bw')); }   // ?bw=<区コード>: 起動時に建物を出す区を指定（QA・共有リンク用）
     if (stats.status !== 'error') {
@@ -4856,8 +4860,6 @@
       try {
         const api = window.Osaka24.mount({ Cesium, viewer, corner: 'left:8px;bottom:8px', onExit: () => goto(false) });
         window.__lcOsaka24Mode.state = 'ready'; api.homeOblique();
-        const hide = () => { for (const p of (scene.primitives._primitives || [])) if (p instanceof Cesium.Cesium3DTileset && !p._lcOsaka24 && p.show) { p.show = false; p._lcHiddenByOsaka24 = true; } };
-        setInterval(hide, 700);
         const l = $('lc-loading'); if (l) l.classList.add('done');
       } catch (e) { window.__lcOsaka24Mode.state = 'error'; window.__lcOsaka24Mode.error = String(e && e.message || e).slice(0, 160); }
     };
