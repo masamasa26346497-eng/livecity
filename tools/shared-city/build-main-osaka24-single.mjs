@@ -21,6 +21,11 @@ export function buildSingle() {
   const pos = marker >= 0 ? marker : html.lastIndexOf('<script>');
   html = html.slice(0, pos) + '<script>/* inlined: osaka24-core.js */\n' + core + '\n</script>\n' + html.slice(pos);
   inlined.push('osaka24-core.js');
+  // osaka24-fast.js(?fast=1 の全域簡略3D)も同様にインライン化。./osaka24.bin が無ければ何もせず従来表示へ戻る。
+  const fast = esc(fs.readFileSync(path.join(pub, 'osaka24-fast.js'), 'utf8'));
+  const pos2 = html.indexOf('<script>/* inlined: osaka24-core.js */');
+  html = html.slice(0, pos2) + '<script>/* inlined: osaka24-fast.js */\n' + fast + '\n</script>\n' + html.slice(pos2);
+  inlined.push('osaka24-fast.js');
   return { html, inlined };
 }
 const r = buildSingle();

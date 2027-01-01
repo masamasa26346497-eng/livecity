@@ -83,8 +83,10 @@
     }
     // 公平な読込: 24区のルート tileset は小さいので 6 本並列で全区を先に開く。以降の b3dm 要求は Cesium の要求スケジューラが
     // 画面内誤差の大きい順(=遠景では各区の粗いルートが先)に処理する。
-    (async () => { const q = WARDS.slice(); await Promise.all(Array.from({ length: 6 }, async () => { while (q.length) { const w = q.shift(); await load(w[0], w[2]); } })); state.__allRootsMs = Math.round(performance.now() - T0); })();
-    const render = setInterval(() => { if (!destroyed && shown) scene.requestRender(); }, 250);
+    const loadedW = {}; const loadWard = (code) => { const w = WARDS.find((x) => x[0] === code); if (!w || loadedW[code]) return loadedW[code] || Promise.resolve(); return (loadedW[code] = load(w[0], w[2])); };
+    const loadAll = async () => { const q = WARDS.slice(); await Promise.all(Array.from({ length: 6 }, async () => { while (q.length) { const w = q.shift(); await loadWard(w[0]); } })); state.__allRootsMs = Math.round(performance.now() - T0); };
+    if (!o.lazy) loadAll();
+        const render = setInterval(() => { if (!destroyed && shown) scene.requestRender(); }, 250);
     function view(lon, lat, h, p) { viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, h), orientation: { heading: 0, pitch: Cesium.Math.toRadians(p), roll: 0 } }); scene.requestRender(); }
     const homeOblique = () => view(135.4875, 34.5600, 32000, -68);   // 24区の南端(住吉・住之江等)が視錐台の後縁から外れない位置（旧 34.63/-72 は 1280x800 で住吉が常に視野外）
     const homeTop = () => view(135.4875, 34.6775, 42000, -90);
@@ -123,7 +125,8 @@
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
     function setShown(v) { shown = !!v; for (const c in tsets) tsets[c].show = shown; ui.style.display = shown ? '' : 'none'; if (!shown) info.style.display = 'none'; scene.requestRender(); }
     function destroy() { destroyed = true; clearInterval(pollTimer); clearInterval(supTimer); if (roadLayer) { try { viewer.imageryLayers.remove(roadLayer); } catch (e) { /* noop */ } } clearInterval(render); handler.destroy(); for (const c in tsets) { try { scene.primitives.remove(tsets[c]); } catch (e) { /* noop */ } } ui.remove(); info.remove(); css.remove(); }
-    const api = { state, tsets, viewer, roadToggle: (v) => { roadCb.checked = !!v; roadCb.onchange(); }, roadLayer: () => roadLayer, homeOblique, homeTop, view, setShown, destroy, adaptSse,
+    const setTilesShown = (v) => { for (const c in tsets) tsets[c].show = !!v; scene.requestRender(); };
+    const api = { state, tsets, viewer, loadWard, loadAll, setTilesShown, roadToggle: (v) => { roadCb.checked = !!v; roadCb.onchange(); }, roadLayer: () => roadLayer, homeOblique, homeTop, view, setShown, destroy, adaptSse,
       stats: () => { poll(); return { wards: Object.values(state).filter((s) => s.code).map((s) => ({ code: s.code, status: s.status, visible: s.visible, everVisible: s.everVisible, failed: s.failed, firstMs: s.firstMs })),
         visibleWards: Object.values(state).filter((s) => s.visible > 0).length, allRootsMs: state.__allRootsMs || null, webgl: !!scene.context }; } };
     root.__osaka24 = api; return api;

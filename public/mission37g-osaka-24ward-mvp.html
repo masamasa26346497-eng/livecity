@@ -610,8 +610,17 @@
     try { viewer.creditDisplay.addStaticCredit(new Cesium.Credit('Project PLATEAU 大阪市 2025 建築物モデル(国土交通省)')); } catch (e) { /* 表示だけ */ }
     const run0 = () => {
       try {
-        const api = window.Osaka24.mount({ Cesium, viewer, corner: 'left:8px;top:calc(var(--lc-header-h, 48px) + 8px)', onExit: () => goto0(false) });
+        const FAST = q.get('fast') === '1';   // ?osaka24=1&fast=1: ./osaka24.bin を取得できたときだけ全域を簡略3Dで表示。取得/解析失敗は従来表示(全24区の公式LOD1)へ。
+        const api = window.Osaka24.mount({ Cesium, viewer, corner: 'left:8px;top:calc(var(--lc-header-h, 48px) + 8px)', onExit: () => goto0(false), lazy: FAST });
         window.__lcOsaka24Mode.state = 'ready'; api.homeOblique();
+        if (FAST) {
+          window.__lcOsaka24Mode.fastRequested = true;
+          const startFast = () => {
+            if (!window.Osaka24Fast) { window.__lcOsaka24Mode.fast = 'unavailable'; api.loadAll(); return; }
+            window.Osaka24Fast.mount({ Cesium, viewer, core: api, url: './osaka24.bin', onFallback: (why) => { window.__lcOsaka24Mode.fast = 'fallback'; window.__lcOsaka24Mode.fastError = why; api.loadAll(); }, onReady: () => { window.__lcOsaka24Mode.fast = 'ready'; } });
+          };
+          if (window.Osaka24Fast) startFast(); else { const sf = document.createElement('script'); sf.src = 'osaka24-fast.js'; sf.onload = startFast; sf.onerror = () => { window.__lcOsaka24Mode.fast = 'unavailable'; api.loadAll(); }; document.head.appendChild(sf); }
+        }
         // 補完候補(非公開ローカルのみ): loopback の確認用サーバが __lcLocalPrivateSupplement を注入したときだけ接続。旧初期化(?supplement / 旧 SUP)は通らない。
         //   注入が無い(通常・公開)場合は何も接続せず、core の補完チェックは「未接続」のまま無効。自動採用・外部送信なし。
         const LP0 = window.__lcLocalPrivateSupplement || null;
