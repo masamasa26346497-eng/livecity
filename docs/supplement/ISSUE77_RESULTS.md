@@ -2501,3 +2501,10 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - 検収表の部分表記: 福島の「lock外3」は取り下げ。部分判定は「52350328 の判定可能 27/30」のみ(検収表の既存列は全域(lock内)のまま、完了ゲートは変更なし)。
 - **西(27106)**: 固定版(Overture 2026-11-18.0・lock内24メッシュ 953.94MB)を逐次再実行(約72秒、HTTP 429 なし、失敗0)。10/10完了・判定不能0。一意11,912・一致10,481・保留1,121(no-existing-coverage 453)・暫定新規310・統合overlay 310(ID重複9・区外0)。既存集計と**完全一致(再現)**。判定可能比は 52350328=0.9、52350329=0.7(その未判定タイルは保留、新規に数えない)。記録 `docs/supplement/wards/27106.judge-record-1231.json`。
 - 未達: 高さは不明のまま(確認済み高さは0)、独立高さ出典・河川中心線・実GPU・保留解決・本体での西 overlay 再検査・正式採用は未達。西の「残りチャンク」は既に10/10が完了していた(新規取得すべき残りは無い)。
+
+## 2027-01-02 Mission 244: 24区 空白原因の層別診断(基点 8075504 = claude/issue-77-20270101-2342。起動時ブランチは main 起点のため合わせ直し)
+- 追加: `tools/supplement/diagnose-blank-causes.mjs`(repo内の既存集計[台帳・lock被覆・既存3D]のみ読む。ID・座標・形状なし)、`tests/diagnose-blank-causes.test.js`(1件 pass、fixtureではなく repo 集計に対する構造検査)、集計 `docs/supplement/blank-causes/repo-aggregates-0102.json`。
+- 実測できた原因(repo集計のみ): ①lock外メッシュを含む区 **6**、⑥判定不能チャンクを持つ区 **6**、②変換の不整合は24区の既存3D集計が揃い skipped/ID差の照合対象。
+- **未測定(推測で断定しない)**: ③配信HTTP失敗、④LOD/culling/遅延/区境による非表示、⑤真の非建物(公園・道路・水面・空地)、区別の描画件数。いずれも実ブラウザでの補完OFF/ON同一カメラ比較や土地利用層との照合が必要で、今回は未実施。
+- 今回未実施: 先行の270メッシュ/Overture約103万件の実データ(PC側オフライン成果)は CI から見えず、再取得・再変換もしていない。全市overlay最終検査CLI・本体統合アダプタの再検証、OFF/ON画面比較、性能は未着手。24区完了は 0/24 のまま、publishable=false・採用0。
+- 次の最小工程: PC で `run-city-offline.mjs` の出力(`city-summary.json`)を用意→`screen-city-overlay.mjs` で OFF/ON 比較→その匿名集計をこのツールの ③④ に取り込む。

@@ -1,0 +1,781 @@
+{
+ "schema": "livecity.blank-cause-diag/1",
+ "measured": "repo-aggregates-only",
+ "wards": 24,
+ "wardsWithOutsideLock": 6,
+ "wardsWithUnjudged": 6,
+ "wardsNoExisting3dAggregate": 0,
+ "browserCausesMeasured": 0,
+ "adopted": 0,
+ "publishable": false,
+ "rows": [
+  {
+   "wardCode": "27102",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 17651,
+    "candidateUnique": 16331,
+    "matchedExisting": 14528,
+    "held": 1365,
+    "provisionalNew": 438,
+    "confirmed": 0,
+    "overlay": 436,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 14
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27103",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 13412,
+    "candidateUnique": 12186,
+    "matchedExisting": 11095,
+    "held": 766,
+    "provisionalNew": 325,
+    "confirmed": 0,
+    "overlay": 324,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 13
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27104",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 17615,
+    "candidateUnique": 15418,
+    "matchedExisting": 12946,
+    "held": 962,
+    "provisionalNew": 1510,
+    "confirmed": 0,
+    "overlay": 1510,
+    "unjudgedChunks": 8,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 8,
+     "of": 43
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 8
+   },
+   "blankPartiallyExplained": true,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27106",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 12603,
+    "candidateUnique": 11912,
+    "matchedExisting": 10481,
+    "held": 1121,
+    "provisionalNew": 310,
+    "confirmed": 0,
+    "overlay": 310,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 10
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27107",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 17200,
+    "candidateUnique": 14521,
+    "matchedExisting": 13041,
+    "held": 1049,
+    "provisionalNew": 431,
+    "confirmed": 0,
+    "overlay": 431,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 16
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27108",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 19459,
+    "candidateUnique": 15840,
+    "matchedExisting": 14360,
+    "held": 829,
+    "provisionalNew": 651,
+    "confirmed": 0,
+    "overlay": 651,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 20
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27109",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 14235,
+    "candidateUnique": 13278,
+    "matchedExisting": 11733,
+    "held": 1119,
+    "provisionalNew": 426,
+    "confirmed": 0,
+    "overlay": 424,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 13
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27111",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 10283,
+    "candidateUnique": 9408,
+    "matchedExisting": 8418,
+    "held": 695,
+    "provisionalNew": 295,
+    "confirmed": 0,
+    "overlay": 294,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 10
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27113",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 27381,
+    "candidateUnique": 22776,
+    "matchedExisting": 19991,
+    "held": 1676,
+    "provisionalNew": 1109,
+    "confirmed": 0,
+    "overlay": 1109,
+    "unjudgedChunks": 1,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 1,
+     "of": 25
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 1
+   },
+   "blankPartiallyExplained": true,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27114",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 35336,
+    "candidateUnique": 32362,
+    "matchedExisting": 28362,
+    "held": 2957,
+    "provisionalNew": 1043,
+    "confirmed": 0,
+    "overlay": 1043,
+    "unjudgedChunks": 1,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 1,
+     "of": 25
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 1
+   },
+   "blankPartiallyExplained": true,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27115",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 22631,
+    "candidateUnique": 21844,
+    "matchedExisting": 14869,
+    "held": 6473,
+    "provisionalNew": 502,
+    "confirmed": 0,
+    "overlay": 501,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 11
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27116",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 45427,
+    "candidateUnique": 40746,
+    "matchedExisting": 20333,
+    "held": 19680,
+    "provisionalNew": 733,
+    "confirmed": 0,
+    "overlay": 733,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 15
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27117",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 24962,
+    "candidateUnique": 23534,
+    "matchedExisting": 20872,
+    "held": 2054,
+    "provisionalNew": 608,
+    "confirmed": 0,
+    "overlay": 605,
+    "unjudgedChunks": 1,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 1,
+     "of": 16
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 1
+   },
+   "blankPartiallyExplained": true,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27118",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 32380,
+    "candidateUnique": 28120,
+    "matchedExisting": 22977,
+    "held": 4295,
+    "provisionalNew": 848,
+    "confirmed": 0,
+    "overlay": 846,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 16
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27119",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 26498,
+    "candidateUnique": 24463,
+    "matchedExisting": 17468,
+    "held": 6533,
+    "provisionalNew": 462,
+    "confirmed": 0,
+    "overlay": 461,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 14
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27120",
+   "ledgerState": "no-aggregate",
+   "counts": {
+    "existing": 35032,
+    "candidateUnique": null,
+    "matchedExisting": null,
+    "held": null,
+    "provisionalNew": null,
+    "confirmed": 0,
+    "overlay": null,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 15
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27121",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 38338,
+    "candidateUnique": 38427,
+    "matchedExisting": 20099,
+    "held": 17527,
+    "provisionalNew": 801,
+    "confirmed": 0,
+    "overlay": 799,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 20
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27122",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 32032,
+    "candidateUnique": 27828,
+    "matchedExisting": 16803,
+    "held": 10279,
+    "provisionalNew": 746,
+    "confirmed": 0,
+    "overlay": 746,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 14
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27123",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 35296,
+    "candidateUnique": 30632,
+    "matchedExisting": 24029,
+    "held": 5789,
+    "provisionalNew": 814,
+    "confirmed": 0,
+    "overlay": 814,
+    "unjudgedChunks": 1,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 1,
+     "of": 26
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 1
+   },
+   "blankPartiallyExplained": true,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27124",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 25309,
+    "candidateUnique": 23356,
+    "matchedExisting": 19822,
+    "held": 2584,
+    "provisionalNew": 950,
+    "confirmed": 0,
+    "overlay": 946,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 17
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27125",
+   "ledgerState": "stale-judge",
+   "counts": {
+    "existing": 27425,
+    "candidateUnique": 24207,
+    "matchedExisting": 15107,
+    "held": 7489,
+    "provisionalNew": 1611,
+    "confirmed": 0,
+    "overlay": 1611,
+    "unjudgedChunks": 2,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 2,
+     "of": 42
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 2
+   },
+   "blankPartiallyExplained": true,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27126",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 46473,
+    "candidateUnique": 47104,
+    "matchedExisting": 12257,
+    "held": 33419,
+    "provisionalNew": 1428,
+    "confirmed": 0,
+    "overlay": 1414,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 25
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27127",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 19601,
+    "candidateUnique": 18166,
+    "matchedExisting": 16092,
+    "held": 1391,
+    "provisionalNew": 683,
+    "confirmed": 0,
+    "overlay": 682,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 20
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  },
+  {
+   "wardCode": "27128",
+   "ledgerState": "complete-chunks",
+   "counts": {
+    "existing": 18655,
+    "candidateUnique": 18085,
+    "matchedExisting": 16114,
+    "held": 1358,
+    "provisionalNew": 613,
+    "confirmed": 0,
+    "overlay": 612,
+    "unjudgedChunks": 0,
+    "renderedCount": "unmeasured"
+   },
+   "causes": {
+    "sourceAbsentOrOutsideLock": {
+     "meshes": 0,
+     "of": 19
+    },
+    "conversionMismatch": {
+     "skipped": 0,
+     "idGap": 0,
+     "converterSkipChunks": 0
+    },
+    "deliveryHttp": "unmeasured-needs-browser",
+    "lodCullLazyBoundary": "unmeasured-needs-browser",
+    "trueNonBuilding": "unmeasured-needs-landuse-crosscheck",
+    "undeterminableChunks": 0
+   },
+   "blankPartiallyExplained": false,
+   "note": "outsideLock>0 または 判定不能>0 の区は部分被覆。ブラウザ OFF/ON 比較まで「空白原因確定」ではない"
+  }
+ ]
+}
