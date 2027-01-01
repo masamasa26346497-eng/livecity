@@ -816,3 +816,12 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 観測: 24区は約6秒/区でほぼ線形に増加(区数:時間の推移は各json timeline)。ネットワーク並列・描画頻度を上げても変化せず、**律速は要求並列や描画間隔ではない**(SwiftShaderのCPU描画/タイル処理が有力だが未切り分け)。差は誤差(n=1)。
 - 判断: 改善が測れないため **両変更とも戻した**(`osaka24-core.js`・単一HTMLは 42e4ffe と同一)。目標(24区15秒以内)は**未達**。本環境の141秒は以前の68〜130秒より遅く、runner負荷の影響も考えられる。
 - 未実施: 各区への粗タイル優先(ルートSSEの見直し)・転送量/階層分析・13万件水準の同条件比較・メモリ計測・補完ファイルのブラウザ内読込(既定OFF)・実GPU。次は実GPUで同ハーネスを測り、律速が描画かネットワークかを切り分けること。
+
+## 第38段階 (2027-01-01) ?osaka24=1[&fast=1] に補完候補JSONのローカル選択を追加
+- 基点 `87e02ef`(第37段階 fast)。#77 `538f61a` の出力契約(`livecity-supplement-export-v1`: manifest + tiles、publishable=false、znorth-neg-v1、schema `livecity-supplement-layer-v1`)を受理。
+- 新規 `public/osaka24-local-overlay.js`(本体HTMLが動的読込、単一HTMLへインライン化)。「補完候補を開く」→ 単一JSONをローカル選択。FileReaderのみ。fetch/保存API/送信なし(テストで静的確認)。解除で破棄。
+- 高さ区分で色分け(実測=マゼンタ/推定=紫/未確認=ミント/不明=白の輪郭面)。推定・未確認は実測でない旨をパネルに明記。区分ごとの表示/非表示、件数、「候補へ移動」、クリックで ID・高さ・根拠を表示。
+- 2万棟は区分ごと400棟/Primitive(asynchronous)、1フレーム8ms上限で分割生成。上限: 160MB / 40,000棟 / 1棟400頂点 / 座標±60km。不正(schema・publishable・軸・件数・座標)は何も追加せず既存地図を保つ。
+- 検証(合成JSON 20,000棟・架空座標、headless SwiftShader、実GPU未検証、n=1): fast=1(合成bin併用) と通常の全24区の両方で **全項目pass**。不正7種拒否、4区分すべて実クリックでID・パネル一致、表示切替、全域復帰・拡大(詳細切替)後も保持、解除、送信0、JSエラー0。解析〜生成完了 fast 約0.6s / 通常 約3.8s(SwiftShader)。`results/osaka24-local-overlay/`。
+- 未検証: 実データ(#77の実785棟等)での表示、実GPU、操作中フレームの体系的計測、先行fast担当ブランチの後続修正(最後に取り込む)。
+- 再現: `node tools/shared-city/osaka24-fast-pack.mjs --out /tmp/syn.bin --synthetic 3000` → `node tools/shared-city/osaka24-local-overlay-check.mjs --cesium <Cesium Build> --bin /tmp/syn.bin --out <新規json> [--fast 0]`

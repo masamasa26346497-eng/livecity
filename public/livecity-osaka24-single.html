@@ -2517,7 +2517,8 @@
     };
     var handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
     handler.setInputAction(function (e) {
-      if (!records.length) return; var f; try { f = scene.pick(e.position); } catch (x) { return; }
+      st.clicks = (st.clicks || 0) + 1; if (!records.length) return; var f; try { f = scene.pick(e.position); } catch (x) { st.pickErr = String(x && x.message || x).slice(0, 80); return; }
+      st.lastPick = f ? (f.id && f.id.layer || 'other') : 'none';
       var id = f && f.id; if (!id || id.layer !== 'supplement-local') return;
       var idx = f.primitive && f.primitive._lcIdx ? f.primitive._lcIdx[id.idx] : null; var r = idx != null ? records[idx] : null; if (!r) return;
       var info = $('#o24linfo'); info.style.display = 'block';
