@@ -593,6 +593,30 @@
     if (!viewer) { showWebglFailure(lastErr, webglProbe(), tried); return; }
   }
   const scene = viewer.scene;
+  // Issue #75: ?osaka24=1 最短経路。viewer 準備直後に osaka24-core.js(Osaka24.mount)だけを実行し、通常初期化・旧定期処理・旧index/静的JSON取得を一切通らない。
+  //   ?osaka24 を外せば下の従来初期化にそのまま入る（従来経路は不変）。
+  if (OSAKA24) {
+    const goto0 = (on) => { const u = new URL(location.href); if (on) u.searchParams.set('osaka24', '1'); else u.searchParams.delete('osaka24'); location.href = u.toString(); };
+    const b0 = $('btn-osaka24'); if (b0) { b0.textContent = '元の表示へ'; b0.onclick = () => goto0(false); }
+    for (const id of ['lc-left', 'lc-right']) { const e = $(id); if (e) e.style.display = 'none'; }   // 全市モードでは動作しない旧パネルを出さない
+    window.__lcOsaka24Mode = { state: 'loading', fast: true };
+    scene.skyAtmosphere.show = false; scene.sun.show = false; scene.moon.show = false; if (scene.skyBox) scene.skyBox.show = false;
+    scene.backgroundColor = Cesium.Color.fromCssColorString('#0b1020'); scene.globe.baseColor = Cesium.Color.fromCssColorString('#13203a');
+    scene.globe.showGroundAtmosphere = false; scene.globe.enableLighting = false; scene.fog.enabled = false;
+    scene.screenSpaceCameraController.minimumZoomDistance = 30;
+    try { viewer.creditDisplay.addStaticCredit(new Cesium.Credit('Project PLATEAU 大阪市 2025 建築物モデル(国土交通省)')); } catch (e) { /* 表示だけ */ }
+    const run0 = () => {
+      try {
+        const api = window.Osaka24.mount({ Cesium, viewer, corner: 'left:8px;top:calc(var(--lc-header-h, 48px) + 8px)', onExit: () => goto0(false) });
+        window.__lcOsaka24Mode.state = 'ready'; api.homeOblique();
+        const l = $('lc-loading'); if (l) l.classList.add('done');
+      } catch (e) { window.__lcOsaka24Mode.state = 'error'; window.__lcOsaka24Mode.error = String(e && e.message || e).slice(0, 160); }
+    };
+    if (window.Osaka24) run0();
+    else { const s0 = document.createElement('script'); s0.src = 'osaka24-core.js'; s0.onerror = () => { window.__lcOsaka24Mode.state = 'error'; }; s0.onload = run0; document.head.appendChild(s0); }
+    if (q.get('panel') === '0') { for (const id of ['lc-left', 'lc-right']) { const e = $(id); if (e) e.style.display = 'none'; } }
+    return;
+  }
   // Issue #77: 欠損建物補完レイヤー（既定OFF。?supplement=1 のときだけ動的 import。allowUnpublishable は URL から緩められない）
   let SUP = null;
   // 非公開ローカル確認: loopback の確認用サーバ（tools/supplement/local-overlay-server.mjs）だけが window.__lcLocalPrivateSupplement を注入する。

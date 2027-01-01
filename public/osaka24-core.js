@@ -27,7 +27,7 @@
     document.head.appendChild(css);
     const ui = document.createElement('div'); ui.id = 'o24';
     ui.innerHTML = '<div class="bar" id="o24bar">大阪市24区 ▸</div><div class="body"><div style="margin-bottom:4px"><button id="o24home">全域に戻る</button><button id="o24top">真上</button>' + (o.onExit ? '<button id="o24exit">元の表示へ</button>' : '') + '</div><div id="o24layers" style="border-bottom:1px solid #223;margin-bottom:4px;padding-bottom:3px"><label><input type="checkbox" id="o24road"> 道路・河川（地理院 淡色地図・公式無料配信）</label><br><label><input type="checkbox" id="o24sup" disabled> 補完候補（非公開ローカルのみ・未接続）</label><div class="s" id="o24layerinfo">道路・河川は全24区に地図画像として重ねます（3D線ではありません）。補完候補はローカル非公開データ指定時のみ。</div></div><div id="o24list"></div>' +
-      '<div style="font-size:10px;color:#ffd580;margin-top:4px">PLATEAU 2025 LOD1(テクスチャなし・高さ色分け)を公式配信から直接表示。補完候補・道路・河川・町名は含まず、位置補正なし。出典: 国土交通省 Project PLATEAU 大阪市建築物モデル(2025)。<a style="color:#9cf" target="_blank" rel="noopener" href="https://www.mlit.go.jp/plateau/site-policy/">サイトポリシー</a></div></div>';
+      '<div style="font-size:10px;color:#ffd580;margin-top:4px">PLATEAU 2025 LOD1(テクスチャなし・高さ色分け)を公式配信から直接表示。道路・河川は地理院 淡色地図（公式・画像）を重ねて個別にON/OFFでき、補完候補・町名は含まず、位置補正なし。出典: 国土交通省 Project PLATEAU 大阪市建築物モデル(2025)。<a style="color:#9cf" target="_blank" rel="noopener" href="https://www.mlit.go.jp/plateau/site-policy/">サイトポリシー</a></div></div>';
     document.body.appendChild(ui);
     const info = document.createElement('div'); info.id = 'o24info'; document.body.appendChild(info);
     ui.querySelector('#o24bar').onclick = () => ui.classList.toggle('open');
