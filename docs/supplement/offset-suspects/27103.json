@@ -1,0 +1,252 @@
+{
+  "schema": "offset-suspect-aggregate-v1",
+  "wardCode": "27103",
+  "publishable": false,
+  "adopted": 0,
+  "counts": {
+    "existingFootprints": 50592,
+    "candidatesSeen": 1701,
+    "offsetSuspectsUnique": 164,
+    "offsetSuspectsMeasured": 164,
+    "controlPairs": 7752
+  },
+  "holdByReason": {
+    "possible-offset-of-existing": 236,
+    "numerically-ambiguous-boundary": 613,
+    "threshold-borderline": 31,
+    "partial-overlap-unclear": 165,
+    "too-small": 33,
+    "no-existing-overlap": 492,
+    "no-existing-coverage": 131
+  },
+  "control": {
+    "n": 7752,
+    "east": {
+      "mean": 0.03,
+      "median": 0.03,
+      "sd": 0.28,
+      "p10": -0.26,
+      "p90": 0.33
+    },
+    "north": {
+      "mean": 0.05,
+      "median": 0.05,
+      "sd": 0.27,
+      "p10": -0.21,
+      "p90": 0.31
+    },
+    "dist": {
+      "p50": 0.24,
+      "p90": 0.54,
+      "max": 3.58
+    },
+    "directionConcentrationR": 0.18
+  },
+  "suspects": {
+    "n": 164,
+    "east": {
+      "mean": 0.54,
+      "median": 0.47,
+      "sd": 7.27,
+      "p10": -8.5,
+      "p90": 8.68
+    },
+    "north": {
+      "mean": 0.35,
+      "median": -0.47,
+      "sd": 7.12,
+      "p10": -8.5,
+      "p90": 9.69
+    },
+    "dist": {
+      "p50": 8.96,
+      "p90": 13.24,
+      "max": 39.23
+    },
+    "directionConcentrationR": 0.02
+  },
+  "suspectsShapeSimilar": {
+    "n": 77,
+    "east": {
+      "mean": -0.53,
+      "median": -0.78,
+      "sd": 6.48,
+      "p10": -9.47,
+      "p90": 6.58
+    },
+    "north": {
+      "mean": -0.18,
+      "median": -0.7,
+      "sd": 5.76,
+      "p10": -7.22,
+      "p90": 7.24
+    },
+    "dist": {
+      "p50": 7.19,
+      "p90": 11.46,
+      "max": 23.47
+    },
+    "directionConcentrationR": 0.08
+  },
+  "suspectGeometry": {
+    "nearestBoundaryM": {
+      "p10": 0.07,
+      "p50": 0.59,
+      "p90": 1.83
+    },
+    "areaRatio": {
+      "p10": 0.55,
+      "p50": 0.73,
+      "p90": 0.92
+    },
+    "iouAfterCentroidAlign": {
+      "p10": 0.3,
+      "p50": 0.58,
+      "p90": 0.8
+    },
+    "oneToMany": 13,
+    "existingAlsoMatched": 125,
+    "shapeSimilarAfterAlign": 77,
+    "shapeDissimilar": 87,
+    "reciprocalTwoSuspects": 0,
+    "noExistingFp": 0
+  },
+  "regionalCells": {
+    "cellM": 500,
+    "cellsWithGe5Suspects": 14,
+    "rows": [
+      {
+        "susN": 6,
+        "susMeanE": 2.57,
+        "susMeanN": -4.03,
+        "ctlN": 294,
+        "ctlMeanE": -0.02,
+        "ctlMeanN": 0.03
+      },
+      {
+        "susN": 11,
+        "susMeanE": -0.75,
+        "susMeanN": 5.36,
+        "ctlN": 339,
+        "ctlMeanE": -0.01,
+        "ctlMeanN": 0.01
+      },
+      {
+        "susN": 13,
+        "susMeanE": 0.35,
+        "susMeanN": -1.61,
+        "ctlN": 691,
+        "ctlMeanE": -0.01,
+        "ctlMeanN": 0.04
+      },
+      {
+        "susN": 20,
+        "susMeanE": -0.29,
+        "susMeanN": 3.21,
+        "ctlN": 801,
+        "ctlMeanE": -0.02,
+        "ctlMeanN": -0.01
+      },
+      {
+        "susN": 10,
+        "susMeanE": -0.5,
+        "susMeanN": -1.21,
+        "ctlN": 296,
+        "ctlMeanE": 0.01,
+        "ctlMeanN": -0.01
+      },
+      {
+        "susN": 19,
+        "susMeanE": 2.5,
+        "susMeanN": -1.1,
+        "ctlN": 748,
+        "ctlMeanE": -0.01,
+        "ctlMeanN": 0.04
+      },
+      {
+        "susN": 7,
+        "susMeanE": -4.42,
+        "susMeanN": 1.4,
+        "ctlN": 639,
+        "ctlMeanE": 0.04,
+        "ctlMeanN": 0.05
+      },
+      {
+        "susN": 10,
+        "susMeanE": 4.84,
+        "susMeanN": 0.06,
+        "ctlN": 440,
+        "ctlMeanE": 0.02,
+        "ctlMeanN": 0.06
+      },
+      {
+        "susN": 5,
+        "susMeanE": -1.86,
+        "susMeanN": 2.67,
+        "ctlN": 64,
+        "ctlMeanE": 0.01,
+        "ctlMeanN": 0.06
+      },
+      {
+        "susN": 8,
+        "susMeanE": -0.26,
+        "susMeanN": 1.1,
+        "ctlN": 441,
+        "ctlMeanE": -0.02,
+        "ctlMeanN": 0.02
+      },
+      {
+        "susN": 7,
+        "susMeanE": -0.39,
+        "susMeanN": -0.28,
+        "ctlN": 479,
+        "ctlMeanE": -0.02,
+        "ctlMeanN": 0.03
+      },
+      {
+        "susN": 13,
+        "susMeanE": 2.01,
+        "susMeanN": -1.01,
+        "ctlN": 340,
+        "ctlMeanE": 0.1,
+        "ctlMeanN": 0.12
+      },
+      {
+        "susN": 7,
+        "susMeanE": -0.22,
+        "susMeanN": 3.73,
+        "ctlN": 463,
+        "ctlMeanE": 0.1,
+        "ctlMeanN": 0.08
+      },
+      {
+        "susN": 20,
+        "susMeanE": -0.73,
+        "susMeanN": 0.26,
+        "ctlN": 784,
+        "ctlMeanE": 0.14,
+        "ctlMeanN": 0.1
+      }
+    ]
+  },
+  "newCandidatesVsExisting": {
+    "n": 324,
+    "overlapGt0": 5,
+    "overlapGt5": 1,
+    "overlapGt50": 0,
+    "nearLt1m": 121,
+    "nearLt3mShapeSimilar": 0,
+    "nearLt3m": 199,
+    "classedElsewhere": 0
+  },
+  "transformCheck": {
+    "suspectsCompared": 164,
+    "maxVertexDeviationM": 0.007,
+    "note": "Overture生GeoJSONをtoWorld(znorth-neg-v1)で再投影した輪郭と、照合出力fpの頂点差"
+  },
+  "notMeasured": [
+    "区境近傍の層別(区ポリゴン未読込)",
+    "道路との重なり(tran層未生成)",
+    "高さ(候補は高さ不明)"
+  ]
+}
