@@ -877,3 +877,19 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - **24区実機検収手順(実GPU・実データ)**: ① 実 `osaka24.bin`(PLATEAU 2025 から `osaka24-fast-pack.mjs` で生成、非公開)を配信し `livecity-osaka24-single.html?osaka24=1&fast=1` を実GPUのChromeで開く ② `osaka24-perf-ab.mjs --cesium <Cesium 1.121.1> --bin <実bin> --mode fast --qs '&fastlod=0'` と `'&fastlod=1'` を各 `--runs 3` ③ 実overlay(#77出力)がある場合 `--mode overlay`(合成docの代わりに実docを使う拡張が必要=未実装) ④ GPU名(WebGL renderer)を記録し SwiftShader/llvmpipe なら無効 ⑤ 合格目安: 全域・近景とも p95≦33.3ms、実測FPS≧30、区ごと既存建物クリック、補完ID一致。**実GPUなしでは合格扱いにしない。**
 - 権利/公開: 実データ・座標・ID・画像は保存せず(合成の集計のみ)、overlay は `publishable=false` 維持。実R2・Secrets・workflow・有料API・追加課金・main/既存ブランチ変更・本番公開なし。
 - 再現: `node tools/shared-city/osaka24-fast-pack.mjs --out temp/syn.bin --synthetic 3000`(60万は `--synthetic 600000`) → `node tools/shared-city/osaka24-perf-ab.mjs --cesium /tmp/cesium-x/package/Build/Cesium --bin temp/syn.bin --mode overlay|fast --runs 3 --out <新規json> [--qs '&fastlod=0']` → `node tools/shared-city/osaka24-perf-summary.mjs <json>`
+
+## 第42段階 (2027-01-01) ?osaka24=1&fast=1&atlas=1 Canvas遠景(60万棟のgeometryを作らない)（基点 96a222f、headless SwiftShader・**実GPU未検証**・合成60万棟のみ・集計のみ）
+- 方式: bin の回転矩形(実形状の近似)を Canvas 2D へ1回描画(高さ16段階×タイルごとの Path2D)、1タイルだけの独自 ImageryProvider で地表に貼る。地理座標は znorth-neg-v1 局所 x/z と経度緯度が線形なので矩形を正確に対応(位置補正なし)。透明背景。Primitive/Geometry は0個。常に最上位の imagery レイヤー(地理院と両立)。**遠景は平面近似**と画面下部に明示。拡大(5.5km未満)で従来の公式詳細3D、引く(7.5km超)と復帰。詳細読込中は遠景を残し(alpha .85)、公式tilesetが全て tilesLoaded で隠す(白抜け軽減)。`?atlaspx=` で解像度(既定2048、最大8192)。
+- 合成60万棟(`osaka24-fast-pack --synthetic 600000`、架空座標)、1280x800、同一ハーネス `osaka24-atlas-check.mjs`、**n=1**(参考値)。結果 `results/osaka24-atlas/*-600k.json`。
+  | 方式 | 構築完了(ready) | 全域静止 fps / p50 / p95 | **全域ドラッグ** fps / p50 / p95 | ホイール fps / p95 |
+  |---|---|---|---|---|
+  | 従来(fast屋根LOD) | 9.1s | 1.25 / 783 / 817ms | **1.07 / 767 / 1583ms** | 0.9 / 2967ms |
+  | atlas 2048px(既定) | 3.0s | 7.48 / 133 / 250ms | **7.11 / 133 / 250ms** | 6.5 / 183ms |
+  | atlas 4096px | 9.0s | 7.74 / 133 / 267ms | 7.27 / 133 / 250ms | 6.7 / 200ms |
+  - ドラッグは約6.6倍のfps(1.07→7.11)。ただし**7fpsは SwiftShader の値で、30FPS目標の判定は不可**(3,000棟の fast でも全域8fps程度=画面描画自体が律速)。
+  - 4096px は SwiftShader で初回の地表反映(reprojection)に約32秒停止(globe.tilesLoaded まで)。2048px は約0.1秒。このため既定を2048pxにした。実GPUでの差は未検証。
+  - 初期実装で PNG 符号化(toBlob)を使うと ready が約46秒(PNG化が約35秒)だったため、Canvas を直接テクスチャに渡す方式へ変更。
+- 切替: 詳細→遠景の往復は switches 4 回で正常、復帰後 atlas 表示。拡大中に公式LOD1を要求(PLATEAU要求は全域中0、拡大後119)。JSエラー0。
+- 制限/未検証(隠さない): ①**実マウス経由の属性クリックは本ハーネスで3方式とも ok=false**(従来方式も同じ)。canvas 位置ずれ(52px)は補正したが未解決で、ハーネス側の問題と推測(未特定)。`pickBuilding` の直接呼びは true(bin から計算・atlas 非依存)=**実イベント経路は未検証** ②atlas は平面近似で高さ・壁は見えない(遠景のみ)。1棟未満の小ささは1pxに拡大して描画(視認性のため) ③目視・画像比較は未実施(合成データ) ④候補overlay併用・詳細読込中の白抜けの定量は未計測(alpha保持の実装のみ。detailSeq で atlas 表示継続を確認) ⑤第41のバッファ最適化とは未比較・未統合 ⑥実データbin・実GPU・`npm test`全体は未実施。
+- 再現: `node tools/shared-city/osaka24-fast-pack.mjs --out /tmp/syn600k.bin --synthetic 600000` → `node tools/shared-city/osaka24-atlas-check.mjs --cesium <Cesium 1.121.1 Build/Cesium> --bin /tmp/syn600k.bin --out <新規json> --qs '&atlas=1'`(従来は `--qs ''`)。試験: `node --test tests/osaka24-atlas.test.cjs`。
+- 権利/公開: 実データ・座標・ID・画像は保存せず(合成の集計のみ)。R2・Secrets・workflow・有料API・preview・main変更なし。

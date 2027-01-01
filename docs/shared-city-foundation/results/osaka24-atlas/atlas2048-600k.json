@@ -1,0 +1,134 @@
+{
+ "when": "2027-01-01T23:55:25.868Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "synthetic": true,
+ "qs": "&atlas=1",
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "readyWallMs": 5565,
+  "fast": {
+   "state": "ready",
+   "count": 600000,
+   "tiles": 300,
+   "prims": 0,
+   "mode": "overview",
+   "switches": 0,
+   "buildMs": 2447,
+   "firstMs": 3008,
+   "fetchMs": 561,
+   "bytes": 7206582,
+   "error": null,
+   "detailWards": 0,
+   "atlasDrawMs": 3007,
+   "atlasBlobMs": 3007,
+   "atlasProvMs": 3007,
+   "atlas": {
+    "px": [
+     2048,
+     1878
+    ],
+    "metersPerPx": 11.72,
+    "drawn": 600000,
+    "rect": "geographic(linear in znorth-neg-v1 local x/z)"
+   },
+   "readyMs": 3008
+  },
+  "globeTilesLoadedAfterReadyMs": 3126,
+  "plateauReqsOverview": 0,
+  "layers": {
+   "imagery": 1,
+   "prims": 0,
+   "fastPrims": 0
+  },
+  "overview_static": {
+   "elapsedMs": 4009,
+   "frames": 30,
+   "fps": 7.48,
+   "p50": 133.3,
+   "p95": 250,
+   "longTasks": 0,
+   "longTaskMs": 0
+  },
+  "drag": {
+   "elapsedMs": 6466,
+   "frames": 46,
+   "fps": 7.11,
+   "p50": 133.3,
+   "p95": 250,
+   "longTasks": 2,
+   "longTaskMs": 700,
+   "moves": 38
+  },
+  "wheel": {
+   "elapsedMs": 4752,
+   "frames": 31,
+   "fps": 6.52,
+   "p50": 133.3,
+   "p95": 183.3,
+   "longTasks": 32,
+   "longTaskMs": 4004
+  },
+  "clickEvents": 1,
+  "clickDbg": {
+   "rect": [
+    0,
+    52,
+    1280,
+    748
+   ],
+   "client": [
+    1280,
+    748
+   ],
+   "again": true,
+   "last": false,
+   "infoDisplay": "none"
+  },
+  "click": {
+   "found": true,
+   "ok": false,
+   "topEl": "CANVAS#."
+  },
+  "detailSeq": [
+   {
+    "mode": "detail",
+    "atlasShow": true,
+    "detailWards": 22
+   },
+   {
+    "mode": "detail",
+    "atlasShow": true,
+    "detailWards": 22
+   },
+   {
+    "mode": "detail",
+    "atlasShow": true,
+    "detailWards": 22
+   },
+   {
+    "mode": "detail",
+    "atlasShow": true,
+    "detailWards": 22
+   },
+   {
+    "mode": "detail",
+    "atlasShow": true,
+    "detailWards": 22
+   },
+   {
+    "mode": "detail",
+    "atlasShow": true,
+    "detailWards": 22
+   }
+  ],
+  "plateauReqsAfterZoom": 125,
+  "back": {
+   "mode": "overview",
+   "switches": 4,
+   "atlasShow": true,
+   "atlasAlpha": 1
+  },
+  "shot": "saved(合成データ・非公開・git外)"
+ }
+}

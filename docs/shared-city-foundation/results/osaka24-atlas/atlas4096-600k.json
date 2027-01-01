@@ -1,12 +1,12 @@
 {
- "when": "2027-01-01T23:45:16.525Z",
+ "when": "2027-01-01T23:56:11.008Z",
  "gpuClass": "headless-swiftshader(実GPU未検証)",
  "synthetic": true,
- "qs": "&atlas=1",
+ "qs": "&atlas=1&atlaspx=4096",
  "jsErrors": 0,
  "errTexts": [],
  "steps": {
-  "readyWallMs": 49295,
+  "readyWallMs": 11097,
   "fast": {
    "state": "ready",
    "count": 600000,
@@ -14,14 +14,15 @@
    "prims": 0,
    "mode": "overview",
    "switches": 0,
-   "buildMs": 45630,
-   "firstMs": 46130,
-   "fetchMs": 499,
+   "buildMs": 8558,
+   "firstMs": 9034,
+   "fetchMs": 475,
    "bytes": 7206582,
    "error": null,
    "detailWards": 0,
-   "atlasDrawMs": 2068,
-   "atlasBytes": 10311720,
+   "atlasDrawMs": 9033,
+   "atlasBlobMs": 9033,
+   "atlasProvMs": 9033,
    "atlas": {
     "px": [
      4096,
@@ -29,11 +30,11 @@
     ],
     "metersPerPx": 5.86,
     "drawn": 600000,
-    "bytes": 10311720,
     "rect": "geographic(linear in znorth-neg-v1 local x/z)"
    },
-   "readyMs": 46130
+   "readyMs": 9034
   },
+  "globeTilesLoadedAfterReadyMs": 32015,
   "plateauReqsOverview": 0,
   "layers": {
    "imagery": 1,
@@ -41,70 +42,87 @@
    "fastPrims": 0
   },
   "overview_static": {
-   "elapsedMs": 4009,
-   "frames": 30,
-   "fps": 7.48,
-   "p50": 116.7,
-   "p95": 283.4,
+   "elapsedMs": 4005,
+   "frames": 31,
+   "fps": 7.74,
+   "p50": 133.3,
+   "p95": 266.6,
    "longTasks": 0,
    "longTaskMs": 0
   },
   "drag": {
-   "elapsedMs": 6490,
-   "frames": 45,
-   "fps": 6.93,
+   "elapsedMs": 6469,
+   "frames": 47,
+   "fps": 7.27,
    "p50": 133.3,
-   "p95": 233.3,
+   "p95": 250,
    "longTasks": 2,
-   "longTaskMs": 667,
+   "longTaskMs": 669,
    "moves": 41
   },
   "wheel": {
-   "elapsedMs": 4752,
+   "elapsedMs": 4962,
    "frames": 33,
-   "fps": 6.94,
+   "fps": 6.65,
    "p50": 133.3,
-   "p95": 166.6,
+   "p95": 200,
    "longTasks": 30,
-   "longTaskMs": 3763
+   "longTaskMs": 4139
+  },
+  "clickEvents": 1,
+  "clickDbg": {
+   "rect": [
+    0,
+    52,
+    1280,
+    748
+   ],
+   "client": [
+    1280,
+    748
+   ],
+   "again": true,
+   "last": false,
+   "infoDisplay": "none"
   },
   "click": {
    "found": true,
-   "ok": false
+   "ok": false,
+   "topEl": "CANVAS#."
   },
   "detailSeq": [
    {
     "mode": "detail",
     "atlasShow": true,
-    "detailWards": 20
+    "detailWards": 17
    },
    {
     "mode": "detail",
     "atlasShow": true,
-    "detailWards": 20
+    "detailWards": 17
    },
    {
     "mode": "detail",
     "atlasShow": true,
-    "detailWards": 20
+    "detailWards": 17
    },
    {
     "mode": "detail",
     "atlasShow": true,
-    "detailWards": 20
+    "detailWards": 17
    },
    {
     "mode": "detail",
     "atlasShow": true,
-    "detailWards": 20
+    "detailWards": 17
    },
    {
     "mode": "detail",
     "atlasShow": true,
-    "detailWards": 20
+    "detailWards": 17
    }
   ],
-  "plateauReqsAfterZoom": 119,
+  "plateauReqsAfterZoom": 118,
   "back": {
    "mode": "overview",
    "switches": 4,

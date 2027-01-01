@@ -1,0 +1,124 @@
+{
+ "when": "2027-01-01T23:57:31.011Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "synthetic": true,
+ "qs": "",
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "readyWallMs": 11824,
+  "fast": {
+   "state": "ready",
+   "count": 600000,
+   "tiles": 300,
+   "prims": 300,
+   "mode": "overview",
+   "switches": 0,
+   "buildMs": 8602,
+   "firstMs": 466,
+   "fetchMs": 459,
+   "bytes": 7206582,
+   "error": null,
+   "detailWards": 0,
+   "roofPrims": 300,
+   "readyMs": 9062,
+   "farLod": true
+  },
+  "globeTilesLoadedAfterReadyMs": 11398,
+  "plateauReqsOverview": 0,
+  "layers": {
+   "imagery": 0,
+   "prims": 600,
+   "fastPrims": 300
+  },
+  "overview_static": {
+   "elapsedMs": 4003,
+   "frames": 5,
+   "fps": 1.25,
+   "p50": 783.3,
+   "p95": 816.7,
+   "longTasks": 0,
+   "longTaskMs": 0
+  },
+  "drag": {
+   "elapsedMs": 8421,
+   "frames": 9,
+   "fps": 1.07,
+   "p50": 766.6,
+   "p95": 1583.2,
+   "longTasks": 2,
+   "longTaskMs": 3937,
+   "moves": 6
+  },
+  "wheel": {
+   "elapsedMs": 17769,
+   "frames": 16,
+   "fps": 0.9,
+   "p50": 783.2,
+   "p95": 2966.6,
+   "longTasks": 5,
+   "longTaskMs": 9057
+  },
+  "clickEvents": 1,
+  "clickDbg": {
+   "rect": [
+    0,
+    52,
+    1280,
+    748
+   ],
+   "client": [
+    1280,
+    748
+   ],
+   "again": true,
+   "last": false,
+   "infoDisplay": "none"
+  },
+  "click": {
+   "found": true,
+   "ok": false,
+   "topEl": "CANVAS#."
+  },
+  "detailSeq": [
+   {
+    "mode": "detail",
+    "atlasShow": null,
+    "detailWards": 8
+   },
+   {
+    "mode": "detail",
+    "atlasShow": null,
+    "detailWards": 8
+   },
+   {
+    "mode": "detail",
+    "atlasShow": null,
+    "detailWards": 8
+   },
+   {
+    "mode": "detail",
+    "atlasShow": null,
+    "detailWards": 8
+   },
+   {
+    "mode": "detail",
+    "atlasShow": null,
+    "detailWards": 8
+   },
+   {
+    "mode": "detail",
+    "atlasShow": null,
+    "detailWards": 8
+   }
+  ],
+  "plateauReqsAfterZoom": 90,
+  "back": {
+   "mode": "overview",
+   "switches": 2,
+   "atlasShow": null,
+   "atlasAlpha": null
+  },
+  "shot": "saved(合成データ・非公開・git外)"
+ }
+}

@@ -87,7 +87,7 @@
       const h = data.header, O = h.origin, rad = Math.PI / 180, TS = h.tileSize, QP = h.quant.pos, QS = h.quant.size, QH = h.quant.height;
       let minTx = 1e9, maxTx = -1e9, minTz = 1e9, maxTz = -1e9; for (const t of h.tiles) { minTx = Math.min(minTx, t[0]); maxTx = Math.max(maxTx, t[0]); minTz = Math.min(minTz, t[1]); maxTz = Math.max(maxTz, t[1]); }
       const X0 = minTx * TS, Z0 = minTz * TS, EX = (maxTx + 1) * TS - X0, EZ = (maxTz + 1) * TS - Z0;
-      const maxPx = Math.max(512, Math.min(8192, Number(o.atlasPx || (/[?&]atlaspx=(\d+)/.exec(typeof location !== 'undefined' ? location.search : '') || [])[1] || 4096)));
+      const maxPx = Math.max(512, Math.min(8192, Number(o.atlasPx || (/[?&]atlaspx=(\d+)/.exec(typeof location !== 'undefined' ? location.search : '') || [])[1] || 2048)));
       const sc = maxPx / Math.max(EX, EZ), W = Math.max(1, Math.ceil(EX * sc)), H = Math.max(1, Math.ceil(EZ * sc));
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); if (!g) throw new Error('canvas 2d unavailable');
       const NB = 16, cols = []; for (let b = 0; b < NB; b++) { const sv = (b + 0.5) / NB; const a = [143, 154, 180], bb = [143, 211, 255], c = [255, 180, 84];
@@ -108,12 +108,16 @@
       }
       if (destroyed) return;
       st.atlasDrawMs = Math.round(performance.now() - T0);
-      const blob = await new Promise((res, rej) => cv.toBlob((b) => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
-      const url = URL.createObjectURL(blob); st.atlasBytes = blob.size;
+      // PNG/WebP へ符号化せず Canvas をそのままテクスチャに渡す(SwiftShader で PNG 化に約35秒かかったため)。1タイルだけの独自 ImageryProvider。
+      st.atlasBlobMs = Math.round(performance.now() - T0);
       const lon = (x) => O.centerLon + x / (O.metersPerDegree * Math.cos(O.centerLat * rad)), lat = (z) => O.centerLat - z / O.metersPerDegree;
       const rect = Cesium.Rectangle.fromDegrees(lon(X0), lat(Z0 + EZ), lon(X0 + EX), lat(Z0));
-      const prov = await Cesium.SingleTileImageryProvider.fromUrl(url, { rectangle: rect, credit: new Cesium.Credit('簡略3D: 回転矩形近似(遠景は平面・PLATEAU 2025 加工)', true) });
-      atlasLayer = scene.imageryLayers.addImageryProvider(prov); atlasLayer._lcOsaka24 = true; atlasLayer.show = !detail; st.atlas = { px: [W, H], metersPerPx: +(1 / sc).toFixed(2), drawn, bytes: blob.size, rect: 'geographic(linear in znorth-neg-v1 local x/z)' };
+      const tiling = new Cesium.GeographicTilingScheme({ rectangle: rect, numberOfLevelZeroTilesX: 1, numberOfLevelZeroTilesY: 1 });
+      const credit = new Cesium.Credit('簡略3D: 回転矩形近似(遠景は平面・PLATEAU 2025 加工)', true), errorEvent = new Cesium.Event();
+      const prov = { rectangle: rect, tilingScheme: tiling, tileWidth: W, tileHeight: H, minimumLevel: 0, maximumLevel: 0, tileDiscardPolicy: undefined, credit, errorEvent, hasAlphaChannel: true, proxy: undefined, ready: true,
+        readyEvent: undefined, requestImage: (x, y, level) => (x === 0 && y === 0 && level === 0 ? Promise.resolve(cv) : undefined), pickFeatures: () => undefined, isDestroyed: () => false, destroy() {} };
+      st.atlasProvMs = Math.round(performance.now() - T0);
+      atlasLayer = scene.imageryLayers.addImageryProvider(prov); atlasLayer._lcOsaka24 = true; atlasLayer.show = !detail; st.atlas = { px: [W, H], metersPerPx: +(1 / sc).toFixed(2), drawn, rect: 'geographic(linear in znorth-neg-v1 local x/z)' };
       scene.imageryLayers.raiseToTop(atlasLayer); scene.requestRender();
     }
     // 1区の公式LOD1: 視野(カメラ直下付近)の区だけ読み込む。全域表示中は一切要求しない。

@@ -32,6 +32,8 @@ try {
   const t0 = Date.now(); await page.send('Page.navigate', { url });
   let fs2 = null; for (let i = 0; i < 900; i++) { await sleep(400); fs2 = await ev(`window.__osaka24fast?JSON.parse(JSON.stringify(window.__osaka24fast.state)):null`).catch(() => null); if (fs2 && (fs2.state === 'ready' || fs2.state === 'error')) break; }
   R.steps.readyWallMs = Date.now() - t0; R.steps.fast = fs2;
+  // atlas 追加後、最初に画面へ反映(globe.tilesLoaded かつフレーム進行)されるまで
+  { const tg = Date.now(); let done = false; for (let i = 0; i < 300 && !done; i++) { done = await ev(`(()=>{const s=window.__osaka24.viewer.scene;s.requestRender();return s.globe.tilesLoaded})()`).catch(() => false); if (!done) await sleep(500); } R.steps.globeTilesLoadedAfterReadyMs = done ? Date.now() - tg : null; }
   await ev(HOOK); await sleep(2500);
   await ev('window.__osaka24.homeOblique()'); await sleep(2000);
   R.steps.plateauReqsOverview = reqs.plateau;
@@ -48,7 +50,7 @@ try {
   await ev('window.__osaka24.homeOblique()'); await sleep(2000);
   // 簡略クリック(属性)
   const pt = await ev(`(()=>{const v=window.__osaka24.viewer,s=v.scene,W=s.canvas.clientWidth,H=s.canvas.clientHeight,f=window.__osaka24fast;for(let y=H*.3;y<H*.9;y+=10)for(let x=W*.2;x<W*.85;x+=10){if(f.pickBuilding(new Cesium.Cartesian2(x,y)))return {x,y}}return null})()`);
-  if (pt) { await mouse('mouseMoved', pt.x, pt.y); await mouse('mousePressed', pt.x, pt.y); await mouse('mouseReleased', pt.x, pt.y); await sleep(500); R.steps.click = { found: true, ok: await ev('!!(window.__lastFastPick&&window.__lastFastPick.height>0)') }; } else R.steps.click = { found: false };
+  if (pt) { await ev(`window.__ck=0;window.__osaka24.viewer.scene.canvas.addEventListener('click',()=>{window.__ck++},true)`); await sleep(300); await mouse('mouseMoved', pt.x, pt.y); await sleep(100); await mouse('mousePressed', pt.x, pt.y); await sleep(60); await mouse('mouseReleased', pt.x, pt.y); await sleep(800); R.steps.clickEvents = await ev('window.__ck'); R.steps.clickDbg = await ev(`(()=>{const c=window.__osaka24.viewer.scene.canvas,r=c.getBoundingClientRect();return {rect:[r.left,r.top,r.width,r.height],client:[c.clientWidth,c.clientHeight],again:!!window.__osaka24fast.pickBuilding(new Cesium.Cartesian2(${pt.x},${pt.y})),last:!!window.__lastFastPick,infoDisplay:(document.getElementById('o24fastinfo')||{style:{}}).style.display}})()`); R.steps.click = { found: true, ok: await ev('!!(window.__lastFastPick&&window.__lastFastPick.height>0)'), topEl: await ev(`(()=>{const e=document.elementFromPoint(${pt.x},${pt.y});return e?e.tagName+'#'+e.id+'.'+String(e.className).slice(0,30):null})()`) }; } else R.steps.click = { found: false };
   // 拡大→詳細→読込中の遠景保持→戻り
   await ev(`window.__osaka24.viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(135.5,34.69,2500),orientation:{heading:0,pitch:Cesium.Math.toRadians(-50),roll:0}})`);
   const seq = []; for (let i = 0; i < 6; i++) { await sleep(1000); seq.push(await ev(`(()=>{const f=window.__osaka24fast,L=f&&window.__osaka24fast;const al=window.__osaka24.viewer.scene.imageryLayers;let at=null;for(let i=0;i<al.length;i++)if(al.get(i)._lcOsaka24&&al.get(i)._lcHold!==undefined)at=al.get(i);return {mode:f.state.mode,atlasShow:at?at.show:null,detailWards:Object.keys(window.__osaka24.tsets).length}})()`)); }
