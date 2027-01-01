@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27103",
- "generatedAt": "2026-12-19T04:53:50.874Z",
+ "generatedAt": "2027-01-01T15:18:44.996Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -10,6 +10,7 @@
  "environment": "GitHub Actions (CI). 実GPUではない",
  "adopted": 0,
  "publishable": false,
+ "judgeVersion": "seamfix-1e-4-v1",
  "ward": "福島区",
  "boundary": {
   "source": "国土数値情報 N03 行政区域データ",
@@ -63,13 +64,15 @@
    "existing-contains-existing": 51
   }
  },
- "seconds": 89,
+ "seconds": 81,
  "mergedOverlayCounts": {
   "buildings": 324,
   "outsideWardCentroid": 1,
   "duplicateIds": 7,
   "heldByCrossChunkClass": 0,
   "notClassifiedExcluded": 164,
+  "heldByExistingOverlapGt5SourceIds": 0,
+  "overlapCheckMissingExistingChunks": 0,
   "reconcile": {
    "uniqueNew": 325,
    "inOverlay": 324,

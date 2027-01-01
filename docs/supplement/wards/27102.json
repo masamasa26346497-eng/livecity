@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27102",
- "generatedAt": "2026-12-28T13:24:48.246Z",
+ "generatedAt": "2027-01-01T15:17:18.403Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -10,6 +10,7 @@
  "environment": "GitHub Actions (CI). 実GPUではない",
  "adopted": 0,
  "publishable": false,
+ "judgeVersion": "seamfix-1e-4-v1",
  "ward": "都島区",
  "boundary": {
   "source": "国土数値情報 N03 行政区域データ",
@@ -64,7 +65,7 @@
    "existing-contains-existing": 159
   }
  },
- "seconds": 134,
+ "seconds": 104,
  "mergedOverlayCounts": {
   "buildings": 436,
   "outsideWardCentroid": 1,

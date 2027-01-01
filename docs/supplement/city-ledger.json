@@ -3,8 +3,8 @@
  "judgeVersionCurrent": "seamfix-1e-4-v1",
  "wards": 24,
  "byState": {
-  "stale-judge": 11,
-  "complete-chunks": 12,
+  "complete-chunks": 14,
+  "stale-judge": 9,
   "no-aggregate": 1
  },
  "totals": {
@@ -20,9 +20,9 @@
   {
    "wardCode": "27102",
    "ward": "都島区",
-   "state": "stale-judge",
-   "action": "run",
-   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
    "chunks": {
     "total": 14,
     "done": 14,
@@ -47,18 +47,18 @@
     "buildings": 4,
     "tiles": 0
    },
-   "aggregateGeneratedAt": "2026-12-28T13:24:48.246Z",
-   "judgeVersion": null,
-   "overlayOnDiskNow": false,
+   "aggregateGeneratedAt": "2027-01-01T15:17:18.403Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": true,
    "adopted": 0,
    "publishable": false
   },
   {
    "wardCode": "27103",
    "ward": "福島区",
-   "state": "stale-judge",
-   "action": "run",
-   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
    "chunks": {
     "total": 13,
     "done": 13,
@@ -83,9 +83,9 @@
     "buildings": 4,
     "tiles": 1
    },
-   "aggregateGeneratedAt": "2026-12-19T04:53:50.874Z",
-   "judgeVersion": null,
-   "overlayOnDiskNow": false,
+   "aggregateGeneratedAt": "2027-01-01T15:18:44.996Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": true,
    "adopted": 0,
    "publishable": false
   },
