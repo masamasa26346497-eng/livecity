@@ -1,0 +1,87 @@
+{
+ "when": "2027-01-01T14:41:39.574Z",
+ "overlayKind": "synthetic-fictional(実データではない)",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "apiReadyMs": 3510,
+  "boot": {
+   "visibleWards": 23,
+   "ms": null
+  },
+  "hiddenOldUi": true,
+  "supState": {
+   "state": "enabled"
+  },
+  "supCheckboxEnabled": true,
+  "topdown": {
+   "groundPx": {
+    "x": 640.0000000007376,
+    "y": 373.99961668440346
+   },
+   "roof30mShiftPx": 8.423490431720139e-10
+  },
+  "oblique": {
+   "roof30mShiftPx": 31.754163826904346
+  },
+  "supHit": true,
+  "supClick": true,
+  "supInfo": {
+   "hasUnadopted": true,
+   "hasHold": true
+  },
+  "officialHit": true,
+  "officialClick": true,
+  "toggle": {
+   "primsOn": 30,
+   "primsOff": 24,
+   "pickableWhenOff": false,
+   "pickableAfterOn": true
+  },
+  "back": {
+   "visibleWards": 24,
+   "ms": 3002
+  },
+  "road": {
+   "on": true,
+   "off": false
+  },
+  "staticPaths": [
+   "/mission#g-osaka-#ward-mvp.html",
+   "/mission#d-data/town-normalize.js",
+   "/mission#f-photo-select.js",
+   "/mission#k-poi-select.js",
+   "/mission#-towns.js",
+   "/mission#-seg-dedupe.js",
+   "/mission#-water-dedupe.js",
+   "/mission#f-facility-fastload.js",
+   "/mission#f-streaming.js",
+   "/mission#-view.js",
+   "/mission#g-perf.js",
+   "/mission#i-vec.js",
+   "/mission#k-viewcull.js",
+   "/mission#p-areacull.js",
+   "/mission#l-interaction.js",
+   "/mission#y-gfp.js",
+   "/mission#b-ward-groups.js",
+   "/mission#-footprints.js",
+   "/mission#e-places-ui-kit.js",
+   "/osaka#-core.js"
+  ],
+  "overlayRequests": 14
+ },
+ "pass": {
+  "boot24": false,
+  "back24": true,
+  "supConnected": true,
+  "supClick": true,
+  "officialClick": true,
+  "toggle": true,
+  "road": true,
+  "js0": true,
+  "oldRequests0": false,
+  "uiHidden": true
+ },
+ "ok": false
+}

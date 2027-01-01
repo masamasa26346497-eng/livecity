@@ -1,0 +1,66 @@
+{
+ "when": "2027-01-01T14:33:53.665Z",
+ "overlayKind": "synthetic-fictional(実データではない)",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "apiReadyMs": 4318,
+  "boot": {
+   "visibleWards": 24,
+   "ms": 123066
+  },
+  "hiddenOldUi": true,
+  "supState": {
+   "state": "enabled"
+  },
+  "supCheckboxEnabled": true,
+  "topdown": {
+   "groundPx": {
+    "x": 640.0000000007376,
+    "y": 373.99961668440346
+   },
+   "roof30mShiftPx": 8.423490431720139e-10
+  },
+  "oblique": {
+   "roof30mShiftPx": 31.754163826904346
+  },
+  "supHit": true,
+  "supClick": true,
+  "supInfo": {
+   "hasUnadopted": true,
+   "hasHold": true
+  },
+  "officialHit": true,
+  "officialClick": true,
+  "toggle": {
+   "primsOn": 30,
+   "primsOff": 24,
+   "pickableWhenOff": false,
+   "pickableAfterOn": true
+  },
+  "back": {
+   "visibleWards": 24,
+   "ms": 3004
+  },
+  "road": {
+   "on": true,
+   "off": false
+  },
+  "oldRequests": 5,
+  "overlayRequests": 14
+ },
+ "pass": {
+  "boot24": true,
+  "back24": true,
+  "supConnected": true,
+  "supClick": true,
+  "officialClick": true,
+  "toggle": true,
+  "road": true,
+  "js0": true,
+  "oldRequests0": false,
+  "uiHidden": true
+ },
+ "ok": false
+}
