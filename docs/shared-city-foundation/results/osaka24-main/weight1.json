@@ -1,0 +1,53 @@
+{
+ "when": "2027-01-01T13:04:32.860Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "res": {
+  "main-osaka24": {
+   "js": 0,
+   "scriptSec": 26.7,
+   "taskSec": 35.8,
+   "layoutSec": 0.1,
+   "jsHeapMB": 587,
+   "domNodes": 1744,
+   "raf": 1,
+   "scene": {
+    "primitives": 44,
+    "tilesets": 24,
+    "labelColl": 8,
+    "polyline": 6,
+    "entities": 0,
+    "imagery": 1
+   },
+   "intervals": null
+  },
+  "main-default": {
+   "js": 0,
+   "scriptSec": 37,
+   "taskSec": 38,
+   "layoutSec": 0.1,
+   "jsHeapMB": 44,
+   "domNodes": 1316,
+   "raf": 1.8,
+   "scene": null,
+   "intervals": null
+  },
+  "standalone-http": {
+   "js": 0,
+   "scriptSec": 20,
+   "taskSec": 28.9,
+   "layoutSec": 0.1,
+   "jsHeapMB": 846,
+   "domNodes": 932,
+   "raf": 1.8,
+   "scene": {
+    "primitives": 24,
+    "tilesets": 24,
+    "labelColl": 0,
+    "polyline": 0,
+    "entities": 0,
+    "imagery": 0
+   },
+   "intervals": null
+  }
+ }
+}

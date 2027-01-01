@@ -1,0 +1,174 @@
+{
+ "when": "2027-01-01T13:19:27.293Z",
+ "query": "?osaka24=1",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "apiReadyMs": 6226,
+  "mode": {
+   "state": "ready"
+  },
+  "bootTimeline": [
+   [
+    12867,
+    0,
+    0
+   ],
+   [
+    18386,
+    2,
+    11297
+   ],
+   [
+    23774,
+    4,
+    12746
+   ],
+   [
+    29253,
+    4,
+    13185
+   ],
+   [
+    34644,
+    4,
+    14507
+   ],
+   [
+    40271,
+    6,
+    16101
+   ],
+   [
+    45931,
+    6,
+    20973
+   ],
+   [
+    50938,
+    7,
+    22614
+   ]
+  ],
+  "bootVisibleWards": 7,
+  "boot24Ms": null,
+  "oldBuildingRequestsAtBoot": 1,
+  "sameOriginDataPaths": [
+   "/ext-3dtiles/index.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/manifest.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/roads.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/railways.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/waterways.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/parks.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/labels.json",
+   "/mission145-data/stations-24.local.json",
+   "/mission145-data/towns-24.local.json",
+   "/mission50-data/gsi-okawa-nakanoshima.json",
+   "/mission37d-data/sumiyoshi-facilities.json",
+   "/mission37d-data/sumiyoshi-towns.json",
+   "/mission37g-data/osaka-24-wards.json",
+   "/mission49-data/gsi-roadedge-sumiyoshi-9tile.json",
+   "/mission145-data/stations-24.json",
+   "/mission145-data/towns-24.json",
+   "/mission57-data/gsi-sumiyoshi-9tile.json",
+   "/mission37b-3dtiles/osaka-sumiyoshi-9tile/build-report.json",
+   "/mission49-data/gsi-roadedge-kita-sample.json",
+   "/mission40j-3dtiles/published.json",
+   "/favicon.ico",
+   "/mission37h-3dtiles/kita-sample/source.json",
+   "/mission37h-3dtiles/kita-sample/build-report.json",
+   "/mission37h-3dtiles/chuo-sample/source.json",
+   "/mission37h-3dtiles/chuo-sample/build-report.json",
+   "/mission37h-3dtiles/tennoji-sample/source.json",
+   "/mission37h-3dtiles/tennoji-sample/build-report.json",
+   "/mission37h-3dtiles/nishi-sample/source.json",
+   "/mission37h-3dtiles/nishi-sample/build-report.json",
+   "/mission38e-3dtiles/naniwa-mesh/source.json",
+   "/mission38e-3dtiles/naniwa-mesh/build-report.json",
+   "/mission38e-3dtiles/naniwa-mesh2/source.json",
+   "/mission38e-3dtiles/naniwa-mesh2/build-report.json"
+  ],
+  "heapMBAtBoot": 1867,
+  "oldTilesetsInScene": 0,
+  "zoomSelected24": 4,
+  "clickOk24": 0,
+  "hirano": {
+   "code": "27126",
+   "zoomSelected": 39,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  "chuo": {
+   "code": "27128",
+   "zoomSelected": 39,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  "backTimeline": []
+ },
+ "wards": [
+  {
+   "code": "27102",
+   "zoomSelected": 92,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  {
+   "code": "27123",
+   "zoomSelected": 39,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  {
+   "code": "27126",
+   "zoomSelected": 39,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  {
+   "code": "27128",
+   "zoomSelected": 39,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  }
+ ],
+ "fatal": "Cannot read properties of undefined (reading '1')",
+ "ok": false
+}

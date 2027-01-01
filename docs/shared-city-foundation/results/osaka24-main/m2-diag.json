@@ -1,0 +1,218 @@
+{
+ "when": "2027-01-01T13:14:12.547Z",
+ "query": "?osaka24=1",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "apiReadyMs": 28823,
+  "mode": {
+   "state": "ready"
+  },
+  "bootTimeline": [
+   [
+    34432,
+    0,
+    0
+   ],
+   [
+    39454,
+    3,
+    4207
+   ],
+   [
+    44692,
+    3,
+    7774
+   ],
+   [
+    49915,
+    3,
+    8684
+   ],
+   [
+    55214,
+    4,
+    14507
+   ],
+   [
+    60578,
+    6,
+    16101
+   ],
+   [
+    65583,
+    6,
+    17752
+   ],
+   [
+    70790,
+    6,
+    22595
+   ],
+   [
+    75944,
+    8,
+    28392
+   ],
+   [
+    81283,
+    9,
+    34346
+   ],
+   [
+    86292,
+    9,
+    38067
+   ],
+   [
+    91603,
+    10,
+    43308
+   ]
+  ],
+  "bootVisibleWards": 10,
+  "boot24Ms": null,
+  "oldBuildingRequestsAtBoot": 1,
+  "sameOriginDataPaths": [
+   "/ext-3dtiles/index.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/manifest.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/roads.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/railways.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/waterways.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/parks.json",
+   "/mission37c-layers/osaka-sumiyoshi-9tile/labels.json",
+   "/mission145-data/stations-24.local.json",
+   "/mission145-data/towns-24.local.json",
+   "/mission50-data/gsi-okawa-nakanoshima.json",
+   "/mission37d-data/sumiyoshi-facilities.json",
+   "/mission37d-data/sumiyoshi-towns.json",
+   "/mission37g-data/osaka-24-wards.json",
+   "/mission49-data/gsi-roadedge-sumiyoshi-9tile.json",
+   "/mission145-data/stations-24.json",
+   "/mission145-data/towns-24.json",
+   "/favicon.ico",
+   "/mission37b-3dtiles/osaka-sumiyoshi-9tile/build-report.json",
+   "/mission57-data/gsi-sumiyoshi-9tile.json",
+   "/mission49-data/gsi-roadedge-kita-sample.json",
+   "/mission40j-3dtiles/published.json",
+   "/mission37h-3dtiles/kita-sample/source.json",
+   "/mission37h-3dtiles/kita-sample/build-report.json",
+   "/mission37h-3dtiles/chuo-sample/source.json",
+   "/mission37h-3dtiles/chuo-sample/build-report.json",
+   "/mission37h-3dtiles/tennoji-sample/source.json",
+   "/mission37h-3dtiles/tennoji-sample/build-report.json",
+   "/mission37h-3dtiles/nishi-sample/source.json",
+   "/mission37h-3dtiles/nishi-sample/build-report.json",
+   "/mission38e-3dtiles/naniwa-mesh/source.json",
+   "/mission38e-3dtiles/naniwa-mesh/build-report.json",
+   "/mission38e-3dtiles/naniwa-mesh2/source.json",
+   "/mission38e-3dtiles/naniwa-mesh2/build-report.json"
+  ],
+  "heapMBAtBoot": 2308,
+  "oldTilesetsInScene": 0,
+  "zoomSelected24": 6,
+  "clickOk24": 0,
+  "hirano": {
+   "code": "27126",
+   "zoomSelected": 19,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  "chuo": {
+   "code": "27128",
+   "zoomSelected": 39,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  "backTimeline": []
+ },
+ "wards": [
+  {
+   "code": "27102",
+   "zoomSelected": 92,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  {
+   "code": "27107",
+   "zoomSelected": 1574,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  {
+   "code": "27123",
+   "zoomSelected": 20,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  {
+   "code": "27124",
+   "zoomSelected": 1390,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  {
+   "code": "27126",
+   "zoomSelected": 19,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  },
+  {
+   "code": "27128",
+   "zoomSelected": 39,
+   "hitFound": true,
+   "clickOk": false,
+   "state": {
+    "status": "ready",
+    "failed": 0,
+    "everVisible": true,
+    "err": null
+   }
+  }
+ ],
+ "fatal": "Cannot read properties of undefined (reading '1')",
+ "ok": false
+}

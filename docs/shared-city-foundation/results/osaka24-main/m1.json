@@ -1,0 +1,476 @@
+{
+ "when": "2027-01-01T12:46:31.228Z",
+ "query": "?osaka24=1",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "apiReadyMs": 5257,
+  "mode": {
+   "state": "ready"
+  },
+  "bootTimeline": [
+   [
+    12085,
+    0,
+    0
+   ],
+   [
+    17277,
+    2,
+    3686
+   ],
+   [
+    22598,
+    3,
+    11675
+   ],
+   [
+    27676,
+    3,
+    13207
+   ],
+   [
+    32681,
+    4,
+    14296
+   ],
+   [
+    38307,
+    5,
+    15120
+   ],
+   [
+    43419,
+    6,
+    16101
+   ],
+   [
+    48427,
+    6,
+    18186
+   ],
+   [
+    53434,
+    6,
+    21634
+   ],
+   [
+    58441,
+    8,
+    28215
+   ],
+   [
+    63599,
+    9,
+    36014
+   ],
+   [
+    68811,
+    10,
+    41916
+   ],
+   [
+    73817,
+    11,
+    45559
+   ],
+   [
+    78823,
+    11,
+    48623
+   ],
+   [
+    83831,
+    12,
+    52377
+   ],
+   [
+    88832,
+    12,
+    57584
+   ],
+   [
+    93842,
+    13,
+    58083
+   ],
+   [
+    98848,
+    14,
+    65171
+   ],
+   [
+    104219,
+    14,
+    68779
+   ],
+   [
+    109225,
+    14,
+    73265
+   ],
+   [
+    114355,
+    15,
+    79262
+   ],
+   [
+    119356,
+    15,
+    79407
+   ],
+   [
+    124742,
+    16,
+    80481
+   ],
+   [
+    129747,
+    16,
+    82755
+   ],
+   [
+    134754,
+    16,
+    84740
+   ],
+   [
+    139760,
+    17,
+    85775
+   ],
+   [
+    144971,
+    18,
+    91225
+   ],
+   [
+    149972,
+    18,
+    93779
+   ],
+   [
+    154979,
+    18,
+    95577
+   ],
+   [
+    159986,
+    19,
+    97101
+   ]
+  ],
+  "bootVisibleWards": 19,
+  "boot24Ms": null,
+  "oldBuildingRequestsAtBoot": 1,
+  "heapMBAtBoot": 1343,
+  "oldTilesetsInScene": 0,
+  "zoomSelected24": 22,
+  "clickOk24": 3,
+  "hirano": {
+   "code": "27126",
+   "zoomSelected": 39,
+   "clickOk": false
+  },
+  "chuo": {
+   "code": "27128",
+   "zoomSelected": 7986,
+   "clickOk": false
+  },
+  "backTimeline": [
+   [
+    5028,
+    23,
+    113491
+   ],
+   [
+    10041,
+    23,
+    113491
+   ],
+   [
+    15047,
+    23,
+    113491
+   ],
+   [
+    20053,
+    23,
+    113491
+   ],
+   [
+    25060,
+    23,
+    114208
+   ],
+   [
+    30088,
+    23,
+    115864
+   ],
+   [
+    35348,
+    23,
+    109633
+   ],
+   [
+    40759,
+    23,
+    108345
+   ],
+   [
+    45931,
+    23,
+    111131
+   ],
+   [
+    51230,
+    23,
+    113300
+   ],
+   [
+    56532,
+    23,
+    114479
+   ],
+   [
+    61542,
+    23,
+    115185
+   ],
+   [
+    66546,
+    23,
+    121919
+   ],
+   [
+    71551,
+    23,
+    126779
+   ],
+   [
+    76557,
+    23,
+    127589
+   ],
+   [
+    81573,
+    23,
+    130991
+   ],
+   [
+    86585,
+    23,
+    133500
+   ],
+   [
+    91591,
+    23,
+    136098
+   ],
+   [
+    96897,
+    23,
+    137548
+   ],
+   [
+    101902,
+    23,
+    135204
+   ],
+   [
+    106912,
+    23,
+    133729
+   ],
+   [
+    111919,
+    23,
+    127585
+   ],
+   [
+    116925,
+    23,
+    128032
+   ],
+   [
+    121932,
+    23,
+    128032
+   ]
+  ],
+  "backVisibleWards": 23,
+  "back24Ms": null,
+  "oldBuildingRequestsEnd": 1,
+  "netClasses": {
+   "ext:cdn.jsdelivr.net": 126,
+   "same:mission37d-data": 3,
+   "same:missionN-towns.js": 1,
+   "same:mission37k-poi-select.js": 1,
+   "same:mission37f-photo-select.js": 1,
+   "same:mission51-seg-dedupe.js": 1,
+   "same:mission52-water-dedupe.js": 1,
+   "same:mission38f-facility-fastload.js": 1,
+   "same:mission45f-streaming.js": 1,
+   "same:mission78-view.js": 1,
+   "same:mission45i-vec.js": 1,
+   "same:mission45g-perf.js": 1,
+   "same:mission45k-viewcull.js": 1,
+   "same:mission45p-areacull.js": 1,
+   "same:mission45y-gfp.js": 1,
+   "same:mission45l-interaction.js": 1,
+   "same:missionNb-ward-groups.js": 1,
+   "same:missionN-footprints.js": 1,
+   "same:mission37e-places-ui-kit.js": 1,
+   "same:ext-3dtiles": 1,
+   "same:mission37c-layers": 6,
+   "same:osaka24-core.js": 1,
+   "ext:assets.cms.plateau.reearth.io": 66,
+   "same:missionN-data": 4,
+   "same:mission50-data": 2,
+   "same:mission37g-data": 1,
+   "same:mission49-data": 2,
+   "same:favicon.ico": 1,
+   "same:mission57-data": 1,
+   "same:mission37b-3dtiles": 1,
+   "same:mission40j-3dtiles": 1,
+   "same:mission37h-3dtiles": 8,
+   "ext:cyberjapandata.gsi.go.jp": 5,
+   "same:mission38e-3dtiles": 4
+  },
+  "heapMBEnd": 2537,
+  "lastError": null
+ },
+ "wards": [
+  {
+   "code": "27102",
+   "zoomSelected": 92,
+   "clickOk": false
+  },
+  {
+   "code": "27103",
+   "zoomSelected": 6026,
+   "clickOk": false
+  },
+  {
+   "code": "27104",
+   "zoomSelected": 1750,
+   "clickOk": false
+  },
+  {
+   "code": "27106",
+   "zoomSelected": 6824,
+   "clickOk": false
+  },
+  {
+   "code": "27107",
+   "zoomSelected": 18,
+   "clickOk": false
+  },
+  {
+   "code": "27108",
+   "zoomSelected": 5060,
+   "clickOk": false
+  },
+  {
+   "code": "27109",
+   "zoomSelected": 5576,
+   "clickOk": false
+  },
+  {
+   "code": "27111",
+   "zoomSelected": 4091,
+   "clickOk": true
+  },
+  {
+   "code": "27113",
+   "zoomSelected": 3356,
+   "clickOk": false
+  },
+  {
+   "code": "27114",
+   "zoomSelected": 1897,
+   "clickOk": false
+  },
+  {
+   "code": "27115",
+   "zoomSelected": 7472,
+   "clickOk": false
+  },
+  {
+   "code": "27116",
+   "zoomSelected": 6749,
+   "clickOk": false
+  },
+  {
+   "code": "27117",
+   "zoomSelected": 4852,
+   "clickOk": false
+  },
+  {
+   "code": "27118",
+   "zoomSelected": 97,
+   "clickOk": false
+  },
+  {
+   "code": "27119",
+   "zoomSelected": 5768,
+   "clickOk": false
+  },
+  {
+   "code": "27120",
+   "zoomSelected": 633,
+   "clickOk": true
+  },
+  {
+   "code": "27121",
+   "zoomSelected": 7108,
+   "clickOk": false
+  },
+  {
+   "code": "27122",
+   "zoomSelected": 13894,
+   "clickOk": true
+  },
+  {
+   "code": "27123",
+   "zoomSelected": 0,
+   "clickOk": false
+  },
+  {
+   "code": "27124",
+   "zoomSelected": 0,
+   "clickOk": false
+  },
+  {
+   "code": "27125",
+   "zoomSelected": 1356,
+   "clickOk": false
+  },
+  {
+   "code": "27126",
+   "zoomSelected": 39,
+   "clickOk": false
+  },
+  {
+   "code": "27127",
+   "zoomSelected": 19,
+   "clickOk": false
+  },
+  {
+   "code": "27128",
+   "zoomSelected": 7986,
+   "clickOk": false
+  }
+ ],
+ "pass": {
+  "boot24": false,
+  "zoom24": false,
+  "click24": false,
+  "back24": false,
+  "oldRequests0": false,
+  "js0": true
+ },
+ "ok": false
+}

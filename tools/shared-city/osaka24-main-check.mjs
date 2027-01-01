@@ -31,19 +31,21 @@ try {
   for (let s = 0; s < bootWait; s += 5) { await sleep(5000); const v = await nvis(); tl.push([Date.now() - t0, v.wards, v.features]); if (v.wards >= 24) break; }
   R.steps.bootTimeline = tl; R.steps.bootVisibleWards = tl[tl.length - 1][1]; R.steps.boot24Ms = tl[tl.length - 1][1] >= 24 ? tl[tl.length - 1][0] : null;
   R.steps.oldBuildingRequestsAtBoot = await oldReq();
+  R.steps.sameOriginDataPaths = await ev(`[...new Set(performance.getEntriesByType('resource').map(e=>{try{const u=new URL(e.name);return u.origin===location.origin&&!/\\.js$/.test(u.pathname)?u.pathname.replace(/[0-9]{5,}/g,'N'):null}catch(_){return null}}).filter(Boolean))]`);
   R.steps.heapMBAtBoot = await ev('Math.round((performance.memory&&performance.memory.usedJSHeapSize||0)/1048576)');
   R.steps.oldTilesetsInScene = await ev(`(window.viewer||window.__osaka24.viewer).scene.primitives._primitives.filter(p=>p.tilesLoaded!==undefined&&!p._lcOsaka24).length`);
-  const codes = await ev('Object.keys(window.__osaka24.tsets)');
+  const only = opt('only', ''); const codes = (await ev('Object.keys(window.__osaka24.tsets)')).filter((c) => !only || only.split(',').includes(c));
   const wait = Number(opt('ward-wait', 25));
   for (const c of codes) {
-    const w = { code: c, zoomSelected: 0, clickOk: false };
+    const w = { code: c, zoomSelected: 0, hitFound: false, clickOk: false };
     await ev(`(()=>{const o=window.__osaka24,t=o.tsets['${c}'],C=o.viewer.camera;C.lookAt(t.boundingSphere.center,new Cesium.HeadingPitchRange(0,Cesium.Math.toRadians(-45),2500));C.lookAtTransform(Cesium.Matrix4.IDENTITY);o.viewer.scene.requestRender();})()`);
     for (let s = 0; s < wait; s++) { await sleep(1000); w.zoomSelected = await nsel(c); if (w.zoomSelected > 0) break; }
+    w.state = await ev(`(()=>{const s=window.__osaka24.state['${c}'];return s?{status:s.status,failed:s.failed,everVisible:s.everVisible,err:s.err||null}:null})()`);
     if (w.zoomSelected > 0) {
       await sleep(1500);
-      const hit = await ev(`(()=>{const s=window.__osaka24.viewer.scene,W=s.canvas.clientWidth,H=s.canvas.clientHeight;for(let y=H*0.3;y<H*0.9;y+=20)for(let x=W*0.25;x<W*0.85;x+=20){const p=s.pick(new Cesium.Cartesian2(x,y));if(p&&p.tileset&&p.tileset._lcOsaka24&&p.tileset===window.__osaka24.tsets['${c}'])return {x,y};}return null})()`);
-      if (hit) { for (const ty of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: ty, x: hit.x, y: hit.y, button: ty === 'mouseMoved' ? 'none' : 'left', clickCount: ty === 'mouseMoved' ? 0 : 1 }); await sleep(600);
-        w.clickOk = await ev('!!(window.__lastOsaka24Pick&&window.__lastOsaka24Pick.id)'); await ev('window.__lastOsaka24Pick=null'); }
+      const hit = await ev(`(()=>{const s=window.__osaka24.viewer.scene,W=s.canvas.clientWidth,H=s.canvas.clientHeight;for(let y=H*0.3;y<H*0.9;y+=20)for(let x=W*0.25;x<W*0.85;x+=20){const rc=s.canvas.getBoundingClientRect();const el=document.elementFromPoint(x+rc.left,y+rc.top);if(!el||el!==s.canvas)continue;const p=s.pick(new Cesium.Cartesian2(x,y));if(p&&p.tileset&&p.tileset._lcOsaka24&&p.tileset===window.__osaka24.tsets['${c}'])return {x:x+rc.left,y:y+rc.top};}return null})()`);
+      w.hitFound = !!hit;
+      if (hit) { for (const ty of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: ty, x: hit.x, y: hit.y, button: ty === 'mouseMoved' ? 'none' : 'left', clickCount: ty === 'mouseMoved' ? 0 : 1 }); for (let k = 0; k < 20 && !w.clickOk; k++) { await sleep(500); w.clickOk = await ev('!!(window.__lastOsaka24Pick&&window.__lastOsaka24Pick.id)'); } await ev('window.__lastOsaka24Pick=null'); }
     }
     R.wards.push(w);
   }
