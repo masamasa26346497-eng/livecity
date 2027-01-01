@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>大阪市24区 建物照合ビュー（補完候補の検収用）</title>
+<style>
+:root{--bg:#0c1220;--panel:#121a2bee;--line:#26324c;--ink:#e8edf6;--sub:#9aa7bf;--acc:#f2c879;--cand:#ff3df0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#cv.drag{cursor:grabbing}
+header{position:fixed;left:12px;top:12px;right:12px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;backdrop-filter:blur(6px);pointer-events:auto}
+h1{font-size:15px;margin:0 0 2px;letter-spacing:.04em;font-weight:600}
+.sub{color:var(--sub);font-size:12px}
+#side{position:fixed;left:12px;top:78px;bottom:64px;width:236px;display:flex;flex-direction:column;gap:10px;z-index:4;pointer-events:none}
+#side .card{pointer-events:auto}
+#wards{overflow:auto;flex:1;min-height:80px}
+#wards button{display:flex;justify-content:space-between;width:100%;background:none;border:0;color:var(--ink);padding:5px 8px;border-radius:7px;font:inherit;cursor:pointer;text-align:left}
+#wards button:hover{background:#1c2740}
+#wards button.on{background:#2b3a5e;color:var(--acc)}
+#wards small{color:var(--sub)}
+button.b,label.b{background:#1c2740;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer;display:inline-block}
+button.b:hover,label.b:hover{background:#26355a}
+button.b:disabled{opacity:.4;cursor:default}
+#zoom{position:fixed;right:12px;bottom:76px;display:flex;flex-direction:column;gap:6px;z-index:5}
+#zoom button{width:40px;height:40px;font-size:20px;padding:0}
+#info{position:fixed;right:12px;top:78px;width:290px;max-height:45vh;overflow:auto;z-index:5;display:none}
+#info h2{font-size:13px;margin:0 0 6px;color:var(--acc)}
+#info dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px}
+#info dt{color:var(--sub)}#info dd{margin:0;word-break:break-all}
+#foot{position:fixed;left:12px;right:12px;bottom:10px;z-index:4;font-size:11.5px;color:var(--sub);pointer-events:none;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#foot span{background:#0c1220cc;padding:3px 8px;border-radius:8px;pointer-events:auto}
+#foot a{color:var(--acc)}
+#msg{color:#ff9a9a;font-size:12px;margin-top:6px;min-height:1em;white-space:pre-wrap}
+#prog{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;text-align:center}
+#bar{width:260px;height:6px;background:#26324c;border-radius:4px;margin-top:8px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--cand);vertical-align:-1px;margin-right:4px}
+@media(max-width:720px){
+ #side{top:auto;bottom:64px;left:8px;right:8px;width:auto;max-height:34vh;flex-direction:row}
+ #side .card{flex:1;min-width:0}#wards{max-height:26vh}
+ #info{top:auto;bottom:calc(34vh + 72px);left:8px;right:8px;width:auto;max-height:28vh}
+ header{left:8px;right:8px;top:8px}#zoom{bottom:calc(34vh + 72px)}
+ #foot{bottom:4px;font-size:10.5px}
+}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<header>
+ <div class="card"><h1>大阪市24区 建物照合ビュー</h1><div class="sub">PLATEAU 大阪市2025 の全棟を簡略形で表示し、補完候補の位置を確認します（北が上）</div></div>
+</header>
+<aside id="side">
+ <div class="card">
+  <div class="sub">補完候補の照合（この端末内だけで処理。外部送信なし）</div>
+  <div class="row">
+   <label class="b">JSONを選ぶ<input id="file" type="file" accept=".json,application/json" hidden></label>
+   <button class="b" id="clear" disabled>解除</button>
+  </div>
+  <div class="row" id="ovrow" style="display:none">
+   <label><input type="checkbox" id="show" checked> <span class="sw"></span>候補を表示</label>
+  </div>
+  <div class="sub" id="ovcount"></div>
+  <div id="msg"></div>
+ </div>
+ <div class="card" id="wardcard"><div class="sub" style="margin-bottom:4px">区を選ぶ</div><div id="wards"></div></div>
+</aside>
+<div id="info" class="card"></div>
+<div id="zoom">
+ <button class="b" id="zi" aria-label="拡大">＋</button>
+ <button class="b" id="zo" aria-label="縮小">－</button>
+ <button class="b" id="za" aria-label="全域" style="font-size:12px">全域</button>
+</div>
+<div id="prog"><div id="ptxt">読み込み中…</div><div id="bar"><i></i></div></div>
+<div id="foot">
+ <span>出典：国土交通省 Project PLATEAU 大阪市2025（加工：回転矩形に簡略化）／ 補完候補：Overture Maps（照合用・<b>未採用</b>）</span>
+ <span>形状は簡略形で、実際の輪郭・高さとは異なります。&nbsp;<a href="./livecity-osaka24-single.html?osaka24=1&amp;fast=1">既存3D地図へ</a> ・ <a href="./mission37g-osaka-24ward-mvp.html">24区MVP</a></span>
+</div>
+<script>
+(function () {
+'use strict';
+var WARDS = {"27102":"都島区","27103":"福島区","27104":"此花区","27106":"西区","27107":"港区","27108":"大正区","27109":"天王寺区","27111":"浪速区","27113":"西淀川区","27114":"東淀川区","27115":"東成区","27116":"生野区","27117":"旭区","27118":"城東区","27119":"阿倍野区","27120":"住吉区","27121":"東住吉区","27122":"西成区","27123":"淀川区","27124":"鶴見区","27125":"住之江区","27126":"平野区","27127":"北区","27128":"中央区"};
+var $ = function (s) { return document.querySelector(s); };
+var cv = $('#cv'), ctx = cv.getContext('2d');
+var LIM = { fileBytes: 160 * 1024 * 1024, buildings: 120000, verts: 400, coord: 60000, invalid: 0.2 };
+var SCHEMA = 'livecity-supplement-export-v1', LAYER = 'livecity-supplement-layer-v1';
+var DPR = 1, W = 0, H = 0;
+var bin = null;            // {hdr, dv, base, tiles:[{tx,tz,i0,n}], byKey}
+var view = { cx: 0, cz: 0, s: 0.05 }, bounds = null, sel = null;
+var overview = null;       // offscreen canvas of whole city
+var ovInfo = null;         // {x0,z0,s,w,h}
+var tileCache = new Map(); // key -> {c, t}
+var dirty = true, cand = null, candShow = true, candSel = -1, bSel = null;
+var HB = [5, 15, 30, 60, 1e9];
+var HC = ['#56627d', '#63799f', '#7d97c4', '#a9bde6', '#f2c879'];
+
+function heightBucket(h) { for (var i = 0; i < HB.length; i++) if (h < HB[i]) return i; return 4; }
+function tileOf(i) { var t = bin.tiles, lo = 0, hi = t.length - 1; while (lo < hi) { var m = (lo + hi + 1) >> 1; if (t[m].i0 <= i) lo = m; else hi = m - 1; } return t[lo]; }
+
+// ---- .bin 読み込み（osaka24-fast.js の parse と同じ仕様: [u32 len][header JSON][12B×count]） ----
+function parseBin(buf) {
+  var dv = new DataView(buf), hl = dv.getUint32(0, true);
+  if (hl <= 0 || 4 + hl > buf.byteLength) throw new Error('osaka24.bin のヘッダが不正です');
+  var hdr = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  if (hdr.magic !== 'O24B' || hdr.version !== 1 || !hdr.record || hdr.record.bytes !== 12) throw new Error('osaka24.bin の形式が未対応です');
+  if (hdr.coordinateConvention !== 'znorth-neg-v1') throw new Error('座標規約が znorth-neg-v1 ではありません');
+  var base = 4 + hl, total = 0, tiles = [], byKey = new Map();
+  hdr.tiles.forEach(function (t) { var o = { tx: t[0], tz: t[1], i0: total, n: t[2] }; tiles.push(o); byKey.set(t[0] + ',' + t[1], o); total += t[2]; });
+  if (total !== hdr.count || base + total * 12 !== buf.byteLength) throw new Error('osaka24.bin の件数/サイズが一致しません');
+  return { hdr: hdr, dv: dv, base: base, tiles: tiles, byKey: byKey, T: hdr.tileSize, QP: hdr.quant.pos, QS: hdr.quant.size, QH: hdr.quant.height };
+}
+// 1棟分の回転矩形4隅（局所m。x=東, z=南。角度は x軸→z軸向き）。osaka24-fast.js と同じ式。
+function corners(t, k, out) {
+  var r = bin.base + (t.i0 + k) * 12, dv = bin.dv;
+  var x = t.tx * bin.T + dv.getUint16(r, true) * bin.QP, z = t.tz * bin.T + dv.getUint16(r + 2, true) * bin.QP;
+  var w = dv.getUint16(r + 4, true) * bin.QS / 2, d = dv.getUint16(r + 6, true) * bin.QS / 2, h = dv.getUint16(r + 8, true) * bin.QH;
+  var ang = dv.getUint8(r + 10) * Math.PI / 256, ca = Math.cos(ang), sa = Math.sin(ang);
+  out.x = x; out.z = z; out.w = w * 2; out.d = d * 2; out.h = h; out.ward = dv.getUint8(r + 11);
+  out.c = [x + (-w) * ca - (-d) * sa, z + (-w) * sa + (-d) * ca, x + w * ca - (-d) * sa, z + w * sa + (-d) * ca, x + w * ca - d * sa, z + w * sa + d * ca, x + (-w) * ca - d * sa, z + (-w) * sa + d * ca];
+  return out;
+}
+var tmp = { c: null };
+
+// ---- 全域キャッシュ（オフスクリーン一括描画。時間分割） ----
+function buildOverview(done) {
+  var b = bounds, span = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
+  var s = Math.min(4096 / span, 0.6), w = Math.ceil((b.maxX - b.minX) * s) + 1, h = Math.ceil((b.maxZ - b.minZ) * s) + 1;
+  var oc = document.createElement('canvas'); oc.width = w; oc.height = h; var g = oc.getContext('2d');
+  ovInfo = { x0: b.minX, z0: b.minZ, s: s, w: w, h: h }; var ti = 0, tot = bin.tiles.length;
+  function step() {
+    var t0 = performance.now();
+    while (ti < tot && performance.now() - t0 < 12) { drawTile(g, bin.tiles[ti], function (x, z) { return [(x - b.minX) * s, (z - b.minZ) * s]; }, s); ti++; }
+    $('#bar i').style.width = Math.round(ti / tot * 100) + '%'; $('#ptxt').textContent = '全域を描画中… ' + Math.round(ti / tot * 100) + '%（' + bin.hdr.count.toLocaleString() + '棟）';
+    if (ti < tot) requestAnimationFrame(step); else { overview = oc; done(); }
+  }
+  step();
+}
+// 1タイルを高さ区分ごとに1パスで塗る。map: 局所m→ピクセル
+function drawTile(g, t, map, s) {
+  var paths = [[], [], [], [], []], o = { c: null };
+  for (var k = 0; k < t.n; k++) { corners(t, k, o); paths[heightBucket(o.h)].push(o.c); }
+  for (var bi = 0; bi < 5; bi++) {
+    var L = paths[bi]; if (!L.length) continue; g.fillStyle = HC[bi]; g.beginPath();
+    for (var j = 0; j < L.length; j++) {
+      var c = L[j], p0 = map(c[0], c[1]);
+      if (Math.abs(c[0] - c[4]) * s < 1.2 && Math.abs(c[1] - c[5]) * s < 1.2) { g.rect(p0[0] - 0.5, p0[1] - 0.5, 1.4, 1.4); continue; }
+      g.moveTo(p0[0], p0[1]); for (var q = 2; q < 8; q += 2) { var p = map(c[q], c[q + 1]); g.lineTo(p[0], p[1]); } g.closePath();
+    }
+    g.fill();
+  }
+}
+function tileBitmap(t) {   // 中倍率用: 0.5px/m のタイル画像(LRU)
+  var key = t.tx + ',' + t.tz, e = tileCache.get(key);
+  if (e) { e.t = performance.now(); return e.c; }
+  var s = 0.5, n = Math.ceil(bin.T * s), c = document.createElement('canvas'); c.width = n; c.height = n; var g = c.getContext('2d');
+  var ox = t.tx * bin.T, oz = t.tz * bin.T;
+  drawTile(g, t, function (x, z) { return [(x - ox) * s, (z - oz) * s]; }, s);
+  tileCache.set(key, { c: c, t: performance.now() });
+  if (tileCache.size > 64) { var old = null, ok = null; tileCache.forEach(function (v, k) { if (!old || v.t < old) { old = v.t; ok = k; } }); tileCache.delete(ok); }
+  return c;
+}
+
+// ---- 座標 ----
+function toScr(x, z) { return [(x - view.cx) * view.s + W / 2, (z - view.cz) * view.s + H / 2]; }
+function toWorld(px, py) { return [(px - W / 2) / view.s + view.cx, (py - H / 2) / view.s + view.cz]; }
+
+// ---- 描画 ----
+function draw() {
+  dirty = false; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#0c1220'; ctx.fillRect(0, 0, W, H);
+  if (!bin) return;
+  var s = view.s, tl = toWorld(0, 0), br = toWorld(W, H);
+  // 地図の枠（全域の外接）
+  var a = toScr(bounds.minX, bounds.minZ), b2 = toScr(bounds.maxX, bounds.maxZ);
+  if (s < 0.3 && overview) {
+    var k = s / ovInfo.s; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(overview, a[0], a[1], ovInfo.w * k, ovInfo.h * k);
+  } else {
+    var tx0 = Math.floor(tl[0] / bin.T), tx1 = Math.floor(br[0] / bin.T), tz0 = Math.floor(tl[1] / bin.T), tz1 = Math.floor(br[1] / bin.T);
+    for (var tx = tx0; tx <= tx1; tx++) for (var tz = tz0; tz <= tz1; tz++) {
+      var t = bin.byKey.get(tx + ',' + tz); if (!t) continue;
+      if (s < 0.8) { var bm = tileBitmap(t), p = toScr(tx * bin.T, tz * bin.T), kk = s / 0.5; ctx.drawImage(bm, p[0], p[1], bm.width * kk, bm.height * kk); }
+      else drawTileVector(t);
+    }
+  }
+  drawWardMarks(); drawCand(tl, br); drawSelBuilding();
+  var sc = 100 / s, unit = sc >= 1000 ? 1000 : sc >= 500 ? 500 : sc >= 200 ? 200 : sc >= 100 ? 100 : 50;
+  $('#scale').textContent = (unit >= 1000 ? unit / 1000 + ' km' : unit + ' m') + ' ＝ ' + Math.round(unit * s) + ' px';
+}
+function drawTileVector(t) {
+  var paths = [[], [], [], [], []], o = { c: null };
+  for (var k = 0; k < t.n; k++) { corners(t, k, o); var p = toScr(o.x, o.z); if (p[0] < -60 || p[0] > W + 60 || p[1] < -60 || p[1] > H + 60) continue; paths[heightBucket(o.h)].push(o.c); }
+  for (var bi = 0; bi < 5; bi++) {
+    var L = paths[bi]; if (!L.length) continue; ctx.fillStyle = HC[bi]; ctx.strokeStyle = '#0c1220'; ctx.lineWidth = 0.6; ctx.beginPath();
+    for (var j = 0; j < L.length; j++) { var c = L[j], p0 = toScr(c[0], c[1]); ctx.moveTo(p0[0], p0[1]); for (var q = 2; q < 8; q += 2) { var pp = toScr(c[q], c[q + 1]); ctx.lineTo(pp[0], pp[1]); } ctx.closePath(); }
+    ctx.fill(); ctx.stroke();
+  }
+}
+function drawWardMarks() {
+  var hb = bin.hdr.wardBBox || {}; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  var showLabels = view.s < 0.12, code;
+  for (code in hb) {
+    var b = hb[code], c = toScr((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2);
+    if (sel === code) { var p0 = toScr(b.minX, b.minZ), p1 = toScr(b.maxX, b.maxZ); ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = '#f2c879'; ctx.lineWidth = 1.5; ctx.strokeRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]); ctx.restore(); }
+    if (showLabels || sel === code) {
+      var nm = WARDS[code] || code; ctx.font = (sel === code ? '600 14px' : '12px') + ' system-ui,sans-serif';
+      ctx.lineWidth = 3; ctx.strokeStyle = '#0c1220'; ctx.strokeText(nm, c[0], c[1]); ctx.fillStyle = sel === code ? '#f2c879' : '#e8edf6'; ctx.fillText(nm, c[0], c[1]);
+    }
+  }
+}
+function drawCand(tl, br) {
+  if (!cand || !candShow) return; var s = view.s, recs = cand.records, minPx = 5;
+  ctx.lineJoin = 'round';
+  for (var i = 0; i < recs.length; i++) {
+    var r = recs[i]; if (r.bb[1] < tl[0] || r.bb[0] > br[0] || r.bb[3] < tl[1] || r.bb[2] > br[1]) continue;
+    var wpx = (r.bb[1] - r.bb[0]) * s, hpx = (r.bb[3] - r.bb[2]) * s, on = i === candSel;
+    if (wpx < minPx && hpx < minPx) {   // 遠景: 目立つ印
+      var c = toScr((r.bb[0] + r.bb[1]) / 2, (r.bb[2] + r.bb[3]) / 2); ctx.fillStyle = on ? '#ffffff' : '#ff3df0'; ctx.strokeStyle = '#0c1220'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(c[0], c[1], on ? 5 : 3.2, 0, 6.2832); ctx.fill(); ctx.stroke(); continue;
+    }
+    ctx.beginPath(); r.rings.forEach(function (ring) { ring.forEach(function (p, j) { var q = toScr(p[0], p[1]); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); });
+    ctx.fillStyle = on ? 'rgba(255,255,255,.45)' : 'rgba(255,61,240,.28)'; ctx.fill('evenodd'); ctx.strokeStyle = on ? '#ffffff' : '#ff3df0'; ctx.lineWidth = on ? 3 : 2; ctx.stroke();
+  }
+}
+function drawSelBuilding() {
+  if (!bSel) return; ctx.beginPath(); for (var q = 0; q < 8; q += 2) { var p = toScr(bSel.c[q], bSel.c[q + 1]); if (q) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } ctx.closePath();
+  ctx.strokeStyle = '#f2c879'; ctx.lineWidth = 2.5; ctx.stroke();
+}
+function redraw() { dirty = true; }
+function loop() { if (dirty) draw(); requestAnimationFrame(loop); }
+
+// ---- ビュー操作 ----
+var MINS = 0.02, MAXS = 12;
+function clampView() {
+  view.s = Math.max(MINS, Math.min(MAXS, view.s)); if (!bounds) return;
+  view.cx = Math.max(bounds.minX - 500, Math.min(bounds.maxX + 500, view.cx)); view.cz = Math.max(bounds.minZ - 500, Math.min(bounds.maxZ + 500, view.cz));
+}
+function fit(b, pad) { var w = (b.maxX - b.minX) + 2 * pad, h = (b.maxZ - b.minZ) + 2 * pad; view.s = Math.min(W / w, H / h); view.cx = (b.minX + b.maxX) / 2; view.cz = (b.minZ + b.maxZ) / 2; clampView(); redraw(); }
+function zoomAt(px, py, f) { var w0 = toWorld(px, py); view.s *= f; clampView(); var w1 = toWorld(px, py); view.cx += w0[0] - w1[0]; view.cz += w0[1] - w1[1]; clampView(); redraw(); }
+var ptrs = new Map(), lastPinch = 0, moved = 0, downAt = null;
+cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 1) { moved = 0; downAt = { x: e.clientX, y: e.clientY }; cv.classList.add('drag'); } if (ptrs.size === 2) lastPinch = pinchDist(); });
+cv.addEventListener('pointermove', function (e) {
+  var p = ptrs.get(e.pointerId); if (!p) return;
+  if (ptrs.size === 1) { var dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy); view.cx -= dx / view.s; view.cz -= dy / view.s; clampView(); redraw(); }
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 2) { var d = pinchDist(); if (lastPinch > 0 && d > 0) { var m = pinchMid(); zoomAt(m.x, m.y, d / lastPinch); } lastPinch = d; moved += 10; }
+});
+function endPtr(e) { var had = ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (had && ptrs.size === 0 && moved < 6 && downAt && e.type === 'pointerup') onClick(e.clientX, e.clientY); lastPinch = 0; }
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+function pinchDist() { var a = Array.from(ptrs.values()); return a.length < 2 ? 0 : Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); }
+function pinchMid() { var a = Array.from(ptrs.values()); return { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; }
+cv.addEventListener('wheel', function (e) { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+$('#zi').onclick = function () { zoomAt(W / 2, H / 2, 1.6); }; $('#zo').onclick = function () { zoomAt(W / 2, H / 2, 1 / 1.6); };
+$('#za').onclick = function () { sel = null; markWard(); fit(bounds, 600); };
+
+// ---- クリック（候補 → 既存建物の順） ----
+function pip(x, z, ring) { var c = false; for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) { var a = ring[i], b = ring[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function onClick(cx, cy) {
+  var w = toWorld(cx, cy), tol = 10 / view.s, hit = -1, best = 1e18;
+  if (cand && candShow) for (var i = 0; i < cand.records.length; i++) {
+    var r = cand.records[i]; if (w[0] < r.bb[0] - tol || w[0] > r.bb[1] + tol || w[1] < r.bb[2] - tol || w[1] > r.bb[3] + tol) continue;
+    var inside = r.rings.some(function (g) { return pip(w[0], w[1], g); }), dd = Math.hypot(w[0] - (r.bb[0] + r.bb[1]) / 2, w[1] - (r.bb[2] + r.bb[3]) / 2);
+    if ((inside || dd <= tol) && dd < best) { best = dd; hit = i; }
+  }
+  if (hit >= 0) { candSel = hit; bSel = null; showCandInfo(cand.records[hit]); redraw(); return; }
+  candSel = -1;
+  if (view.s >= 0.3) {   // 既存建物(簡略形)
+    var tx = Math.floor(w[0] / bin.T), tz = Math.floor(w[1] / bin.T), t = bin.byKey.get(tx + ',' + tz);
+    if (t) for (var k = 0; k < t.n; k++) {
+      var o = corners(t, k, { c: null }); var ring = [[o.c[0], o.c[1]], [o.c[2], o.c[3]], [o.c[4], o.c[5]], [o.c[6], o.c[7]]];
+      if (pip(w[0], w[1], ring)) { bSel = o; showBldInfo(o); redraw(); return; }
+    }
+  }
+  bSel = null; $('#info').style.display = 'none'; redraw();
+}
+function info(title, rows) {
+  var box = $('#info'); box.textContent = ''; var h = document.createElement('h2'); h.textContent = title; box.appendChild(h);
+  var dl = document.createElement('dl'); rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd); }); box.appendChild(dl); box.style.display = 'block';
+}
+function showBldInfo(o) {
+  info('既存建物（PLATEAU 2025・簡略形）', [['区', WARDS[bin.hdr.wards[o.ward]] || '不明'], ['高さ', o.h.toFixed(1) + ' m'], ['外形（回転矩形近似）', o.w.toFixed(1) + ' × ' + o.d.toFixed(1) + ' m'], ['注記', '形状は簡略化されています。詳細属性は既存3D地図で確認してください。']]);
+}
+var CLS = { measured: '実測高さ（出典の記載あり）', estimated: '推定高さ（確定ではありません）', unverified: '高さ根拠未確認（表示しません）', unknown: '高さ不明（輪郭のみ）' };
+function showCandInfo(r) {
+  var ward = '不明', hb = bin.hdr.wardBBox || {}; Object.keys(hb).forEach(function (c) { var b = hb[c]; if (r.cx >= b.minX - 200 && r.cx <= b.maxX + 200 && r.cz >= b.minZ - 200 && r.cz <= b.maxZ + 200 && ward === '不明') ward = WARDS[c] || c; });
+  info('補完候補（未採用・照合用）', [['ID', r.id.slice(0, 60)], ['高さの区分', CLS[r.cls]], ['高さ', r.cls === 'unknown' || r.cls === 'unverified' ? '未確認（数値は表示しません）' : r.h.toFixed(1) + ' m（参考値）'], ['面積（概算）', r.area.toFixed(0) + ' ㎡'], ['頂点数', String(r.nv)], ['おおよその区', ward + '（外接矩形による概算）'], ['状態', '採用されていません。既存建物との重複確認用の表示です。']]);
+}
+
+// ---- 補完候補JSONの検証（危険な入力は拒否。副作用なし） ----
+var fin = function (v) { return typeof v === 'number' && isFinite(v); };
+function validRing(r) { return Array.isArray(r) && r.length >= 3 && r.length <= LIM.verts && r.every(function (p) { return Array.isArray(p) && p.length >= 2 && fin(p[0]) && fin(p[1]) && Math.abs(p[0]) <= LIM.coord && Math.abs(p[1]) <= LIM.coord; }); }
+function cls(b) {
+  if (!fin(b.h) || b.h <= 0 || b.h > 400) return 'unknown';
+  if (b.heightEstimated === false && b.heightSource && String(b.heightSource).indexOf('unverified') < 0) return 'measured';
+  if (b.heightEstimated === true) return 'estimated';
+  return 'unverified';
+}
+function validateOverlay(doc) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return { error: 'JSONの形式が不正です' };
+  if (doc.schema !== SCHEMA) return { error: '対応外のschemaです（livecity-supplement-export-v1 のみ）' };
+  if (doc.publishable !== false) return { error: 'publishable=false のデータのみ受け付けます' };
+  var m = doc.manifest; if (!m || typeof m !== 'object') return { error: 'manifest がありません' };
+  if (m.schema !== LAYER || m.layer !== 'supplement') return { error: 'manifest の schema/layer が不正です' };
+  if (m.coordinateConvention !== 'znorth-neg-v1') return { error: '座標規約が znorth-neg-v1 ではありません（位置ずれ防止のため拒否）' };
+  if (m.publishable !== false) return { error: 'manifest.publishable が false ではありません' };
+  if (!doc.tiles || typeof doc.tiles !== 'object') return { error: 'tiles がありません' };
+  var declared = m.counts && m.counts.buildings; if (fin(declared) && declared > LIM.buildings) return { error: '件数が上限を超えています（' + declared + '）。分割してください' };
+  var recs = [], seen = Object.create(null), total = 0, skipped = 0, dup = 0, counts = { measured: 0, estimated: 0, unverified: 0, unknown: 0 };
+  var keys = Object.keys(doc.tiles);
+  for (var ti = 0; ti < keys.length; ti++) {
+    var t = doc.tiles[keys[ti]]; if (!t || t.layer !== 'supplement' || !Array.isArray(t.buildings)) return { error: 'タイル形式が不正です' };
+    for (var bi = 0; bi < t.buildings.length; bi++) {
+      var b = t.buildings[bi]; total++; if (total > LIM.buildings * 1.5) return { error: '件数が上限を超えています' };
+      var polys = b && Array.isArray(b.polys) ? b.polys : (b && validRing(b.fp) ? [[b.fp]] : null);
+      var ok = !!polys && polys.length > 0 && !b.diagnostic && b.geometry !== null && polys.every(function (p) { return Array.isArray(p) && p.length && p.every(validRing); });
+      if (!ok) { skipped++; continue; }
+      var id = String(b.id != null ? b.id : b.sourceId); if (seen[id]) { dup++; continue; } seen[id] = 1;
+      var rings = [], minx = 1e18, maxx = -1e18, minz = 1e18, maxz = -1e18, nv = 0, area = 0;
+      polys.forEach(function (p, pi) { p.forEach(function (ring, ri) { rings.push(ring); nv += ring.length; var a = 0; ring.forEach(function (q, k) { var n = ring[(k + 1) % ring.length]; a += q[0] * n[1] - n[0] * q[1]; if (q[0] < minx) minx = q[0]; if (q[0] > maxx) maxx = q[0]; if (q[1] < minz) minz = q[1]; if (q[1] > maxz) maxz = q[1]; }); area += (ri === 0 ? 1 : -1) * Math.abs(a / 2); }); });
+      var c = cls(b); counts[c]++;
+      recs.push({ id: id, cls: c, rings: rings, bb: [minx, maxx, minz, maxz], cx: (minx + maxx) / 2, cz: (minz + maxz) / 2, h: c === 'unknown' || c === 'unverified' ? 0 : b.h, area: Math.max(0, area), nv: nv });
+    }
+  }
+  if (!recs.length) return { error: '表示できる建物がありません' };
+  if (recs.length > LIM.buildings) return { error: '件数が上限を超えています（' + recs.length + '）' };
+  if (skipped + dup > total * LIM.invalid) return { error: '不正な建物が多すぎます（' + (skipped + dup) + '/' + total + '）' };
+  if (fin(declared) && declared !== total) return { error: 'manifest の件数と実件数が一致しません' };
+  return { records: recs, counts: counts, skipped: skipped, dup: dup, total: total };
+}
+$('#file').addEventListener('change', function (e) {
+  var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; $('#msg').textContent = '';
+  if (f.size > LIM.fileBytes) { $('#msg').textContent = 'ファイルが大きすぎます（上限160MB）。読み込みを中止しました。'; return; }
+  var rd = new FileReader();
+  rd.onerror = function () { $('#msg').textContent = 'ファイルを読めませんでした。'; };
+  rd.onload = function () {
+    var doc; try { doc = JSON.parse(rd.result); } catch (x) { $('#msg').textContent = 'JSONとして読めません。'; return; }
+    var v = validateOverlay(doc); doc = null;
+    if (v.error) { $('#msg').textContent = '読込を中止: ' + v.error + '\n（地図は変更していません）'; return; }
+    cand = v; candShow = true; candSel = -1; $('#show').checked = true; $('#ovrow').style.display = ''; $('#clear').disabled = false; countText(); redraw();
+  };
+  rd.readAsText(f);
+});
+function countText() {
+  if (!cand) { $('#ovcount').textContent = ''; return; } var c = cand.counts;
+  $('#ovcount').textContent = '候補 ' + cand.records.length.toLocaleString() + ' 棟（高さ不明 ' + c.unknown + ' ／ 未確認 ' + c.unverified + ' ／ 推定 ' + c.estimated + ' ／ 実測 ' + c.measured + '）' + (cand.skipped + cand.dup ? ' ／ 除外 ' + (cand.skipped + cand.dup) : '') + ' ・ 未採用';
+}
+$('#show').onchange = function () { candShow = this.checked; redraw(); };
+$('#clear').onclick = function () { cand = null; candSel = -1; $('#ovrow').style.display = 'none'; $('#clear').disabled = true; $('#msg').textContent = ''; countText(); $('#info').style.display = 'none'; redraw(); };
+
+// ---- 区リスト ----
+function buildWardList() {
+  var box = $('#wards'); box.textContent = ''; var hb = bin.hdr.wardBBox || {};
+  Object.keys(WARDS).forEach(function (code) {
+    var b = hb[code]; if (!b) return; var btn = document.createElement('button'); btn.dataset.c = code;
+    var a = document.createElement('span'); a.textContent = WARDS[code]; var n = document.createElement('small'); n.textContent = b.n.toLocaleString() + '棟'; btn.appendChild(a); btn.appendChild(n);
+    btn.onclick = function () { sel = sel === code ? null : code; markWard(); if (sel) fit(hb[sel], 300); else redraw(); }; box.appendChild(btn);
+  });
+}
+function markWard() { document.querySelectorAll('#wards button').forEach(function (b) { b.classList.toggle('on', b.dataset.c === sel); }); }
+
+// ---- 起動 ----
+function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); redraw(); }
+window.addEventListener('resize', function () { resize(); });
+var sc = document.createElement('span'); sc.id = 'scale'; $('#foot').insertBefore(sc, $('#foot').firstChild);
+resize(); loop();
+function start(buf) {
+  bin = parseBin(buf); var hb = bin.hdr.wardBBox, b = { minX: 1e18, maxX: -1e18, minZ: 1e18, maxZ: -1e18 };
+  Object.keys(hb).forEach(function (c) { var v = hb[c]; b.minX = Math.min(b.minX, v.minX); b.maxX = Math.max(b.maxX, v.maxX); b.minZ = Math.min(b.minZ, v.minZ); b.maxZ = Math.max(b.maxZ, v.maxZ); });
+  bounds = b; buildWardList(); fit(b, 600);
+  buildOverview(function () { $('#prog').style.display = 'none'; redraw(); });
+}
+fetch('./osaka24.bin', { cache: 'force-cache' }).then(function (r) { if (!r.ok) throw new Error('osaka24.bin が見つかりません（HTTP ' + r.status + '）'); return r.arrayBuffer(); })
+  .then(start).catch(function (e) { $('#ptxt').textContent = '読み込みに失敗: ' + (e && e.message || e) + '。同じフォルダに osaka24.bin を置いてください。'; $('#bar').style.display = 'none'; });
+window.__o24review = { get state() { return { loaded: !!bin, count: bin && bin.hdr.count, overview: !!overview, view: view, cand: cand && cand.records.length, candSel: candSel }; }, validateOverlay: validateOverlay, parseBin: parseBin, fit: fit, onClick: onClick, setView: function (cx, cz, s) { view.cx = cx; view.cz = cz; view.s = s; clampView(); redraw(); } };
+})();
+</script>
+</body>
+</html>
