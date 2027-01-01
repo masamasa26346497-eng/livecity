@@ -1,0 +1,317 @@
+{
+ "when": "2027-01-01T18:07:24.643Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "synthetic": true,
+ "mode": "fast",
+ "n": 0,
+ "sampleMs": 6000,
+ "qs": "&fastlod=0",
+ "runs": [
+  {
+   "run": 1,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 2660,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 300,
+      "roofPrims": 0,
+      "buildMs": 6334,
+      "readyMs": 6880,
+      "fetchMs": 546
+     },
+     "overview_pre": {
+      "elapsedMs": 6007,
+      "frames": 2,
+      "fps": 0.33,
+      "rafN": 2,
+      "p50": 2766.6,
+      "p95": 2766.6,
+      "max": 2766.6,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 307,
+      "cmdMax": 307,
+      "prims": 300,
+      "heapMB": 101
+     },
+     "near_stable": {
+      "elapsedMs": 6009,
+      "frames": 22,
+      "fps": 3.66,
+      "rafN": 22,
+      "p50": 300,
+      "p95": 1216.6,
+      "max": 2683.3,
+      "longTasks": 6,
+      "longTaskMs": 3121,
+      "cmdMedian": 24,
+      "cmdMax": 27,
+      "prims": 307,
+      "heapMB": 134
+     },
+     "net": {
+      "reqs": 37,
+      "bytes": 64257702
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 2396,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 300,
+      "roofPrims": 0,
+      "buildMs": 3189,
+      "readyMs": 3692,
+      "fetchMs": 502
+     },
+     "overview_pre": {
+      "elapsedMs": 6009,
+      "frames": 2,
+      "fps": 0.33,
+      "rafN": 2,
+      "p50": 2583.2,
+      "p95": 2583.2,
+      "max": 2583.2,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 302,
+      "cmdMax": 302,
+      "prims": 300,
+      "heapMB": 134
+     },
+     "near_stable": {
+      "elapsedMs": 6002,
+      "frames": 21,
+      "fps": 3.5,
+      "rafN": 21,
+      "p50": 266.6,
+      "p95": 1266.7,
+      "max": 2666.5,
+      "longTasks": 5,
+      "longTaskMs": 3092,
+      "cmdMedian": 24,
+      "cmdMax": 25,
+      "prims": 307,
+      "heapMB": 105
+     },
+     "net": {
+      "reqs": 36,
+      "bytes": 558600
+     }
+    }
+   },
+   "jsErrors": 0
+  },
+  {
+   "run": 2,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 2517,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 300,
+      "roofPrims": 0,
+      "buildMs": 6814,
+      "readyMs": 7295,
+      "fetchMs": 480
+     },
+     "overview_pre": {
+      "elapsedMs": 6007,
+      "frames": 2,
+      "fps": 0.33,
+      "rafN": 2,
+      "p50": 2549.9,
+      "p95": 2549.9,
+      "max": 2549.9,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 307,
+      "cmdMax": 307,
+      "prims": 300,
+      "heapMB": 228
+     },
+     "near_stable": {
+      "elapsedMs": 6004,
+      "frames": 15,
+      "fps": 2.5,
+      "rafN": 15,
+      "p50": 200,
+      "p95": 3116.6,
+      "max": 3116.6,
+      "longTasks": 8,
+      "longTaskMs": 905,
+      "cmdMedian": 6,
+      "cmdMax": 26,
+      "prims": 307,
+      "heapMB": 151
+     },
+     "net": {
+      "reqs": 37,
+      "bytes": 64246771
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 2337,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 300,
+      "roofPrims": 0,
+      "buildMs": 5312,
+      "readyMs": 5786,
+      "fetchMs": 474
+     },
+     "overview_pre": {
+      "elapsedMs": 6007,
+      "frames": 3,
+      "fps": 0.5,
+      "rafN": 3,
+      "p50": 2549.9,
+      "p95": 2566.6,
+      "max": 2566.6,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 307,
+      "cmdMax": 307,
+      "prims": 300,
+      "heapMB": 354
+     },
+     "near_stable": {
+      "elapsedMs": 6190,
+      "frames": 8,
+      "fps": 1.29,
+      "rafN": 8,
+      "p50": 199.9,
+      "p95": 2799.8,
+      "max": 2799.8,
+      "longTasks": 3,
+      "longTaskMs": 2995,
+      "cmdMedian": 2,
+      "cmdMax": 4,
+      "prims": 307,
+      "heapMB": 174
+     },
+     "net": {
+      "reqs": 36,
+      "bytes": 558600
+     }
+    }
+   },
+   "jsErrors": 0
+  },
+  {
+   "run": 3,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 2091,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 300,
+      "roofPrims": 0,
+      "buildMs": 3220,
+      "readyMs": 3709,
+      "fetchMs": 489
+     },
+     "overview_pre": {
+      "elapsedMs": 6007,
+      "frames": 2,
+      "fps": 0.33,
+      "rafN": 2,
+      "p50": 2866.6,
+      "p95": 2866.6,
+      "max": 2866.6,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 302,
+      "cmdMax": 302,
+      "prims": 300,
+      "heapMB": 338
+     },
+     "near_stable": {
+      "elapsedMs": 6009,
+      "frames": 22,
+      "fps": 3.66,
+      "rafN": 22,
+      "p50": 283.3,
+      "p95": 1233.2,
+      "max": 2666.6,
+      "longTasks": 4,
+      "longTaskMs": 3172,
+      "cmdMedian": 24,
+      "cmdMax": 26,
+      "prims": 307,
+      "heapMB": 109
+     },
+     "net": {
+      "reqs": 37,
+      "bytes": 64254028
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 2779,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 300,
+      "roofPrims": 0,
+      "buildMs": 2531,
+      "readyMs": 2954,
+      "fetchMs": 423
+     },
+     "overview_pre": {
+      "elapsedMs": 6007,
+      "frames": 3,
+      "fps": 0.5,
+      "rafN": 3,
+      "p50": 2549.9,
+      "p95": 2550,
+      "max": 2550,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 302,
+      "cmdMax": 302,
+      "prims": 300,
+      "heapMB": 179
+     },
+     "near_stable": {
+      "elapsedMs": 6004,
+      "frames": 5,
+      "fps": 0.83,
+      "rafN": 5,
+      "p50": 1233.3,
+      "p95": 2799.9,
+      "max": 2799.9,
+      "longTasks": 3,
+      "longTaskMs": 2847,
+      "cmdMedian": 2,
+      "cmdMax": 2,
+      "prims": 307,
+      "heapMB": 105
+     },
+     "net": {
+      "reqs": 36,
+      "bytes": 558600
+     }
+    }
+   },
+   "jsErrors": 0
+  }
+ ]
+}

@@ -26,6 +26,9 @@
       bar.style.display = bar.textContent ? '' : 'none'; };
     say();
     const prims = []; let data = null, destroyed = false, detail = false;
+    const FAR_LOD = o.farLod !== undefined ? !!o.farLod : !(typeof location !== 'undefined' && /[?&]fastlod=0/.test(location.search));   // 試験用 ?fastlod=0 で無効化
+    const FAR_IN = o.farIn || 16000, FAR_OUT = o.farOut || 12000; let far = false; const roofPrims = [];
+    const applyShow = () => { for (const p of prims) p.show = !detail && !far; for (const p of roofPrims) p.show = !detail && far; };
     const DET_IN = o.detailIn || 5500, DET_OUT = o.detailOut || 7500;   // カメラ高度(m)。ヒステリシスで往復のチラつきを防ぐ
     const baseH = Number(o.baseHeight || 0);
     // 簡略形の色: 高さ→色(公式表示と近い青灰系)、面ごとに固定の陰影(法線属性は持たない)
@@ -34,7 +37,7 @@
       vertexShaderSource: 'in vec3 position3DHigh;in vec3 position3DLow;in vec2 st;in float batchId;out vec2 v_st;void main(){vec4 p=czm_computePosition();v_st=st;gl_Position=czm_modelViewProjectionRelativeToEye*p;}',
       fragmentShaderSource: 'in vec2 v_st;void main(){float s=v_st.x;vec3 a=vec3(0.56,0.60,0.71);vec3 b=vec3(0.56,0.83,1.0);vec3 c=vec3(1.0,0.71,0.33);vec3 col=s<0.5?mix(a,b,s*2.0):mix(b,c,(s-0.5)*2.0);out_FragColor=vec4(col*v_st.y,1.0);}',
       renderState: { depthTest: { enabled: true }, cull: { enabled: false } } });
-    function buildTile(ti, idx0, n) {
+    function buildTile(ti, idx0, n, roof) {   // roof=true: 遠景LOD(屋根の4頂点だけ。壁なし。頂点処理を約1/5にする)
       const h = data.header, dv = data.dv, base = data.base + idx0 * 12; const tx = h.tiles[ti][0], tz = h.tiles[ti][1];
       const O = h.origin, rad = Math.PI / 180;
       const cxm = (tx + 0.5) * h.tileSize, czm = (tz + 0.5) * h.tileSize;
@@ -43,7 +46,7 @@
       const E = Cesium.Ellipsoid.WGS84, e2 = 1 - (E.minimumRadius * E.minimumRadius) / (E.maximumRadius * E.maximumRadius), sl = Math.sin(lat0 * rad), cl = Math.cos(lat0 * rad);
       const N = E.maximumRadius / Math.sqrt(1 - e2 * sl * sl), M = E.maximumRadius * (1 - e2) / Math.pow(1 - e2 * sl * sl, 1.5);
       const kE = (Math.PI / 180) * N * cl / (O.metersPerDegree * Math.cos(O.centerLat * rad)), kN = (Math.PI / 180) * M / O.metersPerDegree;
-      const pos = new Float64Array(n * 20 * 3), stt = new Float32Array(n * 20 * 2), idx = new Uint32Array(n * 30);
+      const vpb = roof ? 4 : 20, ipb = roof ? 6 : 30, pos = new Float64Array(n * vpb * 3), stt = new Float32Array(n * vpb * 2), idx = new Uint32Array(n * ipb);
       const QP = h.quant.pos, QS = h.quant.size, QH = h.quant.height; let vp = 0, vs = 0, ip = 0, vi = 0;
       const push = (e, nn, u, sx, sy) => { pos[vp++] = e; pos[vp++] = nn; pos[vp++] = u; stt[vs++] = sx; stt[vs++] = sy; return vi++; };
       for (let i = 0; i < n; i++) {
@@ -59,8 +62,8 @@
         // 屋根(4頂点)
         const t0 = vi; for (let k = 0; k < 4; k++) push(cx[k] * kE, -cz[k] * kN, top, s, 1.0);
         idx[ip++] = t0; idx[ip++] = t0 + 1; idx[ip++] = t0 + 2; idx[ip++] = t0; idx[ip++] = t0 + 2; idx[ip++] = t0 + 3;
-        // 壁(4面, 面ごとに固定陰影: 光は北西上方を仮定)
-        for (let k = 0; k < 4; k++) {
+        // 壁(4面, 面ごとに固定陰影: 光は北西上方を仮定)。遠景LODでは省略
+        if (!roof) for (let k = 0; k < 4; k++) {
           const k2 = (k + 1) & 3; const ex = cx[k2] - cx[k], ez = cz[k2] - cz[k]; const L = Math.hypot(ex, ez) || 1;
           const nx = ez / L, nz = -ex / L;   // 外向き(時計回り仮定)。向きの符号は陰影だけに影響
           const sh = 0.55 + 0.3 * Math.abs(nx * 0.6 + nz * 0.8);
@@ -87,13 +90,14 @@
     }
     function setMode(d) {
       if (d === detail) return; detail = d; st.mode = d ? 'detail' : 'overview'; st.switches++;
-      for (const p of prims) p.show = !d;
+      applyShow();
       if (o.core) o.core.setTilesShown(d);
       scene.requestRender(); say();
     }
     function tick() {
       if (destroyed || st.state !== 'ready') return;
       const hgt = viewer.camera.positionCartographic.height;
+      if (FAR_LOD && !detail) { const nf = far ? hgt > FAR_OUT : hgt > FAR_IN; if (nf !== far) { far = nf; st.farLod = far; applyShow(); scene.requestRender(); } }
       if (!detail && hgt < DET_IN) { setMode(true); }
       else if (detail && hgt > DET_OUT) { setMode(false); }
       if (detail && o.core) { const ws = wardsNearCamera(); for (const c of ws) o.core.loadWard(c); st.detailWards = Object.keys(o.core.tsets).length; }
@@ -136,7 +140,8 @@
         const tb = performance.now(); i0 = 0;
         // 主スレッドを固めないよう数タイルずつ作って描画へ返す
         for (let ti = 0; ti < h.tiles.length && !destroyed; ti++) {
-          const n = h.tiles[ti][2]; const p = buildTile(ti, i0, n); i0 += n; p.show = !detail; scene.primitives.add(p); prims.push(p); st.prims = prims.length;
+          const n = h.tiles[ti][2]; const p = buildTile(ti, i0, n); i0 += n; p.show = !detail && !far; scene.primitives.add(p); prims.push(p); st.prims = prims.length;
+          if (FAR_LOD) { const rp = buildTile(ti, i0 - n, n, true); rp.show = !detail && far; scene.primitives.add(rp); roofPrims.push(rp); st.roofPrims = roofPrims.length; }
           if (st.firstMs === null) st.firstMs = Math.round(performance.now() - T0);
           if (ti % 6 === 5) { scene.requestRender(); await new Promise((r) => setTimeout(r, 0)); }
         }
@@ -144,7 +149,7 @@
         if (o.onReady) o.onReady(st);
       } catch (e) { st.state = 'error'; st.error = String(e && e.message || e).slice(0, 160); say(); if (o.onFallback) o.onFallback(st.error); }
     })();
-    function destroy() { destroyed = true; clearInterval(timer); handler.destroy(); for (const p of prims) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } } bar.remove(); info.remove(); }
+    function destroy() { destroyed = true; clearInterval(timer); handler.destroy(); for (const p of prims.concat(roofPrims)) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } } bar.remove(); info.remove(); }
     const api = { state: st, prims, setMode, tick, destroy, pickBuilding, isDetail: () => detail };
     root.__osaka24fast = api; return api;
   }

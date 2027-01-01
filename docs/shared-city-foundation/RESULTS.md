@@ -845,3 +845,35 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - **24区検収表**: `OSAKA24_ACCEPTANCE.md`(#77 ledger報告値を転記、本体表示/クリック/位置/frameは全区「未検証」、合否は全区「未合格」)。実データ合格とは扱わない。
 - **未検証/未達**: 実データ(#77の実overlay)、実GPU、単一HTML再生成、通常モード(非fast)での同検証、分割partの実ブラウザ読込(validateのみ)、操作frameの補完有無での比較。
 - 再現: `node tools/shared-city/osaka24-synth-city-overlay.mjs --out-dir temp/c --n 20000 --heights none --export temp/e.json` → `node tools/shared-city/osaka24-fast-pack.mjs --out temp/syn.bin --synthetic 3000` → `node tools/shared-city/osaka24-local-overlay-check.mjs --cesium <Cesium 1.121.1 Build/Cesium> --bin temp/syn.bin --doc temp/e.json --out <新規json>`。テスト: `node --test tests/osaka24-screened-export-compat.test.cjs tests/osaka24-local-overlay.test.cjs`。
+
+## 第40段階 (2027-01-01) 描画性能ボトルネックの実測と遠景LOD（基点 c759bcb、headless SwiftShader・**実GPU未検証**・合成データのみ・集計のみ）
+- 先行確認: 基点 `c759bcb` は `claude/issue-75-20270101-1624` の実HEAD。並行する別の #75 fast ブランチなし → 重複せず実施。既存ブランチへ push なし。
+- 新規ツール: `tools/shared-city/osaka24-perf-ab.mjs`(A/B計測)・`osaka24-perf-summary.mjs`(要約)。結果 `results/osaka24-perf/`。
+  同一ブラウザ・同一カメラ経路(全域 `homeOblique` → 近景 高度700m・pitch -60°)・viewport 1280x800・各phase 6秒。cold=新規ブラウザ、warm=同一ブラウザで再読込。各 n=3。
+  frame=rAF間隔 p50/p95、**実測FPS=frames/elapsed(p95から換算しない)**、long task、描画コマンド数(postRender の commandList 長)、primitive数、heap、ネット量、クリック誤選択。fast層の構築完了を待ってから測る(構築中の long task を描画コストと混同しない)。
+- **① fast 単独 vs fast+overlay 20,000棟**(bin=合成3,000棟、中央値[範囲]):
+  | phase | fast単独 cold fps / p50 / p95 | +overlay 20,000 cold fps / p50 / p95 | 差 |
+  |---|---|---|---|
+  | 全域(overlay前) | 7.8 / 117 / 167 ms | 8.0 / 117 / 167 ms | 同一(対照) |
+  | 生成中 | — | 3.2 / 250 / 250 ms、long task 2回/142ms | 生成完了まで約0.6〜0.7秒 |
+  | 全域(生成後) | 7.8 / 117 / 167 ms | 6.7 / 150 / 167 ms | p50 +33ms(+28%)、描画コマンド 284→336(+52) |
+  | 近景(安定後) | 3.5 / 300 / 317〜583 ms | 3.0 / 350 / 367〜633 ms | p50 +50ms(+17%)、コマンド 24→76 |
+  warm も同傾向(全域 8.0→6.8fps、近景 3.3→3.2fps)。heap(全域) 24→86MB。ネット: cold 約57MB(公式タイル)・warm 0.56MB、overlay 追加通信 0(ローカル選択)。JSエラー 0。
+- **クリック誤選択**(近景・屋根点を投影して `scene.pick`、各120点×6): **ID誤り(wrongId) 0**。外れた80点/回はすべて「最前面が別の描画物(公式タイル/fast層。合成座標が実在の北部市街に重なるため)」で、`drillPick` で**全80点/回の直下に期待IDの補完が存在**(`noneButOverlayUnderneath`=80)。= 以前の「unverified が他をpick」は**別の建物による遮蔽であり、IDの取り違えではない**と判定(run1の単発失敗の原因は本計測では再現せず=引き続き断定はしない)。
+- **② 最大要因**:
+  - overlay 2万棟の追加コストは SwiftShader で p50 +33〜50ms(約17〜28%)で、**最大要因ではない**。試した2案はいずれも**改善せず(実験記録のみ、コードは戻した)**: (a) 区分×1km格子の空間バッチ+近い順生成(`exp-spatialbatch-overlay20k.json`: 全域 6.5fps/150ms・近景 3.2fps/367ms で無変化。合成が2km四方に密集し視錐台で切れない=効果を測れない条件でもある) (b) 押出し面を不透明+背面カリング(`exp-opaque-overlay20k.json`: 全域 5.2fps/200ms と**悪化**)。
+  - **最大要因は fast 層の頂点数**: 同一条件で bin を 3,000棟→**600,000棟(合成)**にすると全域の p50 が 117ms → **約2,767ms(0.33fps)**(`fast600k-lod-off.json`)。1棟=20頂点(屋根4+壁16)×60万=1,200万頂点。全域(高度32km)では壁はほぼ見えない。
+- **③ 実装(最小差分)**: `public/osaka24-fast.js` に**遠景LOD**を追加。同じ `buildTile` を `roof=true` で呼び、屋根の4頂点/6indexだけのPrimitiveを別に作り、カメラ高度 >16km で屋根のみ・<12km で壁つきへ(ヒステリシス。詳細切替 5.5〜7.5km より上)。**建物数・座標・高さ・色・クリック経路(bin から直接計算)は不変**で、壁だけを遠景で省略。`?fastlod=0` で無効化可。単一HTMLを `build-main-osaka24-single.mjs` で再生成済み(`--check` up-to-date)。
+  | 60万棟(合成) 全域 | LOD off | LOD on |
+  |---|---|---|
+  | cold fps / p50 / p95 | 0.33 / 2,767 / 2,767 ms | **1.5 / 600 / 867 ms**(p50 約4.6倍短縮) |
+  | warm fps / p50 | 0.5 / 2,550 ms | 1.7 / 617 ms |
+  | fast層 構築時間(cold中央) | 約3.2〜6.8秒 | 約4.1〜8.2秒(屋根分+約20%頂点、ヒープ増) |
+  近景は LOD の対象外(壁つきの同一描画)で、cold 3.7→3.8fps(差は誤差。warm の 1.3→4.0fps は long task の有無による変動で LOD 効果とは主張しない)。
+- **未達(隠さない)**: 60万棟の全域は LOD on でも **1.5fps(p95 867ms)**。30FPS(p95≦33.3ms)には**遠く未達**で、3,000棟の全域(8fps)より遅い。SwiftShader(CPU描画)の値で、**実GPUでの合否は判定不可**。屋根だけになった遠景の**見た目は目視・画像比較していない**(高度16km超の斜視で壁が見えなくなる)。構築時間とメモリは増える。
+- **次の最小工程**: (1) 実GPUで `osaka24-perf-ab.mjs --bin <実bin> --qs '&fastlod=0|1'` を比較 (2) 屋根LODの頂点を float32/共有頂点にして構築負荷とメモリを抑える (3) 遠景で1km格子を視錐台・距離で間引く/建物を面積しきい値で集約 (4) 実binのoverlay(#77実データ)で同A/B。overlay 側は現状で追加対策の根拠となる測定なし。
+- **回帰**: `osaka24-local-overlay-check.mjs`(fast=0/1 とも **ok=true**、estimatedLabeled=true、不正JSON7種拒否、実クリック4/4、解除)。通常モード(fast=0)で1度 `badAllRejected` が偽になったのは、判定が scene 全体の primitive 数(区読込で増減)を見ていたハーネス側の不備で、overlay 分のみ(`ovPrims===0`)に修正(製品コード不変。拒否メッセージ自体は全7種で出ていた)。
+  関連試験: `tests/osaka24-fast-lod.test.cjs`(新規3件)+ osaka24-local-overlay + screened-export-compat + shared-city-foundation = **68/68 pass**、overlay 系既存6ファイル **22/22 pass**。`build-main-osaka24-single.mjs --check` up-to-date。`npm test` 全体・html-regression(15 skip)・実GPUは未実行=未検証。
+- **24区実機検収手順(実GPU・実データ)**: ① 実 `osaka24.bin`(PLATEAU 2025 から `osaka24-fast-pack.mjs` で生成、非公開)を配信し `livecity-osaka24-single.html?osaka24=1&fast=1` を実GPUのChromeで開く ② `osaka24-perf-ab.mjs --cesium <Cesium 1.121.1> --bin <実bin> --mode fast --qs '&fastlod=0'` と `'&fastlod=1'` を各 `--runs 3` ③ 実overlay(#77出力)がある場合 `--mode overlay`(合成docの代わりに実docを使う拡張が必要=未実装) ④ GPU名(WebGL renderer)を記録し SwiftShader/llvmpipe なら無効 ⑤ 合格目安: 全域・近景とも p95≦33.3ms、実測FPS≧30、区ごと既存建物クリック、補完ID一致。**実GPUなしでは合格扱いにしない。**
+- 権利/公開: 実データ・座標・ID・画像は保存せず(合成の集計のみ)、overlay は `publishable=false` 維持。実R2・Secrets・workflow・有料API・追加課金・main/既存ブランチ変更・本番公開なし。
+- 再現: `node tools/shared-city/osaka24-fast-pack.mjs --out temp/syn.bin --synthetic 3000`(60万は `--synthetic 600000`) → `node tools/shared-city/osaka24-perf-ab.mjs --cesium /tmp/cesium-x/package/Build/Cesium --bin temp/syn.bin --mode overlay|fast --runs 3 --out <新規json> [--qs '&fastlod=0']` → `node tools/shared-city/osaka24-perf-summary.mjs <json>`

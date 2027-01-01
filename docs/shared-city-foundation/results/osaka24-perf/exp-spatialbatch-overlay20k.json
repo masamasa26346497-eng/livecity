@@ -1,0 +1,659 @@
+{
+ "when": "2027-01-01T17:54:49.739Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "synthetic": true,
+ "mode": "overlay",
+ "n": 20000,
+ "sampleMs": 6000,
+ "qs": "",
+ "runs": [
+  {
+   "run": 1,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 2613,
+     "overview_pre": {
+      "elapsedMs": 6008,
+      "frames": 47,
+      "fps": 7.82,
+      "rafN": 47,
+      "p50": 116.7,
+      "p95": 166.6,
+      "max": 233.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 23
+     },
+     "generation": {
+      "elapsedMs": 657,
+      "frames": 2,
+      "fps": 3.05,
+      "rafN": 2,
+      "p50": 233.3,
+      "p95": 233.3,
+      "max": 233.3,
+      "longTasks": 2,
+      "longTaskMs": 148,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "toReadyMs": 657,
+      "state": {
+       "state": "ready",
+       "loaded": 20000,
+       "batches": 64,
+       "loadMs": 85,
+       "readyMs": 530
+      },
+      "prims": 323
+     },
+     "overview_post": {
+      "elapsedMs": 6011,
+      "frames": 40,
+      "fps": 6.65,
+      "rafN": 40,
+      "p50": 150,
+      "p95": 166.8,
+      "max": 183.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 348,
+      "cmdMax": 348,
+      "prims": 323,
+      "heapMB": 36
+     },
+     "near_stable": {
+      "elapsedMs": 6005,
+      "frames": 18,
+      "fps": 3,
+      "rafN": 18,
+      "p50": 366.6,
+      "p95": 383.3,
+      "max": 383.3,
+      "longTasks": 2,
+      "longTaskMs": 118,
+      "cmdMedian": 88,
+      "cmdMax": 88,
+      "prims": 330,
+      "heapMB": 162
+     },
+     "click": {
+      "tested": 120,
+      "match": 40,
+      "wrongId": 0,
+      "otherLayerFront": 0,
+      "none": 80,
+      "byCls": {
+       "unverified": {
+        "t": 29,
+        "ok": 8
+       },
+       "unknown": {
+        "t": 31,
+        "ok": 12
+       },
+       "estimated": {
+        "t": 31,
+        "ok": 11
+       },
+       "measured": {
+        "t": 29,
+        "ok": 9
+       }
+      },
+      "frontOfNone": {
+       "qo": 80
+      },
+      "noneButOverlayUnderneath": 80
+     },
+     "net": {
+      "reqs": 41,
+      "bytes": 57088234
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 2695,
+     "overview_pre": {
+      "elapsedMs": 6008,
+      "frames": 49,
+      "fps": 8.16,
+      "rafN": 49,
+      "p50": 116.7,
+      "p95": 133.4,
+      "max": 150.1,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 23
+     },
+     "generation": {
+      "elapsedMs": 750,
+      "frames": 3,
+      "fps": 4,
+      "rafN": 3,
+      "p50": 283.3,
+      "p95": 300,
+      "max": 300,
+      "longTasks": 2,
+      "longTaskMs": 207,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "toReadyMs": 751,
+      "state": {
+       "state": "ready",
+       "loaded": 20000,
+       "batches": 64,
+       "loadMs": 97,
+       "readyMs": 547
+      },
+      "prims": 323
+     },
+     "overview_post": {
+      "elapsedMs": 6013,
+      "frames": 38,
+      "fps": 6.32,
+      "rafN": 38,
+      "p50": 150,
+      "p95": 183.4,
+      "max": 200,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 348,
+      "cmdMax": 348,
+      "prims": 323,
+      "heapMB": 36
+     },
+     "near_stable": {
+      "elapsedMs": 6004,
+      "frames": 19,
+      "fps": 3.16,
+      "rafN": 19,
+      "p50": 366.6,
+      "p95": 416.6,
+      "max": 416.6,
+      "longTasks": 2,
+      "longTaskMs": 487,
+      "cmdMedian": 88,
+      "cmdMax": 89,
+      "prims": 330,
+      "heapMB": 209
+     },
+     "click": {
+      "tested": 120,
+      "match": 40,
+      "wrongId": 0,
+      "otherLayerFront": 0,
+      "none": 80,
+      "byCls": {
+       "unverified": {
+        "t": 29,
+        "ok": 8
+       },
+       "unknown": {
+        "t": 31,
+        "ok": 12
+       },
+       "estimated": {
+        "t": 31,
+        "ok": 11
+       },
+       "measured": {
+        "t": 29,
+        "ok": 9
+       }
+      },
+      "frontOfNone": {
+       "qo": 80
+      },
+      "noneButOverlayUnderneath": 80
+     },
+     "net": {
+      "reqs": 40,
+      "bytes": 558813
+     }
+    }
+   },
+   "jsErrors": 0
+  },
+  {
+   "run": 2,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 2420,
+     "overview_pre": {
+      "elapsedMs": 6008,
+      "frames": 46,
+      "fps": 7.66,
+      "rafN": 46,
+      "p50": 133.2,
+      "p95": 183.4,
+      "max": 216.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 23
+     },
+     "generation": {
+      "elapsedMs": 643,
+      "frames": 2,
+      "fps": 3.11,
+      "rafN": 2,
+      "p50": 250.1,
+      "p95": 250.1,
+      "max": 250.1,
+      "longTasks": 2,
+      "longTaskMs": 163,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "toReadyMs": 645,
+      "state": {
+       "state": "ready",
+       "loaded": 20000,
+       "batches": 64,
+       "loadMs": 72,
+       "readyMs": 525
+      },
+      "prims": 323
+     },
+     "overview_post": {
+      "elapsedMs": 6009,
+      "frames": 38,
+      "fps": 6.32,
+      "rafN": 38,
+      "p50": 150,
+      "p95": 183.3,
+      "max": 183.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 348,
+      "cmdMax": 348,
+      "prims": 323,
+      "heapMB": 36
+     },
+     "near_stable": {
+      "elapsedMs": 6005,
+      "frames": 19,
+      "fps": 3.16,
+      "rafN": 19,
+      "p50": 366.6,
+      "p95": 400,
+      "max": 400,
+      "longTasks": 3,
+      "longTaskMs": 550,
+      "cmdMedian": 88,
+      "cmdMax": 89,
+      "prims": 330,
+      "heapMB": 162
+     },
+     "click": {
+      "tested": 120,
+      "match": 40,
+      "wrongId": 0,
+      "otherLayerFront": 0,
+      "none": 80,
+      "byCls": {
+       "unverified": {
+        "t": 29,
+        "ok": 8
+       },
+       "unknown": {
+        "t": 31,
+        "ok": 12
+       },
+       "estimated": {
+        "t": 31,
+        "ok": 11
+       },
+       "measured": {
+        "t": 29,
+        "ok": 9
+       }
+      },
+      "frontOfNone": {
+       "qo": 80
+      },
+      "noneButOverlayUnderneath": 80
+     },
+     "net": {
+      "reqs": 41,
+      "bytes": 57088246
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 1854,
+     "overview_pre": {
+      "elapsedMs": 6009,
+      "frames": 48,
+      "fps": 7.99,
+      "rafN": 48,
+      "p50": 133.2,
+      "p95": 133.4,
+      "max": 149.9,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 24
+     },
+     "generation": {
+      "elapsedMs": 742,
+      "frames": 3,
+      "fps": 4.04,
+      "rafN": 3,
+      "p50": 216.6,
+      "p95": 350,
+      "max": 350,
+      "longTasks": 2,
+      "longTaskMs": 225,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "toReadyMs": 749,
+      "state": {
+       "state": "ready",
+       "loaded": 20000,
+       "batches": 64,
+       "loadMs": 95,
+       "readyMs": 483
+      },
+      "prims": 323
+     },
+     "overview_post": {
+      "elapsedMs": 6034,
+      "frames": 38,
+      "fps": 6.3,
+      "rafN": 38,
+      "p50": 150,
+      "p95": 199.9,
+      "max": 200.1,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 348,
+      "cmdMax": 348,
+      "prims": 323,
+      "heapMB": 36
+     },
+     "near_stable": {
+      "elapsedMs": 6005,
+      "frames": 18,
+      "fps": 3,
+      "rafN": 18,
+      "p50": 366.7,
+      "p95": 550,
+      "max": 550,
+      "longTasks": 2,
+      "longTaskMs": 596,
+      "cmdMedian": 88,
+      "cmdMax": 91,
+      "prims": 330,
+      "heapMB": 153
+     },
+     "click": {
+      "tested": 120,
+      "match": 40,
+      "wrongId": 0,
+      "otherLayerFront": 0,
+      "none": 80,
+      "byCls": {
+       "unverified": {
+        "t": 29,
+        "ok": 8
+       },
+       "unknown": {
+        "t": 31,
+        "ok": 12
+       },
+       "estimated": {
+        "t": 31,
+        "ok": 11
+       },
+       "measured": {
+        "t": 29,
+        "ok": 9
+       }
+      },
+      "frontOfNone": {
+       "qo": 80
+      },
+      "noneButOverlayUnderneath": 80
+     },
+     "net": {
+      "reqs": 40,
+      "bytes": 558813
+     }
+    }
+   },
+   "jsErrors": 0
+  },
+  {
+   "run": 3,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 1626,
+     "overview_pre": {
+      "elapsedMs": 6009,
+      "frames": 47,
+      "fps": 7.82,
+      "rafN": 47,
+      "p50": 116.7,
+      "p95": 166.6,
+      "max": 200,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 23
+     },
+     "generation": {
+      "elapsedMs": 676,
+      "frames": 2,
+      "fps": 2.96,
+      "rafN": 2,
+      "p50": 233.3,
+      "p95": 233.3,
+      "max": 233.3,
+      "longTasks": 3,
+      "longTaskMs": 248,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "toReadyMs": 675,
+      "state": {
+       "state": "ready",
+       "loaded": 20000,
+       "batches": 64,
+       "loadMs": 72,
+       "readyMs": 485
+      },
+      "prims": 323
+     },
+     "overview_post": {
+      "elapsedMs": 6004,
+      "frames": 39,
+      "fps": 6.5,
+      "rafN": 39,
+      "p50": 150,
+      "p95": 166.7,
+      "max": 183.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 348,
+      "cmdMax": 348,
+      "prims": 323,
+      "heapMB": 80
+     },
+     "near_stable": {
+      "elapsedMs": 6009,
+      "frames": 19,
+      "fps": 3.16,
+      "rafN": 19,
+      "p50": 366.6,
+      "p95": 400.1,
+      "max": 400.1,
+      "longTasks": 1,
+      "longTaskMs": 387,
+      "cmdMedian": 88,
+      "cmdMax": 90,
+      "prims": 330,
+      "heapMB": 168
+     },
+     "click": {
+      "tested": 120,
+      "match": 40,
+      "wrongId": 0,
+      "otherLayerFront": 0,
+      "none": 80,
+      "byCls": {
+       "unverified": {
+        "t": 29,
+        "ok": 8
+       },
+       "unknown": {
+        "t": 31,
+        "ok": 12
+       },
+       "estimated": {
+        "t": 31,
+        "ok": 11
+       },
+       "measured": {
+        "t": 29,
+        "ok": 9
+       }
+      },
+      "frontOfNone": {
+       "qo": 80
+      },
+      "noneButOverlayUnderneath": 80
+     },
+     "net": {
+      "reqs": 41,
+      "bytes": 57080701
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 1906,
+     "overview_pre": {
+      "elapsedMs": 6005,
+      "frames": 48,
+      "fps": 7.99,
+      "rafN": 48,
+      "p50": 116.7,
+      "p95": 133.4,
+      "max": 150,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 24
+     },
+     "generation": {
+      "elapsedMs": 679,
+      "frames": 3,
+      "fps": 4.42,
+      "rafN": 3,
+      "p50": 250,
+      "p95": 300,
+      "max": 300,
+      "longTasks": 3,
+      "longTaskMs": 261,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "toReadyMs": 682,
+      "state": {
+       "state": "ready",
+       "loaded": 20000,
+       "batches": 64,
+       "loadMs": 116,
+       "readyMs": 532
+      },
+      "prims": 323
+     },
+     "overview_post": {
+      "elapsedMs": 6008,
+      "frames": 38,
+      "fps": 6.32,
+      "rafN": 38,
+      "p50": 150,
+      "p95": 183.4,
+      "max": 199.9,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 348,
+      "cmdMax": 348,
+      "prims": 323,
+      "heapMB": 36
+     },
+     "near_stable": {
+      "elapsedMs": 6007,
+      "frames": 16,
+      "fps": 2.66,
+      "rafN": 16,
+      "p50": 366.6,
+      "p95": 549.9,
+      "max": 549.9,
+      "longTasks": 1,
+      "longTaskMs": 70,
+      "cmdMedian": 88,
+      "cmdMax": 89,
+      "prims": 330,
+      "heapMB": 185
+     },
+     "click": {
+      "tested": 120,
+      "match": 40,
+      "wrongId": 0,
+      "otherLayerFront": 0,
+      "none": 80,
+      "byCls": {
+       "unverified": {
+        "t": 29,
+        "ok": 8
+       },
+       "unknown": {
+        "t": 31,
+        "ok": 12
+       },
+       "estimated": {
+        "t": 31,
+        "ok": 11
+       },
+       "measured": {
+        "t": 29,
+        "ok": 9
+       }
+      },
+      "frontOfNone": {
+       "qo": 80
+      },
+      "noneButOverlayUnderneath": 80
+     },
+     "net": {
+      "reqs": 40,
+      "bytes": 558813
+     }
+    }
+   },
+   "jsErrors": 0
+  }
+ ]
+}

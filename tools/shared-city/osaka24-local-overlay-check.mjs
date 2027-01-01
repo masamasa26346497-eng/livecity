@@ -66,7 +66,7 @@ try {
   // 1) 不正ファイルは既存地図を壊さない(何も追加されない)
   R.steps.bad = {};
   const base = await ev(`scene=window.__osaka24.viewer.scene,scene.primitives.length`);
-  for (const [k, f] of Object.entries(badFiles)) { await setFile(f); await sleep(500); R.steps.bad[k] = await ev(`({err:window.__osaka24LocalOverlay.state.error,loaded:window.__osaka24LocalOverlay.state.loaded,prims:window.__osaka24.viewer.scene.primitives.length,msg:document.getElementById('o24lmsg').textContent.slice(0,60)})`); R.steps.bad[k].rejected = !!R.steps.bad[k].err && R.steps.bad[k].loaded === 0 && R.steps.bad[k].prims === base; }
+  for (const [k, f] of Object.entries(badFiles)) { await setFile(f); await sleep(500); R.steps.bad[k] = await ev(`({err:window.__osaka24LocalOverlay.state.error,loaded:window.__osaka24LocalOverlay.state.loaded,prims:window.__osaka24.viewer.scene.primitives.length,ovPrims:Object.values(window.__osaka24LocalOverlay.prims).reduce((n,a)=>n+a.length,0),msg:document.getElementById('o24lmsg').textContent.slice(0,60)})`); R.steps.bad[k].rejected = !!R.steps.bad[k].err && R.steps.bad[k].loaded === 0 && R.steps.bad[k].ovPrims === 0; }
   // 2) 正常ファイル
   const tLoad = Date.now(); await setFile(okFile);
   let st = null; for (let i = 0; i < 600; i++) { await sleep(300); st = await ev(`JSON.parse(JSON.stringify(window.__osaka24LocalOverlay.state))`); if (st.state === 'ready') break; }

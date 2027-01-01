@@ -1,0 +1,242 @@
+{
+ "when": "2027-01-01T18:27:30.061Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "synthetic": true,
+ "doc": false,
+ "fast": true,
+ "n": 20000,
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "mounted": true,
+  "mode": {
+   "state": "ready",
+   "fast": true,
+   "fastRequested": true
+  },
+  "buttonVisible": true,
+  "otherUiKept": true,
+  "bad": {
+   "notJson": {
+    "err": "JSONを解析できません",
+    "loaded": 0,
+    "prims": 518,
+    "ovPrims": 0,
+    "msg": "読込を中止: JSONを解析できません（既存の地図は変更していません）",
+    "rejected": true
+   },
+   "wrongSchema": {
+    "err": "対応外のschema(other)。livecity-supplement-export-v1 のみ",
+    "loaded": 0,
+    "prims": 518,
+    "ovPrims": 0,
+    "msg": "読込を中止: 対応外のschema(other)。livecity-supplement-export-v1 のみ（既存",
+    "rejected": true
+   },
+   "publishable": {
+    "err": "publishable=false のデータのみ受け付けます",
+    "loaded": 0,
+    "prims": 518,
+    "ovPrims": 0,
+    "msg": "読込を中止: publishable=false のデータのみ受け付けます（既存の地図は変更していません）",
+    "rejected": true
+   },
+   "axis": {
+    "err": "座標規約が znorth-neg-v1 ではありません(位置ずれ防止のため拒否)",
+    "loaded": 0,
+    "prims": 518,
+    "ovPrims": 0,
+    "msg": "読込を中止: 座標規約が znorth-neg-v1 ではありません(位置ずれ防止のため拒否)（既存の地図は変更していま",
+    "rejected": true
+   },
+   "tooMany": {
+    "err": "件数が上限を超えています(99999 > 40000)",
+    "loaded": 0,
+    "prims": 518,
+    "ovPrims": 0,
+    "msg": "読込を中止: 件数が上限を超えています(99999 > 40000)（既存の地図は変更していません）",
+    "rejected": true
+   },
+   "countMismatch": {
+    "err": "manifest の件数と実件数が一致しません",
+    "loaded": 0,
+    "prims": 518,
+    "ovPrims": 0,
+    "msg": "読込を中止: manifest の件数と実件数が一致しません（既存の地図は変更していません）",
+    "rejected": true
+   },
+   "farCoord": {
+    "err": "表示できる建物がありません",
+    "loaded": 0,
+    "prims": 518,
+    "ovPrims": 0,
+    "msg": "読込を中止: 表示できる建物がありません（既存の地図は変更していません）",
+    "rejected": true
+   }
+  },
+  "loadToReadyMs": 723,
+  "state": {
+   "state": "ready",
+   "loaded": 20000,
+   "counts": {
+    "measured": 5000,
+    "estimated": 5000,
+    "unverified": 5000,
+    "unknown": 5000
+   },
+   "batches": 52,
+   "built": 52,
+   "skipped": 0,
+   "error": null,
+   "loadMs": 65,
+   "readyMs": 490,
+   "version": 1
+  },
+  "counts": {
+   "prims": {
+    "measured": 13,
+    "estimated": 13,
+    "unverified": 13,
+    "unknown": 13
+   },
+   "records": 20000
+  },
+  "origin": {
+   "x": -994,
+   "z": -9000,
+   "lon": 135.51417165716333,
+   "lat": 34.68505600574919,
+   "northIsNegZ": true
+  },
+  "pickable": {
+   "estimated": true,
+   "measured": true,
+   "unknown": true,
+   "unverified": true
+  },
+  "click": {
+   "estimated": {
+    "ok": true,
+    "panel": true,
+    "estimatedLabeled": true
+   },
+   "measured": {
+    "ok": true,
+    "panel": true,
+    "estimatedLabeled": null
+   },
+   "unknown": {
+    "ok": true,
+    "panel": true,
+    "estimatedLabeled": null
+   },
+   "unverified": {
+    "ok": true,
+    "panel": true,
+    "estimatedLabeled": null
+   }
+  },
+  "clickDiag": {
+   "estimated": {
+    "again": true,
+    "top": "CANVAS",
+    "mode": "detail",
+    "clicks": 1,
+    "lastPick": "supplement-local",
+    "pickErr": null
+   },
+   "measured": {
+    "again": true,
+    "top": "CANVAS",
+    "mode": "detail",
+    "clicks": 2,
+    "lastPick": "supplement-local",
+    "pickErr": null
+   },
+   "unknown": {
+    "again": true,
+    "top": "CANVAS",
+    "mode": "detail",
+    "clicks": 3,
+    "lastPick": "supplement-local",
+    "pickErr": null
+   },
+   "unverified": {
+    "again": true,
+    "top": "CANVAS",
+    "mode": "detail",
+    "clicks": 4,
+    "lastPick": "supplement-local",
+    "pickErr": null
+   }
+  },
+  "toggle": {
+   "measured": true,
+   "estimated": true,
+   "unverified": true,
+   "unknown": true
+  },
+  "countsUi": {
+   "measured": 5000,
+   "estimated": 5000,
+   "unverified": 5000,
+   "unknown": 5000
+  },
+  "afterHome": {
+   "shown": 52,
+   "total": 52,
+   "h": 32000
+  },
+  "afterZoom": {
+   "shown": 52,
+   "fastMode": "detail",
+   "h": 900
+  },
+  "frames": {
+   "frames": 21,
+   "ms": 2000
+  },
+  "opFrames": {
+   "n": 32,
+   "p50": 133.3,
+   "p95": 816.5,
+   "max": 816.7,
+   "over100": 26,
+   "fpsMean": 4.4
+  },
+  "coexist": {
+   "overlayHits": 1220,
+   "otherHits": 2881,
+   "none": 199,
+   "simultaneous": true
+  },
+  "cleared": {
+   "loaded": 0,
+   "prims": 538,
+   "storageKeys": 0,
+   "panel": "none",
+   "baseRestored": false
+  },
+  "sentNonGet": 0,
+  "otherReqs": 1
+ },
+ "pass": {
+  "mounted": true,
+  "button": true,
+  "otherUiKept": true,
+  "badAllRejected": true,
+  "ready": true,
+  "classesAll": true,
+  "originAxis": true,
+  "clickAll": true,
+  "estimatedLabeled": true,
+  "toggleAll": true,
+  "countsUi": true,
+  "keptAtHome": true,
+  "keptAtZoom": true,
+  "cleared": true,
+  "noSend": true,
+  "js0": true
+ },
+ "ok": true
+}

@@ -1,0 +1,263 @@
+{
+ "when": "2027-01-01T17:47:11.442Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "synthetic": true,
+ "mode": "fast",
+ "n": 0,
+ "sampleMs": 6000,
+ "qs": "",
+ "runs": [
+  {
+   "run": 1,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 2666,
+     "overview_pre": {
+      "elapsedMs": 6008,
+      "frames": 47,
+      "fps": 7.82,
+      "rafN": 47,
+      "p50": 116.7,
+      "p95": 166.7,
+      "max": 216.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 25
+     },
+     "near_stable": {
+      "elapsedMs": 6005,
+      "frames": 23,
+      "fps": 3.83,
+      "rafN": 23,
+      "p50": 300,
+      "p95": 316.7,
+      "max": 333.3,
+      "longTasks": 2,
+      "longTaskMs": 131,
+      "cmdMedian": 24,
+      "cmdMax": 29,
+      "prims": 266,
+      "heapMB": 165
+     },
+     "net": {
+      "reqs": 37,
+      "bytes": 57065111
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 2300,
+     "overview_pre": {
+      "elapsedMs": 6010,
+      "frames": 48,
+      "fps": 7.99,
+      "rafN": 48,
+      "p50": 116.7,
+      "p95": 133.4,
+      "max": 133.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 47
+     },
+     "near_stable": {
+      "elapsedMs": 6008,
+      "frames": 20,
+      "fps": 3.33,
+      "rafN": 20,
+      "p50": 300,
+      "p95": 583.4,
+      "max": 583.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 24,
+      "cmdMax": 27,
+      "prims": 266,
+      "heapMB": 139
+     },
+     "net": {
+      "reqs": 36,
+      "bytes": 557664
+     }
+    }
+   },
+   "jsErrors": 0
+  },
+  {
+   "run": 2,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 3078,
+     "overview_pre": {
+      "elapsedMs": 6007,
+      "frames": 47,
+      "fps": 7.82,
+      "rafN": 47,
+      "p50": 116.7,
+      "p95": 183.3,
+      "max": 233.4,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 23
+     },
+     "near_stable": {
+      "elapsedMs": 6002,
+      "frames": 21,
+      "fps": 3.5,
+      "rafN": 21,
+      "p50": 300,
+      "p95": 583.4,
+      "max": 616.6,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 24,
+      "cmdMax": 26,
+      "prims": 266,
+      "heapMB": 179
+     },
+     "net": {
+      "reqs": 37,
+      "bytes": 57087118
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 2664,
+     "overview_pre": {
+      "elapsedMs": 6008,
+      "frames": 48,
+      "fps": 7.99,
+      "rafN": 48,
+      "p50": 116.7,
+      "p95": 150,
+      "max": 200.1,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 95
+     },
+     "near_stable": {
+      "elapsedMs": 6007,
+      "frames": 20,
+      "fps": 3.33,
+      "rafN": 20,
+      "p50": 300,
+      "p95": 600,
+      "max": 600,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 24,
+      "cmdMax": 26,
+      "prims": 266,
+      "heapMB": 153
+     },
+     "net": {
+      "reqs": 36,
+      "bytes": 557664
+     }
+    }
+   },
+   "jsErrors": 0
+  },
+  {
+   "run": 3,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 2638,
+     "overview_pre": {
+      "elapsedMs": 6007,
+      "frames": 49,
+      "fps": 8.16,
+      "rafN": 49,
+      "p50": 116.7,
+      "p95": 166.7,
+      "max": 266.6,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 24
+     },
+     "near_stable": {
+      "elapsedMs": 6004,
+      "frames": 21,
+      "fps": 3.5,
+      "rafN": 21,
+      "p50": 300,
+      "p95": 316.7,
+      "max": 616.6,
+      "longTasks": 1,
+      "longTaskMs": 51,
+      "cmdMedian": 24,
+      "cmdMax": 27,
+      "prims": 266,
+      "heapMB": 157
+     },
+     "net": {
+      "reqs": 37,
+      "bytes": 57087077
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 2495,
+     "overview_pre": {
+      "elapsedMs": 6008,
+      "frames": 49,
+      "fps": 8.16,
+      "rafN": 49,
+      "p50": 116.7,
+      "p95": 133.4,
+      "max": 200,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 284,
+      "cmdMax": 284,
+      "prims": 259,
+      "heapMB": 48
+     },
+     "near_stable": {
+      "elapsedMs": 6010,
+      "frames": 20,
+      "fps": 3.33,
+      "rafN": 20,
+      "p50": 316.6,
+      "p95": 583.3,
+      "max": 583.3,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 24,
+      "cmdMax": 27,
+      "prims": 266,
+      "heapMB": 139
+     },
+     "net": {
+      "reqs": 36,
+      "bytes": 557664
+     }
+    }
+   },
+   "jsErrors": 0
+  }
+ ]
+}
