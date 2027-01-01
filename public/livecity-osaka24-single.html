@@ -2236,8 +2236,14 @@
     say();
     const prims = []; let data = null, destroyed = false, detail = false;
     const FAR_LOD = o.farLod !== undefined ? !!o.farLod : !(typeof location !== 'undefined' && /[?&]fastlod=0/.test(location.search));   // 試験用 ?fastlod=0 で無効化
+    // 第41段階: 構築負荷/メモリ削減の実験オプション(?fastopt=f32,single,lazy)。既定は空=第40段階と同一。効果が実測で証明されたものだけ既定へ。
+    const OPT = new Set(String(o.opt !== undefined ? o.opt : ((typeof location !== 'undefined' && (location.search.match(/[?&]fastopt=([a-z0-9,]*)/) || [])[1]) || '')).split(',').filter(Boolean));
+    const F32 = OPT.has('f32'), SINGLE = OPT.has('single'), LAZY = OPT.has('lazy') && FAR_LOD_ON();
+    function FAR_LOD_ON() { return o.farLod !== undefined ? !!o.farLod : !(typeof location !== 'undefined' && /[?&]fastlod=0/.test(location.search)); }
+    const wallOf = [], roofOf = [], tileOff = []; let farSince = null, moving = false, pumping = false, wallsBuilt = 0, wallsReleased = 0;
+    const RELEASE_MS = o.releaseMs || 15000;
     const FAR_IN = o.farIn || 16000, FAR_OUT = o.farOut || 12000; let far = false; const roofPrims = [];
-    const applyShow = () => { for (const p of prims) p.show = !detail && !far; for (const p of roofPrims) p.show = !detail && far; };
+    const applyShow = () => { for (let i = 0; i < wallOf.length; i++) { const w = wallOf[i], r = roofOf[i]; if (w) w.show = !detail && !far; if (r) r.show = !detail && (far || !w); } };
     const DET_IN = o.detailIn || 5500, DET_OUT = o.detailOut || 7500;   // カメラ高度(m)。ヒステリシスで往復のチラつきを防ぐ
     const baseH = Number(o.baseHeight || 0);
     // 簡略形の色: 高さ→色(公式表示と近い青灰系)、面ごとに固定の陰影(法線属性は持たない)
@@ -2246,7 +2252,7 @@
       vertexShaderSource: 'in vec3 position3DHigh;in vec3 position3DLow;in vec2 st;in float batchId;out vec2 v_st;void main(){vec4 p=czm_computePosition();v_st=st;gl_Position=czm_modelViewProjectionRelativeToEye*p;}',
       fragmentShaderSource: 'in vec2 v_st;void main(){float s=v_st.x;vec3 a=vec3(0.56,0.60,0.71);vec3 b=vec3(0.56,0.83,1.0);vec3 c=vec3(1.0,0.71,0.33);vec3 col=s<0.5?mix(a,b,s*2.0):mix(b,c,(s-0.5)*2.0);out_FragColor=vec4(col*v_st.y,1.0);}',
       renderState: { depthTest: { enabled: true }, cull: { enabled: false } } });
-    function buildTile(ti, idx0, n, roof) {   // roof=true: 遠景LOD(屋根の4頂点だけ。壁なし。頂点処理を約1/5にする)
+    function buildTile(ti, idx0, n, roof, both) {   // roof=true: 遠景LOD(屋根の4頂点だけ。壁なし。頂点処理を約1/5にする)
       const h = data.header, dv = data.dv, base = data.base + idx0 * 12; const tx = h.tiles[ti][0], tz = h.tiles[ti][1];
       const O = h.origin, rad = Math.PI / 180;
       const cxm = (tx + 0.5) * h.tileSize, czm = (tz + 0.5) * h.tileSize;
@@ -2255,8 +2261,10 @@
       const E = Cesium.Ellipsoid.WGS84, e2 = 1 - (E.minimumRadius * E.minimumRadius) / (E.maximumRadius * E.maximumRadius), sl = Math.sin(lat0 * rad), cl = Math.cos(lat0 * rad);
       const N = E.maximumRadius / Math.sqrt(1 - e2 * sl * sl), M = E.maximumRadius * (1 - e2) / Math.pow(1 - e2 * sl * sl, 1.5);
       const kE = (Math.PI / 180) * N * cl / (O.metersPerDegree * Math.cos(O.centerLat * rad)), kN = (Math.PI / 180) * M / O.metersPerDegree;
-      const vpb = roof ? 4 : 20, ipb = roof ? 6 : 30, pos = new Float64Array(n * vpb * 3), stt = new Float32Array(n * vpb * 2), idx = new Uint32Array(n * ipb);
-      const QP = h.quant.pos, QS = h.quant.size, QH = h.quant.height; let vp = 0, vs = 0, ip = 0, vi = 0;
+      // both=true: 屋根LODと壁つきを1回の走査(同じ4隅計算)で作る。f32: タイルローカルENU[m]をFloat32で持つ(タイル1km以内なので桁落ち<0.1mm)。
+      const vpb = roof ? 4 : 20, ipb = roof ? 6 : 30, PA = F32 ? Float32Array : Float64Array, pos = new PA(n * vpb * 3), stt = new Float32Array(n * vpb * 2), idx = new Uint32Array(n * ipb);
+      const rpos = both ? new PA(n * 12) : null, rst = both ? new Float32Array(n * 8) : null, ridx = both ? new Uint32Array(n * 6) : null;
+      const QP = h.quant.pos, QS = h.quant.size, QH = h.quant.height; let vp = 0, vs = 0, ip = 0, vi = 0, rp = 0, rs = 0, ri = 0;
       const push = (e, nn, u, sx, sy) => { pos[vp++] = e; pos[vp++] = nn; pos[vp++] = u; stt[vs++] = sx; stt[vs++] = sy; return vi++; };
       for (let i = 0; i < n; i++) {
         const r = base + i * 12;
@@ -2270,6 +2278,7 @@
         const top = baseH + hh, bot = baseH;
         // 屋根(4頂点)
         const t0 = vi; for (let k = 0; k < 4; k++) push(cx[k] * kE, -cz[k] * kN, top, s, 1.0);
+        if (both) { const q0 = ri / 6 * 4; for (let k = 0; k < 4; k++) { rpos[rp++] = cx[k] * kE; rpos[rp++] = -cz[k] * kN; rpos[rp++] = top; rst[rs++] = s; rst[rs++] = 1.0; } ridx[ri++] = q0; ridx[ri++] = q0 + 1; ridx[ri++] = q0 + 2; ridx[ri++] = q0; ridx[ri++] = q0 + 2; ridx[ri++] = q0 + 3; }
         idx[ip++] = t0; idx[ip++] = t0 + 1; idx[ip++] = t0 + 2; idx[ip++] = t0; idx[ip++] = t0 + 2; idx[ip++] = t0 + 3;
         // 壁(4面, 面ごとに固定陰影: 光は北西上方を仮定)。遠景LODでは省略
         if (!roof) for (let k = 0; k < 4; k++) {
@@ -2280,13 +2289,35 @@
           idx[ip++] = b0; idx[ip++] = b0 + 1; idx[ip++] = b0 + 2; idx[ip++] = b0; idx[ip++] = b0 + 2; idx[ip++] = b0 + 3;
         }
       }
-      const geometry = new Cesium.Geometry({
-        attributes: { position: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.DOUBLE, componentsPerAttribute: 3, values: pos }),
-          st: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.FLOAT, componentsPerAttribute: 2, values: stt }) },
-        indices: idx, primitiveType: Cesium.PrimitiveType.TRIANGLES, boundingSphere: Cesium.BoundingSphere.fromVertices(pos) });
       const mm = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(lon0, lat0, 0));
-      return new Cesium.Primitive({ geometryInstances: new Cesium.GeometryInstance({ geometry, modelMatrix: mm }), appearance: APP, asynchronous: false, allowPicking: false, releaseGeometryInstances: true, compressVertices: true, show: true });
+      const mk = (ps, ss, ix) => {
+        const geometry = new Cesium.Geometry({
+          attributes: { position: new Cesium.GeometryAttribute({ componentDatatype: F32 ? Cesium.ComponentDatatype.FLOAT : Cesium.ComponentDatatype.DOUBLE, componentsPerAttribute: 3, values: ps }),
+            st: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.FLOAT, componentsPerAttribute: 2, values: ss }) },
+          indices: ix, primitiveType: Cesium.PrimitiveType.TRIANGLES, boundingSphere: Cesium.BoundingSphere.fromVertices(ps) });
+        return new Cesium.Primitive({ geometryInstances: new Cesium.GeometryInstance({ geometry, modelMatrix: mm }), appearance: APP, asynchronous: false, allowPicking: false, releaseGeometryInstances: true, compressVertices: true, show: true });
+      };
+      const main = mk(pos, stt, idx); return both ? [mk(rpos, rst, ridx), main] : main;
     }
+    function tileCenter(ti) {   // 可視判定用の概略中心(ECEF)。局所座標→経緯度はbuildTileと同じ式
+      const h = data.header, O = h.origin, rad = Math.PI / 180, tx = h.tiles[ti][0], tz = h.tiles[ti][1];
+      const cxm = (tx + 0.5) * h.tileSize, czm = (tz + 0.5) * h.tileSize;
+      return Cesium.Cartesian3.fromDegrees(O.centerLon + cxm / (O.metersPerDegree * Math.cos(O.centerLat * rad)), O.centerLat - czm / O.metersPerDegree, 0);
+    }
+    // 遅延生成: 遠景(屋根LOD)中は壁つきを作らない。中景へ降りたら視界内・近い順に、予算つきで少しずつ作る(操作中は1タイル/150msに抑制)。
+    function wallPump() {
+      if (pumping || destroyed || !LAZY) return; pumping = true;
+      const cam = viewer.camera; const run = () => {
+        if (destroyed || far || detail) { pumping = false; return; }
+        const cv = cam.frustum.computeCullingVolume(cam.positionWC, cam.directionWC, cam.upWC); const pend = [];
+        for (let ti = 0; ti < wallOf.length; ti++) if (!wallOf[ti] && roofOf[ti]) { const c = tileCenter(ti); const vis = cv.computeVisibility(new Cesium.BoundingSphere(c, 900)) !== Cesium.Intersect.OUTSIDE; if (vis) pend.push([Cesium.Cartesian3.distance(c, cam.positionWC), ti]); }
+        if (!pend.length) { pumping = false; return; }
+        pend.sort((a, b) => a[0] - b[0]); const t0 = performance.now(); let made = 0;
+        for (const [, ti] of pend) { if (made && (moving || performance.now() - t0 > 8)) break; const p = buildTile(ti, tileOff[ti], data.header.tiles[ti][2], false); p.show = false; scene.primitives.add(p); wallOf[ti] = p; prims.push(p); wallsBuilt++; made++; }
+        applyShow(); scene.requestRender(); st.wallsBuilt = wallsBuilt; setTimeout(run, moving ? 150 : 16);
+      }; setTimeout(run, 0);
+    }
+    function releaseWalls() { for (let i = 0; i < wallOf.length; i++) if (wallOf[i]) { try { scene.primitives.remove(wallOf[i]); } catch (e) { /* noop */ } wallOf[i] = null; wallsReleased++; } prims.length = 0; st.wallsReleased = wallsReleased; applyShow(); scene.requestRender(); }
     // 1区の公式LOD1: 視野(カメラ直下付近)の区だけ読み込む。全域表示中は一切要求しない。
     function wardsNearCamera() {
       const h = data.header, O = h.origin, c = viewer.camera.positionCartographic, rad = Math.PI / 180; const camH = c.height;
@@ -2307,11 +2338,16 @@
       if (destroyed || st.state !== 'ready') return;
       const hgt = viewer.camera.positionCartographic.height;
       if (FAR_LOD && !detail) { const nf = far ? hgt > FAR_OUT : hgt > FAR_IN; if (nf !== far) { far = nf; st.farLod = far; applyShow(); scene.requestRender(); } }
+      if (LAZY) {
+        if (!far && !detail) wallPump();
+        if (far && wallsBuilt > wallsReleased) { if (farSince === null) farSince = performance.now(); else if (performance.now() - farSince > RELEASE_MS) { releaseWalls(); farSince = null; } } else farSince = null;
+      }
       if (!detail && hgt < DET_IN) { setMode(true); }
       else if (detail && hgt > DET_OUT) { setMode(false); }
       if (detail && o.core) { const ws = wardsNearCamera(); for (const c of ws) o.core.loadWard(c); st.detailWards = Object.keys(o.core.tsets).length; }
     }
     const timer = setInterval(tick, 400);
+    try { viewer.camera.moveStart.addEventListener(() => { moving = true; }); viewer.camera.moveEnd.addEventListener(() => { moving = false; }); } catch (e) { /* noop */ }
     function pickBuilding(px) {   // 簡略表示の属性クリック: 画面→光線を高さ刻みで走査し、最前の簡略建物を返す
       if (!data || detail) return null;
       const h = data.header, O = h.origin, rad = Math.PI / 180, ray = viewer.camera.getPickRay(px); if (!ray) return null;
@@ -2349,16 +2385,22 @@
         const tb = performance.now(); i0 = 0;
         // 主スレッドを固めないよう数タイルずつ作って描画へ返す
         for (let ti = 0; ti < h.tiles.length && !destroyed; ti++) {
-          const n = h.tiles[ti][2]; const p = buildTile(ti, i0, n); i0 += n; p.show = !detail && !far; scene.primitives.add(p); prims.push(p); st.prims = prims.length;
-          if (FAR_LOD) { const rp = buildTile(ti, i0 - n, n, true); rp.show = !detail && far; scene.primitives.add(rp); roofPrims.push(rp); st.roofPrims = roofPrims.length; }
+          const n = h.tiles[ti][2]; tileOff[ti] = i0; const i1 = i0; i0 += n; let w = null, r = null;
+          if (FAR_LOD && (SINGLE || LAZY)) {
+            if (LAZY) { r = buildTile(ti, i1, n, true); }
+            else { const two = buildTile(ti, i1, n, false, true); r = two[0]; w = two[1]; }
+          } else { w = buildTile(ti, i1, n, false); if (FAR_LOD) r = buildTile(ti, i1, n, true); }
+          if (w) { scene.primitives.add(w); prims.push(w); wallsBuilt++; } if (r) { scene.primitives.add(r); roofPrims.push(r); }
+          wallOf[ti] = w; roofOf[ti] = r; st.prims = prims.length; if (FAR_LOD) st.roofPrims = roofPrims.length;
           if (st.firstMs === null) st.firstMs = Math.round(performance.now() - T0);
-          if (ti % 6 === 5) { scene.requestRender(); await new Promise((r) => setTimeout(r, 0)); }
+          if (ti % 6 === 5) { applyShow(); scene.requestRender(); await new Promise((q) => setTimeout(q, 0)); }
         }
+        applyShow(); st.opt = Array.from(OPT).join(',');
         st.buildMs = Math.round(performance.now() - tb); st.state = 'ready'; st.readyMs = Math.round(performance.now() - T0); scene.requestRender(); say();
         if (o.onReady) o.onReady(st);
       } catch (e) { st.state = 'error'; st.error = String(e && e.message || e).slice(0, 160); say(); if (o.onFallback) o.onFallback(st.error); }
     })();
-    function destroy() { destroyed = true; clearInterval(timer); handler.destroy(); for (const p of prims.concat(roofPrims)) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } } bar.remove(); info.remove(); }
+    function destroy() { destroyed = true; clearInterval(timer); handler.destroy(); for (const p of prims.concat(roofPrims, wallOf.filter(Boolean))) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } } bar.remove(); info.remove(); }
     const api = { state: st, prims, setMode, tick, destroy, pickBuilding, isDetail: () => detail };
     root.__osaka24fast = api; return api;
   }
