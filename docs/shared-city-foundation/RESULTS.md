@@ -805,3 +805,14 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - **区別**: (a) 重複・道路干渉に「該当」= 道路内19/35、重なり>5% 1棟 → **すべて未採用・保留**(削除も昇格もしない)。(b) **安全確認未了** = 残りの候補も高さ全件不明・道路内の原因(高架/被覆差/誤検出)未判別・区境/河川未測定のため、「問題なし」ではなく**未確認**。(c) 位置の一律補正は #77 の±24m走査で最小が(0,0)のため不要・禁止を維持。
 - 本段階でも 採用0 / publishable=false。全市モードでの道路干渉の目視・自動判定は道路層接続後の別作業。
 - 再現: `node tools/mission79-run.mjs --ward fukushima --max-mb 1200` → `node tools/supplement/run-ward-chunks.mjs --ward-code 27103 --release 2026-11-18.0 --work-root temp/ward-run/fukushima27103 --quarantine-self-intersections --include-regression` → `node tools/shared-city/osaka24-real-supp-check.mjs --overlay-dir temp/ward-run/fukushima27103/overlay-merged --out <新規json> --samples 12`
+
+## 第36段階(2027-01-01): 全市 ?osaka24=1 の高速化試行(親 42e4ffe、headless SwiftShader・実GPU未検証、n=1、集計のみ)
+ハーネス `osaka24-single-check.mjs`(単一HTMLのみ配信)。結果 `results/osaka24-speed/{base,par24,fast60}.json`。
+| 条件 | 24/24区到達 | 全域復帰 | JS/旧要求 |
+|---|---|---|---|
+| base(現行) | 141.0s | 3.0s | 0/0 |
+| 同一ホスト並列 6→24 + ルート並列 24 | 136.8s | 3.0s | 0/0 |
+| 読込中の描画間隔 250→60ms | 142.9s | 3.0s | 0/0 |
+- 観測: 24区は約6秒/区でほぼ線形に増加(区数:時間の推移は各json timeline)。ネットワーク並列・描画頻度を上げても変化せず、**律速は要求並列や描画間隔ではない**(SwiftShaderのCPU描画/タイル処理が有力だが未切り分け)。差は誤差(n=1)。
+- 判断: 改善が測れないため **両変更とも戻した**(`osaka24-core.js`・単一HTMLは 42e4ffe と同一)。目標(24区15秒以内)は**未達**。本環境の141秒は以前の68〜130秒より遅く、runner負荷の影響も考えられる。
+- 未実施: 各区への粗タイル優先(ルートSSEの見直し)・転送量/階層分析・13万件水準の同条件比較・メモリ計測・補完ファイルのブラウザ内読込(既定OFF)・実GPU。次は実GPUで同ハーネスを測り、律速が描画かネットワークかを切り分けること。
