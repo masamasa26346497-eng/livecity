@@ -764,3 +764,10 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 ## 第31段階: 大阪市24区 全域プレビュー（公式PLATEAU 2025 直接ストリーム）
 詳細は `OSAKA24_PREVIEW.md`。成果: `public/osaka24-official-preview.html`、`tools/shared-city/osaka24-preview-check.mjs`、`results/osaka24/check1〜7.json`（7が採用）。
 24/24区で実建物の選択を確認、JSエラー0、クリック→属性成功。headless SwiftShaderのみ・実GPU未検証。LOD1・補完/道路/河川なしの独立プレビュー。
+
+## 第32段階: 大阪市24区 本体 ?osaka24=1 + 単独版（headless SwiftShader、実GPU未検証、n=1、集計のみ）
+- 結果: `results/osaka24/c4-file.json`（単独版 file://）, `c4-main.json`（本体 ?osaka24=1, http loopback）。`c2-*`/`c3-*` は修正過程の記録。
+- 単独版 file://（Cesium 1.108.0）: 各tilesetの numberOfFeaturesSelected>0 の区数 **24/24**（約85秒で到達、90秒待機）、初建物2.7秒、失敗タイル0、JSエラー0、実マウスクリック→属性パネル成功、拡大時10区・復帰後24区(135,624棟選択)。
+- 本体 ?osaka24=1: 150秒時点 **22/24**（未到達: 平野27126・中央27128）、API準備9.5秒、初建物13.9秒、失敗0、JSエラー0、クリック→パネル成功、復帰後21区。本体は自前の読込と競合して遅い。24/24 は未達（150秒制限内）。
+- 修正前（参考）: 単独版 file:// は 0/24（module worker拒否）→1.108で19/24（5区はルート未要求）→SSE調整で24/24。
+- 未検証: 実GPU、Windows実機、本体での24/24到達時間、本体の他モードとの併用(wardgroups/補完と ?osaka24 の同時指定)、メモリ(heap 1.0〜2.0GB はSwiftShader+全区の値)、PLATEAU配信URLの恒久性。`html-regression` は本体HTML標準パス不在で15件skip(未検証)。`mission209-37g-html-syntax`+`shared-main-flag` 11/11 pass。

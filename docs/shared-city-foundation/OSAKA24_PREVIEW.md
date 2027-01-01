@@ -30,3 +30,11 @@ node tools/shared-city/osaka24-preview-check.mjs --serve-only --port 8765
 
 ## 未検証
 実GPU、Windows実機、file://直開き、本体HTML(wardgroups)への組込み、LOD2/テクスチャ、補完の重ね表示、道路/河川の同時表示、PLATEAU配信URLの恒久性（カタログのURLはデータ更新で変わり得る）。
+
+## 第32段階: 本体 `?osaka24=1` と単独版の改善（基点 63e191c）
+- `public/osaka24-core.js`（共通コア）を単独版（`build-osaka24-standalone.mjs` でインライン化）と本体が共用。
+- **本体**: `mission37g-osaka-24ward-mvp.html?osaka24=1`（ツールバー「全市24区」→「元の表示へ」）。本体の既存建物 tileset は非表示にして重複描画なし。既定(flag なし)・wardgroups・補完の経路は不変。
+- **単独版**: 状態表示を「建物が実際に選択された区数(numberOfFeaturesSelected>0) / 読込中 / 失敗」に変更（旧「表示済」は allTilesLoaded 依存で誤表示）。UI は折りたたみ式。区あたりキャッシュ 24MB(+24MB)。
+- **file:// 不具合の原因**: Cesium 1.121 は module worker。Chrome は file:// の blob module worker を拒否するため、単独版のみ classic worker 系の Cesium 1.108.0 に固定（セキュリティ無効化なし）。本体は従来の 1.121.1（http 配信前提）。
+- **5区が0棟のままの原因**: 各区ルートの画面誤差(7〜9.7)が SSE 閾値(10)未満で、ルート自体が一度も要求されない。区ごとに閾値をルート誤差の80%へ下げて解消。
+- 起動: `node tools/shared-city/osaka24-check2.mjs` は計測用。本体は `public/` を http 配信して `?osaka24=1`。
