@@ -26,6 +26,11 @@ export function buildSingle() {
   const pos2 = html.indexOf('<script>/* inlined: osaka24-core.js */');
   html = html.slice(0, pos2) + '<script>/* inlined: osaka24-fast.js */\n' + fast + '\n</script>\n' + html.slice(pos2);
   inlined.push('osaka24-fast.js');
+  // osaka24-local-overlay.js(補完候補JSONのローカル選択。端末内のみ)もインライン化。
+  const lo = esc(fs.readFileSync(path.join(pub, 'osaka24-local-overlay.js'), 'utf8'));
+  const pos3 = html.indexOf('<script>/* inlined: osaka24-core.js */');
+  html = html.slice(0, pos3) + '<script>/* inlined: osaka24-local-overlay.js */\n' + lo + '\n</script>\n' + html.slice(pos3);
+  inlined.push('osaka24-local-overlay.js');
   return { html, inlined };
 }
 const r = buildSingle();

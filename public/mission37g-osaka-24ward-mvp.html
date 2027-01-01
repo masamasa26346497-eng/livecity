@@ -621,6 +621,9 @@
           };
           if (window.Osaka24Fast) startFast(); else { const sf = document.createElement('script'); sf.src = 'osaka24-fast.js'; sf.onload = startFast; sf.onerror = () => { window.__lcOsaka24Mode.fast = 'unavailable'; api.loadAll(); }; document.head.appendChild(sf); }
         }
+        // Issue #75: 補完候補JSONのローカル選択(端末内のみ・送信/保存なし)。?fast=1 でも通常の全24区表示でも使える。osaka24-local-overlay.js が無くても他は動く。
+        { const mountLO = () => { try { window.Osaka24LocalOverlay.mount({ Cesium, viewer, PROJ }); } catch (e) { window.__lcOsaka24Mode.localOverlay = 'error'; } };
+          if (window.Osaka24LocalOverlay) mountLO(); else { const sl = document.createElement('script'); sl.src = 'osaka24-local-overlay.js'; sl.onload = mountLO; sl.onerror = () => { window.__lcOsaka24Mode.localOverlay = 'unavailable'; }; document.head.appendChild(sl); } }
         // 補完候補(非公開ローカルのみ): loopback の確認用サーバが __lcLocalPrivateSupplement を注入したときだけ接続。旧初期化(?supplement / 旧 SUP)は通らない。
         //   注入が無い(通常・公開)場合は何も接続せず、core の補完チェックは「未接続」のまま無効。自動採用・外部送信なし。
         const LP0 = window.__lcLocalPrivateSupplement || null;
