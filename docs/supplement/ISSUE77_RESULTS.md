@@ -2513,3 +2513,25 @@ CI は `diagnose-pc-wards` で福島・西とも測定0(`no-directory`)。唯一
 - **補完候補324(区内)**と既存50,592輪郭: 重なり>0 が5、>5% が1、>50% が0、境界1m未満 121、3m未満で同形状(重心合わせIoU≥0.6) 0。二重表示は概ね無いが、**重なり>5%の1棟は未精査の要保留候補**(昇格・削除せず)。1m未満の121は共有壁・隣接で、分棟合棟は未判定。
 - 限界/未測定: 区境近傍の層別、道路との重なり(tran層を今回生成せず)、高さ(全候補不明)、実GPU、本体表示。保留766は1件も昇格していない。**疑い164件は「位置ずれ」と確定できず、かつ「新規」へも昇格しない**。採用0・publishable=false。
 - 再現: `pip install --user uv` → `run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections` → `analyze-offset-suspects --work-root temp/ward-run/ward-27103 --ward-code 27103 --out <新規.json>`
+
+## 2027-01-01 福島 補完候補324の道路重なり・重なり>5%1棟の精査(基点 709a82b、CI・実データ・無償公開データ・補正なし。集計のみ)
+- 継承: リモート `claude/issue-77-20270101-0736`(709a82b)に合わせ直し(起動時ブランチは main 起点)。#75ブランチ・shared-city・本体HTML・住吉は未変更。完了 0/24・publishable=false・採用0 不変。
+- 再生成(固定版 PLATEAU2025 lock内・Overture 2026-11-18.0・N03、HTTP 429なし): 既存3D 13,412棟、tran道路面 **7,970面**(前回値と一致、重心in道路0.34%)。補完 13/13チャンク完了、統合overlay **324棟**(前回値と一致)。
+- 新規 `tools/supplement/analyze-candidates-vs-roads.mjs`(テスト `tests/candidates-vs-roads.test.js` 3件 pass・fixture)。候補と既存対照群(区内既存2025 13,412棟)に**同一定義**の指標を適用。出力 `docs/supplement/candidates-vs-roads/27103-0101.json`(ID・座標・形状なし)。
+### 道路(同一原点・軸 znorth-neg-v1)
+| 指標 | 補完候補324 | 既存対照13,412 |
+|---|---|---|
+| 重心が道路面内 | 20 (6.17%) | 53 (0.40%) |
+| 輪郭内道路面率 平均 | 6.44% | 0.39% |
+| 道路面率>5% / >50% | 35 / 19 | 65 / 51 |
+- 区境50m以内: 候補7(道路内0)・既存347。50〜150m: 候補43(道路内4)・既存1,044。区境近傍に偏りは見えない(候補の道路内は主に区境150m超)。
+- **平行移動の有無**: 道路面を±24m(4m刻み)動かした走査で、候補・既存対照とも道路内率の最小は **(0,0)**(候補 6.17%→最大29.6%、既存 0.42%→最大27.3%)。**一律の平行移動を示す証拠なし。補正は入れていない。**
+- 候補の道路内率が既存より高い点は、位置ずれでは説明されない(最小が(0,0))。道路内(>50%)19棟は小さく(面積p50 19m²、全候補p50 41m²)、出典は OSM 9・Zenodo 6・Microsoft ML 4 と3系統に分布。原因候補(高架・橋脚・道路上構造物、道路面の被覆差、Overture側の誤検出)は**未判別**。高さ不明のため3D表示は輪郭のみ。**確証がないため、この19棟を含め候補は採用保留のまま(削除も昇格もしていない)。**
+### 重なり>5%の1棟(既存2025 GML輪郭との重なり)
+- 候補324のうち 既存と面積重なり>0: 11、>5%: **1**、>50%: 0(前回値と一致)。候補同士の重なり 0。
+- 1棟の相対量: 候補面積の7.8%が既存輪郭内(既存側の1.1%)、IoU 1%、候補面積21.6m²・既存158.5m²(既存の高さ40m)、境界最短 0.19m、重心距離 8.4m、道路重なり0%。最近傍の他候補まで39.8m、自己交差隔離bboxまで652m、他チャンクでの分類は `new` のみ。
+- 根拠: **既存は別のOverture候補と一致済み**(既存高層に小さな別棟が接する形)で、二重表示(IoU高)ではなく部分接触(分棟・別棟・形状近似差)の型。自己交差隔離・道路・隣接候補は原因ではない。ただし別棟か形状差かは輪郭のみでは**確定できない**。→ **採用保留(確証なし)**。昇格も削除もしていない。
+- 検収: 重複ゲートは従来どおり >5% が1件あるため NG のまま。
+### 未達/限界
+- 河川中心線(未測定維持)、高さ(全候補不明)、道路内19棟の原因判別(航空写真・高架情報等の独立資料が無い)、本体ブラウザでの再描画(今回未実施)、判定可能率(`judge`)の再集計、実GPU、保留、正式採用。標本ではなく福島の統合overlay全324棟の計算だが、全域合格ではない。
+- 再現: `pip install --user uv`→`mission79-run --ward fukushima --max-mb 700`→`build-ward-road-layer --ward fukushima --tran temp/mission79/fukushima-work/tran --ward-dir temp/mission79/fukushima-2025 --layers-out temp/layers-root/fukushima/layers`→`run-ward-chunks --ward-code 27103 --release 2026-11-18.0 --quarantine-self-intersections --max-total-mb 2000`→`analyze-candidates-vs-roads --work-root temp/ward-run/ward-27103 --ward-code 27103 --layers-dir temp/layers-root/fukushima/layers --existing-jsonl temp/mission79/fukushima-work/fukushima.jsonl --quarantine temp/mission79/fukushima-work/fukushima.quarantine.json --out <新規.json>`

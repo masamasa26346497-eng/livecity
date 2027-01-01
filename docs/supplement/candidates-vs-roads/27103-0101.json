@@ -1,0 +1,178 @@
+{
+  "schema": "candidates-vs-roads-aggregate-v1",
+  "wardCode": "27103",
+  "provenance": "measured-in-ci",
+  "coordinateConvention": "znorth-neg-v1",
+  "publishable": false,
+  "adopted": 0,
+  "counts": {
+    "candidatesInWard": 324,
+    "candidatesTotalInOverlay": 324,
+    "existingControlInWard": 13412,
+    "existingAllLoaded": 40495,
+    "roadFaces": 7970
+  },
+  "roadMetricsSameDefinition": {
+    "candidates": {
+      "n": 324,
+      "centroidInRoad": 20,
+      "centroidInRoadPct": 6.17,
+      "roadFracMeanPct": 6.44,
+      "roadFracGt5pct": 35,
+      "roadFracGt50pct": 19,
+      "byWardBoundaryBand": [
+        {
+          "fromM": 0,
+          "toM": 50,
+          "n": 7,
+          "centroidInRoad": 0
+        },
+        {
+          "fromM": 50,
+          "toM": 150,
+          "n": 43,
+          "centroidInRoad": 4
+        },
+        {
+          "fromM": 150,
+          "toM": null,
+          "n": 274,
+          "centroidInRoad": 16
+        }
+      ]
+    },
+    "existingControl": {
+      "n": 13412,
+      "centroidInRoad": 53,
+      "centroidInRoadPct": 0.4,
+      "roadFracMeanPct": 0.39,
+      "roadFracGt5pct": 65,
+      "roadFracGt50pct": 51,
+      "byWardBoundaryBand": [
+        {
+          "fromM": 0,
+          "toM": 50,
+          "n": 347,
+          "centroidInRoad": 1
+        },
+        {
+          "fromM": 50,
+          "toM": 150,
+          "n": 1044,
+          "centroidInRoad": 7
+        },
+        {
+          "fromM": 150,
+          "toM": null,
+          "n": 12021,
+          "centroidInRoad": 45
+        }
+      ]
+    }
+  },
+  "roadShiftScan": {
+    "candidates": {
+      "n": 324,
+      "rangeM": 24,
+      "stepM": 4,
+      "atZeroPct": 6.17,
+      "minAt": {
+        "dx": 0,
+        "dz": 0
+      },
+      "minPct": 6.17,
+      "maxAt": {
+        "dx": -24,
+        "dz": 8
+      },
+      "maxPct": 29.63,
+      "zeroIsMin": true
+    },
+    "existingControlSample": {
+      "n": 3353,
+      "rangeM": 24,
+      "stepM": 4,
+      "atZeroPct": 0.42,
+      "minAt": {
+        "dx": 0,
+        "dz": 0
+      },
+      "minPct": 0.42,
+      "maxAt": {
+        "dx": -16,
+        "dz": 24
+      },
+      "maxPct": 27.29,
+      "zeroIsMin": true
+    }
+  },
+  "candidatesMostlyInRoadProfile": {
+    "n": 19,
+    "areaM2": {
+      "p10": 12.02,
+      "p50": 19.06,
+      "p90": 71.48
+    },
+    "allCandidateAreaM2": {
+      "p50": 40.83
+    },
+    "byDatasets": {
+      "OpenStreetMap": {
+        "all": 190,
+        "roadGt50": 9
+      },
+      "doi:10.5281/zenodo.8174931": {
+        "all": 101,
+        "roadGt50": 6
+      },
+      "Microsoft ML Buildings": {
+        "all": 33,
+        "roadGt50": 4
+      }
+    }
+  },
+  "overlapWithExisting": {
+    "candidates": 324,
+    "gt0": 11,
+    "gt5pct": 1,
+    "gt50pct": 0,
+    "candidateCandidateOverlaps": 0
+  },
+  "overlapGt5Detail": [
+    {
+      "overlapOfCandidatePct": 7.8,
+      "overlapOfExistingPct": 1.1,
+      "iouPct": 1,
+      "candidateAreaM2": 21.6,
+      "existingAreaM2": 158.5,
+      "centroidDistM": 8.43,
+      "nearestBoundaryM": 0.19,
+      "existingHeightM": 40,
+      "existingAlreadyMatchedToOtherOverture": true,
+      "candidateRoadFracPct": 0,
+      "existingRoadFracPct": 0,
+      "nearestOtherCandidateM": 39.8,
+      "otherCandidateOverlapPct": 0,
+      "distToSelfIntersectionQuarantineBboxM": 652,
+      "classesAcrossChunks": [
+        "new"
+      ],
+      "candidateHeightSource": "unknown",
+      "existingOverlapsRoadAndCandidateToo": false,
+      "holdBasis": [
+        "既存2025輪郭と面積重なりあり(候補の7.8%)",
+        "既存は別Overture候補と一致済み(隣接別棟の可能性)",
+        "高さ不明"
+      ],
+      "decision": "hold-not-adopted (確証なし・昇格/削除しない)"
+    }
+  ],
+  "selfIntersectionQuarantineBboxes": 1,
+  "notMeasured": [
+    "河川中心線",
+    "高さ(候補は高さ不明)",
+    "実GPU",
+    "本体ブラウザ描画"
+  ],
+  "note": "一律移動なし。道路重なりは候補/既存対照で同一定義。自己交差は変換器が落とした既存棟のbboxのみ(形状修復なし)。"
+}
