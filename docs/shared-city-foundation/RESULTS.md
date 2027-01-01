@@ -793,3 +793,15 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 ### ① 配信済み単一HTML再確認（`results/osaka24-real/single-s35.json`、headless SwiftShader・実GPU未検証・n=1）
 - 静的ルートは `livecity-osaka24-single.html` のみ。**福島データ再生成(ネットワーク/CPU高負荷)と並行実行**のため時間は参考値。
 - 起動: 24/24区 **127.4s**（第33段階 66.9s より遅い。並行負荷の影響が考えられるが未切り分け）、API準備 2.4s。全域復帰 24/24 **3.0s**。旧データ要求 **0**、JSエラー **0**、道路(地理院)ON/OFF/ON OK、旧パネル非表示 OK、拡大→実クリック→属性 OK。ok=true。
+### ② 福島**実データ**(非公開・未採用)を全市モード ?osaka24=1 へ接続（`results/osaka24-real/real-supp-a.json`、ツール `tools/shared-city/osaka24-real-supp-check.mjs`、n=1、headless SwiftShader・実GPU未検証）
+- 入力: 固定lock(PLATEAU 2025)+Overture 2026-11-18.0 を CI 一時領域(`temp/`、git追跡外)へ再生成(mission79-run → run-ward-chunks `--quarantine-self-intersections --include-regression`、429なし、約5分)。overlay は manifest schema `livecity-supplement-layer-v1`・tileSize 200・**324棟**・`publishable=false`。メモリ上のみで 127.0.0.1 配信(既存 `serve-main`、本体HTML無変更)。座標・ID・形状・画像は保存していない。
+- 接続: supplement state=enabled、overlay404=0、旧データ要求0、JSエラー0、旧UI非表示。
+- **同時表示・位置(標本12候補、経度順の等間隔)**: 真上(高度450m): 候補点(地表+3m)を pick すると **12/12 が補完**(公式が前面 0)。斜視45°(高度500m): 補完が最前面 6/12、公式建物が前面 6/12、±6px 内で補完を pick 可 8/12。斜視で公式が前面に来る点は視線方向の手前建物による遮蔽と考えられるが、**重なり(二重表示)か遮蔽かは今回区別していない**。
+- **実マウスクリック**: 補完 6/6 で選択成功(全件「未採用」「保留」表示あり)。公式建物 3/3 で属性表示成功。
+- **ON/OFF/ON**: 同一視点の補完 pick 標本 127 → OFF 0 → ON 127(復元)。
+- **未検証/限界**: 標本12/324(全数ではない)。`settle` は tileset.tilesLoaded を見るが最短2秒で打切るため、公式LOD1の読込完了を厳密に保証していない(真上で公式前面0の解釈に影響)。全市モードには道路層が無く、道路との位置整合は本体上で未測定(下記③は #77 の集計を参照)。区境・他区との重複、地理院淡色地図との位置一致、実GPU、24区同時読込との併用時の性能は未検証。一律補正は行っていない。
+### ③ 重複・道路干渉の区別（#77 `83d088e` の集計を参照のみ。本ブランチでは再計算していない）
+- 参照値(#77、同一lock・福島324棟): 重心が道路面内 **20**(6.17%、既存対照0.40%)、道路面率>5% **35**、>50% **19**。既存輪郭との重なり>5% **1棟**、重心が既存と近接(1m以内)する疑い重複は #77 では別指標「位置ずれ疑い164」等で扱う。
+- **区別**: (a) 重複・道路干渉に「該当」= 道路内19/35、重なり>5% 1棟 → **すべて未採用・保留**(削除も昇格もしない)。(b) **安全確認未了** = 残りの候補も高さ全件不明・道路内の原因(高架/被覆差/誤検出)未判別・区境/河川未測定のため、「問題なし」ではなく**未確認**。(c) 位置の一律補正は #77 の±24m走査で最小が(0,0)のため不要・禁止を維持。
+- 本段階でも 採用0 / publishable=false。全市モードでの道路干渉の目視・自動判定は道路層接続後の別作業。
+- 再現: `node tools/mission79-run.mjs --ward fukushima --max-mb 1200` → `node tools/supplement/run-ward-chunks.mjs --ward-code 27103 --release 2026-11-18.0 --work-root temp/ward-run/fukushima27103 --quarantine-self-intersections --include-regression` → `node tools/shared-city/osaka24-real-supp-check.mjs --overlay-dir temp/ward-run/fukushima27103/overlay-merged --out <新規json> --samples 12`

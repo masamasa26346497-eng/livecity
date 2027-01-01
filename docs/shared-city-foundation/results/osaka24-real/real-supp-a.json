@@ -1,0 +1,84 @@
+{
+ "when": "2027-01-01T14:56:17.062Z",
+ "overlayKind": "REAL Fukushima 27103 (PLATEAU2025 lock + Overture 2026-11-18.0) 非公開・未採用・publishable=false",
+ "manifest": {
+  "schema": "livecity-supplement-layer-v1",
+  "tileSize": 200,
+  "publishable": false,
+  "tiles": 92,
+  "buildings": 324,
+  "loadedFromDisk": 324
+ },
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "apiReadyMs": 2344,
+  "supState": {
+   "state": "enabled"
+  },
+  "hiddenOldUi": true,
+  "supCheckboxEnabled": false,
+  "views": {
+   "topdown": {
+    "samples": 12,
+    "exactPickClass": {
+     "supplement": 12,
+     "official": 0,
+     "none": 0,
+     "other": 0,
+     "offscreen": 0
+    },
+    "supplementPickableWithin6px": 12,
+    "officialFrontAtCandidatePoint": 0,
+    "medianSettleMs": 3010
+   },
+   "oblique45": {
+    "samples": 12,
+    "exactPickClass": {
+     "supplement": 6,
+     "official": 6,
+     "none": 0,
+     "other": 0,
+     "offscreen": 0
+    },
+    "supplementPickableWithin6px": 8,
+    "officialFrontAtCandidatePoint": 6,
+    "medianSettleMs": 3010
+   }
+  },
+  "supClick": {
+   "tried": 6,
+   "ok": 6,
+   "info": {
+    "hasUnadopted": 6,
+    "hasHold": 6
+   }
+  },
+  "officialClick": {
+   "tried": 3,
+   "ok": 3
+  },
+  "toggle": {
+   "supPickSamplesOn": 127,
+   "off": 0,
+   "afterOn": 127
+  },
+  "officialAfterToggle": 4081,
+  "oldRequests": 0,
+  "overlayRequests": 422,
+  "overlay404": 0
+ },
+ "pass": {
+  "supConnected": true,
+  "supPickableTopdown": true,
+  "supPickableOblique": true,
+  "supClick": true,
+  "officialClick": true,
+  "toggle": true,
+  "js0": true,
+  "oldRequests0": true,
+  "overlay404_0": true
+ },
+ "ok": true
+}
