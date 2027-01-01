@@ -24,7 +24,7 @@ test('45R: HUD skips updates during gestures by default; ?hudmove=1 restores old
 });
 test('45R: sseMove is opt-in (default off) and restores the original SSE', () => {
   // 221B で丸め込み(8..128)・不正値無効化・wardgroups 許可に仕様変更。旧文字列ではなく現仕様を確認する。
-  assert.match(html, /SSE_MOVE_RAW = \+q\.get\('sseMove'\) \|\| 0/);
+  assert.match(html, /SSE_MOVE_RAW = \+q\.get\('sseMove'\) \|\| \(q\.get\('fast'\) === '1' \? 48 : 0\)/);
   assert.match(html, /SSE_MOVE = SSE_MOVE_RAW > 0 && Number\.isFinite\(SSE_MOVE_RAW\) \? Math\.min\(128, Math\.max\(8, SSE_MOVE_RAW\)\) : 0/);
   assert.match(html, /\(EXT45 \|\| WG_ON\) && SSE_MOVE > 0/);
   assert.match(html, /t\.maximumScreenSpaceError = v\.o/);

@@ -2199,10 +2199,36 @@
   viewer.camera.moveEnd.addEventListener(() => { cityLod0Sync(); });
   viewer.camera.moveEnd.addEventListener(roadScaleSync);   // 46C
   setTimeout(roadScaleSync, 0);
+  // 243A: 同一シナリオA/B用プローブ。__lcPerfProbe.run({ms:10000}) が自動でパン+ズームを行い、postRender間隔の p50/p95/>33ms率 を返す。
+  //   実機(実GPU)で測らない限り改善の根拠にしない。wgdebug/perf 時のみ公開。読み取り+カメラ操作のみで送信なし。
+  if (q.get('wgdebug') === '1' || q.get('perf') === '1') {
+    window.__lcPerfProbe = {
+      run: (o) => new Promise((resolve) => {
+        const ms = (o && o.ms) || 10000, ts = []; let last = 0; const t0 = performance.now();
+        const onPost = () => { const n = performance.now(); if (last) ts.push(n - last); last = n; };
+        scene.postRender.addEventListener(onPost);
+        const cam = viewer.camera, step = () => {
+          const el = performance.now() - t0;
+          if (el >= ms) {
+            scene.postRender.removeEventListener(onPost);
+            const a = ts.slice().sort((x, y) => x - y), pc = (p) => a.length ? +a[Math.min(a.length - 1, Math.floor(a.length * p))].toFixed(1) : null;
+            resolve({ ms, frames: a.length, fps: +(a.length / (ms / 1000)).toFixed(1), p50: pc(0.5), p95: pc(0.95), over33: a.length ? +(a.filter((x) => x > 33).length / a.length).toFixed(3) : null, sseMove: SSE_MOVE, wg: window.__lcWG && window.__lcWG.snapshot ? window.__lcWG.snapshot().stats && window.__lcWG.snapshot().stats.vec45k : null });
+            return;
+          }
+          const ph = (el / ms) * Math.PI * 4;
+          cam.moveRight(Math.sin(ph) * cam.positionCartographic.height * 0.01);
+          if ((el / 1000 | 0) % 2) cam.zoomIn(cam.positionCartographic.height * 0.01); else cam.zoomOut(cam.positionCartographic.height * 0.01);
+          scene.requestRender(); requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      })
+    };
+  }
   // 45R: opt-in の比較スイッチ ?sseMove=N（既定 OFF）。操作中だけ全 tileset の maximumScreenSpaceError を N（現在値より大きいときのみ）へ上げ、止まって 400ms で元の値に戻す。
   //   既定では建物の品質・表示範囲を変えない。操作中は粗くなる（画質トレードオフ）ため、測ってから採否を決める。
   // 221B: ガードは「localhost+ext45=1」または「?wardgroups=1」(Preview 含む)。不正値は無視、有効値は 8..128 に丸める。旧モード/flag なしは無変更。
-  const SSE_MOVE_RAW = +q.get('sseMove') || 0;
+  // 243A: ?fast=1 は操作中SSE緩和(既定48)のopt-inプリセット。sseMove 明示があればそちらを優先。既定では何も変えない。
+  const SSE_MOVE_RAW = +q.get('sseMove') || (q.get('fast') === '1' ? 48 : 0);
   const SSE_MOVE = SSE_MOVE_RAW > 0 && Number.isFinite(SSE_MOVE_RAW) ? Math.min(128, Math.max(8, SSE_MOVE_RAW)) : 0;
   const sseSt = { enabled: false, value: SSE_MOVE, raises: 0, restores: 0, raised: false, tilesRaised: 0, lastRestoreMs: null };
   stats.sseMoveState = sseSt;
