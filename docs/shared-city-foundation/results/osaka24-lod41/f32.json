@@ -1,0 +1,229 @@
+{
+ "when": "2027-01-01T23:24:02.556Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "synthetic": true,
+ "mode": "fast",
+ "n": 0,
+ "sampleMs": 4000,
+ "qs": "&fastopt=f32",
+ "runs": [
+  {
+   "run": 1,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 1611,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 300,
+      "roofPrims": 300,
+      "buildMs": 2274,
+      "readyMs": 2643,
+      "fetchMs": 369
+     },
+     "buildPeak": {
+      "heapPeakMB": 444,
+      "gpuBufLiveMB": 336.3,
+      "gpuBufPeakMB": 336.3,
+      "gpuBufTotalMB": 336.3,
+      "rssPeakMB": 2414
+     },
+     "overview_pre": {
+      "elapsedMs": 4005,
+      "frames": 5,
+      "fps": 1.25,
+      "rafN": 5,
+      "p50": 633.4,
+      "p95": 2933.3,
+      "max": 2933.3,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 306,
+      "cmdMax": 307,
+      "prims": 600,
+      "heapMB": 427
+     },
+     "afterOverview": {
+      "gpuBufLiveMB": 336.7,
+      "heapMB": 430
+     },
+     "midSettleMs": 413,
+     "midWalls": {
+      "b": 0,
+      "p": 300,
+      "far": false
+     },
+     "mid": {
+      "elapsedMs": 4005,
+      "frames": 5,
+      "fps": 1.25,
+      "rafN": 5,
+      "p50": 816.6,
+      "p95": 816.7,
+      "max": 816.7,
+      "longTasks": 1,
+      "longTaskMs": 815,
+      "cmdMedian": 306,
+      "cmdMax": 327,
+      "prims": 600,
+      "heapMB": 31
+     },
+     "afterMid": {
+      "gpuBufLiveMB": 336.7,
+      "heapMB": 31
+     },
+     "afterBack": {
+      "gpuBufLiveMB": 336.7,
+      "heapMB": 32,
+      "state": {
+       "state": "ready",
+       "count": 600000,
+       "tiles": 300,
+       "prims": 300,
+       "mode": "overview",
+       "switches": 0,
+       "buildMs": 2274,
+       "firstMs": 372,
+       "fetchMs": 369,
+       "bytes": 7206582,
+       "error": null,
+       "detailWards": 0,
+       "roofPrims": 300,
+       "opt": "f32",
+       "readyMs": 2643,
+       "farLod": true
+      }
+     },
+     "overview_back": {
+      "elapsedMs": 4005,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 633.4,
+      "p95": 650,
+      "max": 650,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 600,
+      "heapMB": 31
+     },
+     "net": {
+      "reqs": 10,
+      "bytes": 13244764
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 2517,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 300,
+      "roofPrims": 300,
+      "buildMs": 3631,
+      "readyMs": 3759,
+      "fetchMs": 128
+     },
+     "buildPeak": {
+      "heapPeakMB": 505,
+      "gpuBufLiveMB": 240.5,
+      "gpuBufPeakMB": 240.5,
+      "gpuBufTotalMB": 240.5,
+      "rssPeakMB": 2292
+     },
+     "overview_pre": {
+      "elapsedMs": 4005,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 633.3,
+      "p95": 716.7,
+      "max": 716.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 307,
+      "cmdMax": 325,
+      "prims": 600,
+      "heapMB": 260
+     },
+     "afterOverview": {
+      "gpuBufLiveMB": 336.7,
+      "heapMB": 262
+     },
+     "midSettleMs": 411,
+     "midWalls": {
+      "b": 0,
+      "p": 300,
+      "far": false
+     },
+     "mid": {
+      "elapsedMs": 4005,
+      "frames": 5,
+      "fps": 1.25,
+      "rafN": 5,
+      "p50": 766.6,
+      "p95": 1600,
+      "max": 1600,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 306,
+      "cmdMax": 327,
+      "prims": 600,
+      "heapMB": 32
+     },
+     "afterMid": {
+      "gpuBufLiveMB": 336.7,
+      "heapMB": 32
+     },
+     "afterBack": {
+      "gpuBufLiveMB": 336.7,
+      "heapMB": 31,
+      "state": {
+       "state": "ready",
+       "count": 600000,
+       "tiles": 300,
+       "prims": 300,
+       "mode": "overview",
+       "switches": 0,
+       "buildMs": 3631,
+       "firstMs": 136,
+       "fetchMs": 128,
+       "bytes": 7206582,
+       "error": null,
+       "detailWards": 0,
+       "roofPrims": 300,
+       "opt": "f32",
+       "readyMs": 3759,
+       "farLod": true
+      }
+     },
+     "overview_back": {
+      "elapsedMs": 4004,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 650,
+      "p95": 650,
+      "max": 650,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 600,
+      "heapMB": 32
+     },
+     "net": {
+      "reqs": 9,
+      "bytes": 563282
+     }
+    }
+   },
+   "jsErrors": 0
+  }
+ ]
+}

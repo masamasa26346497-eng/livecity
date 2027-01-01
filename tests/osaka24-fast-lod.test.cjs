@@ -18,9 +18,9 @@ test('?fastlod=0 で無効化でき、pickBuilding は bin から直接計算(LO
 });
 
 // ---- 第41段階: 構築負荷/メモリ削減の実験オプション(既定は第40段階と同一)と画像差分ツール ----
-test('第41段階: ?fastopt= は既定で空(=第40段階と同一)、f32/single/lazy は opt-in、単一HTMLに反映済み', () => {
+test('第41段階: ?fastopt= 未指定の既定は f32,lazy(実測で効果が証明)、single は不採用、?fastopt=(空)で第40段階相当、単一HTMLに反映済み', () => {
   assert.match(src, /fastopt=/); assert.match(src, /OPT\.has\('f32'\)/); assert.match(src, /OPT\.has\('lazy'\)/);
-  assert.match(src, /\|\| ''\)\)\.split\(','\)/, '未指定は空集合');
+  assert.match(src, /QOPT \? QOPT\[1\] : 'f32,lazy'/, '未指定の既定'); assert.ok(!/'f32,single/.test(src));
   assert.ok(single.includes('fastopt='), '単一HTMLは再生成済み');
   assert.equal((src.match(/function buildTile/g) || []).length, 1, 'buildTile は1つのまま(別実装を作らない)');
 });

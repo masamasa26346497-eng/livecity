@@ -121,3 +121,8 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 追加: fukushima-view.mjs / fukushima-view-demo.mjs / fukushima-view-ci.mjs / docs/ops/livecity-r2-fukushima-view.yml.txt(オーナー設置用・未実行) / tests 2本 / results/fukushima-view/。
 - オーナー手順: yml.txt を main に `.github/workflows/livecity-r2-fukushima-view.yml` として Web で新規作成→Actions から手動実行(Secrets は既存4個。LIST/GET のみ)。
 - 次: 実Actions実行結果の確認、image digest 固定、道路/町名/駅を含むアーカイブ版、実GPU。
+
+## 第41段階 引継ぎ (2027-01-01)
+- 基点 96a222f(第40段階)。`public/osaka24-fast.js` の `?fastopt=`: 未指定=`f32,lazy`(採用)、`?fastopt=`(空)=第40段階相当、`single` は不採用の試験用。単一HTMLは再生成済み(`--check` up-to-date)。
+- 新規ツール: `osaka24-img-diff.mjs`(PNG画素差・依存なし)、`osaka24-lod41-summary.mjs`、`osaka24-perf-ab.mjs` に `--phases overview,mid,back --shots-dir --release-wait`、GPUバッファ/ヒープpeak/RSS計装。結果 `results/osaka24-lod41/`。
+- 未検証: 実GPU、実データ、パン中の抑制実測、中景の生成待ち約2.4s。詳細は RESULTS.md 第41段階。

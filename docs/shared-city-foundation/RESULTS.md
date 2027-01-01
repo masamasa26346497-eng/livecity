@@ -877,3 +877,31 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - **24区実機検収手順(実GPU・実データ)**: ① 実 `osaka24.bin`(PLATEAU 2025 から `osaka24-fast-pack.mjs` で生成、非公開)を配信し `livecity-osaka24-single.html?osaka24=1&fast=1` を実GPUのChromeで開く ② `osaka24-perf-ab.mjs --cesium <Cesium 1.121.1> --bin <実bin> --mode fast --qs '&fastlod=0'` と `'&fastlod=1'` を各 `--runs 3` ③ 実overlay(#77出力)がある場合 `--mode overlay`(合成docの代わりに実docを使う拡張が必要=未実装) ④ GPU名(WebGL renderer)を記録し SwiftShader/llvmpipe なら無効 ⑤ 合格目安: 全域・近景とも p95≦33.3ms、実測FPS≧30、区ごと既存建物クリック、補完ID一致。**実GPUなしでは合格扱いにしない。**
 - 権利/公開: 実データ・座標・ID・画像は保存せず(合成の集計のみ)、overlay は `publishable=false` 維持。実R2・Secrets・workflow・有料API・追加課金・main/既存ブランチ変更・本番公開なし。
 - 再現: `node tools/shared-city/osaka24-fast-pack.mjs --out temp/syn.bin --synthetic 3000`(60万は `--synthetic 600000`) → `node tools/shared-city/osaka24-perf-ab.mjs --cesium /tmp/cesium-x/package/Build/Cesium --bin temp/syn.bin --mode overlay|fast --runs 3 --out <新規json> [--qs '&fastlod=0']` → `node tools/shared-city/osaka24-perf-summary.mjs <json>`
+
+## 第41段階 (2027-01-01) 遠景LODの構築負荷・メモリ削減（基点 96a222f = 第40段階の正常HEAD、headless SwiftShader・**実GPU未検証**・合成60万棟のみ・集計のみ）
+- 先行確認: 基点 `96a222f` は `claude/issue-75-20270101-1743` の実HEAD。同種の並行ブランチなし → 重複せず実施。main・既存ブランチへ push なし。
+- 比較した案(`?fastopt=`、同一 `buildTile` を共通利用): **f32**=タイルローカルENU[m]をFloat32で保持 / **single**=屋根LODと壁つきを1回の走査で生成(4隅計算を共有) / **lazy**=遠景中は屋根LODのみ、壁つきは中景(<12km)へ降りてから**視界内・近い順・予算8ms/slice**で遅延生成、操作中は1タイル/150msに抑制、遠景が15秒続けば**解放** / `all`=f32+single+lazy。
+- 条件: 合成60万棟bin、viewport 1280x800、全域(homeOblique)→中景(高度9km, pitch-60°)→全域復帰(20秒待ち)。各phase 4秒。cold=新規ブラウザ、warm=同一ブラウザ再読込。control/lazy/all/default は n=3、f32/single は n=1。中央値[範囲]。JSエラーは全構成0。
+- 計測の定義(実測/推定): **JSヒープpeak**=`performance.memory` 40ms間隔の最大(実測) / **GPUバッファ**=WebGL `bufferData`/`deleteBuffer` を計装した**APIレベルの実測バイト**(実VRAM使用量そのものではない。テクスチャ除く) / **RSS peak**=全chromiumプロセス合計の700ms間隔サンプル最大(実測・粗い) / 構築時間=fast層のbuildMs。
+| 構成(cold) | 構築 ms | JSヒープpeak MB | 遠景のGPUバッファ MB | 中景のGPUバッファ MB | 遠景復帰後 MB | RSS peak MB |
+|---|---|---|---|---|---|---|
+| control(第40段階) | 4845 [2729–5187] | 655 [569–725] | 501.5 | 501.5 | 501.5(解放なし) | 3013 |
+| f32 (n=1) | 2274 | 444 | 336.7 | 336.7 | 336.7 | 2414 |
+| single (n=1) | 3217 | 636 | 501.5 | 501.5 | 501.5 | 2503 |
+| lazy | 1259 [1256–1329] | 204 [178–210] | 80.6 | 195.1 | 80.6 | 2250 |
+| all(f32+single+lazy) | 1095 [1069–1591] | 178 [162–181] | 53.1 | 130.0 | 53.1 | 2140 |
+| **default = f32+lazy(採用)** | **1035 [1029–1306]** | **148 [141–175]** | **53.1** | **130.0** | **53.1** | 2177 |
+  warm も同傾向(default: 構築1443ms/ヒープpeak 185MB、control: 2655ms/488MB)。
+- フレーム(SwiftShader、cold中央値): 全域 p50 control 650ms → default 633ms、p95 767 → 733ms(**差は誤差**、fps 1.5同等)。中景 p50 817 → 800ms、p95 1250 → 833ms([816–1567]/[816–833]、範囲重なり=改善とは主張しない)。
+- **採用の判断(証明できたものだけ)**:
+  - **lazy 採用**: 構築 約4.8s→約1.0s、JSヒープpeak 約655→148MB、遠景GPU 501→53MB。遠景で使わない壁つきの頂点を作らない/アップロードしないため。遠景復帰でGPUが 130→53MB に戻ることも確認(解放82タイル)。
+  - **f32 採用**: GPUバッファ -33%(501→337MB、単独n=1)。**画像は全ビューで画素単位一致**(下記)。CPUヒープ・構築時間への効果は単独では証明できず(主張しない)。
+  - **single は不採用**: 構築・ヒープ・GPUに有意な差なし(n=1、controlの範囲内)。`?fastopt=single` の試験オプションとして残す。
+  - **頂点/バッファの共有は未実現**: Cesium の Primitive 間で頂点バッファを共有できない(屋根LODと壁つきは別 VertexArray)。代わりに lazy で「同時に保持しない」ことで実質的に削減した。
+- **トレードオフ(隠さない)**: 中景へ降りた直後の壁つき生成で「壁が揃うまで」が 約0.4s → 約2.4s(cold中央。未生成タイルは**屋根で代替表示=欠落なし**)。生成中の中景 p95 は範囲[816–1583]で、悪化かどうかは本計測では判別不能。
+- **画像比較**(同一視点・合成のみ・画像はGit保存なし、`image-diff-default-vs-control.json`): 全域/中景/全域復帰 × cold/warm の6枚すべてで control と default の**平均絶対差0・閾値超過画素0%・最大チャネル差0**(control cold vs warm の雑音フロアも0)。画像は非自明(異なる色 7,155〜69,540)。f32・lazy・all・single も同様に0。
+- **回帰**: `osaka24-local-overlay-check.mjs`(補完2万棟・合成)を既定(f32,lazy)の fast=1 と通常モード fast=0 で実行 → **両方 ok=true**(クリック、解除、不正JSON拒否、JSエラー0)。クリック経路は bin 直接計算で LOD/オプション非依存(変更なし)。関連試験 `osaka24-fast-lod`(新規3件追加=6)+ overlay + screened-export + shared-city-foundation = **71/71 pass**。`build-main-osaka24-single.mjs --check` up-to-date。
+- **未検証・未達(隠さない)**: 実GPU/実データ(**30FPS・24区完成は宣言しない**。SwiftShaderで全域 1.5fps)。操作中の生成抑制(moving時1タイル/150ms)は静的確認のみで、パン中の実測は未実施。近景(<5.5km)詳細切替の実ブラウザ再測定は未実施(ヒステリシスと詳細モード中は壁を作らない分岐のコード確認のみ、overlay回帰は通過)。位置ずれ・欠落は画素一致で間接確認(実データでの欠落は未検証)。`npm test`全体・html-regression(15 skip)は未再実行。f32/singleは n=1。
+- **24区実GPU用ローカルA/B手順**: ① 実 `osaka24.bin` を `osaka24-fast-pack.mjs` で生成(非公開) ② 実GPUのChromeで `gpu-check.mjs` によりGPU名確認(SwiftShader/llvmpipeなら無効) ③ `node tools/shared-city/osaka24-perf-ab.mjs --cesium <Cesium1.121.1> --bin <実bin> --mode fast --runs 3 --phases overview,mid,back --shots-dir <tmpdir> --qs '&fastopt=' --out <新規json>`(control)と `--qs ''`(既定 f32,lazy)を各実行 ④ `osaka24-lod41-summary.mjs control=<json> default=<json>` と `osaka24-img-diff.mjs <controlのshots> <defaultのshots>` ⑤ 合格目安: 全域・中景とも p95≦33.3ms・実測FPS≧30、画像差0(または許容内)、区ごと既存建物クリック・補完ID一致。**実GPUなしでは合格扱いにしない。**
+- 再現: `node tools/shared-city/osaka24-fast-pack.mjs --out temp/syn600k.bin --synthetic 600000` → 上記 osaka24-perf-ab(`--qs '&fastopt=f32,single,lazy'` 等)。結果 `results/osaka24-lod41/`。権利/公開: 合成のみ・実データ/座標/ID/画像の保存なし、overlay は `publishable=false` 維持。実R2・Secrets・workflow・有料API・追加課金・main/既存ブランチ変更・本番公開なし。
+- **次の最小工程**: (1) 実GPUで control vs default(上記手順) (2) 中景の生成待ち 約2.4s を短縮(視錐台の近傍だけ先に、または降下方向の先読み生成) (3) パン中の生成抑制と中景p95を専用harnessで実測 (4) 実binで同A/B。

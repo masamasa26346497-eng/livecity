@@ -1,0 +1,677 @@
+{
+ "when": "2027-01-01T23:35:30.614Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "synthetic": true,
+ "mode": "fast",
+ "n": 0,
+ "sampleMs": 4000,
+ "qs": "",
+ "runs": [
+  {
+   "run": 1,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 1710,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 0,
+      "roofPrims": 300,
+      "buildMs": 1306,
+      "readyMs": 1662,
+      "fetchMs": 355
+     },
+     "buildPeak": {
+      "heapPeakMB": 175,
+      "gpuBufLiveMB": 52.7,
+      "gpuBufPeakMB": 52.7,
+      "gpuBufTotalMB": 52.7,
+      "rssPeakMB": 2180
+     },
+     "overview_pre": {
+      "elapsedMs": 4006,
+      "frames": 7,
+      "fps": 1.75,
+      "rafN": 7,
+      "p50": 633.3,
+      "p95": 1066.7,
+      "max": 1066.7,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 321,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 29
+     },
+     "afterOverview": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 32
+     },
+     "midSettleMs": 2380,
+     "midWalls": {
+      "b": 82,
+      "p": 82,
+      "far": false
+     },
+     "mid": {
+      "elapsedMs": 4005,
+      "frames": 5,
+      "fps": 1.25,
+      "rafN": 5,
+      "p50": 800,
+      "p95": 816.6,
+      "max": 816.6,
+      "longTasks": 1,
+      "longTaskMs": 797,
+      "cmdMedian": 327,
+      "cmdMax": 327,
+      "prims": 382,
+      "heapMB": 166
+     },
+     "afterMid": {
+      "gpuBufLiveMB": 130,
+      "heapMB": 168
+     },
+     "afterBack": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 31,
+      "state": {
+       "state": "ready",
+       "count": 600000,
+       "tiles": 300,
+       "prims": 0,
+       "mode": "overview",
+       "switches": 0,
+       "buildMs": 1306,
+       "firstMs": 357,
+       "fetchMs": 355,
+       "bytes": 7206582,
+       "error": null,
+       "detailWards": 0,
+       "roofPrims": 300,
+       "opt": "f32,lazy",
+       "readyMs": 1662,
+       "farLod": true,
+       "wallsBuilt": 82,
+       "wallsReleased": 82
+      }
+     },
+     "overview_back": {
+      "elapsedMs": 4005,
+      "frames": 5,
+      "fps": 1.25,
+      "rafN": 5,
+      "p50": 649.9,
+      "p95": 1266.5,
+      "max": 1266.5,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 31
+     },
+     "net": {
+      "reqs": 10,
+      "bytes": 13244992
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 2414,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 0,
+      "roofPrims": 300,
+      "buildMs": 1542,
+      "readyMs": 1670,
+      "fetchMs": 127
+     },
+     "buildPeak": {
+      "heapPeakMB": 194,
+      "gpuBufLiveMB": 52.7,
+      "gpuBufPeakMB": 52.7,
+      "gpuBufTotalMB": 52.7,
+      "rssPeakMB": 1816
+     },
+     "overview_pre": {
+      "elapsedMs": 4006,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 633.3,
+      "p95": 733.3,
+      "max": 733.3,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 199
+     },
+     "afterOverview": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 30
+     },
+     "midSettleMs": 1700,
+     "midWalls": {
+      "b": 82,
+      "p": 82,
+      "far": false
+     },
+     "mid": {
+      "elapsedMs": 4005,
+      "frames": 5,
+      "fps": 1.25,
+      "rafN": 5,
+      "p50": 800,
+      "p95": 800,
+      "max": 800,
+      "longTasks": 1,
+      "longTaskMs": 798,
+      "cmdMedian": 306,
+      "cmdMax": 327,
+      "prims": 382,
+      "heapMB": 132
+     },
+     "afterMid": {
+      "gpuBufLiveMB": 130,
+      "heapMB": 133
+     },
+     "afterBack": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 30,
+      "state": {
+       "state": "ready",
+       "count": 600000,
+       "tiles": 300,
+       "prims": 0,
+       "mode": "overview",
+       "switches": 0,
+       "buildMs": 1542,
+       "firstMs": 130,
+       "fetchMs": 127,
+       "bytes": 7206582,
+       "error": null,
+       "detailWards": 0,
+       "roofPrims": 300,
+       "opt": "f32,lazy",
+       "readyMs": 1670,
+       "farLod": true,
+       "wallsBuilt": 82,
+       "wallsReleased": 82
+      }
+     },
+     "overview_back": {
+      "elapsedMs": 4004,
+      "frames": 7,
+      "fps": 1.75,
+      "rafN": 7,
+      "p50": 633.3,
+      "p95": 650,
+      "max": 650,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 30
+     },
+     "net": {
+      "reqs": 9,
+      "bytes": 563510
+     }
+    }
+   },
+   "jsErrors": 0
+  },
+  {
+   "run": 2,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 1958,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 0,
+      "roofPrims": 300,
+      "buildMs": 1035,
+      "readyMs": 1433,
+      "fetchMs": 398
+     },
+     "buildPeak": {
+      "heapPeakMB": 148,
+      "gpuBufLiveMB": 52.7,
+      "gpuBufPeakMB": 52.7,
+      "gpuBufTotalMB": 52.7,
+      "rssPeakMB": 2177
+     },
+     "overview_pre": {
+      "elapsedMs": 4006,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 666.7,
+      "p95": 733.3,
+      "max": 733.3,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 307,
+      "cmdMax": 307,
+      "prims": 300,
+      "heapMB": 28
+     },
+     "afterOverview": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 31
+     },
+     "midSettleMs": 1710,
+     "midWalls": {
+      "b": 82,
+      "p": 82,
+      "far": false
+     },
+     "mid": {
+      "elapsedMs": 4005,
+      "frames": 5,
+      "fps": 1.25,
+      "rafN": 5,
+      "p50": 816.7,
+      "p95": 833.4,
+      "max": 833.4,
+      "longTasks": 1,
+      "longTaskMs": 837,
+      "cmdMedian": 306,
+      "cmdMax": 327,
+      "prims": 382,
+      "heapMB": 71
+     },
+     "afterMid": {
+      "gpuBufLiveMB": 130,
+      "heapMB": 46
+     },
+     "afterBack": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 31,
+      "state": {
+       "state": "ready",
+       "count": 600000,
+       "tiles": 300,
+       "prims": 0,
+       "mode": "overview",
+       "switches": 0,
+       "buildMs": 1035,
+       "firstMs": 402,
+       "fetchMs": 398,
+       "bytes": 7206582,
+       "error": null,
+       "detailWards": 0,
+       "roofPrims": 300,
+       "opt": "f32,lazy",
+       "readyMs": 1433,
+       "farLod": true,
+       "wallsBuilt": 82,
+       "wallsReleased": 82
+      }
+     },
+     "overview_back": {
+      "elapsedMs": 4004,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 650,
+      "p95": 666.6,
+      "max": 666.6,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 30
+     },
+     "net": {
+      "reqs": 10,
+      "bytes": 13244992
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 3268,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 0,
+      "roofPrims": 300,
+      "buildMs": 1443,
+      "readyMs": 1885,
+      "fetchMs": 441
+     },
+     "buildPeak": {
+      "heapPeakMB": 185,
+      "gpuBufLiveMB": 49,
+      "gpuBufPeakMB": 49,
+      "gpuBufTotalMB": 49,
+      "rssPeakMB": 1866
+     },
+     "overview_pre": {
+      "elapsedMs": 4005,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 650,
+      "p95": 750,
+      "max": 750,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 307,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 51
+     },
+     "afterOverview": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 37
+     },
+     "midSettleMs": 1802,
+     "midWalls": {
+      "b": 82,
+      "p": 82,
+      "far": false
+     },
+     "mid": {
+      "elapsedMs": 4005,
+      "frames": 5,
+      "fps": 1.25,
+      "rafN": 5,
+      "p50": 816.7,
+      "p95": 833.2,
+      "max": 833.2,
+      "longTasks": 1,
+      "longTaskMs": 824,
+      "cmdMedian": 310,
+      "cmdMax": 327,
+      "prims": 382,
+      "heapMB": 191
+     },
+     "afterMid": {
+      "gpuBufLiveMB": 130,
+      "heapMB": 192
+     },
+     "afterBack": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 30,
+      "state": {
+       "state": "ready",
+       "count": 600000,
+       "tiles": 300,
+       "prims": 0,
+       "mode": "overview",
+       "switches": 0,
+       "buildMs": 1443,
+       "firstMs": 442,
+       "fetchMs": 441,
+       "bytes": 7206582,
+       "error": null,
+       "detailWards": 0,
+       "roofPrims": 300,
+       "opt": "f32,lazy",
+       "readyMs": 1885,
+       "farLod": true,
+       "wallsBuilt": 82,
+       "wallsReleased": 82
+      }
+     },
+     "overview_back": {
+      "elapsedMs": 4005,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 650,
+      "p95": 650,
+      "max": 650,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 31
+     },
+     "net": {
+      "reqs": 9,
+      "bytes": 563510
+     }
+    }
+   },
+   "jsErrors": 0
+  },
+  {
+   "run": 3,
+   "cold": {
+    "label": "cold",
+    "steps": {
+     "mountedMs": 1521,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 0,
+      "roofPrims": 300,
+      "buildMs": 1029,
+      "readyMs": 1460,
+      "fetchMs": 431
+     },
+     "buildPeak": {
+      "heapPeakMB": 141,
+      "gpuBufLiveMB": 52.7,
+      "gpuBufPeakMB": 52.7,
+      "gpuBufTotalMB": 52.7,
+      "rssPeakMB": 2083
+     },
+     "overview_pre": {
+      "elapsedMs": 4005,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 633.3,
+      "p95": 733.3,
+      "max": 733.3,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 29
+     },
+     "afterOverview": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 32
+     },
+     "midSettleMs": 2849,
+     "midWalls": {
+      "b": 82,
+      "p": 82,
+      "far": false
+     },
+     "mid": {
+      "elapsedMs": 4005,
+      "frames": 5,
+      "fps": 1.25,
+      "rafN": 5,
+      "p50": 799.9,
+      "p95": 833.3,
+      "max": 833.3,
+      "longTasks": 1,
+      "longTaskMs": 808,
+      "cmdMedian": 327,
+      "cmdMax": 327,
+      "prims": 382,
+      "heapMB": 117
+     },
+     "afterMid": {
+      "gpuBufLiveMB": 130,
+      "heapMB": 118
+     },
+     "afterBack": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 30,
+      "state": {
+       "state": "ready",
+       "count": 600000,
+       "tiles": 300,
+       "prims": 0,
+       "mode": "overview",
+       "switches": 0,
+       "buildMs": 1029,
+       "firstMs": 433,
+       "fetchMs": 431,
+       "bytes": 7206582,
+       "error": null,
+       "detailWards": 0,
+       "roofPrims": 300,
+       "opt": "f32,lazy",
+       "readyMs": 1460,
+       "farLod": true,
+       "wallsBuilt": 82,
+       "wallsReleased": 82
+      }
+     },
+     "overview_back": {
+      "elapsedMs": 4005,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 649.9,
+      "p95": 650,
+      "max": 650,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 31
+     },
+     "net": {
+      "reqs": 10,
+      "bytes": 13244992
+     }
+    }
+   },
+   "warm": {
+    "label": "warm",
+    "steps": {
+     "mountedMs": 3464,
+     "fastBuild": {
+      "state": "ready",
+      "count": 600000,
+      "prims": 0,
+      "roofPrims": 300,
+      "buildMs": 1317,
+      "readyMs": 1687,
+      "fetchMs": 369
+     },
+     "buildPeak": {
+      "heapPeakMB": 135,
+      "gpuBufLiveMB": 52.7,
+      "gpuBufPeakMB": 52.7,
+      "gpuBufTotalMB": 52.7,
+      "rssPeakMB": 1900
+     },
+     "overview_pre": {
+      "elapsedMs": 4003,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 633.4,
+      "p95": 650,
+      "max": 650,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 56
+     },
+     "afterOverview": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 48
+     },
+     "midSettleMs": 2541,
+     "midWalls": {
+      "b": 82,
+      "p": 82,
+      "far": false
+     },
+     "mid": {
+      "elapsedMs": 4009,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 800,
+      "p95": 1350,
+      "max": 1350,
+      "longTasks": 2,
+      "longTaskMs": 2144,
+      "cmdMedian": 327,
+      "cmdMax": 327,
+      "prims": 382,
+      "heapMB": 182
+     },
+     "afterMid": {
+      "gpuBufLiveMB": 130,
+      "heapMB": 183
+     },
+     "afterBack": {
+      "gpuBufLiveMB": 53.1,
+      "heapMB": 31,
+      "state": {
+       "state": "ready",
+       "count": 600000,
+       "tiles": 300,
+       "prims": 0,
+       "mode": "overview",
+       "switches": 0,
+       "buildMs": 1317,
+       "firstMs": 372,
+       "fetchMs": 369,
+       "bytes": 7206582,
+       "error": null,
+       "detailWards": 0,
+       "roofPrims": 300,
+       "opt": "f32,lazy",
+       "readyMs": 1687,
+       "farLod": true,
+       "wallsBuilt": 82,
+       "wallsReleased": 82
+      }
+     },
+     "overview_back": {
+      "elapsedMs": 4005,
+      "frames": 6,
+      "fps": 1.5,
+      "rafN": 6,
+      "p50": 650,
+      "p95": 650,
+      "max": 650,
+      "longTasks": 0,
+      "longTaskMs": 0,
+      "cmdMedian": 325,
+      "cmdMax": 325,
+      "prims": 300,
+      "heapMB": 31
+     },
+     "net": {
+      "reqs": 9,
+      "bytes": 563510
+     }
+    }
+   },
+   "jsErrors": 0
+  }
+ ]
+}

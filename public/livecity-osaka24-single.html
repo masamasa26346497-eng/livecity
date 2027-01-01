@@ -2236,8 +2236,9 @@
     say();
     const prims = []; let data = null, destroyed = false, detail = false;
     const FAR_LOD = o.farLod !== undefined ? !!o.farLod : !(typeof location !== 'undefined' && /[?&]fastlod=0/.test(location.search));   // 試験用 ?fastlod=0 で無効化
-    // 第41段階: 構築負荷/メモリ削減の実験オプション(?fastopt=f32,single,lazy)。既定は空=第40段階と同一。効果が実測で証明されたものだけ既定へ。
-    const OPT = new Set(String(o.opt !== undefined ? o.opt : ((typeof location !== 'undefined' && (location.search.match(/[?&]fastopt=([a-z0-9,]*)/) || [])[1]) || '')).split(',').filter(Boolean));
+    // 第41段階: 構築負荷/メモリ削減の実験オプション(?fastopt=f32,single,lazy)。効果が実測で証明された f32,lazy のみ既定ON。?fastopt= (空)で第40段階相当。
+    const QOPT = typeof location !== 'undefined' ? location.search.match(/[?&]fastopt=([a-z0-9,]*)/) : null;   // 明示 ?fastopt= (空=第40段階相当) が最優先。未指定の既定は 'f32,lazy'(第41段階の実測で効果が証明された2つ。single は効果なしのため不採用)
+    const OPT = new Set(String(o.opt !== undefined ? o.opt : (QOPT ? QOPT[1] : 'f32,lazy')).split(',').filter(Boolean));
     const F32 = OPT.has('f32'), SINGLE = OPT.has('single'), LAZY = OPT.has('lazy') && FAR_LOD_ON();
     function FAR_LOD_ON() { return o.farLod !== undefined ? !!o.farLod : !(typeof location !== 'undefined' && /[?&]fastlod=0/.test(location.search)); }
     const wallOf = [], roofOf = [], tileOff = []; let farSince = null, moving = false, pumping = false, wallsBuilt = 0, wallsReleased = 0;

@@ -59,3 +59,10 @@ node tools/shared-city/click-test.mjs  --gpu --chrome $Chrome --cesium $C --out 
 | 9 | 権利・公開ゲート | 公開未承認のまま | 維持(r2-layout は未承認なら stage 拒否) |
 
 実GPU計測(#0,#1,#3,#5)が揃い、かつ上記が満たされるまで最終合格としない。
+
+## 24区 遠景LOD A/B(第41段階追加・実GPUでのみ合否判定)
+1. `node tools/shared-city/gpu-check.mjs`(SwiftShader/llvmpipe なら無効)。
+2. 実 `osaka24.bin`(非公開)を用意し、対照と既定を各 `--runs 3` で実行:
+   `node tools/shared-city/osaka24-perf-ab.mjs --cesium <Cesium1.121.1> --bin <bin> --mode fast --phases overview,mid,back --shots-dir <空dir> --qs "&fastopt=" --out <新規json>`(control=第40段階相当)と `--qs ""`(既定 f32,lazy)。
+3. `node tools/shared-city/osaka24-lod41-summary.mjs control=<json> default=<json>`、`node tools/shared-city/osaka24-img-diff.mjs <control shots> <default shots>`。
+4. 合格目安: p95≦33.3ms・実測FPS≧30、画像差が0または許容内、区ごとの既存建物クリック・補完ID一致。スクリーンショットと実データはGit/公開に出さない。
