@@ -4854,16 +4854,16 @@
     if (q.get('osaka24') !== '1') return;
     if (b) { b.textContent = '元の表示へ'; b.onclick = () => goto(false); }
     window.__lcOsaka24Mode = { state: 'loading' };
-    const s = document.createElement('script'); s.src = 'osaka24-core.js';
-    s.onerror = () => { window.__lcOsaka24Mode.state = 'error'; };
-    s.onload = () => {
+    const run = () => {
       try {
         const api = window.Osaka24.mount({ Cesium, viewer, corner: 'left:8px;bottom:8px', onExit: () => goto(false) });
         window.__lcOsaka24Mode.state = 'ready'; api.homeOblique();
         const l = $('lc-loading'); if (l) l.classList.add('done');
       } catch (e) { window.__lcOsaka24Mode.state = 'error'; window.__lcOsaka24Mode.error = String(e && e.message || e).slice(0, 160); }
     };
-    document.head.appendChild(s);
+    // 単一HTML版(window.Osaka24 が同梱済み)ならそのまま実行。通常は osaka24-core.js を読み込む。
+    if (window.Osaka24) run();
+    else { const s = document.createElement('script'); s.src = 'osaka24-core.js'; s.onerror = () => { window.__lcOsaka24Mode.state = 'error'; }; s.onload = run; document.head.appendChild(s); }
   })();
   if (q.get('panel') === '0') { $('lc-left').style.display = 'none'; $('lc-right').style.display = 'none'; }
 })();

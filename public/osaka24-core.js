@@ -26,7 +26,7 @@
       '#o24info{position:fixed;right:8px;bottom:8px;max-width:340px;background:#050a18e6;color:#eef1f3;padding:6px 8px;border-radius:6px;font:12px/1.4 sans-serif;white-space:pre-wrap;z-index:30;display:none}';
     document.head.appendChild(css);
     const ui = document.createElement('div'); ui.id = 'o24';
-    ui.innerHTML = '<div class="bar" id="o24bar">大阪市24区 ▸</div><div class="body"><div style="margin-bottom:4px"><button id="o24home">全域に戻る</button><button id="o24top">真上</button>' + (o.onExit ? '<button id="o24exit">元の表示へ</button>' : '') + '</div><div id="o24list"></div>' +
+    ui.innerHTML = '<div class="bar" id="o24bar">大阪市24区 ▸</div><div class="body"><div style="margin-bottom:4px"><button id="o24home">全域に戻る</button><button id="o24top">真上</button>' + (o.onExit ? '<button id="o24exit">元の表示へ</button>' : '') + '</div><div id="o24layers" style="border-bottom:1px solid #223;margin-bottom:4px;padding-bottom:3px"><label><input type="checkbox" id="o24road"> 道路・河川（地理院 淡色地図・公式無料配信）</label><br><label><input type="checkbox" id="o24sup" disabled> 補完候補（非公開ローカルのみ・未接続）</label><div class="s" id="o24layerinfo">道路・河川は全24区に地図画像として重ねます（3D線ではありません）。補完候補はローカル非公開データ指定時のみ。</div></div><div id="o24list"></div>' +
       '<div style="font-size:10px;color:#ffd580;margin-top:4px">PLATEAU 2025 LOD1(テクスチャなし・高さ色分け)を公式配信から直接表示。補完候補・道路・河川・町名は含まず、位置補正なし。出典: 国土交通省 Project PLATEAU 大阪市建築物モデル(2025)。<a style="color:#9cf" target="_blank" rel="noopener" href="https://www.mlit.go.jp/plateau/site-policy/">サイトポリシー</a></div></div>';
     document.body.appendChild(ui);
     const info = document.createElement('div'); info.id = 'o24info'; document.body.appendChild(info);
@@ -92,6 +92,24 @@
     const ex = ui.querySelector('#o24exit'); if (ex) ex.onclick = () => o.onExit();
     list.addEventListener('click', (ev) => { const c = ev.target.dataset && ev.target.dataset.c; const ts = c && tsets[c]; if (!ts) return;
       viewer.camera.flyToBoundingSphere(ts.boundingSphere, { duration: 1.2, offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-40), ts.boundingSphere.radius * 1.6) }); });
+    // ---- 道路・河川: 地理院 淡色地図(公式・無料・鍵不要)を画像として重ねる。個別ON/OFF。位置補正なし。
+    let roadLayer = null;
+    const roadCb = ui.querySelector('#o24road');
+    roadCb.onchange = () => {
+      if (roadCb.checked) {
+        if (!roadLayer) {
+          roadLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({ url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', maximumLevel: 18,
+            credit: new Cesium.Credit('<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（淡色地図）</a>', true) }));
+          roadLayer.alpha = 0.85; roadLayer._lcOsaka24 = true;
+        }
+        roadLayer.show = true;
+      } else if (roadLayer) roadLayer.show = false;
+      scene.requestRender();
+    };
+    // ---- 補完候補: 本体側(?supplement=1 / ローカル非公開注入)の SUP が存在するときだけ切替可能。公開データは持たない。
+    const supCb = ui.querySelector('#o24sup');
+    const supTimer = setInterval(() => { const S = root.__lcSup; if (S && supCb.disabled) { supCb.disabled = false; supCb.checked = true; supCb.parentNode.lastChild.textContent = ' 補完候補（非公開ローカル・publishable=false）'; } }, 1000);
+    supCb.onchange = () => { const S = root.__lcSup; if (!S) return; try { supCb.checked ? S.enable() : S.disable(); } catch (e) { /* noop */ } };
     const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
     handler.setInputAction((e) => {
       if (!shown) return; const f = scene.pick(e.position);
@@ -102,8 +120,8 @@
       } else { info.style.display = 'none'; root.__lastOsaka24Pick = null; }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
     function setShown(v) { shown = !!v; for (const c in tsets) tsets[c].show = shown; ui.style.display = shown ? '' : 'none'; if (!shown) info.style.display = 'none'; scene.requestRender(); }
-    function destroy() { destroyed = true; clearInterval(pollTimer); clearInterval(render); handler.destroy(); for (const c in tsets) { try { scene.primitives.remove(tsets[c]); } catch (e) { /* noop */ } } ui.remove(); info.remove(); css.remove(); }
-    const api = { state, tsets, viewer, homeOblique, homeTop, view, setShown, destroy, adaptSse,
+    function destroy() { destroyed = true; clearInterval(pollTimer); clearInterval(supTimer); if (roadLayer) { try { viewer.imageryLayers.remove(roadLayer); } catch (e) { /* noop */ } } clearInterval(render); handler.destroy(); for (const c in tsets) { try { scene.primitives.remove(tsets[c]); } catch (e) { /* noop */ } } ui.remove(); info.remove(); css.remove(); }
+    const api = { state, tsets, viewer, roadToggle: (v) => { roadCb.checked = !!v; roadCb.onchange(); }, roadLayer: () => roadLayer, homeOblique, homeTop, view, setShown, destroy, adaptSse,
       stats: () => { poll(); return { wards: Object.values(state).filter((s) => s.code).map((s) => ({ code: s.code, status: s.status, visible: s.visible, everVisible: s.everVisible, failed: s.failed, firstMs: s.firstMs })),
         visibleWards: Object.values(state).filter((s) => s.visible > 0).length, allRootsMs: state.__allRootsMs || null, webgl: !!scene.context }; } };
     root.__osaka24 = api; return api;
