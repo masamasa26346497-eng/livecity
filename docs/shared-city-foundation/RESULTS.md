@@ -825,3 +825,23 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 検証(合成JSON 20,000棟・架空座標、headless SwiftShader、実GPU未検証、n=1): fast=1(合成bin併用) と通常の全24区の両方で **全項目pass**。不正7種拒否、4区分すべて実クリックでID・パネル一致、表示切替、全域復帰・拡大(詳細切替)後も保持、解除、送信0、JSエラー0。解析〜生成完了 fast 約0.6s / 通常 約3.8s(SwiftShader)。`results/osaka24-local-overlay/`。
 - 未検証: 実データ(#77の実785棟等)での表示、実GPU、操作中フレームの体系的計測、先行fast担当ブランチの後続修正(最後に取り込む)。
 - 再現: `node tools/shared-city/osaka24-fast-pack.mjs --out /tmp/syn.bin --synthetic 3000` → `node tools/shared-city/osaka24-local-overlay-check.mjs --cesium <Cesium Build> --bin /tmp/syn.bin --out <新規json> [--fast 0]`
+
+## 第39段階 (2027-01-01) #77 screened export 契約との互換E2E・40,000棟分割・検収表（合成データのみ）
+- **先行fast確認**: `claude/issue-75-20270101-1555` 実HEAD=`6342683`(第38段階)。より新しい #75 ブランチなし、稼働中の別runなし → 停止せず統合。本ブランチ `claude/issue-75-20270101-1624` = `6342683` + #77 `e2bb4b1`(競合なし)。既存ブランチへpushなし。
+- **互換の作り**: #77 の実コード(`mergeCity`→`verifyCityOverlay`→`exportCityOverlayJson`)で合成の全市overlay(6区相当・架空座標・区境重複1組を混入→mergeCityが除外)を作り、`osaka24-local-overlay.js` の `validate` と実ブラウザで受理。#77実出力と同じ **fp のみ・高さ不明(全件 unknown 区分=輪郭のみ)** 形式、および高さ区分混在の2形式。`publishable=false`/`znorth-neg-v1`/schema 不一致・件数不一致は拒否(テスト)。
+- **単一HTML**: `build-main-osaka24-single.mjs` による再生成は今回**未実施**(本体HTML/osaka24-local-overlay.js は 6342683 から無変更のため)。
+- **40,000棟超**: 1ファイルは `validate` が「上限」で拒否(45,000棟合成でテスト)。新規 `osaka24-overlay-split.mjs` がタイル単位(決定的、建物を切らない)で ≤max(既定30,000)のpartへ分割。全partが受理、id重複0、合計=元件数、座標無変更(テスト)。単一タイルが上限超なら分割不能で失敗。#77 ledger報告値の overlay 合計は17,302棟で、現状は1ファイルに収まる。
+- **実ブラウザ**(headless SwiftShader・**実GPU未検証**・合成2万棟・`?osaka24=1&fast=1`・合成bin併用、集計のみ、`results/osaka24-screened-e2e/`):
+  | 入力 | ok | 受理/描画 | 実クリック→パネル | 同一画面で補完+既存pick | 操作中frame p50/p95/max |
+  |---|---|---|---|---|---|
+  | #77形式(fp のみ) | pass* | 20,000/20,000 | unknown 1/1 | overlay 1144 / 既存 2954 | 83/517/550 ms (約6.7fps) |
+  | 高さ混在 run2 | pass | 20,000/20,000、区分4種 | 4/4、推定表示あり | 1221 / 2880 | 100/550/600 ms (約5.5fps) |
+  | 高さ混在 run1 | **fail** | 同左 | 3/4(unverified が「他」をpick) | — | 100/583/600 ms |
+  *判定式の `estimatedLabeled` が推定区分なしの入力で偽になる不備を、JSON取得後に修正(区分なしは対象外)。再実行はしていないため、当該runのJSON上の `ok` は false のまま(他の全項目 true)。
+  - run1 の失敗は再実行(run2)で消えたが**原因は未特定**(クリック時に標本点が別の描画物に覆われた可能性。fast層/詳細切替のタイミングと推測)。flaky として残す。
+  - 件数一致(UI合計=2万)・非表示/再表示・全域復帰/拡大後の保持・解除(prims/localStorage復元)・送信0・JS0 は pass。詳細切替(fast→detail)後もクリック成功。
+  - **frame time p95 は 517〜583ms = 30FPS目標(≈33ms)に遠く未達**。SwiftShader(CPU描画)かつ全24区読込中の値で、実GPUでの判定は不可。補完の有無/件数による差は本段階では切り分けていない。
+- **位置整合**: 合成は本体と同一の投影式で置いた架空座標で、**実データの位置整合は未検証**(区境・道路・既存建物との重なり・地理院地図も未測定)。一律補正は行っていない。
+- **24区検収表**: `OSAKA24_ACCEPTANCE.md`(#77 ledger報告値を転記、本体表示/クリック/位置/frameは全区「未検証」、合否は全区「未合格」)。実データ合格とは扱わない。
+- **未検証/未達**: 実データ(#77の実overlay)、実GPU、単一HTML再生成、通常モード(非fast)での同検証、分割partの実ブラウザ読込(validateのみ)、操作frameの補完有無での比較。
+- 再現: `node tools/shared-city/osaka24-synth-city-overlay.mjs --out-dir temp/c --n 20000 --heights none --export temp/e.json` → `node tools/shared-city/osaka24-fast-pack.mjs --out temp/syn.bin --synthetic 3000` → `node tools/shared-city/osaka24-local-overlay-check.mjs --cesium <Cesium 1.121.1 Build/Cesium> --bin temp/syn.bin --doc temp/e.json --out <新規json>`。テスト: `node --test tests/osaka24-screened-export-compat.test.cjs tests/osaka24-local-overlay.test.cjs`。

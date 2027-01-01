@@ -106,7 +106,7 @@ try {
   const bads = Object.values(R.steps.bad);
   R.pass = { mounted: !!R.steps.mounted, button: !!R.steps.buttonVisible, otherUiKept: !!R.steps.otherUiKept, badAllRejected: bads.length === 7 && bads.every((x) => x.rejected), ready: st && st.state === 'ready' && st.loaded === N,
     classesAll: R.steps.counts && (DOC ? Object.values(R.steps.counts.prims).some((n) => n > 0) : Object.values(R.steps.counts.prims).every((n) => n > 0)), originAxis: !!(R.steps.origin && R.steps.origin.northIsNegZ),
-    clickAll: Object.keys(pts).length > 0 && Object.keys(pts).every((k) => R.steps.click[k] && R.steps.click[k].ok && R.steps.click[k].panel), estimatedLabeled: !!(R.steps.click.estimated && R.steps.click.estimated.estimatedLabeled),
+    clickAll: Object.keys(pts).length > 0 && Object.keys(pts).every((k) => R.steps.click[k] && R.steps.click[k].ok && R.steps.click[k].panel), estimatedLabeled: DOC && !R.steps.click.estimated ? true : !!(R.steps.click.estimated && R.steps.click.estimated.estimatedLabeled),
     toggleAll: Object.values(R.steps.toggle).every(Boolean), countsUi: R.steps.countsUi && Object.values(R.steps.countsUi).reduce((s, v) => s + v, 0) === N,
     keptAtHome: R.steps.afterHome.shown === R.steps.afterHome.total, keptAtZoom: R.steps.afterZoom.shown > 0, cleared: R.steps.cleared.loaded === 0 && R.steps.cleared.storageKeys === 0, noSend: sent.length === 0, js0: R.jsErrors === 0 };
   R.ok = Object.values(R.pass).every(Boolean);

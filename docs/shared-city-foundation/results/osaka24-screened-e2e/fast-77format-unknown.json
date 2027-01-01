@@ -1,0 +1,193 @@
+{
+ "when": "2027-01-01T16:33:32.889Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "synthetic": true,
+ "doc": true,
+ "fast": true,
+ "n": 20000,
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "mounted": true,
+  "mode": {
+   "state": "ready",
+   "fast": true,
+   "fastRequested": true
+  },
+  "buttonVisible": true,
+  "otherUiKept": true,
+  "bad": {
+   "notJson": {
+    "err": "JSONを解析できません",
+    "loaded": 0,
+    "prims": 259,
+    "msg": "読込を中止: JSONを解析できません（既存の地図は変更していません）",
+    "rejected": true
+   },
+   "wrongSchema": {
+    "err": "対応外のschema(other)。livecity-supplement-export-v1 のみ",
+    "loaded": 0,
+    "prims": 259,
+    "msg": "読込を中止: 対応外のschema(other)。livecity-supplement-export-v1 のみ（既存",
+    "rejected": true
+   },
+   "publishable": {
+    "err": "publishable=false のデータのみ受け付けます",
+    "loaded": 0,
+    "prims": 259,
+    "msg": "読込を中止: publishable=false のデータのみ受け付けます（既存の地図は変更していません）",
+    "rejected": true
+   },
+   "axis": {
+    "err": "座標規約が znorth-neg-v1 ではありません(位置ずれ防止のため拒否)",
+    "loaded": 0,
+    "prims": 259,
+    "msg": "読込を中止: 座標規約が znorth-neg-v1 ではありません(位置ずれ防止のため拒否)（既存の地図は変更していま",
+    "rejected": true
+   },
+   "tooMany": {
+    "err": "件数が上限を超えています(99999 > 40000)",
+    "loaded": 0,
+    "prims": 259,
+    "msg": "読込を中止: 件数が上限を超えています(99999 > 40000)（既存の地図は変更していません）",
+    "rejected": true
+   },
+   "countMismatch": {
+    "err": "manifest の件数と実件数が一致しません",
+    "loaded": 0,
+    "prims": 259,
+    "msg": "読込を中止: manifest の件数と実件数が一致しません（既存の地図は変更していません）",
+    "rejected": true
+   },
+   "farCoord": {
+    "err": "表示できる建物がありません",
+    "loaded": 0,
+    "prims": 259,
+    "msg": "読込を中止: 表示できる建物がありません（既存の地図は変更していません）",
+    "rejected": true
+   }
+  },
+  "loadToReadyMs": 328,
+  "state": {
+   "state": "ready",
+   "loaded": 20000,
+   "counts": {
+    "measured": 0,
+    "estimated": 0,
+    "unverified": 0,
+    "unknown": 20000
+   },
+   "batches": 50,
+   "built": 50,
+   "skipped": 0,
+   "error": null,
+   "loadMs": 60,
+   "readyMs": 279,
+   "version": 1
+  },
+  "counts": {
+   "prims": {
+    "measured": 0,
+    "estimated": 0,
+    "unverified": 0,
+    "unknown": 50
+   },
+   "records": 20000
+  },
+  "origin": {
+   "x": -196,
+   "z": -7194,
+   "lon": 135.5228808901449,
+   "lat": 34.668832505928854,
+   "northIsNegZ": true
+  },
+  "pickable": {
+   "unknown": true
+  },
+  "click": {
+   "unknown": {
+    "ok": true,
+    "panel": true,
+    "estimatedLabeled": null
+   }
+  },
+  "clickDiag": {
+   "unknown": {
+    "again": true,
+    "top": "CANVAS",
+    "mode": "detail",
+    "clicks": 1,
+    "lastPick": "supplement-local",
+    "pickErr": null
+   }
+  },
+  "toggle": {
+   "measured": true,
+   "estimated": true,
+   "unverified": true,
+   "unknown": true
+  },
+  "countsUi": {
+   "measured": 0,
+   "estimated": 0,
+   "unverified": 0,
+   "unknown": 20000
+  },
+  "afterHome": {
+   "shown": 50,
+   "total": 50,
+   "h": 32000
+  },
+  "afterZoom": {
+   "shown": 50,
+   "fastMode": "detail",
+   "h": 900
+  },
+  "frames": {
+   "frames": 30,
+   "ms": 2001
+  },
+  "opFrames": {
+   "n": 50,
+   "p50": 83.4,
+   "p95": 516.6,
+   "max": 550,
+   "over100": 12,
+   "fpsMean": 6.7
+  },
+  "coexist": {
+   "overlayHits": 1144,
+   "otherHits": 2954,
+   "none": 202,
+   "simultaneous": true
+  },
+  "cleared": {
+   "loaded": 0,
+   "prims": 279,
+   "storageKeys": 0,
+   "panel": "none",
+   "baseRestored": false
+  },
+  "sentNonGet": 0,
+  "otherReqs": 1
+ },
+ "pass": {
+  "mounted": true,
+  "button": true,
+  "otherUiKept": true,
+  "badAllRejected": true,
+  "ready": true,
+  "classesAll": true,
+  "originAxis": true,
+  "clickAll": true,
+  "estimatedLabeled": false,
+  "toggleAll": true,
+  "countsUi": true,
+  "keptAtHome": true,
+  "keptAtZoom": true,
+  "cleared": true,
+  "noSend": true,
+  "js0": true
+ },
+ "ok": false
+}
