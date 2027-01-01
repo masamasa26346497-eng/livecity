@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
 permissions: {}
 env:
-  PINNED_SHA: 491c3dfb7008db7b4fb65ed4384e1dcd378dd3ee
+  PINNED_SHA: 724c94cf1492ac6dd3d2092be86fafd17845facd
 jobs:
   view:
     runs-on: ubuntu-latest

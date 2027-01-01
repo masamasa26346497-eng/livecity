@@ -35,7 +35,7 @@ test('static safety', () => {
   assert.equal((fetchRun.match(/aws s3api/g) || []).length, 2, 'LIST と GET の2コールのみ'); assert.match(fetchRun, /list-objects-v2[\s\S]*--max-keys 2/); assert.match(fetchRun, /AWS_MAX_ATTEMPTS=1/);
   assert.match(fetchRun, /https:\/\/\$\{R2_ACCOUNT_ID\}\.r2\.cloudflarestorage\.com/); assert.doesNotMatch(fetchRun, /R2_ENDPOINT|\$\{?endpoint_in|inputs\./);
   assert.match(dockerRun, /--network none/); assert.match(dockerRun, /--read-only/); assert.match(dockerRun, /--cap-drop ALL/); assert.doesNotMatch(dockerRun, /R2_|AWS_|GITHUB_|docker\.sock|secrets/);
-  assert.match(dockerRun, /-v "\$RUNNER_TEMP\/dl:\/dl:ro"/); assert.match(dockerRun, />\/dev\/null 2>&1/);
+  assert.match(src, /npm pack cesium@1\.121\.1/, '--network none のため Cesium は image 作成時に取得'); assert.match(dockerRun, /LC_CESIUM_DIR=/); assert.match(dockerRun, /-v "\$RUNNER_TEMP\/dl:\/dl:ro"/); assert.match(dockerRun, />\/dev\/null 2>&1/);
   assert.doesNotMatch(showRun, /tar |unzip|node |bash -c|source |eval /, 'ホストは展開・実行しない');
 });
 test('成功: LIST1回(max-keys 2)・GET1回・固定endpoint、漏洩なし', () => {

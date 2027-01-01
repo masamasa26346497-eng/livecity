@@ -115,3 +115,9 @@ node tools/shared-city/ab-bench.mjs --cesium ... --glb-gzip --out docs/shared-ci
 - 親(基点)SHA: `aa73ceb`(#77 claude/issue-77-20261228-0226、#75 4ed30dc を含む)。#77 には push していない。成果 SHA は報告コメント参照。
 - 追加: city-vault.mjs / vault-demo.mjs / ward-ledger.mjs / tests/shared-city-vault.test.cjs / VAULT_AND_LEDGER.md / results/vault/。実R2 未接続(blocked)。
 - 次: 区ごとの再取得ジョブ分割(8.45GB)、Overture 2026-12-16.0 への一括更新の可否判断、S3 クライアント追加の別承認、「不足6区」の定義確認。
+
+## 2027-01-01 福島 R2 保存アーカイブの読取専用ビュー(ブランチ claude/issue-75-20270101-0736)
+- 親(基点)SHA: `1cd9ebd`(claude/issue-75-20261231-1356)。実R2・Secrets 未接続。コード=`724c94c`(fukushima-view*.mjs、serve-main の任意 cesiumDir)。
+- 追加: fukushima-view.mjs / fukushima-view-demo.mjs / fukushima-view-ci.mjs / docs/ops/livecity-r2-fukushima-view.yml.txt(オーナー設置用・未実行) / tests 2本 / results/fukushima-view/。
+- オーナー手順: yml.txt を main に `.github/workflows/livecity-r2-fukushima-view.yml` として Web で新規作成→Actions から手動実行(Secrets は既存4個。LIST/GET のみ)。
+- 次: 実Actions実行結果の確認、image digest 固定、道路/町名/駅を含むアーカイブ版、実GPU。

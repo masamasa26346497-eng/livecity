@@ -79,3 +79,10 @@ test('キー形式: 厳密な prefix のみ', () => {
   const ok = '_pilot/osaka-fukushima-27103/53106534584-1-0123456789ab.tar.gz'; assert.ok(V.KEY_RE.test(ok));
   for (const k of [ok + 'x', '_pilot/osaka-fukushima-27103/53106534584-2-0123456789ab.tar.gz', '_pilot/osaka-fukushima-27103/../53106534584-1-0123456789ab.tar.gz', '_pilot/osaka-fukushima-27103/53106534584-1-0123456789AB.tar.gz', '_checks/53106534584-1-0123456789ab.tar.gz']) assert.ok(!V.KEY_RE.test(k), k);
 });
+test('serve-main: cesiumDir 指定時のみ CDN を /__cesium/ へ書換え・traversal拒否、未指定は従来どおり', async () => {
+  const http = require('http'), { createMainServer } = await import('../tools/shared-city/serve-main.mjs'); const cd = tmp(); fs.writeFileSync(path.join(cd, 'Cesium.js'), '//c');
+  const go = async (o, p) => { const { srv } = createMainServer(o); await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const res = await new Promise((r) => http.get({ host: '127.0.0.1', port: srv.address().port, path: p }, (x) => { const c = []; x.on('data', (d) => c.push(d)); x.on('end', () => r({ s: x.statusCode, b: Buffer.concat(c).toString() })); })); srv.close(); return res; };
+  const on = await go({ capture: true, cesiumDir: cd }, '/mission37g-osaka-24ward-mvp.html'); assert.equal(on.s, 200); assert.ok(!on.b.includes('cdn.jsdelivr.net/npm/cesium@1.121.1'), 'CDN 参照が残らない'); assert.ok(on.b.includes('/__cesium/Cesium.js'));
+  assert.equal((await go({ cesiumDir: cd }, '/__cesium/Cesium.js')).s, 200); assert.notEqual((await go({ cesiumDir: cd }, '/__cesium/..%2f..%2fpackage.json')).s, 200);
+  const off = await go({ capture: true }, '/mission37g-osaka-24ward-mvp.html'); assert.ok(off.b.includes('cdn.jsdelivr.net/npm/cesium@1.121.1'), '未指定は従来どおり'); assert.equal((await go({}, '/__cesium/Cesium.js')).s, 404, 'cesiumDir 未指定なら /__cesium/ は無効');
+});
