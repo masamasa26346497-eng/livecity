@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27104",
- "generatedAt": "2026-12-19T10:32:54.276Z",
+ "generatedAt": "2027-01-01T15:21:25.092Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -10,6 +10,7 @@
  "environment": "GitHub Actions (CI). 実GPUではない",
  "adopted": 0,
  "publishable": false,
+ "judgeVersion": "seamfix-1e-4-v1",
  "ward": "此花区",
  "boundary": {
   "source": "国土数値情報 N03 行政区域データ",
@@ -66,13 +67,15 @@
    "existing-contains-existing": 62
   }
  },
- "seconds": 121,
+ "seconds": 149,
  "mergedOverlayCounts": {
   "buildings": 1510,
   "outsideWardCentroid": 0,
   "duplicateIds": 52,
   "heldByCrossChunkClass": 2,
   "notClassifiedExcluded": 371,
+  "heldByExistingOverlapGt5SourceIds": 0,
+  "overlapCheckMissingExistingChunks": 0,
   "reconcile": {
    "uniqueNew": 1510,
    "inOverlay": 1510,

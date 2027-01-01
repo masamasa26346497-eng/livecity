@@ -1,7 +1,7 @@
 {
  "schema": "ward-supplement-aggregate-v1",
  "wardCode": "27106",
- "generatedAt": "2026-12-19T04:53:51.124Z",
+ "generatedAt": "2027-01-01T15:22:38.720Z",
  "inputs": {
   "plateau": "PLATEAU Osaka 2025 (source-lock)",
   "overture": "2026-11-18.0",
@@ -10,6 +10,7 @@
  "environment": "GitHub Actions (CI). 実GPUではない",
  "adopted": 0,
  "publishable": false,
+ "judgeVersion": "seamfix-1e-4-v1",
  "ward": "西区",
  "boundary": {
   "source": "国土数値情報 N03 行政区域データ",
@@ -64,13 +65,15 @@
    "existing-contains-existing": 48
   }
  },
- "seconds": 85,
+ "seconds": 70,
  "mergedOverlayCounts": {
   "buildings": 310,
   "outsideWardCentroid": 0,
   "duplicateIds": 9,
   "heldByCrossChunkClass": 0,
   "notClassifiedExcluded": 177,
+  "heldByExistingOverlapGt5SourceIds": 0,
+  "overlapCheckMissingExistingChunks": 0,
   "reconcile": {
    "uniqueNew": 310,
    "inOverlay": 310,

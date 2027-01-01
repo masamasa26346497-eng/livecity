@@ -71,7 +71,7 @@ export function mergeCity(wardOverlays) {
     if (!base) base = manifest;
     if (manifest.schema !== base.schema || manifest.tileSize !== base.tileSize || manifest.coordinateConvention !== base.coordinateConvention || manifest.layer !== base.layer) { rejected.push({ code, reason: 'manifest-contract-mismatch' }); continue; }
     const p = per[code] = { in: 0, kept: 0, dupId: 0, dupSource: 0 };
-    for (const t of tl) for (const b of t.buildings || []) {
+    for (const t of (Array.isArray(tl) ? tl : Object.values(tl || {}))) for (const b of t.buildings || []) {
       p.in++;
       const id = String(b.id ?? b.sourceId), sid = b.sourceId != null ? String(b.sourceId) : null;
       if (seenId.has(id)) { p.dupId++; continue; }

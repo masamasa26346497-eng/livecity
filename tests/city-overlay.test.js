@@ -36,3 +36,7 @@ test('台帳: 未判定/停止/旧判定を補完済みに数えない', () => {
   const l = buildLedger({ codes: ['27102', '27103'], load: (c) => (c === '27102' ? ok : null), exists: () => false });
   assert.equal(l.publishable, false); assert.equal(l.adopted, 0); assert.equal(l.byState['no-aggregate'], 1);
 });
+test('mergeCity は loadCityOverlay 形式(ファイル名→タイル)も受理(実データ初回で発覚した不具合の回帰)', () => {
+  const w = ward('27102', [b('a', 's1')]); const r = mergeCity([{ ...w, tiles: { 'tile_0_0.json': w.tiles[0] } }]);
+  assert.equal(r.totals.buildings, 1);
+});

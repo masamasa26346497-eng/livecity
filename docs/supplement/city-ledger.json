@@ -3,8 +3,9 @@
  "judgeVersionCurrent": "seamfix-1e-4-v1",
  "wards": 24,
  "byState": {
-  "complete-chunks": 14,
-  "stale-judge": 9,
+  "complete-chunks": 15,
+  "partial-lock-gap": 1,
+  "stale-judge": 7,
   "no-aggregate": 1
  },
  "totals": {
@@ -92,9 +93,9 @@
   {
    "wardCode": "27104",
    "ward": "此花区",
-   "state": "stale-judge",
-   "action": "run",
-   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "state": "partial-lock-gap",
+   "action": "none-fetchable",
+   "reason": "lock外 8 チャンクは未判定(取得で解けない)",
    "chunks": {
     "total": 43,
     "done": 35,
@@ -119,18 +120,18 @@
     "buildings": 0,
     "tiles": 0
    },
-   "aggregateGeneratedAt": "2026-12-19T10:32:54.276Z",
-   "judgeVersion": null,
-   "overlayOnDiskNow": false,
+   "aggregateGeneratedAt": "2027-01-01T15:21:25.092Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": true,
    "adopted": 0,
    "publishable": false
   },
   {
    "wardCode": "27106",
    "ward": "西区",
-   "state": "stale-judge",
-   "action": "run",
-   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
    "chunks": {
     "total": 10,
     "done": 10,
@@ -155,9 +156,9 @@
     "buildings": 5,
     "tiles": 2
    },
-   "aggregateGeneratedAt": "2026-12-19T04:53:51.124Z",
-   "judgeVersion": null,
-   "overlayOnDiskNow": false,
+   "aggregateGeneratedAt": "2027-01-01T15:22:38.720Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": true,
    "adopted": 0,
    "publishable": false
   },
@@ -301,7 +302,7 @@
    },
    "aggregateGeneratedAt": "2026-12-28T13:26:27.330Z",
    "judgeVersion": null,
-   "overlayOnDiskNow": false,
+   "overlayOnDiskNow": true,
    "adopted": 0,
    "publishable": false
   },
