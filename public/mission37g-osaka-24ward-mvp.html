@@ -310,6 +310,7 @@
     <div class="lc-stat"><b id="hs-tiles">—</b><span>表示タイル</span></div>
     <div class="lc-stat"><b id="hs-fps">—</b><span>FPS</span></div>
     <button class="lc-btn" id="btn-home">全域に戻る</button>
+    <button class="lc-btn" id="btn-osaka24" type="button" title="大阪市24区の建物を一画面で表示（PLATEAU 2025 LOD1 公式配信）">全市24区</button>
     <button class="lc-btn" id="btn-panels" type="button" aria-expanded="false" aria-controls="lc-left">レイヤー</button>
   </div>
 </header>
@@ -4840,6 +4841,28 @@
       tilesLoaded: stats.loadedTilesTotal, visibleTiles: curTiles, visibleBuildings: curBldg, show: tileset.show } : null;
   } });
 
+  // Issue #75: ?osaka24=1 — 大阪市24区 全市モード（既定OFF。明示したときだけ。本体のviewerに PLATEAU 2025 LOD1 公式配信を24区ぶん重ねる）。
+  //   本体既存の建物 tileset は重複描画を避けるため非表示にする（「元の表示へ」で ?osaka24 を外して再読込＝完全に元へ戻る）。単区/wardgroups/補完の既定経路は不変。
+  (function () {
+    const b = $('btn-osaka24');
+    const goto = (on) => { const u = new URL(location.href); if (on) u.searchParams.set('osaka24', '1'); else u.searchParams.delete('osaka24'); location.href = u.toString(); };
+    if (b) b.onclick = () => goto(true);
+    if (q.get('osaka24') !== '1') return;
+    if (b) { b.textContent = '元の表示へ'; b.onclick = () => goto(false); }
+    window.__lcOsaka24Mode = { state: 'loading' };
+    const s = document.createElement('script'); s.src = 'osaka24-core.js';
+    s.onerror = () => { window.__lcOsaka24Mode.state = 'error'; };
+    s.onload = () => {
+      try {
+        const api = window.Osaka24.mount({ Cesium, viewer, corner: 'left:8px;bottom:8px', onExit: () => goto(false) });
+        window.__lcOsaka24Mode.state = 'ready'; api.homeOblique();
+        const hide = () => { for (const p of (scene.primitives._primitives || [])) if (p instanceof Cesium.Cesium3DTileset && !p._lcOsaka24 && p.show) { p.show = false; p._lcHiddenByOsaka24 = true; } };
+        setInterval(hide, 700);
+        const l = $('lc-loading'); if (l) l.classList.add('done');
+      } catch (e) { window.__lcOsaka24Mode.state = 'error'; window.__lcOsaka24Mode.error = String(e && e.message || e).slice(0, 160); }
+    };
+    document.head.appendChild(s);
+  })();
   if (q.get('panel') === '0') { $('lc-left').style.display = 'none'; $('lc-right').style.display = 'none'; }
 })();
 </script>
