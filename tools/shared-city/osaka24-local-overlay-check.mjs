@@ -6,7 +6,7 @@ import fs from 'node:fs'; import http from 'node:http'; import path from 'node:p
 import { launchBrowser } from '../lib/cdp-browser.js';
 const a = process.argv.slice(2); const opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const pub = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public');
-const out = opt('out'), CES = opt('cesium'), N = Number(opt('n', 20000)), FAST = opt('fast', '1') === '1', BIN = opt('bin');
+const DOC = opt('doc'); const out = opt('out'), CES = opt('cesium'), N = DOC ? JSON.parse(fs.readFileSync(DOC, 'utf8')).manifest.counts.buildings : Number(opt('n', 20000)), FAST = opt('fast', '1') === '1', BIN = opt('bin');
 if (!out || fs.existsSync(out) || !CES) { console.error('need new --out and --cesium'); process.exit(2); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'o24lo-'));
 const PROJ = { clat: 34.604208, clon: 135.525020, mpd: 111320 };
@@ -30,7 +30,7 @@ function makeDoc(n, { bad = null } = {}) {
   if (bad) bad(d); return d;
 }
 const w = (name, d) => { const p = path.join(tmp, name); fs.writeFileSync(p, typeof d === 'string' ? d : JSON.stringify(d)); return p; };
-const okFile = w('ok.json', makeDoc(N));
+const okFile = DOC ? path.resolve(DOC) : w('ok.json', makeDoc(N));
 const badFiles = {
   notJson: w('bad1.json', '{not json'),
   wrongSchema: w('bad2.json', (() => { const d = makeDoc(50); d.schema = 'other'; return d; })()),
@@ -50,7 +50,7 @@ const srv = http.createServer((q, r) => { const p = decodeURIComponent(new URL(q
 await new Promise((r) => srv.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${srv.address().port}/${SINGLE}?osaka24=1${FAST ? '&fast=1' : ''}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const R = { when: new Date().toISOString(), gpuClass: 'headless-swiftshader(実GPU未検証)', synthetic: true, fast: FAST, n: N, jsErrors: 0, errTexts: [], steps: {} };
+const R = { when: new Date().toISOString(), gpuClass: 'headless-swiftshader(実GPU未検証)', synthetic: true, doc: !!DOC, fast: FAST, n: N, jsErrors: 0, errTexts: [], steps: {} };
 const b = await launchBrowser({ width: 1280, height: 800, extraArgs: ['--enable-unsafe-swiftshader'] }); const page = b.page;
 page.on('Runtime.exceptionThrown', (e) => { R.jsErrors++; if (R.errTexts.length < 5) R.errTexts.push(JSON.stringify(e).slice(0, 300)); });
 const sent = []; page.on('Network.requestWillBeSent', (e) => { const r = e.request || {}; if (r.method && r.method !== 'GET') sent.push(r.method); if (r.postData) sent.push('postData'); });
@@ -94,6 +94,10 @@ try {
   R.steps.afterZoom = await ev(`({shown:Object.values(window.__osaka24LocalOverlay.prims).flat().filter(p=>p.show).length,fastMode:(window.__osaka24fast&&window.__osaka24fast.state.mode)||null,h:Math.round(window.__osaka24.viewer.camera.positionCartographic.height)})`);
   // 7) フレーム応答(生成後)
   R.steps.frames = await ev(`new Promise(r=>{const s=window.__osaka24.viewer.scene;const f0=s.frameState.frameNumber,t0=performance.now();setTimeout(()=>r({frames:s.frameState.frameNumber-f0,ms:Math.round(performance.now()-t0)}),2000)})`);
+  // 7b) 操作中フレーム(候補へ移動→全域→候補を往復する飛行中のrAF間隔)と、同時表示(同一画面で補完と既存の両方がpickされる)
+  R.steps.opFrames = await ev(`new Promise(r=>{const v=window.__osaka24.viewer,ds=[];let last=performance.now(),run=true;const tick=(t)=>{if(!run)return;ds.push(t-last);last=t;requestAnimationFrame(tick)};requestAnimationFrame(tick);document.getElementById('o24lgo').click();setTimeout(()=>{window.__osaka24.homeOblique()},2500);setTimeout(()=>{document.getElementById('o24lgo').click()},5000);setTimeout(()=>{run=false;ds.shift();ds.sort((a,b)=>a-b);const q=p=>ds.length?Math.round(ds[Math.min(ds.length-1,Math.floor(ds.length*p))]*10)/10:null;r({n:ds.length,p50:q(.5),p95:q(.95),max:q(1),over100:ds.filter(x=>x>100).length,fpsMean:ds.length?Math.round(1000/(ds.reduce((a,b)=>a+b,0)/ds.length)*10)/10:null})},8000)})`);
+  await sleep(1500);
+  R.steps.coexist = await ev(`(()=>{const v=window.__osaka24.viewer,s=v.scene,W=s.canvas.clientWidth,H=s.canvas.clientHeight;let ov=0,other=0,none=0;for(let y=H*.15;y<H*.95;y+=12)for(let x=W*.1;x<W*.9;x+=12){const f=s.pick(new Cesium.Cartesian2(x,y));if(!f)none++;else if(f.id&&f.id.layer)ov++;else other++}return {overlayHits:ov,otherHits:other,none,simultaneous:ov>0&&other>0}})()`);
   // 8) 解除
   await ev(`document.getElementById('o24lclear').click()`); await sleep(500);
   R.steps.cleared = await ev(`({loaded:window.__osaka24LocalOverlay.state.loaded,prims:window.__osaka24.viewer.scene.primitives.length,storageKeys:localStorage.length,panel:document.getElementById('o24linfo').style.display})`);
@@ -101,8 +105,8 @@ try {
   R.steps.sentNonGet = sent.length; R.steps.otherReqs = reqs.other;
   const bads = Object.values(R.steps.bad);
   R.pass = { mounted: !!R.steps.mounted, button: !!R.steps.buttonVisible, otherUiKept: !!R.steps.otherUiKept, badAllRejected: bads.length === 7 && bads.every((x) => x.rejected), ready: st && st.state === 'ready' && st.loaded === N,
-    classesAll: R.steps.counts && Object.values(R.steps.counts.prims).every((n) => n > 0), originAxis: !!(R.steps.origin && R.steps.origin.northIsNegZ),
-    clickAll: ['measured', 'estimated', 'unverified', 'unknown'].every((k) => R.steps.click[k] && R.steps.click[k].ok && R.steps.click[k].panel), estimatedLabeled: !!(R.steps.click.estimated && R.steps.click.estimated.estimatedLabeled),
+    classesAll: R.steps.counts && (DOC ? Object.values(R.steps.counts.prims).some((n) => n > 0) : Object.values(R.steps.counts.prims).every((n) => n > 0)), originAxis: !!(R.steps.origin && R.steps.origin.northIsNegZ),
+    clickAll: Object.keys(pts).length > 0 && Object.keys(pts).every((k) => R.steps.click[k] && R.steps.click[k].ok && R.steps.click[k].panel), estimatedLabeled: !!(R.steps.click.estimated && R.steps.click.estimated.estimatedLabeled),
     toggleAll: Object.values(R.steps.toggle).every(Boolean), countsUi: R.steps.countsUi && Object.values(R.steps.countsUi).reduce((s, v) => s + v, 0) === N,
     keptAtHome: R.steps.afterHome.shown === R.steps.afterHome.total, keptAtZoom: R.steps.afterZoom.shown > 0, cleared: R.steps.cleared.loaded === 0 && R.steps.cleared.storageKeys === 0, noSend: sent.length === 0, js0: R.jsErrors === 0 };
   R.ok = Object.values(R.pass).every(Boolean);
