@@ -1,0 +1,66 @@
+{
+ "schema": "livecity-fukushima-view-demo/1",
+ "realR2Contacted": false,
+ "backend": "S3Backend(SigV4) → mock S3 127.0.0.1(ダミー認証)",
+ "archiveBytes": 7127357,
+ "list": {
+  "matched": 1,
+  "cap2": true,
+  "keyFormatOk": true
+ },
+ "sizeMatchesHead": true,
+ "get": {
+  "gets": 1,
+  "sha12Ok": true
+ },
+ "activate": {
+  "dir": "fukushima-27103-bd8f97959532",
+  "archiveSha256": "bd8f97959532db115201de04e8d8ce0a8cd44c062614afdbb7e5cdc2cddfde94",
+  "archiveBytes": 7127357,
+  "files": 185,
+  "hashOk": 185,
+  "existingBuildings": 13412,
+  "glb": 31,
+  "tilesetRefs": 31,
+  "overlayBuildings": 324,
+  "overlayTiles": 92,
+  "publishable": false,
+  "contentDigest": "1945022923e2fe6209dd3aadb91ed9c6f7d96021a37dfaa3388a42febb8145c8",
+  "pin": "161abb967f8277ef2d0527eef5e2f1412b873ac6"
+ },
+ "secondActivateBlocked": true,
+ "stagingLeft": 0,
+ "view": {
+  "boundAddress": "127.0.0.1",
+  "loopbackOnly": true,
+  "adopted": 1,
+  "rejected": 0,
+  "indexHasFukushima": true,
+  "htmlStatus": 200,
+  "htmlHasR2OrSecret": false,
+  "tilesetStatus": 200,
+  "sourceStatus": 200,
+  "traversal": 404,
+  "post": 405
+ },
+ "browser": {
+  "exit": 0,
+  "out": "browser-raw.json"
+ },
+ "server": {
+  "put": 1,
+  "get": 1,
+  "head": 1,
+  "list": 1,
+  "forbidden": 0,
+  "precondFailed": 0,
+  "objects": 1
+ },
+ "client": {
+  "puts": 1,
+  "gets": 1,
+  "heads": 1,
+  "lists": 1,
+  "retries": 0
+ }
+}

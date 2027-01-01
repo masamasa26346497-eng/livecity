@@ -1,0 +1,35 @@
+{
+ "schema": "livecity-fukushima-view-browser/1",
+ "env": "headless Chromium+SwiftShader(実GPU未検証), loopback, 復元アーカイブ(模擬S3経由)",
+ "jsErrors": 0,
+ "localWards": {
+  "adopted": 1,
+  "rejected": 0
+ },
+ "existing": {
+  "tried": 5,
+  "selectedId": 5,
+  "panelMatch": 5
+ },
+ "supplement": {
+  "sampled": 18,
+  "projected": 18,
+  "pickedAsSupplement": 18,
+  "clicked": 18,
+  "idMatch": 18,
+  "panelLabelOk": 18
+ },
+ "toggle": {
+  "pickOn": true,
+  "pickOff": false,
+  "restored": true
+ },
+ "bad": {
+  "404 stations-data": 1,
+  "404 towns-data": 2,
+  "404 favicon": 1,
+  "404 ext3dtiles-sidecar(attrs/ids/lod)": 1,
+  "404 cyberjapandata.gsi.go.jp external-map-tile": 11
+ },
+ "ok": true
+}

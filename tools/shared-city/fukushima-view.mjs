@@ -70,8 +70,8 @@ export function verifyAssets(files, expect = EXPECT) {
   // tileset 参照整合性
   const uris = []; (function rec(n) { const u = n.content?.uri ?? n.content?.url; if (u) uris.push(u); (n.children || []).forEach(rec); })(ts.root);
   let glb = 0; for (const u of uris) { if (/^[a-z]+:|^\/|\.\./i.test(u)) throw fail('ref-escape', 'tileset 参照がパス逸脱'); if (!files.has('existing3d/' + u)) throw fail('ref-missing', 'tileset 参照先欠落'); if (u.endsWith('.glb')) glb++; }
-  const tilesOnDisk = [...files.keys()].filter((k) => /^existing3d\/tiles\/[^/]+\.glb$/.test(k)).length, referenced = new Set(uris.map((u) => 'existing3d/' + u));
-  const unref = [...files.keys()].filter((k) => /^existing3d\/tiles\/[^/]+\.glb$/.test(k) && !referenced.has(k)).length;
+  const isGlb = (k) => /^existing3d\/(tiles|lod)\/[^/]+\.glb$/.test(k), tilesOnDisk = [...files.keys()].filter(isGlb).length, referenced = new Set(uris.map((u) => 'existing3d/' + u));
+  const unref = [...files.keys()].filter((k) => isGlb(k) && !referenced.has(k)).length;
   if (glb !== expect.glb || tilesOnDisk !== expect.glb || unref !== 0) throw fail('glb', 'GLB 件数/未参照が不一致');
   // overlay タイル: 全ファイルが存在し建物合計=324
   let ovB = 0; for (const t of ov.tiles) { const j = JSON.parse((files.get('supplement/' + t.file) || (() => { throw fail('overlay-tile-missing', 'overlay タイル欠落'); })()).toString('utf8')); ovB += (j.buildings || []).length; }
