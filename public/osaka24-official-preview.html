@@ -59,7 +59,13 @@
     function adaptSse() {
       const h = viewer.camera.positionCartographic.height;
       const sse = h > 15000 ? 10 : h > 5000 ? 8 : 4;   // 遠景は粗く・拡大で詳細。全域でも各区の粗いルートが確実に選ばれる値
-      for (const c in tsets) tsets[c].maximumScreenSpaceError = sse;
+      // 各区のルート(粗い代表タイル)は、ルートの画面誤差が閾値未満だと「十分粗い」と判定され一度も要求されない(実測: 遠景で5区が0棟のまま停止)。
+      // 各区の閾値をルート誤差の80%まで下げ(ルートは必ず要求・選択され、さらに1段だけ細かい子タイルも取得される)、全区で少なくとも粗いタイルを確実に表示する。読込後に閾値を戻すと選択が0棟になる現象も実測したため常時適用。
+      for (const c in tsets) {
+        const t = tsets[c], r = t.root; let v = sse;
+        if (r && r._screenSpaceError > 0) v = Math.min(sse, Math.max(0.5, r._screenSpaceError * 0.8));
+        t.maximumScreenSpaceError = v;
+      }
       return sse;
     }
     function poll() {
