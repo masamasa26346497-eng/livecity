@@ -53,7 +53,7 @@ const T0 = Date.now(), lg = (m) => console.error(`[${Math.round((Date.now() - T0
 const reg = loadRegistry(ROOT), w = reg.wards.find((x) => x.id === wardId); if (!w) { console.error('unknown ward'); process.exit(2); }
 const d = discoverLocalWards({ tilesRoot: path.resolve(opt('local-root')), layersRoot: opt('layers-root') ? path.resolve(opt('layers-root')) : null, registry: reg }), lwards = toServerWards(d);
 R.localWards = { adopted: lwards.length, rejected: d.rejected.length };
-const log = [], { srv } = createMainServer({ log, capture: true, localWards: lwards, overlay: { manifest: man, tiles } });
+const log = [], { srv } = createMainServer({ log, capture: true, localWards: lwards, overlay: { manifest: man, tiles }, cesiumDir: process.env.LC_CESIUM_DIR || null });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r));
 const b = await launchBrowser({ width: 1280, height: 800 }), page = b.page, ev = (js) => page.evaluate(js).catch((e) => ({ __err: String(e.message).slice(0, 160) }));
 page.on('Runtime.exceptionThrown', () => { R.jsErrors++; }); await page.send('Network.enable');

@@ -111,9 +111,9 @@ export function loadActive(activeRoot, { cwd = process.cwd() } = {}) {
   const d = discoverLocalWards({ tilesRoot: path.join(dir, 'localroot'), layersRoot: null, registry: reg }), lwards = toServerWards(d);
   return { dir, ver, manifest, tiles, lwards, discovery: { adopted: d.adopted.length, rejected: d.rejected.length } };
 }
-export function startView(activeRoot, { port = 0, log = [] } = {}) {
+export function startView(activeRoot, { port = 0, log = [], cesiumDir = null } = {}) {
   const a = loadActive(activeRoot); if (a.lwards.length !== 1 || a.lwards[0].id !== 'fukushima') throw fail('not-adopted', '本体が福島区の既存3Dを採用しなかった');
-  const { srv } = createMainServer({ log, capture: true, overlay: { manifest: a.manifest, tiles: a.tiles }, localWards: a.lwards, deriveMeta: true });
+  const { srv } = createMainServer({ log, capture: true, overlay: { manifest: a.manifest, tiles: a.tiles }, localWards: a.lwards, deriveMeta: true, cesiumDir });
   return new Promise((res) => srv.listen(port, '127.0.0.1', () => res({ srv, port: srv.address().port, active: a })));
 }
 
@@ -125,7 +125,7 @@ async function main() {
   }
   if (cmd === 'view') {
     const root = path.resolve(opt('active-root')); if (a.includes('--check-only')) { const x = loadActive(root); console.log(JSON.stringify({ ok: x.lwards.length === 1, ...x.discovery, overlayBuildings: x.manifest.counts?.buildings, publishable: x.manifest.publishable })); return; }
-    const { srv, port } = await startView(root, { port: +opt('port', 8791) });
+    const { srv, port } = await startView(root, { port: +opt('port', 8791), cesiumDir: process.env.LC_CESIUM_DIR || null });
     console.log('非公開・この PC のみ(127.0.0.1)。Ctrl+C で停止:\n  http://127.0.0.1:' + port + '/mission37g-osaka-24ward-mvp.html?ext45=1&wardgroups=1&supplement=1\n権利: publishable=false(ライセンス/ODbL未確認)。外部公開・アップロードしません。'); void srv; return;
   }
   console.error('usage: restore|view'); process.exit(2);

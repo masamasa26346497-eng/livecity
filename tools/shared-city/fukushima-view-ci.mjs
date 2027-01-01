@@ -10,7 +10,7 @@ const n = (v) => (Number.isFinite(v) ? v : null), b = (v) => v === true;
 try {
   const buf = fs.readFileSync(arch); const act = activate(buf, path.resolve(root), { expectSha256: sha256(buf) }); A.stage = 'activated';
   A.activate = { files: act.files, hashOk: act.hashOk, existingBuildings: act.existingBuildings, glb: act.glb, tilesetRefs: act.tilesetRefs, overlayBuildings: act.overlayBuildings, overlayTiles: act.overlayTiles, publishable: act.publishable, archiveBytes: act.archiveBytes };
-  const v = await startView(path.resolve(root), { port: 0 }); A.view = { loopbackOnly: v.srv.address().address === '127.0.0.1', adopted: v.active.discovery.adopted, rejected: v.active.discovery.rejected }; v.srv.close(); A.stage = 'view-ok';
+  const v = await startView(path.resolve(root), { port: 0, cesiumDir: process.env.LC_CESIUM_DIR || null }); A.view = { loopbackOnly: v.srv.address().address === '127.0.0.1', adopted: v.active.discovery.adopted, rejected: v.active.discovery.rejected }; v.srv.close(); A.stage = 'view-ok';
   const lr = path.join(path.resolve(root), JSON.parse(fs.readFileSync(path.join(root, 'ACTIVE.json'), 'utf8')).dir), bo = path.join(path.dirname(path.resolve(out)), 'browser-raw.json');
   const r = cp.spawnSync('node', ['tools/supplement/verify-ward-same-scene.mjs', '--ward', 'fukushima', '--local-root', path.join(lr, 'localroot'), '--overlay-dir', path.join(lr, 'overlay'), '--samples', '18', '--existing-clicks', '5', '--out', bo], { stdio: 'ignore', timeout: 1200000 });
   A.browserExit = r.status; const B = JSON.parse(fs.readFileSync(bo, 'utf8')); fs.rmSync(bo);

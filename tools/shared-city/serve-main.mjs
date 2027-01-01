@@ -30,7 +30,7 @@ export function mergeLocalIndex(index, localWards) {
   return { ...index, wards: [...index.wards.filter((w) => !ids.has(w.ward)), ...localWards.map((w) => ({ ward: w.id, wardCode: w.code, buildings: w.buildings }))],
     layersWards: [...index.layersWards.filter((w) => !ids.has(w.ward)), ...localWards.filter((w) => w.layersDir).map((w) => ({ ward: w.id }))] };
 }
-export function createMainServer({ wards = DEFAULT_WARDS, aliases = true, log = [], capture = false, overlay = null, deriveMeta = false, localWards = [] } = {}) {
+export function createMainServer({ wards = DEFAULT_WARDS, aliases = true, log = [], capture = false, overlay = null, deriveMeta = false, localWards = [], cesiumDir = null } = {}) {
   const { table, files } = buildAliasTable(wards), adapted = wards.map((w) => adaptExt45Ward(w)), index = ext45IndexFrom(adapted);
   // 従来経路: 論理パス→ファイル(alias 表と同一の実ファイル。バイト同一性は検証側が sha256 で確認する)
   const legacy = new Map(); for (const [lp, e] of Object.entries(table.aliases)) legacy.set('/' + lp, files.get('/' + e.url).file);
@@ -53,12 +53,13 @@ export function createMainServer({ wards = DEFAULT_WARDS, aliases = true, log = 
     if (deriveMeta) { const m = /^\/ext-3dtiles\/([a-z0-9-]+)\/source\.json$/.exec(u), w = m && wards.find((x) => x.ward.id === m[1]);
       if (w && !legacy.has(u) && legacy.has('/ext-3dtiles/' + m[1] + '/build-report.json')) return sendJson(derivedSource(w.ward), 'derived-meta'); }
     if (u.startsWith('/ext-3dtiles/')) { const f = legacy.get(u); if (!f) { log.push({ cls: 'legacy-404', path: u }); res.writeHead(404); return res.end(); } return send(f, 'legacy', { 'Cache-Control': 'no-cache' }); }
+    if (cesiumDir && u.startsWith('/__cesium/')) { const f = resolveInside(cesiumDir, u.slice('/__cesium/'.length)); if (!f) { log.push({ cls: 'cesium-404', path: u }); res.writeHead(404); return res.end(); } return send(f, 'cesium-local', { 'Cache-Control': 'no-cache' }); }  // --network none 用: 本体が CDN から読む Cesium を同一版のローカルコピーへ(任意指定時のみ)
     if (u.startsWith('/__lc_data/')) { // 非公開ローカル補完(メモリ上の overlay のみ。無ければ404)
       const n = u.slice('/__lc_data/'.length), o = overlay && (n === 'manifest.json' ? overlay.manifest : /^tile_-?\d+_-?\d+\.json$/.test(n) ? overlay.tiles[n] : null);
       if (!o) { log.push({ cls: 'overlay-404', path: u }); res.writeHead(404); return res.end(); } return sendJson(o, 'overlay');
     }
     const f = resolveInside(PUB, u === '/' ? 'mission37g-osaka-24ward-mvp.html' : u); if (!f) { res.writeHead(403); return res.end(); }
-    if (capture && path.basename(f) === 'mission37g-osaka-24ward-mvp.html') { return fs.readFile(f, 'utf8', (err, h) => { const t = !err && hookHtml(h, { overlay: !!overlay }); if (!t) { res.writeHead(500); return res.end('hook point not found'); } const b = Buffer.from(t); log.push({ cls: 'static', path: u, bytes: b.length }); res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Length': b.length, 'Cache-Control': 'no-cache' }); res.end(req.method === 'HEAD' ? undefined : b); }); }
+    if (capture && path.basename(f) === 'mission37g-osaka-24ward-mvp.html') { return fs.readFile(f, 'utf8', (err, h) => { let t = !err && hookHtml(h, { overlay: !!overlay }); if (t && cesiumDir) t = t.split('https://cdn.jsdelivr.net/npm/cesium@1.121.1/Build/Cesium/').join('/__cesium/'); if (!t) { res.writeHead(500); return res.end('hook point not found'); } const b = Buffer.from(t); log.push({ cls: 'static', path: u, bytes: b.length }); res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Length': b.length, 'Cache-Control': 'no-cache' }); res.end(req.method === 'HEAD' ? undefined : b); }); }
     send(f, 'static', { 'Cache-Control': 'no-cache' });
   });
   return { srv, table, log, legacy, files };
