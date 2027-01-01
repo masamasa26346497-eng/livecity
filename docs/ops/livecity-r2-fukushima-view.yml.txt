@@ -1,0 +1,135 @@
+# INSTALL BY OWNER (GitHub Web) as .github/workflows/livecity-r2-fukushima-view.yml on main
+# (Claude's GitHub App cannot write .github/workflows; this file is intentionally non-executable .yml.txt.)
+# Livecity 福島区(27103) 非公開パイロット: R2 に保存済みのアーカイブを「読取専用」で取得→隔離コンテナで復元→既存Live City地図へ読込試験。
+# 書込・削除・上書き・公開・本番切替は一切しない。リポジトリは public のため artifact / cache / summary / ログに実データを残さない。
+#
+# 1ジョブ・1 runner。順序:
+#  1) 固定40桁SHA(PINNED_SHA)を checkout(persist-credentials:false, contents:read)し、git archive の tar だけ作る(ホストは repo コードを実行しない)。
+#  2) 【専用step・ここだけが R2 Secrets(既存4個)を使う】固定の公式 R2 HTTPS endpoint / bucket livecity-osaka / region auto。
+#       対象 prefix `_pilot/osaka-fukushima-27103/53106534584-1-` のみ LIST(--max-keys 2、再試行なし)。
+#       ちょうど1件 かつ 厳密なキー形式 かつ 1B〜24MiB のときだけ GET を1回。取得サイズ==LISTのサイズ、SHA256 先頭12桁==キー内の12桁、を検査。
+#       実在確認できなければ(0件/2件以上/形式違反/サイズ違反)停止。出力は成否と集計のみ。
+#  3) Secrets を持たない後続 step で、隔離 Docker(--network none)に「git archive の tar(ro)」「取得アーカイブ(ro)」「空の出力dir(rw)」だけを渡し、
+#       コンテナ内で 厳格検証(不正パス/リンク/重複/解凍上限/manifest各ハッシュ/固定版・区・既存13,412・補完324・build-report・tileset参照)→原子的有効化
+#       →127.0.0.1 の本体HTMLで既存+補完を同時読込・実クリック を行い、匿名集計JSONだけを出力。認証情報・GITHUB_*/ACTIONS_*・.git・docker.sock は渡さない。
+#  4) ホストは出力を展開・実行せず、jq で数値/真偽/固定コードの許可フィールドだけを表示する。
+# PINNED_SHA は tools/shared-city/fukushima-view*.mjs を含むコミットの40桁SHAに固定。更新はオーナーのレビューの上で。
+# 注意: list-objects-v2 --max-keys の動作と R2 の互換性、runner の AWS CLI 版差は未検証(失敗時は安全側=停止)。
+# 注意: Docker ベースイメージ(node:22-bookworm)と apt の chromium は取得時点の最新(タグ参照)。より厳格にするなら digest 固定すること。
+# 注意: アクションは repo 既存の慣例(タグ参照)。より厳格にするなら各 uses を検証済み commit SHA に固定すること。
+name: Livecity R2 Fukushima private view (read-only)
+on:
+  workflow_dispatch:
+permissions: {}
+env:
+  PINNED_SHA: 491c3dfb7008db7b4fb65ed4384e1dcd378dd3ee
+jobs:
+  view:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: github.repository == 'masamasa26346497-eng/livecity' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PINNED_SHA }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: git archive of the pinned commit only (host runs no repo code)
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PINNED_SHA"
+          mkdir -p "$RUNNER_TEMP/src" "$RUNNER_TEMP/dl" "$RUNNER_TEMP/out"
+          git archive --format=tar -o "$RUNNER_TEMP/src/src.tar" HEAD
+          chmod 0444 "$RUNNER_TEMP/src/src.tar"
+          echo "OK: source archive bytes=$(stat -c %s "$RUNNER_TEMP/src/src.tar") (aggregate only)"
+      - name: R2 read-only fetch (prefix LIST max 2, single GET; only step with secrets)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -u
+          missing=""
+          for n in R2_ACCOUNT_ID R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            v="${!n}"
+            if [ -z "$v" ]; then missing="$missing $n"; fi
+          done
+          if [ -n "$missing" ]; then echo "FAIL: missing secrets (names only):$missing"; exit 1; fi
+          echo "::add-mask::$R2_ACCESS_KEY_ID"
+          echo "::add-mask::$R2_SECRET_ACCESS_KEY"
+          echo "::add-mask::$R2_ACCOUNT_ID"
+          if ! printf '%s' "$R2_ACCOUNT_ID" | grep -Eq '^[0-9a-f]{32}$'; then echo "FAIL: R2_ACCOUNT_ID format invalid (expected 32 lowercase hex chars)."; exit 1; fi
+          if [ "$R2_BUCKET" != "livecity-osaka" ]; then echo "FAIL: R2_BUCKET is not the expected bucket name."; exit 1; fi
+          if printf '%s%s' "$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" | grep -Eq '[[:space:]]'; then echo "FAIL: credential contains whitespace/newline."; exit 1; fi
+          export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
+          export AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
+          export AWS_DEFAULT_REGION=auto
+          export AWS_MAX_ATTEMPTS=1
+          export AWS_RETRY_MODE=standard
+          export AWS_EC2_METADATA_DISABLED=true
+          unset AWS_SESSION_TOKEN AWS_PROFILE AWS_ENDPOINT_URL AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          prefix="_pilot/osaka-fukushima-27103/53106534584-1-"
+          if ! listing="$(aws s3api list-objects-v2 --bucket "livecity-osaka" --prefix "$prefix" --max-keys 2 \
+                 --query 'Contents[].[Key,Size]' --output text --endpoint-url "$endpoint" \
+                 --cli-connect-timeout 10 --cli-read-timeout 30 2>/dev/null)"; then
+            echo "FAIL: list did not succeed (details suppressed). Nothing fetched."
+            exit 1
+          fi
+          lines="$(printf '%s\n' "$listing" | grep -c . || true)"
+          if [ "$lines" != "1" ]; then echo "FAIL: expected exactly 1 object under the target prefix (found $lines). Stopped; nothing fetched."; exit 1; fi
+          key="$(printf '%s' "$listing" | cut -f1)"
+          size="$(printf '%s' "$listing" | cut -f2)"
+          if ! printf '%s' "$key" | grep -Eq '^_pilot/osaka-fukushima-27103/53106534584-1-[0-9a-f]{12}\.tar\.gz$'; then echo "FAIL: key format invalid. Stopped."; exit 1; fi
+          if ! printf '%s' "$size" | grep -Eq '^[0-9]{1,9}$' || [ "$size" -le 0 ] || [ "$size" -gt 25165824 ]; then echo "FAIL: listed size out of range (1B..24MiB). Stopped."; exit 1; fi
+          f="$RUNNER_TEMP/dl/archive.bin"
+          if ! aws s3api get-object --bucket "livecity-osaka" --key "$key" --endpoint-url "$endpoint" \
+               --cli-connect-timeout 10 --cli-read-timeout 120 "$f" >/dev/null 2>&1; then
+            echo "FAIL: get-object did not succeed (details suppressed)."
+            exit 1
+          fi
+          chmod 0444 "$f"
+          if [ ! -f "$f" ] || [ -L "$f" ] || [ "$(stat -c %s "$f")" != "$size" ]; then echo "FAIL: downloaded size differs from listed size."; exit 1; fi
+          sha="$(sha256sum "$f" | cut -d' ' -f1)"
+          if [ "${sha:0:12}" != "$(printf '%s' "$key" | sed -E 's/^.*-([0-9a-f]{12})\.tar\.gz$/\1/')" ]; then echo "FAIL: SHA256 prefix (12 hex) does not match key."; exit 1; fi
+          echo "OK: fetched 1 object, bytes=$size, sha256-prefix matches key (aggregate only; no listing, no delete, no write)."
+      - name: block cloud metadata endpoints from containers
+        run: |
+          set -euo pipefail
+          sudo iptables -I DOCKER-USER -d 169.254.169.254 -j DROP
+          sudo iptables -I DOCKER-USER -d 168.63.129.16 -p tcp -m multiport --dports 80,32526 -j DROP
+          echo "OK: metadata endpoints blocked for containers"
+      - name: build viewer image (workflow-defined Dockerfile, no repo code, no secrets)
+        run: |
+          set -euo pipefail
+          docker build -q -t livecity-fk-view - >/dev/null <<'DOCKERFILE'
+          FROM node:22-bookworm
+          RUN apt-get update >/dev/null && apt-get install -y --no-install-recommends chromium fonts-noto-cjk >/dev/null \
+           && mkdir -p /work && chmod 1777 /work && rm -rf /var/lib/apt/lists/*
+          DOCKERFILE
+          echo "OK: image built"
+      - name: isolated restore + map load test (no secrets, no network, logs discarded)
+        run: |
+          set -u
+          set +e
+          timeout --signal=KILL 1500 docker run --rm --name livecity-fk-view --network none \
+            --user "$(id -u):$(id -g)" --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 1024 --memory 6g --memory-swap 6g --shm-size 1g \
+            -v "$RUNNER_TEMP/src:/in:ro" -v "$RUNNER_TEMP/dl:/dl:ro" -v "$RUNNER_TEMP/out:/out:rw" -v /work \
+            -e CHROME_PATH=/usr/bin/chromium \
+            livecity-fk-view bash -c 'set -euo pipefail; export HOME=/work/home TMPDIR=/work/tmp; mkdir -p "$HOME" "$TMPDIR" /work/src; tar -x -f /in/src.tar -C /work/src; cd /work/src; node tools/shared-city/fukushima-view-ci.mjs /dl/archive.bin /work/active /out/agg.json' >/dev/null 2>&1
+          rc=$?
+          docker rm -f livecity-fk-view >/dev/null 2>&1 || true
+          if [ "$rc" = "0" ]; then echo "OK: isolated test finished (log discarded)"; else echo "FAIL($rc): isolated test did not pass (log discarded); aggregate below if any"; fi
+          echo "$rc" > "$RUNNER_TEMP/rc"
+      - name: show anonymous aggregate only (no extraction, no execution)
+        run: |
+          set -u
+          f="$RUNNER_TEMP/out/agg.json"
+          if [ ! -f "$f" ] || [ -L "$f" ] || [ "$(stat -c %h "$f")" != "1" ] || [ "$(stat -c %s "$f")" -gt 16384 ]; then echo "FAIL: no valid aggregate output."; exit 1; fi
+          if ! jq -e '[.. | scalars | select(type=="string")] | all(test("^[A-Za-z0-9._/() -]{0,64}$"))' "$f" >/dev/null 2>&1; then echo "FAIL: aggregate contains unexpected strings; not shown."; exit 1; fi
+          jq -c '{ok, stage, realR2Contacted, secretsInContainer, activate: (.activate // {} | {files, hashOk, existingBuildings, glb, overlayBuildings, overlayTiles, publishable}), view, browser, error}' "$f"
+          test "$(cat "$RUNNER_TEMP/rc")" = "0"
