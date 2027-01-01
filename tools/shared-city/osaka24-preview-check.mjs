@@ -29,7 +29,7 @@ try {
   let fb = null; for (let i = 0; i < 150; i++) { fb = await ev('window.__firstBuilding ?? null'); if (fb != null) break; await sleep(500); }
   R.steps.firstBuildingMs = fb; R.steps.firstBuildingWall = Date.now() - t0;
   for (let i = 0; i < 60; i++) { const s = await ev('window.__osaka24.stats()'); if (s.allRootsMs) break; await sleep(1000); }
-  await sleep(40000); // 全域で読込が進む時間
+  await sleep(Number(opt('overview-wait', 40000))); // 全域で読込が進む時間
   const snap = async (k) => { const s = await ev('window.__osaka24.stats()'); R.steps[k] = { loaded: s.wards.filter((w) => w.loaded).length, withTiles: s.wards.filter((w) => w.firstMs != null).length, error: s.wards.filter((w) => w.status === 'error').length, failedTiles: s.wards.reduce((x, w) => x + w.failed, 0) }; return s; };
   const sAll = await snap('overview');
   const sel = await ev(`(()=>{const o={};const T=window.__osaka24.tsets;for(const c in T)o[c]=T[c].statistics.numberOfFeaturesSelected||0;return o})()`);
@@ -49,6 +49,17 @@ try {
   await view(135.5400, 34.6100, 2500, -45); await sleep(12000); R.steps.zoomHirano_features = await vis();
   await ev('window.__osaka24.homeOblique()'); await sleep(8000); R.steps.returnOverview_features = await vis();
   await snap('afterReturn');
+  // 24区それぞれへ区切替なしで setView(連続移動) → その区の tileset に実建物が選択されるまでの時間
+  const BB = await ev('window.__osaka24.tsets ? Object.fromEntries(Object.entries(window.__osaka24.tsets).map(([c,t])=>{const r=t.boundingSphere.center;const g=Cesium.Cartographic.fromCartesian(r);return [c,[Cesium.Math.toDegrees(g.longitude),Cesium.Math.toDegrees(g.latitude)]]})) : {}');
+  R.perWard = {};
+  for (const c of Object.keys(BB)) {
+    const [lo, la] = BB[c]; const t1 = Date.now(); let n = 0;
+    await ev(`(()=>{const v=window.__osaka24.viewer;const t=window.__osaka24.tsets['${c}'];v.camera.lookAt(t.boundingSphere.center,new Cesium.HeadingPitchRange(0,Cesium.Math.toRadians(-55),5000));v.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);v.scene.requestRender();})()`);
+    for (let i = 0; i < 45; i++) { await sleep(1000); n = await ev(`window.__osaka24.tsets['${c}'].statistics.numberOfFeaturesSelected||0`); if (n > 200) break; }
+    R.perWard[c] = { features: n, ms: n > 0 ? Date.now() - t1 : null };
+  }
+  R.steps.perWardWithBuildings = Object.values(R.perWard).filter((w) => w.features > 0).length;
+  await ev('window.__osaka24.homeOblique()'); await sleep(10000); R.steps.finalReturn_features = await vis();
   R.ok = R.jsErrors === 0 && R.steps.overview.withTiles > 0;
 } catch (e) { R.fatal = String(e && e.message || e); R.ok = false; }
 fs.writeFileSync(out, JSON.stringify(R, null, 1)); console.log(JSON.stringify({ ok: R.ok, steps: R.steps, jsErrors: R.jsErrors, fatal: R.fatal }, null, 1));

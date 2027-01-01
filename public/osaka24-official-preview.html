@@ -28,7 +28,7 @@ const scene=viewer.scene;scene.globe.baseColor=Cesium.Color.fromCssColorString('
 scene.skyAtmosphere.show=false;scene.backgroundColor=Cesium.Color.fromCssColorString('#0b1020');scene.fog.enabled=false;
 scene.screenSpaceCameraController.minimumZoomDistance=30;
 // 全域=既定。区境界付近の拡大時は SSE を下げて詳細化（Cesium の SSE LOD が軽量→詳細を自動で切替）
-const SSE_FAR=6;
+const SSE_FAR=8;
 const ALL=Cesium.Rectangle.fromDegrees(135.376,34.587,135.599,34.768);
 const state={};const tsets={};
 const style=new Cesium.Cesium3DTileStyle({color:{conditions:[
@@ -59,7 +59,7 @@ async function load(code,url){
 (async()=>{const q=[...WARDS];await Promise.all(Array.from({length:6},async()=>{while(q.length){const [c,,u]=q.shift();await load(c,u);}}));window.__allRoots=Math.round(performance.now()-T0);})();
 function home(pitch){viewer.camera.flyTo({destination:ALL,orientation:{heading:0,pitch:Cesium.Math.toRadians(pitch),roll:0},duration:0});
  viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(135.4875,pitch<-80?34.6775:34.4,pitch<-80?42000:22000),orientation:{heading:0,pitch:Cesium.Math.toRadians(pitch),roll:0}});}
-function homeOblique(){viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(135.4875,34.5950,27000),orientation:{heading:0,pitch:Cesium.Math.toRadians(-62),roll:0}});}
+function homeOblique(){viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(135.4875,34.6300,30000),orientation:{heading:0,pitch:Cesium.Math.toRadians(-72),roll:0}});}
 homeOblique();
 document.getElementById('home').onclick=homeOblique;document.getElementById('oblique').onclick=homeOblique;document.getElementById('top').onclick=()=>home(-90);
 list.addEventListener('click',ev=>{const c=ev.target.dataset&&ev.target.dataset.c;if(!c)return;const ts=tsets[c];if(!ts){return;}
