@@ -15,6 +15,7 @@ import { wardRings, planWardChunks, chunkSizeMB, mergeBuildings, inWardCandidate
 import { buildOvertureArgs, main as compare } from './run-local-compare.mjs';
 import { withBackoff } from '../lib/retry-backoff.js';
 import { overlapHeldIdsForChunk } from './overlap-exclude.mjs';
+import { concatPreconverted, slimChunkDir } from '../lib/preconverted-concat.js';
 
 /** 取得完了と判定可能を区別する記録。evalTiles=評価範囲が触れるタイル数、judgeableTiles=3×3近傍が全て被覆済みのタイル数。 */
 export function judgeSummary(st) {
@@ -31,7 +32,7 @@ export function regressionBboxFor(wardCode, arg = null) {
 }
 /** 区別の既定作業ディレクトリ(区間で state/cache/overlay が混ざらない) */
 export const defaultWorkRoot = (wardCode) => path.join('temp', 'ward-run', wardCode === SUMIYOSHI.code ? 'sumiyoshi' : 'ward-' + wardCode);
-const BOOL = new Set(['include-regression', 'dry-run', 'no-overture', 'quarantine-self-intersections']);
+const BOOL = new Set(['include-regression', 'dry-run', 'no-overture', 'quarantine-self-intersections', 'slim-done']);
 export function parseArgs(argv) { const a = {}; for (let i = 0; i < argv.length; i++) { const k = argv[i].replace(/^--/, ''); if (BOOL.has(k)) a[k] = true; else a[k] = argv[++i]; } return a; }
 
 const run = (cmd, args, cwd, opt = {}) => {
@@ -111,7 +112,9 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       for (const f of names) linkOrCopy(path.join(cache, f), path.join(gml, f));
       rec.gmlFiles = names.length; rec.fetchComplete = true; // 取得完了(実GML全数)。判定可能タイル数は比較後に rec.judge へ別記録(取得完了≠判定可能)
       const jsonl = path.join(dir, 'existing-2025.jsonl');
-      run(process.execPath, [path.join(root, 'tools', 'mission36k-convert-citygml-runtime.mjs'), '--input', gml, '--output', jsonl], root);
+      // --preconverted-dir 明示時のみ: 事前変換済み <GML名>.jsonl を連結(報告照合・ID重複排除)。未指定なら従来どおり変換器を実行。
+      if (a['preconverted-dir']) { const pc = concatPreconverted({ preDir: path.resolve(cwd, a['preconverted-dir']), gmlNames: names, outJsonl: jsonl }); rec.preconverted = { files: pc.stats.files, converted: pc.stats.converted, duplicateIdsDropped: pc.stats.duplicateIds, quarantined: pc.quarantined }; }
+      else run(process.execPath, [path.join(root, 'tools', 'mission36k-convert-citygml-runtime.mjs'), '--input', gml, '--output', jsonl], root);
       const cand = path.join(dir, 'overture.geojson');
       if (!a['no-overture']) {
         const help = run('uvx', ['overturemaps', 'download', '--help'], root, { capture: true });
@@ -139,6 +142,9 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
       if (ov) { const om = JSON.parse(fs.readFileSync(path.join(dir, 'overlay', 'manifest.json'), 'utf8')); for (const t of om.tiles) for (const b of JSON.parse(fs.readFileSync(path.join(dir, 'overlay', t.file), 'utf8')).buildings) { const k = String(b.sourceId); if (inW.ids.has(k)) cls[k] = 'new'; else if (inW.regIds.has(k)) regCls[k] = 'new'; } }
       fs.writeFileSync(path.join(dir, 'classes.json'), JSON.stringify({ cls, regCls }));
       rec.inWard = { overtureInWardOutsideRegression: inW.ids.size, overtureInRegressionBboxExcluded: inW.excludedRegression, overtureOutsideWard: inW.total - inW.ids.size - inW.excludedRegression, hold: holdW, matchedExisting: matchW, provisionalNewAfterRecheck: newW, provisionalNewHeightUnknown: newHeightUnknown };
+      if (a['slim-done']) { // 省容量化: 再開/overlay に不要な巨大ファイルのみ(既存輪郭の >5%重なり判定は先に確定して保存してから消す)。このチャンクdir(work配下)以外は触らない。
+        const r0 = overlapHeldIdsForChunk(dir); fs.writeFileSync(path.join(dir, 'overlap-held.json'), JSON.stringify({ ids: [...r0.ids], missingExisting: r0.missingExisting }));
+        rec.slimFreedMB = Math.round(slimChunkDir(dir) / 1048576); }
       Object.assign(rec, { status: 'done', counts: summary.counts, byStatus: summary.byStatus, holdByReason: summary.holdByReason, matchedByReason: summary.matchedByReason,
         existing2025Extracted: summary.inputs.existing2025.extractedBuildings, judge: judgeSummary(summary.inputs.existing2025.stats), quarantine: { buildings: (summary.inputs.existing2025.stats || {}).quarantinedBuildings || 0, tiles: (summary.inputs.existing2025.stats || {}).quarantinedTiles || 0 }, overtureCandidates: summary.inputs.candidates.count,
         recheck: { status: summary.recheck.status, provisional: summary.recheck.provisional, afterByDecision: summary.recheck.afterSummary && summary.recheck.afterSummary.byDecision, gmlScan: summary.recheck.gmlScan },
@@ -166,7 +172,8 @@ export async function main(argv, { cwd = process.cwd() } = {}) {
     const classified = new Set(cl.flatMap((c) => [...Object.keys(c.cls || {}), ...Object.keys(c.regCls || {})]));
     // 既存2025輪郭と >5% 重なる候補は暫定表示から除外(保留維持・昇格/削除なし)。既存輪郭が無いチャンクは件数のみ記録。
     const overlapHeld = new Set(); let overlapMissingExisting = 0;
-    for (const id of done) { const r = overlapHeldIdsForChunk(path.join(workRoot, 'chunk-' + id)); for (const x of r.ids) overlapHeld.add(x); overlapMissingExisting += r.missingExisting; }
+    for (const id of done) { const cd = path.join(workRoot, 'chunk-' + id), hp = path.join(cd, 'overlap-held.json');
+      const r = fs.existsSync(hp) ? (() => { const h = JSON.parse(fs.readFileSync(hp, 'utf8')); return { ids: h.ids, missingExisting: h.missingExisting }; })() : overlapHeldIdsForChunk(cd); for (const x of r.ids) overlapHeld.add(x); overlapMissingExisting += r.missingExisting; }
     const excl = nonNewIds(cl.flatMap((c) => [c.cls, c.regCls])); for (const x of overlapHeld) excl.add(x);
     const m = mergeBuildings(files, rings, excl, classified.size ? classified : null);
     const uniqueInWard = unionClasses(cl.map((c) => c.cls));
