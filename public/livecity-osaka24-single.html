@@ -2235,7 +2235,7 @@
       '#o24info{position:fixed;right:8px;bottom:8px;max-width:340px;background:#050a18e6;color:#eef1f3;padding:6px 8px;border-radius:6px;font:12px/1.4 sans-serif;white-space:pre-wrap;z-index:30;display:none}';
     document.head.appendChild(css);
     const ui = document.createElement('div'); ui.id = 'o24';
-    ui.innerHTML = '<div class="bar" id="o24bar">大阪市24区 ▸</div><div class="body"><div style="margin-bottom:4px"><button id="o24home">全域に戻る</button><button id="o24top">真上</button>' + (o.onExit ? '<button id="o24exit">元の表示へ</button>' : '') + '</div><div id="o24layers" style="border-bottom:1px solid #223;margin-bottom:4px;padding-bottom:3px"><label><input type="checkbox" id="o24road"> 道路・河川（地理院 淡色地図・公式無料配信）</label><br><label><input type="checkbox" id="o24sup" disabled> 補完候補（非公開ローカルのみ・未接続）</label><div class="s" id="o24layerinfo">道路・河川は全24区に地図画像として重ねます（3D線ではありません）。補完候補はローカル非公開データ指定時のみ。</div></div><div id="o24list"></div>' +
+    ui.innerHTML = '<div class="bar" id="o24bar">大阪市24区 ▸</div><div class="body"><div style="margin-bottom:4px"><button id="o24home">全域に戻る</button><button id="o24top">真上</button>' + (o.onExit ? '<button id="o24exit">元の表示へ</button>' : '') + '</div><div id="o24layers" style="border-bottom:1px solid #223;margin-bottom:4px;padding-bottom:3px"><label><input type="checkbox" id="o24road"> 道路・河川（地理院 淡色地図・公式無料配信）</label><br><label><input type="checkbox" id="o24sup" disabled> 補完候補（非公開ローカルのみ・未接続）</label><div id="o24supnote" style="display:none;font-size:10px;color:#ffb0f0">補完候補は公式建物ではなく未採用の候補です。高さ・位置は補完側の既存の扱い（実測/推定/未確認/輪郭のみ、位置補正なし）。保留: 道路との干渉・既存建物との重複の検査は未了。クリックで出典・高さ根拠を表示。</div><div class="s" id="o24layerinfo">道路・河川は全24区に地図画像として重ねます（3D線ではありません）。補完候補はローカル非公開データ指定時のみ。</div></div><div id="o24list"></div>' +
       '<div style="font-size:10px;color:#ffd580;margin-top:4px">PLATEAU 2025 LOD1(テクスチャなし・高さ色分け)を公式配信から直接表示。道路・河川は地理院 淡色地図（公式・画像）を重ねて個別にON/OFFでき、補完候補・町名は含まず、位置補正なし。出典: 国土交通省 Project PLATEAU 大阪市建築物モデル(2025)。<a style="color:#9cf" target="_blank" rel="noopener" href="https://www.mlit.go.jp/plateau/site-policy/">サイトポリシー</a></div></div>';
     document.body.appendChild(ui);
     const info = document.createElement('div'); info.id = 'o24info'; document.body.appendChild(info);
@@ -2317,11 +2317,13 @@
     };
     // ---- 補完候補: 本体側(?supplement=1 / ローカル非公開注入)の SUP が存在するときだけ切替可能。公開データは持たない。
     const supCb = ui.querySelector('#o24sup');
-    const supTimer = setInterval(() => { const S = root.__lcSup; if (S && supCb.disabled) { supCb.disabled = false; supCb.checked = true; supCb.parentNode.lastChild.textContent = ' 補完候補（非公開ローカル・publishable=false）'; } }, 1000);
+    const supTimer = setInterval(() => { const S = root.__lcSup; if (S && supCb.disabled) { supCb.disabled = false; supCb.checked = true; supCb.parentNode.lastChild.textContent = ' 補完候補（マゼンタ・非公開ローカル・publishable=false・未採用）'; const n = document.getElementById('o24supnote'); if (n) n.style.display = 'block'; } }, 1000);
     supCb.onchange = () => { const S = root.__lcSup; if (!S) return; try { supCb.checked ? S.enable() : S.disable(); } catch (e) { /* noop */ } };
     const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
     handler.setInputAction((e) => {
       if (!shown) return; const f = scene.pick(e.position);
+      { const S = root.__lcSup; let d = null; try { const rec = S && f && S.pickRecord(f); d = rec && S.describe(rec); } catch (x) { d = null; }
+        if (d) { info.style.display = 'block'; info.textContent = '【補完候補・未採用】' + (d.title || '') + '\nID: ' + (d.id || '') + '\n高さ: ' + (d.heightLabel || '不明') + (d.height != null ? ' ' + d.height + ' m' : '') + '\n保留: 道路干渉・重複の検査は未了'; root.__lastOsaka24Pick = { supplement: true, id: d.id || null }; return; } }
       if (Cesium.defined(f) && f.tileset && f.tileset._lcOsaka24 && f.getProperty) {
         const g = (n) => f.getProperty(n);
         info.style.display = 'block'; info.textContent = '建物 ' + (g('gml:name') || '') + '\nID: ' + (g('gml_id') || '') + '\n区: ' + (g('city_name') || '') + '\n高さ: ' + (g('bldg:measuredHeight') ?? '不明') + ' m\n階数: ' + (g('bldg:storeysAboveGround') ?? '不明') + '\n出典: PLATEAU 2025 LOD1';
@@ -2825,6 +2827,9 @@
     const goto0 = (on) => { const u = new URL(location.href); if (on) u.searchParams.set('osaka24', '1'); else u.searchParams.delete('osaka24'); location.href = u.toString(); };
     const b0 = $('btn-osaka24'); if (b0) { b0.textContent = '元の表示へ'; b0.onclick = () => goto0(false); }
     for (const id of ['lc-left', 'lc-right']) { const e = $(id); if (e) e.style.display = 'none'; }   // 全市モードでは動作しない旧パネルを出さない
+    // 全市モードでは旧UIの動作しない操作(検索・モード・旧統計・旧「全域に戻る」・レイヤー)を隠す。全市専用の「全域に戻る/元の表示へ」は osaka24-core のパネルと btn-osaka24 が担う。
+    for (const id of ['lc-search', 'lc-modes', 'btn-home', 'btn-panels', 'lc-modebar']) { const e = $(id); if (e) e.style.display = 'none'; }
+    document.querySelectorAll('#lc-head-stats .lc-stat').forEach((e) => { e.style.display = 'none'; });
     window.__lcOsaka24Mode = { state: 'loading', fast: true };
     scene.skyAtmosphere.show = false; scene.sun.show = false; scene.moon.show = false; if (scene.skyBox) scene.skyBox.show = false;
     scene.backgroundColor = Cesium.Color.fromCssColorString('#0b1020'); scene.globe.baseColor = Cesium.Color.fromCssColorString('#13203a');
@@ -2835,6 +2840,20 @@
       try {
         const api = window.Osaka24.mount({ Cesium, viewer, corner: 'left:8px;top:calc(var(--lc-header-h, 48px) + 8px)', onExit: () => goto0(false) });
         window.__lcOsaka24Mode.state = 'ready'; api.homeOblique();
+        // 補完候補(非公開ローカルのみ): loopback の確認用サーバが __lcLocalPrivateSupplement を注入したときだけ接続。旧初期化(?supplement / 旧 SUP)は通らない。
+        //   注入が無い(通常・公開)場合は何も接続せず、core の補完チェックは「未接続」のまま無効。自動採用・外部送信なし。
+        const LP0 = window.__lcLocalPrivateSupplement || null;
+        if (LP0 && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+          Promise.all([import('./supplement-layer/supplement-cesium-adapter.js'), import('./supplement-layer/supplement-layer.js')]).then(async ([m, L]) => {
+            for (const k of Object.keys(L.COLORS)) L.COLORS[k] = 0xff4fd8;   // 公式LOD1(青/灰/橙)と区別できる別色(マゼンタ)。全市モード限定
+            const S0 = m.connectSupplement({ Cesium, viewer, PROJ, baseUrl: LP0.baseUrl, localPrivateAllowUnpublishable: true });
+            window.__lcSup = S0; window.__lcOsaka24Mode.supplement = { state: 'connecting' };
+            const st = await S0.enable();
+            window.__lcOsaka24Mode.supplement = { state: (st && st.state) || 'enabled' };
+            viewer.camera.changed.addEventListener(() => { try { S0.syncView(); } catch (e) { /* noop */ } });
+            try { S0.syncView(); } catch (e) { /* noop */ }
+          }).catch((e) => { window.__lcOsaka24Mode.supplement = { state: 'error', error: String(e && e.message || e).slice(0, 120) }; });
+        }
         const l = $('lc-loading'); if (l) l.classList.add('done');
       } catch (e) { window.__lcOsaka24Mode.state = 'error'; window.__lcOsaka24Mode.error = String(e && e.message || e).slice(0, 160); }
     };

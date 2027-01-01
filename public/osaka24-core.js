@@ -26,7 +26,7 @@
       '#o24info{position:fixed;right:8px;bottom:8px;max-width:340px;background:#050a18e6;color:#eef1f3;padding:6px 8px;border-radius:6px;font:12px/1.4 sans-serif;white-space:pre-wrap;z-index:30;display:none}';
     document.head.appendChild(css);
     const ui = document.createElement('div'); ui.id = 'o24';
-    ui.innerHTML = '<div class="bar" id="o24bar">大阪市24区 ▸</div><div class="body"><div style="margin-bottom:4px"><button id="o24home">全域に戻る</button><button id="o24top">真上</button>' + (o.onExit ? '<button id="o24exit">元の表示へ</button>' : '') + '</div><div id="o24layers" style="border-bottom:1px solid #223;margin-bottom:4px;padding-bottom:3px"><label><input type="checkbox" id="o24road"> 道路・河川（地理院 淡色地図・公式無料配信）</label><br><label><input type="checkbox" id="o24sup" disabled> 補完候補（非公開ローカルのみ・未接続）</label><div class="s" id="o24layerinfo">道路・河川は全24区に地図画像として重ねます（3D線ではありません）。補完候補はローカル非公開データ指定時のみ。</div></div><div id="o24list"></div>' +
+    ui.innerHTML = '<div class="bar" id="o24bar">大阪市24区 ▸</div><div class="body"><div style="margin-bottom:4px"><button id="o24home">全域に戻る</button><button id="o24top">真上</button>' + (o.onExit ? '<button id="o24exit">元の表示へ</button>' : '') + '</div><div id="o24layers" style="border-bottom:1px solid #223;margin-bottom:4px;padding-bottom:3px"><label><input type="checkbox" id="o24road"> 道路・河川（地理院 淡色地図・公式無料配信）</label><br><label><input type="checkbox" id="o24sup" disabled> 補完候補（非公開ローカルのみ・未接続）</label><div id="o24supnote" style="display:none;font-size:10px;color:#ffb0f0">補完候補は公式建物ではなく未採用の候補です。高さ・位置は補完側の既存の扱い（実測/推定/未確認/輪郭のみ、位置補正なし）。保留: 道路との干渉・既存建物との重複の検査は未了。クリックで出典・高さ根拠を表示。</div><div class="s" id="o24layerinfo">道路・河川は全24区に地図画像として重ねます（3D線ではありません）。補完候補はローカル非公開データ指定時のみ。</div></div><div id="o24list"></div>' +
       '<div style="font-size:10px;color:#ffd580;margin-top:4px">PLATEAU 2025 LOD1(テクスチャなし・高さ色分け)を公式配信から直接表示。道路・河川は地理院 淡色地図（公式・画像）を重ねて個別にON/OFFでき、補完候補・町名は含まず、位置補正なし。出典: 国土交通省 Project PLATEAU 大阪市建築物モデル(2025)。<a style="color:#9cf" target="_blank" rel="noopener" href="https://www.mlit.go.jp/plateau/site-policy/">サイトポリシー</a></div></div>';
     document.body.appendChild(ui);
     const info = document.createElement('div'); info.id = 'o24info'; document.body.appendChild(info);
@@ -108,11 +108,13 @@
     };
     // ---- 補完候補: 本体側(?supplement=1 / ローカル非公開注入)の SUP が存在するときだけ切替可能。公開データは持たない。
     const supCb = ui.querySelector('#o24sup');
-    const supTimer = setInterval(() => { const S = root.__lcSup; if (S && supCb.disabled) { supCb.disabled = false; supCb.checked = true; supCb.parentNode.lastChild.textContent = ' 補完候補（非公開ローカル・publishable=false）'; } }, 1000);
+    const supTimer = setInterval(() => { const S = root.__lcSup; if (S && supCb.disabled) { supCb.disabled = false; supCb.checked = true; supCb.parentNode.lastChild.textContent = ' 補完候補（マゼンタ・非公開ローカル・publishable=false・未採用）'; const n = document.getElementById('o24supnote'); if (n) n.style.display = 'block'; } }, 1000);
     supCb.onchange = () => { const S = root.__lcSup; if (!S) return; try { supCb.checked ? S.enable() : S.disable(); } catch (e) { /* noop */ } };
     const handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
     handler.setInputAction((e) => {
       if (!shown) return; const f = scene.pick(e.position);
+      { const S = root.__lcSup; let d = null; try { const rec = S && f && S.pickRecord(f); d = rec && S.describe(rec); } catch (x) { d = null; }
+        if (d) { info.style.display = 'block'; info.textContent = '【補完候補・未採用】' + (d.title || '') + '\nID: ' + (d.id || '') + '\n高さ: ' + (d.heightLabel || '不明') + (d.height != null ? ' ' + d.height + ' m' : '') + '\n保留: 道路干渉・重複の検査は未了'; root.__lastOsaka24Pick = { supplement: true, id: d.id || null }; return; } }
       if (Cesium.defined(f) && f.tileset && f.tileset._lcOsaka24 && f.getProperty) {
         const g = (n) => f.getProperty(n);
         info.style.display = 'block'; info.textContent = '建物 ' + (g('gml:name') || '') + '\nID: ' + (g('gml_id') || '') + '\n区: ' + (g('city_name') || '') + '\n高さ: ' + (g('bldg:measuredHeight') ?? '不明') + ' m\n階数: ' + (g('bldg:storeysAboveGround') ?? '不明') + '\n出典: PLATEAU 2025 LOD1';
