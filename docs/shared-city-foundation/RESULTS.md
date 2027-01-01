@@ -816,3 +816,18 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 観測: 24区は約6秒/区でほぼ線形に増加(区数:時間の推移は各json timeline)。ネットワーク並列・描画頻度を上げても変化せず、**律速は要求並列や描画間隔ではない**(SwiftShaderのCPU描画/タイル処理が有力だが未切り分け)。差は誤差(n=1)。
 - 判断: 改善が測れないため **両変更とも戻した**(`osaka24-core.js`・単一HTMLは 42e4ffe と同一)。目標(24区15秒以内)は**未達**。本環境の141秒は以前の68〜130秒より遅く、runner負荷の影響も考えられる。
 - 未実施: 各区への粗タイル優先(ルートSSEの見直し)・転送量/階層分析・13万件水準の同条件比較・メモリ計測・補完ファイルのブラウザ内読込(既定OFF)・実GPU。次は実GPUで同ハーネスを測り、律速が描画かネットワークかを切り分けること。
+
+## 第37段階: 全域用 軽量3D実建物の事前生成 (`?osaka24=1&fast=1`)
+
+- 親 `cea14d7`。実データは git に置かない（`temp/` は ignore）。
+- **CLI**: `node tools/shared-city/osaka24-fast-pack.mjs --input temp/all.jsonl --out temp/osaka24.bin`（`--synthetic N` は試験用の合成）。
+  - 1棟=12byte（凸包の最小面積外接矩形: 中心・幅・奥行・角度・高さ・区）。1km格子でタイル順。原点・座標規約は config/areas/osaka-city.json と同一 (znorth-neg-v1)、補正なし。
+  - 区判定は N03 由来の `ward-classification-polygons.json` の重心点内判定。区外は除外し件数を報告。
+  - 合成60万棟: 7,206,582B (12.01B/棟)。実615k棟では約7.4MB 見込み（**実データでの生成は未実施**。利用者環境で実行）。
+- **表示**: `public/osaka24-fast.js`（単一HTMLへインライン化）。タイル別に Geometry を1個ずつ作り Primitive 1個にまとめる（建物単位の Entity/GeometryInstance なし）。
+  - 拡大(高度<5.5km)で簡略を隠し、視界近傍の区だけ公式LOD1を遅延読込。戻る(>7.5km)と簡略へ。全域時は公式タイルを要求しない。`./osaka24.bin` 取得失敗時は従来表示（全24区の公式LOD1）。
+  - 簡略表示の明記・出典・件数を画面に表示。簡略建物のクリックは高さ・外形・区コードのみ（詳細属性は拡大して公式LOD1）。
+- **試験（headless SwiftShader・実GPU未検証、合成60万棟、n=1）** `results/osaka24-fast/syn600k-5.json`: 起動から全域表示完了 6.9s（fetch 0.44s・構築 4.5s・300 Primitive）、全域中の公式タイル要求 0、クリック→簡略属性 OK、拡大→公式詳細へ切替(簡略0表示)、戻る→簡略のみ(公式非表示)、JSエラー 0。bin無し `nobin-fallback.json`: 従来表示へフォールバック OK。
+  - 注: 別ジョブの負荷で同じ試験が構築 16〜170s に悪化した試行あり（残存プロセスが原因、除去後に再現せず）。
+- **未実施/未検証**: 実615k棟での生成・表示、実GPU、拡大時の公式LOD1実タイル読込（本CIは公式配信へ未接続の試験）、地理院背景切替の本fast上での再確認、(3) 市全体候補オーバーレイのファイル選択UI（別工程）、建物基準高さは ellipsoid 0 固定（`baseHeight` オプション）で公式LOD1の高さ基準との一致は未検証。
+- 再現: `node tools/shared-city/osaka24-fast-pack.mjs --synthetic 600000 --out temp/osaka24.bin; node tools/shared-city/osaka24-fast-check.mjs --cesium <Cesium/Build/Cesium> --bin temp/osaka24.bin --out <新規json>`。利用者: `osaka24.bin` を `livecity-osaka24-single.html` と同じ場所に置き `?osaka24=1&fast=1` で開く（127.0.0.1 の静的配信）。

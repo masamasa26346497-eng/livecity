@@ -1,0 +1,47 @@
+{
+ "when": "2027-01-01T15:53:41.626Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "binSynthetic": null,
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "readyMs": 2058,
+  "fastState": {
+   "state": "error",
+   "count": 0,
+   "tiles": 0,
+   "prims": 0,
+   "mode": "overview",
+   "switches": 0,
+   "buildMs": null,
+   "firstMs": null,
+   "fetchMs": null,
+   "bytes": 0,
+   "error": "osaka24.bin HTTP 404",
+   "detailWards": 0
+  },
+  "mode": {
+   "state": "ready",
+   "fast": "fallback",
+   "fastRequested": true,
+   "fastError": "osaka24.bin HTTP 404"
+  },
+  "plateauReqsInOverview": 49,
+  "lastError": null
+ },
+ "console": [
+  "{\"source\":\"network\",\"level\":\"error\",\"text\":\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"timestamp\":1798818823838.757,\"url\":\"http://127.0.0.1:42921/osaka24.bin\",\"networkRequestId\":\"13561.7\"}",
+  "{\"source\":\"network\",\"level\":\"error\",\"text\":\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"timestamp\":1798818824175.59,\"url\":\"http://127.0.0.1:42921/favicon.ico\",\"networkRequestId\":\"13561.37\"}"
+ ],
+ "reqs": {
+  "plateau": 49,
+  "bin": 1,
+  "other": 1
+ },
+ "pass": {
+  "fallback": true,
+  "fallbackLoadsOfficial": true,
+  "js0": true
+ },
+ "ok": true
+}

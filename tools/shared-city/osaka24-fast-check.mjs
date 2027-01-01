@@ -38,9 +38,9 @@ try {
     if (opt('shot')) { const sh = await page.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(opt('shot'), Buffer.from(sh.data, 'base64')); }
     // 全域が欠けず中央: 画面4隅と中央の地表交点が存在するか(視野に地表がある)
     R.steps.cameraCover = await ev(`(()=>{const v=window.__osaka24.viewer,s=v.scene,W=s.canvas.clientWidth,H=s.canvas.clientHeight;const r=[[W*.5,H*.5],[W*.1,H*.5],[W*.9,H*.5],[W*.5,H*.15],[W*.5,H*.9]].map(([x,y])=>{const ray=v.camera.getPickRay(new Cesium.Cartesian2(x,y));const g=ray&&s.globe.pick(ray,s);return !!g});return r})()`);
-    R.steps.click = await (async () => { const pt = await ev(`(()=>{const v=window.__osaka24.viewer,s=v.scene,W=s.canvas.clientWidth,H=s.canvas.clientHeight,f=window.__osaka24fast;for(let y=H*.3;y<H*.9;y+=12)for(let x=W*.2;x<W*.85;x+=12){if(f.pickBuilding(new Cesium.Cartesian2(x,y)))return {x,y}}return null})()`);
+    R.steps.click = await (async () => { const pt = await ev(`(()=>{const v=window.__osaka24.viewer,s=v.scene,W=s.canvas.clientWidth,H=s.canvas.clientHeight,f=window.__osaka24fast;for(let y=H*.3;y<H*.9;y+=12)for(let x=W*.2;x<W*.85;x+=12){if(f.pickBuilding(new Cesium.Cartesian2(x,y))){const rc=s.canvas.getBoundingClientRect();return {x:x+rc.left,y:y+rc.top,cx:x,cy:y,off:[rc.left,rc.top]}}}return null})()`);
       if (!pt) return { found: false }; for (const ty of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type: ty, x: pt.x, y: pt.y, button: ty === 'mouseMoved' ? 'none' : 'left', buttons: ty === 'mousePressed' ? 1 : 0, clickCount: 1 });
-      await sleep(400); return { found: true, ok: !!(await ev('!!(window.__lastFastPick&&window.__lastFastPick.height>0)')) }; })();
+      await sleep(400); return { found: true, canvasOffset: pt.off, ok: !!(await ev('!!(window.__lastFastPick&&window.__lastFastPick.height>0)')) }; })();
     // 拡大 → 詳細(公式)に切替
     await ev(`(()=>{const f=window.__osaka24fast,v=window.__osaka24.viewer;v.camera.setView({destination:Cesium.Cartesian3.fromDegrees(135.5,34.69,2500),orientation:{heading:0,pitch:Cesium.Math.toRadians(-50),roll:0}});})()`);
     await sleep(3000); R.steps.zoom = await ev(`(()=>{const f=window.__osaka24fast;return {mode:f.state.mode,shownFast:f.prims.filter(p=>p.show).length,detailWards:Object.keys(window.__osaka24.tsets).length}})()`);

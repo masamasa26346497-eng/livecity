@@ -1,0 +1,85 @@
+{
+ "when": "2027-01-01T15:51:53.626Z",
+ "gpuClass": "headless-swiftshader(実GPU未検証)",
+ "binSynthetic": null,
+ "jsErrors": 0,
+ "errTexts": [],
+ "steps": {
+  "readyMs": 6899,
+  "fastState": {
+   "state": "ready",
+   "count": 600000,
+   "tiles": 300,
+   "prims": 300,
+   "mode": "overview",
+   "switches": 0,
+   "buildMs": 4543,
+   "firstMs": 440,
+   "fetchMs": 437,
+   "bytes": 7206582,
+   "error": null,
+   "detailWards": 0,
+   "readyMs": 4981
+  },
+  "mode": {
+   "state": "ready",
+   "fast": "ready",
+   "fastRequested": true
+  },
+  "plateauReqsInOverview": 0,
+  "overview": {
+   "count": 600000,
+   "tiles": 300,
+   "prims": 300,
+   "shown": 300,
+   "frame": 14,
+   "height": 32000
+  },
+  "cameraCover": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "click": {
+   "found": true,
+   "canvasOffset": [
+    0,
+    52
+   ],
+   "ok": true
+  },
+  "zoom": {
+   "mode": "detail",
+   "shownFast": 0,
+   "detailWards": 8
+  },
+  "plateauReqsAfterZoom": 26,
+  "back": {
+   "mode": "overview",
+   "shownFast": 300,
+   "officialShown": 0,
+   "switches": 2
+  },
+  "lastError": null
+ },
+ "console": [
+  "{\"source\":\"network\",\"level\":\"error\",\"text\":\"Failed to load resource: the server responded with a status of 404 (Not Found)\",\"timestamp\":1798818716327.063,\"url\":\"http://127.0.0.1:35037/favicon.ico\",\"networkRequestId\":\"12041.14\"}"
+ ],
+ "reqs": {
+  "plateau": 26,
+  "bin": 1,
+  "other": 1
+ },
+ "pass": {
+  "ready": true,
+  "noPlateauInOverview": true,
+  "allTilesShown": true,
+  "clickOk": true,
+  "zoomDetail": true,
+  "backOverview": true,
+  "js0": true
+ },
+ "ok": true
+}
