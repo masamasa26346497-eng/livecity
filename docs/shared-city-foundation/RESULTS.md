@@ -771,3 +771,11 @@ node tools/shared-city/preview-smoke.mjs --overlay-dir temp/ward-run/sumiyoshi/o
 - 本体 ?osaka24=1: 150秒時点 **22/24**（未到達: 平野27126・中央27128）、API準備9.5秒、初建物13.9秒、失敗0、JSエラー0、クリック→パネル成功、復帰後21区。本体は自前の読込と競合して遅い。24/24 は未達（150秒制限内）。
 - 修正前（参考）: 単独版 file:// は 0/24（module worker拒否）→1.108で19/24（5区はルート未要求）→SSE調整で24/24。
 - 未検証: 実GPU、Windows実機、本体での24/24到達時間、本体の他モードとの併用(wardgroups/補完と ?osaka24 の同時指定)、メモリ(heap 1.0〜2.0GB はSwiftShader+全区の値)、PLATEAU配信URLの恒久性。`html-regression` は本体HTML標準パス不在で15件skip(未検証)。`mission209-37g-html-syntax`+`shared-main-flag` 11/11 pass。
+
+## 第33段階: 本体単一HTML `?osaka24=1` を最短経路化（親 20a7c39）
+- `mission37g-osaka-24ward-mvp.html`: viewer 準備直後に `OSAKA24` なら `Osaka24.mount` のみ実行して return（通常初期化・旧定期処理・旧 index/静的JSON 取得を通らない。旧 left/right パネルは非表示）。`?osaka24` を外せば従来経路。
+- `osaka24-core.js`: 説明文の「道路・河川は含まず」を修正（地理院淡色地図を個別ON/OFF）。`homeOblique` を 34.63/-72° → 34.56/-68°/32000m に変更。旧画角は 1280x800 で住吉区が常に視錐台外（23/24止まり）。実測 s1/s2=23/24、s3=24/24。
+- 検証 `tools/shared-city/osaka24-single-check.mjs`（静的ルートは単一HTMLのみ。headless SwiftShader、実GPU未検証、n=1）: `results/osaka24-single/s3.json`
+  - 起動: 24/24 区同時選択 66.9s（API 準備 1.4s）。全域復帰: 24/24 を 3.0s。
+  - 旧データ要求 0（favicon 自動要求は除外して別記）、JSエラー 0、中央区の拡大→実クリック→属性 OK、地理院背景 ON/OFF/ON OK、旧パネル非表示 OK。
+  - s1/s2 は 23/24（住吉が視野外）の失敗記録。補完は保留・公開禁止。CDN の Cesium 1.121.1 を参照（ネットワーク必須）。

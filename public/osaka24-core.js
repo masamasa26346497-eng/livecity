@@ -86,7 +86,7 @@
     (async () => { const q = WARDS.slice(); await Promise.all(Array.from({ length: 6 }, async () => { while (q.length) { const w = q.shift(); await load(w[0], w[2]); } })); state.__allRootsMs = Math.round(performance.now() - T0); })();
     const render = setInterval(() => { if (!destroyed && shown) scene.requestRender(); }, 250);
     function view(lon, lat, h, p) { viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, h), orientation: { heading: 0, pitch: Cesium.Math.toRadians(p), roll: 0 } }); scene.requestRender(); }
-    const homeOblique = () => view(135.4875, 34.6300, 30000, -72);
+    const homeOblique = () => view(135.4875, 34.5600, 32000, -68);   // 24区の南端(住吉・住之江等)が視錐台の後縁から外れない位置（旧 34.63/-72 は 1280x800 で住吉が常に視野外）
     const homeTop = () => view(135.4875, 34.6775, 42000, -90);
     ui.querySelector('#o24home').onclick = homeOblique; ui.querySelector('#o24top').onclick = homeTop;
     const ex = ui.querySelector('#o24exit'); if (ex) ex.onclick = () => o.onExit();
