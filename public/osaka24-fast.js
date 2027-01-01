@@ -16,19 +16,23 @@
   function mount(o) {
     const Cesium = o.Cesium, viewer = o.viewer, scene = viewer.scene, T0 = performance.now();
     const st = { state: 'loading', count: 0, tiles: 0, prims: 0, mode: 'overview', switches: 0, buildMs: null, firstMs: null, fetchMs: null, bytes: 0, error: null, detailWards: 0 };
+    const ATLAS = o.atlas !== undefined ? !!o.atlas : (typeof location !== 'undefined' && /[?&]atlas=1/.test(location.search));
     const bar = document.createElement('div'); bar.id = 'o24fast';
     bar.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:31;max-width:420px;background:#050a18e6;color:#ffd580;font:11px/1.4 sans-serif;padding:4px 8px;border-radius:6px;pointer-events:none';
     document.body.appendChild(bar);
     const info = document.createElement('div'); info.id = 'o24fastinfo';
     info.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:31;max-width:340px;background:#050a18e6;color:#eef1f3;font:12px/1.4 sans-serif;padding:6px 8px;border-radius:6px;white-space:pre-wrap;display:none';
     document.body.appendChild(info);
-    const say = () => { bar.textContent = st.state === 'ready' ? ('簡略3D表示（回転矩形近似・' + st.count.toLocaleString() + '棟・PLATEAU 2025 加工）' + (st.mode === 'detail' ? ' ／ 拡大中: 公式LOD1詳細' : ' ／ 拡大すると公式LOD1詳細に切替')) : st.state === 'loading' ? '簡略3Dを読込中…' : '';
+    const say = () => { bar.textContent = st.state === 'ready' ? ((ATLAS ? '簡略3D表示（遠景は平面の回転矩形近似・' : '簡略3D表示（回転矩形近似・') + st.count.toLocaleString() + '棟・PLATEAU 2025 加工）' + (st.mode === 'detail' ? ' ／ 拡大中: 公式LOD1詳細' : ' ／ 拡大すると公式LOD1詳細に切替')) : st.state === 'loading' ? '簡略3Dを読込中…' : '';
       bar.style.display = bar.textContent ? '' : 'none'; };
     say();
     const prims = []; let data = null, destroyed = false, detail = false;
-    const FAR_LOD = o.farLod !== undefined ? !!o.farLod : !(typeof location !== 'undefined' && /[?&]fastlod=0/.test(location.search));   // 試験用 ?fastlod=0 で無効化
+    const FAR_LOD = ATLAS ? false : o.farLod !== undefined ? !!o.farLod : !(typeof location !== 'undefined' && /[?&]fastlod=0/.test(location.search));   // 試験用 ?fastlod=0 で無効化
     const FAR_IN = o.farIn || 16000, FAR_OUT = o.farOut || 12000; let far = false; const roofPrims = [];
-    const applyShow = () => { for (const p of prims) p.show = !detail && !far; for (const p of roofPrims) p.show = !detail && far; };
+    // ?atlas=1: 60万棟でも geometry を作らず、bin の回転矩形を Canvas へ1回描画して地表(地理座標)に貼る遠景(平面近似)。拡大で従来の公式詳細3D。
+    let atlasLayer = null;
+    const applyShow = () => { for (const p of prims) p.show = !detail && !far; for (const p of roofPrims) p.show = !detail && far;
+      if (atlasLayer) { if (!detail) { atlasLayer.show = true; atlasLayer.alpha = 1; } else { atlasLayer._lcHold = true; atlasLayer.alpha = 0.85; } } };
     const DET_IN = o.detailIn || 5500, DET_OUT = o.detailOut || 7500;   // カメラ高度(m)。ヒステリシスで往復のチラつきを防ぐ
     const baseH = Number(o.baseHeight || 0);
     // 簡略形の色: 高さ→色(公式表示と近い青灰系)、面ごとに固定の陰影(法線属性は持たない)
@@ -78,6 +82,40 @@
       const mm = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(lon0, lat0, 0));
       return new Cesium.Primitive({ geometryInstances: new Cesium.GeometryInstance({ geometry, modelMatrix: mm }), appearance: APP, asynchronous: false, allowPicking: false, releaseGeometryInstances: true, compressVertices: true, show: true });
     }
+    // ---- atlas: 回転矩形を Canvas 2D へ(高さ16段階の色ごとに Path2D を1本にして fill)。地理座標(局所x→経度, 局所z→緯度は線形)で正確に貼る。
+    async function buildAtlas() {
+      const h = data.header, O = h.origin, rad = Math.PI / 180, TS = h.tileSize, QP = h.quant.pos, QS = h.quant.size, QH = h.quant.height;
+      let minTx = 1e9, maxTx = -1e9, minTz = 1e9, maxTz = -1e9; for (const t of h.tiles) { minTx = Math.min(minTx, t[0]); maxTx = Math.max(maxTx, t[0]); minTz = Math.min(minTz, t[1]); maxTz = Math.max(maxTz, t[1]); }
+      const X0 = minTx * TS, Z0 = minTz * TS, EX = (maxTx + 1) * TS - X0, EZ = (maxTz + 1) * TS - Z0;
+      const maxPx = Math.max(512, Math.min(8192, Number(o.atlasPx || (/[?&]atlaspx=(\d+)/.exec(typeof location !== 'undefined' ? location.search : '') || [])[1] || 4096)));
+      const sc = maxPx / Math.max(EX, EZ), W = Math.max(1, Math.ceil(EX * sc)), H = Math.max(1, Math.ceil(EZ * sc));
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); if (!g) throw new Error('canvas 2d unavailable');
+      const NB = 16, cols = []; for (let b = 0; b < NB; b++) { const sv = (b + 0.5) / NB; const a = [143, 154, 180], bb = [143, 211, 255], c = [255, 180, 84];
+        const m = sv < 0.5 ? a.map((v, i) => v + (bb[i] - v) * sv * 2) : bb.map((v, i) => v + (c[i] - v) * (sv - 0.5) * 2); cols.push('rgb(' + m.map(Math.round).join(',') + ')'); }
+      const minPx = 1 / sc;   // 1px未満の棟は1pxに拡げて消えないようにする(遠景の視認性。近似であることは表示で明示)
+      let i0 = 0, drawn = 0;
+      for (let ti = 0; ti < h.tiles.length && !destroyed; ti++) {
+        const n = h.tiles[ti][2], tx = h.tiles[ti][0], tz = h.tiles[ti][1], paths = new Array(NB).fill(null); const base = data.base + i0 * 12, dv = data.dv; i0 += n;
+        for (let i = 0; i < n; i++) {
+          const r = base + i * 12; const x = tx * TS + dv.getUint16(r, true) * QP - X0, z = tz * TS + dv.getUint16(r + 2, true) * QP - Z0;
+          const w = Math.max(dv.getUint16(r + 4, true) * QS, minPx) / 2, d = Math.max(dv.getUint16(r + 6, true) * QS, minPx) / 2, hh = dv.getUint16(r + 8, true) * QH;
+          const ang = dv.getUint8(r + 10) * Math.PI / 256, ca = Math.cos(ang) * sc, sa = Math.sin(ang) * sc, cx = x * sc, cz = z * sc;
+          const bk = Math.min(NB - 1, Math.floor(Math.min(1, hh / 60) * NB)); const P = paths[bk] || (paths[bk] = new Path2D());
+          P.moveTo(cx + -w * ca - -d * sa, cz + -w * sa + -d * ca); P.lineTo(cx + w * ca - -d * sa, cz + w * sa + -d * ca); P.lineTo(cx + w * ca - d * sa, cz + w * sa + d * ca); P.lineTo(cx - w * ca - d * sa, cz - w * sa + d * ca); P.closePath(); drawn++;
+        }
+        for (let b = 0; b < NB; b++) if (paths[b]) { g.fillStyle = cols[b]; g.fill(paths[b]); }
+        if (ti % 8 === 7) await new Promise((r) => setTimeout(r, 0));
+      }
+      if (destroyed) return;
+      st.atlasDrawMs = Math.round(performance.now() - T0);
+      const blob = await new Promise((res, rej) => cv.toBlob((b) => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
+      const url = URL.createObjectURL(blob); st.atlasBytes = blob.size;
+      const lon = (x) => O.centerLon + x / (O.metersPerDegree * Math.cos(O.centerLat * rad)), lat = (z) => O.centerLat - z / O.metersPerDegree;
+      const rect = Cesium.Rectangle.fromDegrees(lon(X0), lat(Z0 + EZ), lon(X0 + EX), lat(Z0));
+      const prov = await Cesium.SingleTileImageryProvider.fromUrl(url, { rectangle: rect, credit: new Cesium.Credit('簡略3D: 回転矩形近似(遠景は平面・PLATEAU 2025 加工)', true) });
+      atlasLayer = scene.imageryLayers.addImageryProvider(prov); atlasLayer._lcOsaka24 = true; atlasLayer.show = !detail; st.atlas = { px: [W, H], metersPerPx: +(1 / sc).toFixed(2), drawn, bytes: blob.size, rect: 'geographic(linear in znorth-neg-v1 local x/z)' };
+      scene.imageryLayers.raiseToTop(atlasLayer); scene.requestRender();
+    }
     // 1区の公式LOD1: 視野(カメラ直下付近)の区だけ読み込む。全域表示中は一切要求しない。
     function wardsNearCamera() {
       const h = data.header, O = h.origin, c = viewer.camera.positionCartographic, rad = Math.PI / 180; const camH = c.height;
@@ -90,6 +128,7 @@
     }
     function setMode(d) {
       if (d === detail) return; detail = d; st.mode = d ? 'detail' : 'overview'; st.switches++;
+      if (atlasLayer) atlasLayer._lcHold = false;
       applyShow();
       if (o.core) o.core.setTilesShown(d);
       scene.requestRender(); say();
@@ -98,6 +137,9 @@
       if (destroyed || st.state !== 'ready') return;
       const hgt = viewer.camera.positionCartographic.height;
       if (FAR_LOD && !detail) { const nf = far ? hgt > FAR_OUT : hgt > FAR_IN; if (nf !== far) { far = nf; st.farLod = far; applyShow(); scene.requestRender(); } }
+      if (atlasLayer) { const L = scene.imageryLayers; if (L.indexOf(atlasLayer) < L.length - 1) L.raiseToTop(atlasLayer);
+        if (detail) { const ts = o.core ? Object.values(o.core.tsets) : []; const done = ts.length > 0 && ts.every((t) => t.tilesLoaded);   // 詳細読込中は遠景を残して白抜けを防ぎ、読込完了で隠す
+          if (done) { atlasLayer.show = false; } else { atlasLayer.show = true; atlasLayer.alpha = 0.85; atlasLayer._lcHold = true; scene.requestRender(); } } }
       if (!detail && hgt < DET_IN) { setMode(true); }
       else if (detail && hgt > DET_OUT) { setMode(false); }
       if (detail && o.core) { const ws = wardsNearCamera(); for (const c of ws) o.core.loadWard(c); st.detailWards = Object.keys(o.core.tsets).length; }
@@ -138,6 +180,7 @@
         h.tiles.forEach((t2, ti) => { data.byKey.set(t2[0] + ',' + t2[1], { i0, n: t2[2], ti }); i0 += t2[2]; });
         st.count = h.count; st.tiles = h.tiles.length;
         const tb = performance.now(); i0 = 0;
+        if (ATLAS) { await buildAtlas(); st.buildMs = Math.round(performance.now() - tb); st.state = 'ready'; st.readyMs = Math.round(performance.now() - T0); st.firstMs = st.readyMs; scene.requestRender(); say(); if (o.onReady) o.onReady(st); return; }
         // 主スレッドを固めないよう数タイルずつ作って描画へ返す
         for (let ti = 0; ti < h.tiles.length && !destroyed; ti++) {
           const n = h.tiles[ti][2]; const p = buildTile(ti, i0, n); i0 += n; p.show = !detail && !far; scene.primitives.add(p); prims.push(p); st.prims = prims.length;
@@ -149,7 +192,7 @@
         if (o.onReady) o.onReady(st);
       } catch (e) { st.state = 'error'; st.error = String(e && e.message || e).slice(0, 160); say(); if (o.onFallback) o.onFallback(st.error); }
     })();
-    function destroy() { destroyed = true; clearInterval(timer); handler.destroy(); for (const p of prims.concat(roofPrims)) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } } bar.remove(); info.remove(); }
+    function destroy() { destroyed = true; clearInterval(timer); handler.destroy(); if (atlasLayer) { try { scene.imageryLayers.remove(atlasLayer); } catch (e) { /* noop */ } } for (const p of prims.concat(roofPrims)) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } } bar.remove(); info.remove(); }
     const api = { state: st, prims, setMode, tick, destroy, pickBuilding, isDetail: () => detail };
     root.__osaka24fast = api; return api;
   }
