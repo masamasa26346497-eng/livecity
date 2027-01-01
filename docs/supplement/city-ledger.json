@@ -1,0 +1,865 @@
+{
+ "schema": "city-supplement-ledger-v1",
+ "judgeVersionCurrent": "seamfix-1e-4-v1",
+ "wards": 24,
+ "byState": {
+  "stale-judge": 11,
+  "complete-chunks": 12,
+  "no-aggregate": 1
+ },
+ "totals": {
+  "provisionalNew": 17337,
+  "overlayBuildings": 17302,
+  "hold": 131410,
+  "notJudgeableChunks": 14,
+  "failedOrUnrunChunks": 0
+ },
+ "adopted": 0,
+ "publishable": false,
+ "rows": [
+  {
+   "wardCode": "27102",
+   "ward": "都島区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 14,
+    "done": 14,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 16331,
+    "matchedExisting": 14528,
+    "hold": 1365,
+    "provisionalNew": 438,
+    "overlayBuildings": 436,
+    "excludedOutsideWard": 1,
+    "excludedDuplicateIds": 10,
+    "excludedNotClassified": 231,
+    "excludedHeldCrossChunk": 2
+   },
+   "quarantine": {
+    "buildings": 4,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T13:24:48.246Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27103",
+   "ward": "福島区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 13,
+    "done": 13,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 12186,
+    "matchedExisting": 11095,
+    "hold": 766,
+    "provisionalNew": 325,
+    "overlayBuildings": 324,
+    "excludedOutsideWard": 1,
+    "excludedDuplicateIds": 7,
+    "excludedNotClassified": 164,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 4,
+    "tiles": 1
+   },
+   "aggregateGeneratedAt": "2026-12-19T04:53:50.874Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27104",
+   "ward": "此花区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 43,
+    "done": 35,
+    "notJudgeable": 8,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 15418,
+    "matchedExisting": 12946,
+    "hold": 962,
+    "provisionalNew": 1510,
+    "overlayBuildings": 1510,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 52,
+    "excludedNotClassified": 371,
+    "excludedHeldCrossChunk": 2
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-19T10:32:54.276Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27106",
+   "ward": "西区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 10,
+    "done": 10,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 11912,
+    "matchedExisting": 10481,
+    "hold": 1121,
+    "provisionalNew": 310,
+    "overlayBuildings": 310,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 9,
+    "excludedNotClassified": 177,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 5,
+    "tiles": 2
+   },
+   "aggregateGeneratedAt": "2026-12-19T04:53:51.124Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27107",
+   "ward": "港区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 16,
+    "done": 16,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 14521,
+    "matchedExisting": 13041,
+    "hold": 1049,
+    "provisionalNew": 431,
+    "overlayBuildings": 431,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 16,
+    "excludedNotClassified": 293,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T14:58:21.940Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27108",
+   "ward": "大正区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 20,
+    "done": 20,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 15840,
+    "matchedExisting": 14360,
+    "hold": 829,
+    "provisionalNew": 651,
+    "overlayBuildings": 651,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 13,
+    "excludedNotClassified": 272,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T15:00:08.969Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27109",
+   "ward": "天王寺区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 13,
+    "done": 13,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 13278,
+    "matchedExisting": 11733,
+    "hold": 1119,
+    "provisionalNew": 426,
+    "overlayBuildings": 424,
+    "excludedOutsideWard": 1,
+    "excludedDuplicateIds": 8,
+    "excludedNotClassified": 230,
+    "excludedHeldCrossChunk": 3
+   },
+   "quarantine": {
+    "buildings": 6,
+    "tiles": 2
+   },
+   "aggregateGeneratedAt": "2026-12-28T15:01:50.523Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27111",
+   "ward": "浪速区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 10,
+    "done": 10,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 9408,
+    "matchedExisting": 8418,
+    "hold": 695,
+    "provisionalNew": 295,
+    "overlayBuildings": 294,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 1,
+    "excludedNotClassified": 275,
+    "excludedHeldCrossChunk": 1
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T13:26:27.330Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27113",
+   "ward": "西淀川区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 25,
+    "done": 24,
+    "notJudgeable": 1,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 22776,
+    "matchedExisting": 19991,
+    "hold": 1676,
+    "provisionalNew": 1109,
+    "overlayBuildings": 1109,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 25,
+    "excludedNotClassified": 1976,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 3,
+    "tiles": 1
+   },
+   "aggregateGeneratedAt": "2026-12-28T13:18:46.178Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27114",
+   "ward": "東淀川区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 25,
+    "done": 24,
+    "notJudgeable": 1,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 32362,
+    "matchedExisting": 28362,
+    "hold": 2957,
+    "provisionalNew": 1043,
+    "overlayBuildings": 1043,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 27,
+    "excludedNotClassified": 7357,
+    "excludedHeldCrossChunk": 3
+   },
+   "quarantine": {
+    "buildings": 18,
+    "tiles": 3
+   },
+   "aggregateGeneratedAt": "2026-12-28T13:21:48.222Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27115",
+   "ward": "東成区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 11,
+    "done": 11,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 21844,
+    "matchedExisting": 14869,
+    "hold": 6473,
+    "provisionalNew": 502,
+    "overlayBuildings": 501,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 12,
+    "excludedNotClassified": 1596,
+    "excludedHeldCrossChunk": 1
+   },
+   "quarantine": {
+    "buildings": 4,
+    "tiles": 4
+   },
+   "aggregateGeneratedAt": "2026-12-28T15:03:26.078Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27116",
+   "ward": "生野区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 15,
+    "done": 15,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 40746,
+    "matchedExisting": 20333,
+    "hold": 19680,
+    "provisionalNew": 733,
+    "overlayBuildings": 733,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 12,
+    "excludedNotClassified": 1989,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 4,
+    "tiles": 2
+   },
+   "aggregateGeneratedAt": "2026-12-28T13:29:51.495Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27117",
+   "ward": "旭区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 16,
+    "done": 15,
+    "notJudgeable": 1,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 23534,
+    "matchedExisting": 20872,
+    "hold": 2054,
+    "provisionalNew": 608,
+    "overlayBuildings": 605,
+    "excludedOutsideWard": 2,
+    "excludedDuplicateIds": 12,
+    "excludedNotClassified": 3414,
+    "excludedHeldCrossChunk": 1
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T13:15:27.921Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27118",
+   "ward": "城東区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 16,
+    "done": 16,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 28120,
+    "matchedExisting": 22977,
+    "hold": 4295,
+    "provisionalNew": 848,
+    "overlayBuildings": 846,
+    "excludedOutsideWard": 2,
+    "excludedDuplicateIds": 19,
+    "excludedNotClassified": 715,
+    "excludedHeldCrossChunk": 2
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T15:05:39.839Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27119",
+   "ward": "阿倍野区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 14,
+    "done": 14,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 24463,
+    "matchedExisting": 17468,
+    "hold": 6533,
+    "provisionalNew": 462,
+    "overlayBuildings": 461,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 16,
+    "excludedNotClassified": 283,
+    "excludedHeldCrossChunk": 2
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T15:08:05.632Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27120",
+   "ward": null,
+   "state": "no-aggregate",
+   "action": "run",
+   "reason": null,
+   "chunks": null,
+   "candidates": null,
+   "quarantine": null,
+   "aggregateGeneratedAt": null,
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27121",
+   "ward": "東住吉区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 20,
+    "done": 20,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 38427,
+    "matchedExisting": 20099,
+    "hold": 17527,
+    "provisionalNew": 801,
+    "overlayBuildings": 799,
+    "excludedOutsideWard": 2,
+    "excludedDuplicateIds": 17,
+    "excludedNotClassified": 2433,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T14:56:48.035Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27122",
+   "ward": "西成区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 14,
+    "done": 14,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 27828,
+    "matchedExisting": 16803,
+    "hold": 10279,
+    "provisionalNew": 746,
+    "overlayBuildings": 746,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 20,
+    "excludedNotClassified": 348,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T15:10:37.218Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27123",
+   "ward": "淀川区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 26,
+    "done": 25,
+    "notJudgeable": 1,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 30632,
+    "matchedExisting": 24029,
+    "hold": 5789,
+    "provisionalNew": 814,
+    "overlayBuildings": 814,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 15,
+    "excludedNotClassified": 5400,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 48,
+    "tiles": 20
+   },
+   "aggregateGeneratedAt": "2026-12-28T12:31:11.300Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27124",
+   "ward": "鶴見区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 17,
+    "done": 17,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 23356,
+    "matchedExisting": 19822,
+    "hold": 2584,
+    "provisionalNew": 950,
+    "overlayBuildings": 946,
+    "excludedOutsideWard": 2,
+    "excludedDuplicateIds": 16,
+    "excludedNotClassified": 7981,
+    "excludedHeldCrossChunk": 4
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T15:12:46.553Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27125",
+   "ward": "住之江区",
+   "state": "stale-judge",
+   "action": "run",
+   "reason": "判定版 記録なし != seamfix-1e-4-v1",
+   "chunks": {
+    "total": 42,
+    "done": 40,
+    "notJudgeable": 2,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 24207,
+    "matchedExisting": 15107,
+    "hold": 7489,
+    "provisionalNew": 1611,
+    "overlayBuildings": 1611,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 59,
+    "excludedNotClassified": 306,
+    "excludedHeldCrossChunk": 0
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-19T10:30:48.116Z",
+   "judgeVersion": null,
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27126",
+   "ward": "平野区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 25,
+    "done": 25,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 47104,
+    "matchedExisting": 12257,
+    "hold": 33419,
+    "provisionalNew": 1428,
+    "overlayBuildings": 1414,
+    "excludedOutsideWard": 17,
+    "excludedDuplicateIds": 28,
+    "excludedNotClassified": 6448,
+    "excludedHeldCrossChunk": 1
+   },
+   "quarantine": {
+    "buildings": 0,
+    "tiles": 0
+   },
+   "aggregateGeneratedAt": "2026-12-28T14:53:39.229Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27127",
+   "ward": "北区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 20,
+    "done": 20,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 18166,
+    "matchedExisting": 16092,
+    "hold": 1391,
+    "provisionalNew": 683,
+    "overlayBuildings": 682,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 15,
+    "excludedNotClassified": 376,
+    "excludedHeldCrossChunk": 2
+   },
+   "quarantine": {
+    "buildings": 9,
+    "tiles": 2
+   },
+   "aggregateGeneratedAt": "2026-12-28T15:15:14.445Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  },
+  {
+   "wardCode": "27128",
+   "ward": "中央区",
+   "state": "complete-chunks",
+   "action": "none",
+   "reason": null,
+   "chunks": {
+    "total": 19,
+    "done": 19,
+    "notJudgeable": 0,
+    "failed": 0,
+    "budgetSkip": 0,
+    "notRun": 0,
+    "converterSkip": 0
+   },
+   "candidates": {
+    "uniqueOverture": 18085,
+    "matchedExisting": 16114,
+    "hold": 1358,
+    "provisionalNew": 613,
+    "overlayBuildings": 612,
+    "excludedOutsideWard": 0,
+    "excludedDuplicateIds": 11,
+    "excludedNotClassified": 281,
+    "excludedHeldCrossChunk": 4
+   },
+   "quarantine": {
+    "buildings": 9,
+    "tiles": 1
+   },
+   "aggregateGeneratedAt": "2026-12-28T15:17:28.801Z",
+   "judgeVersion": "seamfix-1e-4-v1",
+   "overlayOnDiskNow": false,
+   "adopted": 0,
+   "publishable": false
+  }
+ ],
+ "note": "台帳は匿名集計のみ。未判定(lock外)と停止は補完済みに数えない。保留は昇格しない。採用確定0(利用条件未確定)。"
+}
