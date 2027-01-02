@@ -1,0 +1,26 @@
+# Mission 245: 高速表示・建物補完を従来 Cesium 本体へ統合（opt-in）
+
+統合先は `public/mission37g-osaka-24ward-mvp.html` の単一 Viewer のみ。独立 Viewer / HTML 置換なし。既定URLの挙動は不変（フラグ無しでは何も読み込まない）。
+
+| フラグ | 内容 | 再利用元 |
+|---|---|---|
+| `?sharedcity=1` | 遠景の簡略3D（`osaka24.bin`・回転矩形近似）を本体 Viewer に重ねる。`?sharedbin=<url>` で場所変更、`?atlas=1` で遠景のみ Canvas atlas（比較用） | #75 第41/42段階 `osaka24-fast.js`(f5882d0) |
+| `?supp=1` | 補完候補 `livecity-supplement-export-v1`（publishable=false）の端末内ローカル確認。FileReader のみ・送信/保存なし | #77 `osaka24-local-overlay.js` |
+
+- 接続は `public/mission245-shared-city.js`。`osaka24-fast.js` には `suppress` フックと `refresh/roofPrims` 公開のみ追加（他は無改変）。
+- **二重描画回避**: 本体が選択区の公式3D(`allSets`)を表示中は遠景を隠し、全体に戻すと再表示（未選択区の遠景は出ない＝現行 wardgroups と同じ）。
+- **座標**: bin の原点/縮尺/規約が本体 `PROJ` と一致しなければ拒否（一律オフセット補正なし）。補完は `znorth-neg-v1` 以外・件数不一致・publishable≠false・重複/不正過多を拒否。
+- **bin が無い/壊れている/原点不一致**: 何も追加せず「遠景の簡略3Dは未接続」を表示。本体は従来どおり。
+- 実データ（osaka24.bin / 補完export）はリポジトリに無い。`tools/shared-city/osaka24-fast-pack.mjs --input <全市JSONL> --out <bin>` で生成（PLATEAU が必要・未実行）。
+
+## 検収手順（実データ保有側・ローカル）
+1. bin を `public/osaka24.bin`（git 管理外）に置く、または `?sharedbin=` で指定。
+2. `…mission37g-osaka-24ward-mvp.html?nobuiltin=1&ext45=1&wardgroups=1&wgdebug=1&perf=1&sharedcity=1` を開く。`__lc245.state.shared` が `ready` で、`count` が想定棟数か確認。
+3. 近景/遠景を往復し、`__osaka24fast.isDetail()` と表示が追随するか、区を選んだとき遠景が消え全体に戻すと戻るか確認。
+4. 補完: `&supp=1` を付け、左上の「補完候補を開く」で export JSON を選択。実測/推定/未確認/不明が色分けされ件数が出る。既存建物との重複は #77 の screen-city-overlay で事前検査済みのものだけを渡す。
+5. 比較: 各条件で `copy(JSON.stringify(await __lcPerfProbe.run()))`（フラグ無し / `sharedcity=1` / `fast=1` / 両方）。
+
+## 検証状況
+- 合成fixture（空GLB・合成3000棟bin・合成補完6棟）で headless Chromium/SwiftShader の実ブラウザ E2E（`tools/cloud/e2e-shared-city.mjs`）: 既定/遠景/未接続3種/補完/両方ON、近景↔遠景4往復 等。実建物の描画証拠ではない。
+- SwiftShader の fps は 1〜2 で実GPUの値ではなく、A/B の優劣判定に使えない。
+- NOT_TESTED: 実データ、実GPU、遠景クリック(pick)の実イベント、実24区での位置整合（制御点照合は原点一致の検査のみ）、第41(f32/lazy)との組合せ、区境・道路河川との重なり。

@@ -2199,6 +2199,14 @@
   viewer.camera.moveEnd.addEventListener(() => { cityLod0Sync(); });
   viewer.camera.moveEnd.addEventListener(roadScaleSync);   // 46C
   setTimeout(roadScaleSync, 0);
+  // 245: ?sharedcity=1(遠景ビン層 #75) / ?supp=1(補完候補の端末内ローカル確認 #77) は opt-in。未指定なら何も読み込まない。
+  //   本体の viewer をそのまま渡す(独立 Viewer なし)。選択区の公式3D(allSets)を表示中は遠景を隠して二重描画を避ける。詳細は mission245-shared-city.js。
+  if (q.get('sharedcity') === '1' || q.get('supp') === '1') {
+    const s245 = document.createElement('script'); s245.src = 'mission245-shared-city.js';
+    s245.onload = () => window.LC245.init({ Cesium, viewer, PROJ, search: location.search, suppress: () => allSets.size > 0 });
+    s245.onerror = () => { console.warn('mission245-shared-city.js を読み込めません(従来表示のまま)'); };
+    document.head.appendChild(s245);
+  }
   // 243A: 同一シナリオA/B用プローブ。__lcPerfProbe.run({ms:10000}) が自動でパン+ズームを行い、postRender間隔の p50/p95/>33ms率 を返す。
   //   実機(実GPU)で測らない限り改善の根拠にしない。wgdebug/perf 時のみ公開。読み取り+カメラ操作のみで送信なし。
   if (q.get('wgdebug') === '1' || q.get('perf') === '1') {
