@@ -57,3 +57,9 @@
 - **現状の阻害**: 回収先 `livecity-osaka24.lushquince512.chatgpt.site/osaka24.bin` はこのCIから HTTP 401(Sign in required)で取得不可。認証は回避していない。ハッシュ(期待 `0c7c8b54…a513d`)照合・同梱は未実施。
 - 同梱するには `.gitignore` の `public/osaka24.bin` を外して commit が必要(PLATEAU 由来の出典・利用条件確認は所有者)。
 - タイル単位の置換(建物ID/被覆の証明)は未実装。既定は248どおり遠景を隠さない。補完16,073棟は未採用・publishable=false のまま(自動読込しない)。
+
+## Mission 253（詳細3D接続の整理と診断）
+- 詳細3Dの接続先: 同一オリジン `ext-3dtiles/index.json`（`build-cloud-preview.mjs` が生成、HTMLが読込）。コード内に PLATEAU 公式公開URLは無く、推測URL・代用品は作らない。private release は認証迂回しない。
+- 二重描画抑止: bin にIDが無いため、区単位/tilesLoaded/高度のみでは隠さない（既定 248 のまま）。欠損回避を優先。
+- `__lc245.diagnose().a249.wards[]`: 区ごとに `bin`（ヘッダ件数）/`detail`（公式 entries・loaded）/`candidatesAdopted`(常に0)/`binDisplayed`/`verdict` を別表示。`candidates` は読込件数のみ。
+- 未実施: 実ブラウザE2E（実bin・実GPU）、FPS実測、候補の権利確認と差分照合（#77側の元GML coverage が必要）。16,073候補は転送・採用しない。
