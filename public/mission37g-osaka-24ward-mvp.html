@@ -2220,6 +2220,13 @@
     s256.onerror = () => { console.warn('mission256-official-lod1.js を読み込めません(従来表示のまま)'); };
     document.head.appendChild(s256);
   }
+  // 265: 国土地理院ベクトルタイル由来の「PLATEAUに無い建物輪郭」(高さなし・確認用)を自動ロード。./gsi-bvmap/ が無ければ何もしない。?gsi=0 で無効。公式建物・BINは消さない。
+  if (q.get('gsi') !== '0') {
+    const s265 = document.createElement('script'); s265.src = 'mission265-gsi-outline.js';
+    s265.onload = () => window.LC265.init({ Cesium, viewer, PROJ, search: location.search });
+    s265.onerror = () => { console.warn('mission265-gsi-outline.js を読み込めません(従来表示のまま)'); };
+    document.head.appendChild(s265);
+  }
   // 255: ?qa=1 のときだけ検収モード(quality report)を読み込む。通常URLでは何も読み込まない。1回だけ実行(自動再読込なし)。
   if (q.get('qa') === '1') {
     const s255 = document.createElement('script'); s255.src = 'mission255-qa.js';

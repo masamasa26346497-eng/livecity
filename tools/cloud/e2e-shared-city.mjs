@@ -60,7 +60,7 @@ try {
 
   await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   const base = `http://127.0.0.1:${port}/mission37g-osaka-24ward-mvp.html?wardgroups=1&wgdebug=1&nobuiltin=1&ext45=1&lod2auto3d=0`;
-  const open = async (extra, label) => { REQS.length = 0; await send('Page.navigate', { url: base + extra });
+  const open = async (extra, label) => { REQS.length = 0; await send('Page.navigate', { url: base + extra + (/[?&]gsi=/.test(extra) ? '' : '&gsi=0') });
     const ok = await waitFor(() => ev('!!window.__lcWG'), 90000); if (!ok) throw new Error(label + ': __lcWG が現れません'); await sleep(1500); };
   const shot = async (name) => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.result.data, 'base64')); };
   const probe = (ms) => ev(`window.__lcPerfProbe ? __lcPerfProbe.run({ms:${ms}}).then(r=>JSON.stringify(r)) : 'null'`).then((s) => JSON.parse(s));
@@ -185,6 +185,12 @@ try {
   await pick('#lc247-file', fBin);   // 再読込
   result.checks.G_reload = (await waitFor(() => ev('__lc245.state.shared.state').then((s) => (s === 'ready' ? s : null)), 60000)) === 'ready';
   await shot('G-local');
+  // 265: 地理院由来の建物輪郭(高さなし)は既定で自動ロードされ、公式建物/BINの表示や区選択を阻害しない。他シナリオは gsi=0 で分離。
+  await open('&sharedcity=1&gsi=1', 'G265');
+  result.checks.G265_gsiAutoLoad = (await waitFor(() => ev('window.LC265 && LC265.api && LC265.api.state().state').then((s) => (s === 'ready' ? s : null)), 120000)) === 'ready';
+  const g265 = JSON.parse(await ev('JSON.stringify(LC265.api.state())')); result.scenarios.G265 = { state: g265.state, count: g265.count, height: g265.height, shards: Object.keys(g265.shards).length, errors: g265.errors };
+  result.checks.G265_countAndNoHeight = g265.count > 9000 && g265.height === 'none' && g265.errors.length === 0 && Object.keys(g265.shards).length === 24;
+  result.checks.G265_officialBinUntouched = (await ev('window.__lc245 && __lc245.state.shared.state')) === 'ready';
   result.checks.noPageErrors = result.console.filter((c) => !/Failed to load resource|favicon|net::ERR|GLB|glTF|towns24|未接続|HTTP 404|osaka24\.bin|missing\.bin|not a bin|bad-origin/i.test(c)).length === 0;
   result.consoleErrors = result.console.slice(0, 20);
   result.ok = Object.values(result.checks).every(Boolean);
