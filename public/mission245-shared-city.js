@@ -53,14 +53,22 @@
           var why = checkOrigin(parsed.header, o.PROJ || PROJ); st.shared.originCheck = why || 'ok';
           if (why) throw new Error(why);
           var url = URL.createObjectURL(new Blob([buf]));   // 検証済みバッファを再利用(二重 fetch しない)
-          api.fast = root.Osaka24Fast.mount({ Cesium: o.Cesium, viewer: o.viewer, url: url, atlas: f.atlas, suppress: suppressFn,
+          api.fast = root.Osaka24Fast.mount({ Cesium: o.Cesium, viewer: o.viewer, url: url, atlas: f.atlas, suppress: suppressFn, suppressWards: (o.suppressWards && !f.atlas) ? function () { return []; } : undefined,
             onReady: function (s) { st.shared.state = 'ready'; st.shared.count = s.count; say(''); },
             onFallback: function (e) { st.shared.state = 'error'; st.shared.error = e; say('遠景の簡略3Dは未接続: ' + e); } });
           // 既定位置(#o24fast)が出典バナーと重ならないよう上へ
           if (api.fast.bar) { api.fast.bar.style.left = '280px'; api.fast.bar.style.bottom = 'auto'; api.fast.bar.style.top = '60px'; }   // 左パネル・下部の区ボタン/出典バナーと重ならない地図上部
           if (api.fast.info) { api.fast.info.style.bottom = 'auto'; api.fast.info.style.top = '84px'; api.fast.info.style.right = '290px'; }
           var last = null;
-          setInterval(function () { var s = !!suppressFn(); if (s !== last) { last = s; st.shared.suppressed = s; api.fast.refresh(); } }, 500);
+          var lastKey = null;
+          setInterval(function () {
+            if (o.suppressWards && !f.atlas) {   // 246: 区単位(公式LOD1 ready の区だけ遠景から除く)
+              var ws = o.suppressWards().slice().sort(), k = ws.join(','); st.shared.suppressed = ws.length > 0;
+              if (k !== lastKey) { lastKey = k; st.shared.hiddenWards = ws; api.fast.setHiddenWards(ws); }
+              return;
+            }
+            var s = !!suppressFn(); if (s !== last) { last = s; st.shared.suppressed = s; api.fast.refresh(); }
+          }, 500);
         } catch (e) {
           st.shared.state = 'error'; st.shared.error = String(e && e.message || e).slice(0, 160);
           say('遠景の簡略3Dは未接続（従来表示のまま）: ' + st.shared.error);

@@ -31,7 +31,8 @@
     const FAR_IN = o.farIn || 16000, FAR_OUT = o.farOut || 12000; let far = false; const roofPrims = [];
     // ?atlas=1: 60万棟でも geometry を作らず、bin の回転矩形を Canvas へ1回描画して地表(地理座標)に貼る遠景(平面近似)。拡大で従来の公式詳細3D。
     let atlasLayer = null;
-    const applyShow = () => { const sup = !!(o.suppress && o.suppress());   // 245: 本体が選択区の公式3Dを表示中は遠景を隠して二重描画を避ける(本体側フック。未指定なら従来動作)
+    const applyShow = () => { const sup = o.suppressWards ? false : !!(o.suppress && o.suppress());   // 246: suppressWards 指定時は区単位(rebuild)で隠すので全体抑止しない
+        // 245: 本体が選択区の公式3Dを表示中は遠景を隠して二重描画を避ける(本体側フック。未指定なら従来動作)
       for (const p of prims) p.show = !detail && !far && !sup; for (const p of roofPrims) p.show = !detail && far && !sup;
       if (atlasLayer) { if (sup) { atlasLayer.show = false; } else if (!detail) { atlasLayer.show = true; atlasLayer.alpha = 1; } else { atlasLayer._lcHold = true; atlasLayer.alpha = 0.85; } } };
     const DET_IN = o.detailIn || 5500, DET_OUT = o.detailOut || 7500;   // カメラ高度(m)。ヒステリシスで往復のチラつきを防ぐ
@@ -42,7 +43,7 @@
       vertexShaderSource: 'in vec3 position3DHigh;in vec3 position3DLow;in vec2 st;in float batchId;out vec2 v_st;void main(){vec4 p=czm_computePosition();v_st=st;gl_Position=czm_modelViewProjectionRelativeToEye*p;}',
       fragmentShaderSource: 'in vec2 v_st;void main(){float s=v_st.x;vec3 a=vec3(0.56,0.60,0.71);vec3 b=vec3(0.56,0.83,1.0);vec3 c=vec3(1.0,0.71,0.33);vec3 col=s<0.5?mix(a,b,s*2.0):mix(b,c,(s-0.5)*2.0);out_FragColor=vec4(col*v_st.y,1.0);}',
       renderState: { depthTest: { enabled: true }, cull: { enabled: false } } });
-    function buildTile(ti, idx0, n, roof) {   // roof=true: 遠景LOD(屋根の4頂点だけ。壁なし。頂点処理を約1/5にする)
+    function buildTile(ti, idx0, n, roof, hid) {   // roof=true: 遠景LOD(屋根の4頂点だけ。壁なし。頂点処理を約1/5にする)
       const h = data.header, dv = data.dv, base = data.base + idx0 * 12; const tx = h.tiles[ti][0], tz = h.tiles[ti][1];
       const O = h.origin, rad = Math.PI / 180;
       const cxm = (tx + 0.5) * h.tileSize, czm = (tz + 0.5) * h.tileSize;
@@ -51,11 +52,14 @@
       const E = Cesium.Ellipsoid.WGS84, e2 = 1 - (E.minimumRadius * E.minimumRadius) / (E.maximumRadius * E.maximumRadius), sl = Math.sin(lat0 * rad), cl = Math.cos(lat0 * rad);
       const N = E.maximumRadius / Math.sqrt(1 - e2 * sl * sl), M = E.maximumRadius * (1 - e2) / Math.pow(1 - e2 * sl * sl, 1.5);
       const kE = (Math.PI / 180) * N * cl / (O.metersPerDegree * Math.cos(O.centerLat * rad)), kN = (Math.PI / 180) * M / O.metersPerDegree;
-      const vpb = roof ? 4 : 20, ipb = roof ? 6 : 30, pos = new Float64Array(n * vpb * 3), stt = new Float32Array(n * vpb * 2), idx = new Uint32Array(n * ipb);
+      const vpb = roof ? 4 : 20, ipb = roof ? 6 : 30; let pos = new Float64Array(n * vpb * 3), stt = new Float32Array(n * vpb * 2), idx = new Uint32Array(n * ipb);
       const QP = h.quant.pos, QS = h.quant.size, QH = h.quant.height; let vp = 0, vs = 0, ip = 0, vi = 0;
       const push = (e, nn, u, sx, sy) => { pos[vp++] = e; pos[vp++] = nn; pos[vp++] = u; stt[vs++] = sx; stt[vs++] = sy; return vi++; };
+      let kept = 0;
       for (let i = 0; i < n; i++) {
         const r = base + i * 12;
+        if (hid && hid.has(dv.getUint8(r + 11))) continue;   // 246: 公式LOD1が ready になった区の棟だけ除く(区単位のLOD代替。他区は残す)
+        kept++;
         const x = dv.getUint16(r, true) * QP - h.tileSize / 2, z = dv.getUint16(r + 2, true) * QP - h.tileSize / 2;   // タイル中心基準 [m]
         const w = dv.getUint16(r + 4, true) * QS / 2, d = dv.getUint16(r + 6, true) * QS / 2, hh = dv.getUint16(r + 8, true) * QH;
         const ang = dv.getUint8(r + 10) * Math.PI / 256; const ca = Math.cos(ang), sa = Math.sin(ang);
@@ -76,6 +80,8 @@
           idx[ip++] = b0; idx[ip++] = b0 + 1; idx[ip++] = b0 + 2; idx[ip++] = b0; idx[ip++] = b0 + 2; idx[ip++] = b0 + 3;
         }
       }
+      if (kept === 0) return null;
+      if (kept < n) { pos = pos.subarray(0, vp); stt = stt.subarray(0, vs); idx = idx.subarray(0, ip); }
       const geometry = new Cesium.Geometry({
         attributes: { position: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.DOUBLE, componentsPerAttribute: 3, values: pos }),
           st: new Cesium.GeometryAttribute({ componentDatatype: Cesium.ComponentDatatype.FLOAT, componentsPerAttribute: 2, values: stt }) },
@@ -121,6 +127,32 @@
       atlasLayer = scene.imageryLayers.addImageryProvider(prov); atlasLayer._lcOsaka24 = true; atlasLayer.show = !detail; st.atlas = { px: [W, H], metersPerPx: +(1 / sc).toFixed(2), drawn, rect: 'geographic(linear in znorth-neg-v1 local x/z)' };
       scene.imageryLayers.raiseToTop(atlasLayer); scene.requestRender();
     }
+    // ---- 246: 区単位の LOD 代替。タイル(1km格子)ごとの Primitive を、公式LOD1 が ready になった区の棟を除いて作り直す(他区の遠景は残す=24区のつながりを保つ)。
+    const tileWards = [], tileIdx0 = [], tileSlot = []; let hidIdx = new Set(), hidGen = 0; st.hiddenWards = []; st.rebuilds = 0;
+    function indexTileWards(ti, i0, n) { const s = new Set(), dv = data.dv; for (let i = 0; i < n; i++) s.add(dv.getUint8(data.base + (i0 + i) * 12 + 11)); tileWards[ti] = s; tileIdx0[ti] = i0; }
+    function dropTile(ti) { const sl = tileSlot[ti]; if (!sl) return; for (const p of [sl.p, sl.rp]) if (p) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } const a = prims.indexOf(p); if (a >= 0) prims.splice(a, 1); const b = roofPrims.indexOf(p); if (b >= 0) roofPrims.splice(b, 1); } tileSlot[ti] = null; }
+    function addTile(ti, i0, n) {
+      const hid = hidIdx.size ? hidIdx : null, sl = { p: null, rp: null };
+      const p = buildTile(ti, i0, n, false, hid); if (p) { p.show = !detail && !far; scene.primitives.add(p); prims.push(p); sl.p = p; }
+      if (FAR_LOD) { const rp = buildTile(ti, i0, n, true, hid); if (rp) { rp.show = !detail && far; scene.primitives.add(rp); roofPrims.push(rp); sl.rp = rp; } }
+      tileSlot[ti] = sl; st.prims = prims.length; st.roofPrims = roofPrims.length;
+    }
+    /** codes: 公式LOD1 が ready の区コード配列。変化した区を含むタイルだけ作り直す(数タイルずつ譲る)。 */
+    async function setHiddenWards(codes) {
+      if (!data || st.state !== 'ready') { pendingHide = codes; return; }
+      const next = new Set(); for (const c of codes) { const k = data.header.wards.indexOf(String(c)); if (k >= 0) next.add(k); }
+      const changed = new Set(); for (const k of next) if (!hidIdx.has(k)) changed.add(k); for (const k of hidIdx) if (!next.has(k)) changed.add(k);
+      if (!changed.size) return; hidIdx = next; st.hiddenWards = Array.from(next).map((k) => data.header.wards[k]); const my = ++hidGen;
+      let n = 0;
+      for (let ti = 0; ti < tileWards.length && !destroyed; ti++) {
+        let hit = false; for (const k of changed) if (tileWards[ti] && tileWards[ti].has(k)) { hit = true; break; } if (!hit) continue;
+        if (my !== hidGen) return;   // より新しい指定に置き換わった(新しい側が changed を再計算する)
+        dropTile(ti); addTile(ti, tileIdx0[ti], data.header.tiles[ti][2]); st.rebuilds++;
+        if (++n % 3 === 0) { scene.requestRender(); await new Promise((r) => setTimeout(r, 0)); }
+      }
+      applyShow(); scene.requestRender();
+    }
+    let pendingHide = null;
     // 1区の公式LOD1: 視野(カメラ直下付近)の区だけ読み込む。全域表示中は一切要求しない。
     function wardsNearCamera() {
       const h = data.header, O = h.origin, c = viewer.camera.positionCartographic, rad = Math.PI / 180; const camH = c.height;
@@ -188,17 +220,17 @@
         if (ATLAS) { await buildAtlas(); st.buildMs = Math.round(performance.now() - tb); st.state = 'ready'; st.readyMs = Math.round(performance.now() - T0); st.firstMs = st.readyMs; scene.requestRender(); say(); if (o.onReady) o.onReady(st); return; }
         // 主スレッドを固めないよう数タイルずつ作って描画へ返す
         for (let ti = 0; ti < h.tiles.length && !destroyed; ti++) {
-          const n = h.tiles[ti][2]; const p = buildTile(ti, i0, n); i0 += n; p.show = !detail && !far; scene.primitives.add(p); prims.push(p); st.prims = prims.length;
-          if (FAR_LOD) { const rp = buildTile(ti, i0 - n, n, true); rp.show = !detail && far; scene.primitives.add(rp); roofPrims.push(rp); st.roofPrims = roofPrims.length; }
+          const n = h.tiles[ti][2]; indexTileWards(ti, i0, n); addTile(ti, i0, n); i0 += n;
           if (st.firstMs === null) st.firstMs = Math.round(performance.now() - T0);
           if (ti % 6 === 5) { scene.requestRender(); await new Promise((r) => setTimeout(r, 0)); }
         }
         st.buildMs = Math.round(performance.now() - tb); st.state = 'ready'; st.readyMs = Math.round(performance.now() - T0); scene.requestRender(); say();
+        if (pendingHide) { const ph = pendingHide; pendingHide = null; setHiddenWards(ph); }
         if (o.onReady) o.onReady(st);
       } catch (e) { st.state = 'error'; st.error = String(e && e.message || e).slice(0, 160); say(); if (o.onFallback) o.onFallback(st.error); }
     })();
     function destroy() { destroyed = true; clearInterval(timer); handler.destroy(); if (atlasLayer) { try { scene.imageryLayers.remove(atlasLayer); } catch (e) { /* noop */ } } for (const p of prims.concat(roofPrims)) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } } bar.remove(); info.remove(); }
-    const api = { state: st, prims, setMode, tick, destroy, pickBuilding, isDetail: () => detail, roofPrims, refresh: () => { applyShow(); scene.requestRender(); }, bar, info };
+    const api = { state: st, prims, setMode, tick, destroy, pickBuilding, isDetail: () => detail, roofPrims, refresh: () => { applyShow(); scene.requestRender(); }, setHiddenWards, bar, info };
     root.__osaka24fast = api; return api;
   }
   root.Osaka24Fast = { mount, parse };

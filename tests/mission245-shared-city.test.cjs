@@ -19,7 +19,7 @@ test('checkOrigin: 本体 PROJ と一致する bin だけ受理し、原点/規�
 test('本体HTML: opt-in のときだけアダプタを読み込み、同一 viewer と PROJ を渡す。選択区の公式3D表示中は遠景を隠す', () => {
   const h = rd('mission37g-osaka-24ward-mvp.html');
   assert.match(h, /if \(q\.get\('sharedcity'\) === '1' \|\| q\.get\('supp'\) === '1'\)/);
-  assert.match(h, /LC245\.init\(\{ Cesium, viewer, PROJ, search: location\.search, suppress: \(\) => allSets\.size > 0 \}\)/);
+  assert.match(h, /LC245\.init\(\{ Cesium, viewer, PROJ, search: location\.search, suppress: \(\) => allSets\.size > 0,/);
   assert.equal((h.match(/new Cesium\.Viewer\(/g) || []).length, 1, '独立 Viewer を増やさない');
 });
 test('osaka24-fast.js: suppress フックで遠景/atlas を隠す(未指定なら従来動作)。fetch は bin のみ', () => {
@@ -34,5 +34,5 @@ test('補完ローダー: FileReader のみ・送信/保存なし・publishable=
 });
 test('E2E スクリプトが存在し主要シナリオ(既定/遠景/未接続/補完/両方)を含む', () => {
   const e = fs.readFileSync(path.resolve(__dirname, '../tools/cloud/e2e-shared-city.mjs'), 'utf8');
-  for (const k of ['A_noFlag_noAdapter', 'B_selectHidesOverview', 'B_roundTrip4', 'C_badOrigin', 'E_rejectsCountMismatch', 'F_bothOn_selectWorks']) assert.ok(e.includes(k), k);
+  for (const k of ['A_noFlag_noAdapter', 'B_selectHidesOwnWardOnly', 'B_roundTrip4', 'C_badOrigin', 'E_rejectsCountMismatch', 'F_bothOn_selectWorks']) assert.ok(e.includes(k), k);
 });

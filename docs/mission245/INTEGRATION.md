@@ -24,3 +24,8 @@
 - 合成fixture（空GLB・合成3000棟bin・合成補完6棟）で headless Chromium/SwiftShader の実ブラウザ E2E（`tools/cloud/e2e-shared-city.mjs`）: 既定/遠景/未接続3種/補完/両方ON、近景↔遠景4往復 等。実建物の描画証拠ではない。
 - SwiftShader の fps は 1〜2 で実GPUの値ではなく、A/B の優劣判定に使えない。
 - NOT_TESTED: 実データ、実GPU、遠景クリック(pick)の実イベント、実24区での位置整合（制御点照合は原点一致の検査のみ）、第41(f32/lazy)との組合せ、区境・道路河川との重なり。
+
+## Mission 246: 実データ接続CLIと区単位LOD代替
+- **区単位LOD代替**（`?sharedcity=1`）: 公式3D tileset が `tilesLoaded` になった区の棟だけを遠景から除き（該当1kmタイルを作り直し・数タイルずつ譲る）、他区の遠景は残す。以前は1区でも選ぶと遠景全体が消えていた。未ready の区は遠景を残すので白抜けを抑える。位置補正なし。`?atlas=1` は従来の全体抑止のまま。診断: `__lc245.state.shared.hiddenWards`、`__osaka24fast.state.{hiddenWards,rebuilds}`。
+- **実データ接続CLI**: `node tools/shared-city/osaka24-connect.mjs [--input all.jsonl] [--supp export.json] [--serve]`。既存JSONLを探索→`public/osaka24.bin`生成(再開可能)→検査(24区・原点一致・非合成)→補完export検査(未検査/不正は採用0)→本体URL表示。入力が無ければ必須ファイルと所在候補を出して終了(合成で代用しない・取得/再変換しない)。bin は `.gitignore` 済み。
+- 未実施: 実データでの実行(このCIに全市JSONLが無い)、第41段階(f32/lazy)の取り込み、実GPU比較。

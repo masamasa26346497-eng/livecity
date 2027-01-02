@@ -2203,7 +2203,9 @@
   //   本体の viewer をそのまま渡す(独立 Viewer なし)。選択区の公式3D(allSets)を表示中は遠景を隠して二重描画を避ける。詳細は mission245-shared-city.js。
   if (q.get('sharedcity') === '1' || q.get('supp') === '1') {
     const s245 = document.createElement('script'); s245.src = 'mission245-shared-city.js';
-    s245.onload = () => window.LC245.init({ Cesium, viewer, PROJ, search: location.search, suppress: () => allSets.size > 0 });
+    s245.onload = () => window.LC245.init({ Cesium, viewer, PROJ, search: location.search, suppress: () => allSets.size > 0,
+      // 246: 区単位のLOD代替。公式3D tileset が tilesLoaded になった区だけ遠景から除く(未ready/未選択の区の遠景は残す)
+      suppressWards: () => { const out = []; for (const [code, r] of allSets) if (r.entries && r.entries.some((e) => e.tileset && !e.tileset.isDestroyed() && e.tileset.tilesLoaded)) out.push(code); return out; } });
     s245.onerror = () => { console.warn('mission245-shared-city.js を読み込めません(従来表示のまま)'); };
     document.head.appendChild(s245);
   }

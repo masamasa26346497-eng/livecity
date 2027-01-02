@@ -83,10 +83,13 @@ try {
   await ev(`window.__lcWG.select('core')`);
   const sB = await waitFor(async () => { const s = await snap(); return s && (s.state === 'done' || s.state === 'failed') ? s : null; }, 90000);
   await sleep(1200);
-  result.checks.B_selectHidesOverview = !!sB && sB.loadedWards.length > 0 && (await ev('(() => { const f = __osaka24fast; return f.prims.concat(f.roofPrims).every(p => !p.show); })()'));
+  // 246: 区単位のLOD代替。公式3Dが ready の区だけ遠景から除き、他区の遠景(タイル)は残す。全体を一括で隠さない。
+  const hw = JSON.parse(await ev('JSON.stringify({h: __lc245.state.shared.hiddenWards || [], n: __osaka24fast.prims.length, r: __osaka24fast.state.rebuilds, total: __osaka24fast.state.tiles})'));
+  result.scenarios.B_hide = hw;
+  result.checks.B_selectHidesOwnWardOnly = !!sB && sB.loadedWards.length > 0 && hw.h.length > 0 && hw.h.every((c) => sB.loadedWards.includes(c)) && hw.h.length < 24 && hw.n > 0 && hw.r > 0;
   result.checks.B_selectNoOfficialRegression = !!sB && sB.state === 'done' && sB.net.wardsWithDetail.length > 0;
   await ev(`window.__lcWG.clear()`); await sleep(2500);
-  result.checks.B_clearRestoresOverview = await ev('(() => { const f = __osaka24fast; return f.prims.every(p => p.show) || f.roofPrims.every(p => p.show); })()');
+  result.checks.B_clearRestoresOverview = await ev('(() => { const f = __osaka24fast; return (__lc245.state.shared.hiddenWards || []).length === 0 && f.state.hiddenWards.length === 0 && f.prims.length > 0; })()');
   // 近景4往復: カメラ高度 2000m<->20000m を4回。簡略表示の show 切替が追随し、例外が出ない
   let rt = true; for (let i = 0; i < 4; i++) { for (const h of [2500, 20000]) { await ev(`__lc245.viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(135.5023, 34.668, ${h})}); __lc245.viewer.scene.requestRender(); 1`); await sleep(900); const det = await ev('__osaka24fast.isDetail()'); if (det !== (h < 5500)) rt = false; } }
   result.checks.B_roundTrip4 = rt;
@@ -129,7 +132,7 @@ try {
   await ev(`window.__lcWG.select('core')`);
   const sF = await waitFor(async () => { const s = await snap(); return s && (s.state === 'done' || s.state === 'failed') ? s : null; }, 90000);
   await sleep(1200);
-  result.checks.F_bothOn_selectWorks = !!sF && sF.state === 'done' && (await ev('__osaka24LocalOverlay.records().length')) === 6 && (await ev('(() => { const f = __osaka24fast; return f.prims.concat(f.roofPrims).every(p => !p.show); })()'));
+  result.checks.F_bothOn_selectWorks = !!sF && sF.state === 'done' && (await ev('__osaka24LocalOverlay.records().length')) === 6 && (await ev('__osaka24fast.state.hiddenWards.length > 0 && __osaka24fast.prims.length > 0'));
   result.scenarios.F = { probe: await probe(3000) }; await shot('F-both');
   result.checks.noPageErrors = result.console.filter((c) => !/Failed to load resource|favicon|net::ERR|GLB|glTF|towns24|未接続|HTTP 404|osaka24\.bin|missing\.bin|not a bin|bad-origin/i.test(c)).length === 0;
   result.consoleErrors = result.console.slice(0, 20);
