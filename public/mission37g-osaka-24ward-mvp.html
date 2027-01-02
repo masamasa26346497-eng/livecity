@@ -3364,9 +3364,9 @@
         try {
           const cn = $('ward-cov-note'); let sp = document.getElementById('lc257-off');
           if (cn && !sp) { sp = document.createElement('div'); sp.id = 'lc257-off'; sp.style.cssText = 'margin-top:4px;opacity:.85'; cn.parentNode.insertBefore(sp, cn.nextSibling); }
-          const upd = () => { const L = window.LC256; if (!L || !sp) return; const s = L.state(); if (!s.enabled) { sp.textContent = s.reason === 'not-started' ? '' : '公式LOD1: ' + s.reason; return; }
+          const upd = () => { const sh = window.__lc245 && window.__lc245.state && window.__lc245.state.shared; const binTxt = sh && sh.state === 'ready' && sh.count ? '遠景BIN登録 ' + fmt(sh.count) + ' 棟(登録数であり実描画数ではありません)。 ' : ''; const L = window.LC256; if (!L || !sp) return; if (binTxt && !(L.state().enabled)) { sp.textContent = binTxt; } const s = L.state(); if (!s.enabled) { sp.textContent = s.reason === 'not-started' ? '' : '公式LOD1: ' + s.reason; return; }
             const w = Object.values(s.wards); const n = (k) => w.filter((x) => x.state === k).length;
-            sp.textContent = '公式LOD1(PLATEAU): 取得済 ' + n('ready') + '区 / 読込中 ' + n('loading') + ' / 失敗 ' + n('failed') + ' / 表示中 ' + s.shown.length + '区（高度7km未満で近い区のみ。タイルの実描画数ではありません）'; };
+            sp.textContent = binTxt + '公式LOD1(PLATEAU): 取得済 ' + n('ready') + '区 / 読込中 ' + n('loading') + ' / 失敗 ' + n('failed') + ' / 表示中 ' + s.shown.length + '区（高度7km未満で近い区のみ。タイルの実描画数ではありません）'; };
           setInterval(upd, 3000); upd();
         } catch (e) { /* 表示補助のみ */ }
         return d;
