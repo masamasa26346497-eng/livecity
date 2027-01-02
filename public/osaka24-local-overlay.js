@@ -20,7 +20,7 @@
   var fin = function (v) { return typeof v === 'number' && isFinite(v); };
   var validRing = function (r) { return Array.isArray(r) && r.length >= 3 && r.every(function (p) { return Array.isArray(p) && fin(p[0]) && fin(p[1]); }); };
   function heightClass(b) {
-    if (!fin(b.h) || b.h <= 0) return 'unknown';
+    if (!fin(b.h) || b.h <= 0 || b.heightSource === 'unknown') return 'unknown';
     if (b.heightEstimated === false && b.heightSource && String(b.heightSource).indexOf('unverified') < 0) return 'measured';
     if (b.heightEstimated === true) return 'estimated';
     return 'unverified';

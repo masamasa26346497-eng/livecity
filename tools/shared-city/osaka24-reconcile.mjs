@@ -16,7 +16,7 @@ export function decodeRects(buf) {
   if (out.length !== n) throw new Error('header.count と実レコード数が不一致');
   return { header, rects: out };
 }
-const rectPoly = (r) => { const c = Math.cos(r.ang), s = Math.sin(r.ang), a = r.w / 2, b = r.d / 2;
+export const rectPoly = (r) => { const c = Math.cos(r.ang), s = Math.sin(r.ang), a = r.w / 2, b = r.d / 2;
   return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([x, z]) => [r.x + x * c - z * s, r.z + x * s + z * c]); };
 export const area = (p) => { let s = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) s += (p[j][0] * p[i][1] - p[i][0] * p[j][1]); return Math.abs(s) / 2; };
 // subject(任意多角形) を convex clip(凸多角形) で切る(Sutherland-Hodgman)。clip の向きは自動判定。
@@ -32,11 +32,11 @@ export function clipArea(subject, clip) {
   }
   return out.length >= 3 ? area(out) : 0;
 }
-const CELL = 50;
-function buildGrid(rects) { const g = new Map();
+export const CELL = 50;
+export function buildGrid(rects) { const g = new Map();
   rects.forEach((r, i) => { const rad = Math.hypot(r.w, r.d) / 2; for (let gx = Math.floor((r.x - rad) / CELL); gx <= Math.floor((r.x + rad) / CELL); gx++) for (let gz = Math.floor((r.z - rad) / CELL); gz <= Math.floor((r.z + rad) / CELL); gz++) { const k = gx + ',' + gz; (g.get(k) || g.set(k, []).get(k)).push(i); } });
   return g; }
-const candidates = (g, minX, maxX, minZ, maxZ) => { const s = new Set();
+export const candidates = (g, minX, maxX, minZ, maxZ) => { const s = new Set();
   for (let gx = Math.floor(minX / CELL); gx <= Math.floor(maxX / CELL); gx++) for (let gz = Math.floor(minZ / CELL); gz <= Math.floor(maxZ / CELL); gz++) for (const i of g.get(gx + ',' + gz) || []) s.add(i); return s; };
 
 // officials: [{id, fp, h, ward(code|null)}] → 集計
