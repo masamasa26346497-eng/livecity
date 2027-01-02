@@ -52,7 +52,7 @@ export function validate(root) {
     const sec = i < 0 ? '' : reg.slice(i);
     if (!sec) errors.push('ASSET_REGISTRY missing section 6 (Site/Library ledger)');
     for (const col of ['所在', '版', 'SHA-256', '検査結果', '公開可否', '採用区分', '再取得理由']) if (!sec.includes(col)) errors.push(`ASSET_REGISTRY §6 missing column: ${col}`);
-    for (const k of ['615,231', '16,073']) if (!sec.includes(k)) errors.push(`ASSET_REGISTRY §6 missing asset: ${k}`);
+    for (const k of ['615,231', '16,073', '0c7c8b54750c43925846c3b74d647915367ecfde20a0eee7a85bb7bed54a513d', '233b1faee9326d986c6446b3c411d564c2d392a791b1d431f38385cb6d13a8b7', 'plateau2025-converted', 'Mission248', '更新方法']) if (!sec.includes(k)) errors.push(`ASSET_REGISTRY §6 missing asset: ${k}`);
   }
   // 参照先パスの実在（`path` 形式で書かれた docs/ tools/ config/ tests/ 配下のみ）
   for (const [p, t] of Object.entries(docs)) {

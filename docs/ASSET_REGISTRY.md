@@ -53,12 +53,24 @@ kita, miyakojima, fukushima, konohana, chuo, nishi, minato, taisho, tennoji, nan
 > 実データ・原本は Git に置かない。ここには所在・版・ハッシュ・検査結果・公開可否・採用区分のみ。
 > 不明な欄は `unknown` と書く（埋めない・推測しない）。再取得/再生成の理由は「再取得理由」欄に必ず記録する。
 > 採用区分: `adopted`（正式採用） / `not-adopted`（未採用・昇格禁止） / `unknown`。
+> 検査結果は **ChatGPT側現物確認**（所有者側がSite/Libraryから回収し検査。2027-01-02）と **Claude CI側**（実データ描画・位置・性能・権利）を区別して書く。後者は現状すべて未実施。
 
 | 資産 | 所在 | 版 | SHA-256 | 検査結果 | 公開可否 | 採用区分 | 再取得理由 |
 |---|---|---|---|---|---|---|---|
-| 既存軽量BIN（615,231棟） | unknown（所有者側で回収済みと報告。`public/osaka24.bin` は git 管理外の配置先） | unknown | unknown | 未検査（実データ検査は未実施） | unknown（PLATEAU 権利 unknown。未承認公開禁止） | unknown | 再生成禁止（回収済み） |
-| 未採用補完候補（16,073件） | unknown（`Osaka24-Candidates.json` 形式 `livecity-supplement-export-v1` の可能性。未確認） | unknown | unknown | 未検査 | 不可（publishable=false） | not-adopted | 再生成禁止（回収済み）。昇格しない |
-| 公式3D Tiles / LOD2（24区統合 942.2MiB） | private repo `masamasa26346497-eng/livecity-3d-data` tag `plateau2025-converted`（§1） | plateau2025 系 | unknown | missingContent=0（run 43425976639、Issue #64 由来） | unknown | unknown | — |
+| 既存軽量BIN（615,231棟） | 既存ChatGPT Site `Live City｜大阪市24区 3Dマップ` 保存版v4 の source（source SHA `c37053548833b73314ac9c878ef609227770f8c2`）内 `dist/osaka24.bin`。Git管理外（`public/osaka24.bin` は配置先のみ） | O24B v1、座標 `znorth-neg-v1`（原点 lat34.604208 lon135.52502 mpd111320）。7,389,159 bytes、24区、285タイル、synthetic=false。PLATEAU2025大阪市建築物加工の回転矩形近似（公式詳細3Dではない） | `0c7c8b54750c43925846c3b74d647915367ecfde20a0eee7a85bb7bed54a513d` | ChatGPT側現物確認済（2027-01-02、既存Site sourceから回収、ヘッダ/件数/容量/SHA検査）。**Claude CI側: 実データ描画・位置/性能・権利確認は未実施** | 新規公開不可（既存配信のアクセス権は維持。許諾審査は別途） | unknown（遠景用の既存資産。正式採用の判定は24区実機検収後） | 再生成禁止（回収済み） |
+| 未採用補完候補（16,073件） | Library `/LiveCity/Osaka24-Candidates.json`。Git/Artifact/Preview/外部送信不可 | schema `livecity-supplement-export-v1`、14,332,214 bytes、4,323タイル、screened=true、license=unknown | `233b1faee9326d986c6446b3c411d564c2d392a791b1d431f38385cb6d13a8b7` | ChatGPT側現物確認済（2027-01-02、Libraryから回収。JSON解析・件数/ID重複0・タイル件数一致・manifest verify.ok=true）。非公開端末内検収のみ。**Claude CI側: 未実施**。18,127 は先行候補集計であり本資産とは別 | 不可（publishable=false、許諾未確認） | not-adopted（正式採用0） | 再生成禁止（回収済み）。昇格しない |
+| 公式3D Tiles / LOD2（24区統合 942.2MiB） | 所在候補: private repo `masamasa26346497-eng/livecity-3d-data` tag `plateau2025-converted`（§1）。**実体は未確認**（新規取得/再生成しない） | plateau2025 系 | unknown | missingContent=0（run 43425976639、Issue #64 由来。今回未再確認） | unknown | unknown | — |
 | 座標原点正本 | `data/buildings/coordinate-origin-status.md`、原点 34.604208 / 135.52502 / 111320、規約 `znorth-neg-v1` | — | — | `docs/mission245/INTEGRATION.md` の照合仕様 | 公開可（リポジトリ内） | adopted | — |
 | 遠景BIN生成ツール | `tools/shared-city/osaka24-fast-pack.mjs`、接続CLI `osaka24-connect.mjs` | Mission245/246 | — | 合成E2Eのみ | 公開可（コードのみ） | adopted | — |
 | 既存CI資産（QA workflow 群） | `.github/workflows/`（mission*.yml）。QA修正は `mission152-lod2-parallel` cbd5353 / cf66614（HANDOFF §1b） | — | — | 修正後の実ブラウザ run は未確認 | — | unknown | — |
+
+### 6.1 未解決リスク（完了扱いにしない）
+- **Mission248（PR74 `0b40bb7`）**: コード修正済みだが、既定で遠景の一括抑止をやめたため**二重描画リスクが残る**。ID/coverage 単位の置換は**未実装**。区単位抑止は opt-in（`o24hide=ward`）。状態: implemented_unverified。
+- 実データ描画・位置精度・fps・権利確認（Claude CI側）: すべて未実施。
+
+### 6.2 台帳の更新方法
+1. 更新前に §6 の該当行を読み、再取得/再生成が本当に必要か確認する（必要なら「再取得理由」に日付・理由を追記）。
+2. 資産を回収・検査したら、所在・版・SHA-256・検査結果を**その行に追記**する。過去の値は消さず、変更時は日付と証拠（run/commit/報告元）を添える。
+3. 確認主体（ChatGPT側現物確認 / Claude CI側 / 所有者報告）を必ず書き分ける。未検査は `unknown` または「未実施」と書く。
+4. 公開可否は許諾が確認できるまで「不可」または `unknown`。`adopted` は明示の検査合格と実機検収後のみ。
+5. 実データ・Secrets の値は記載しない。変更後は `npm run docs:validate-handoff` と `node --test tests/handoff-docs.test.js` を実行する。
