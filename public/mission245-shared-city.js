@@ -55,7 +55,18 @@
     /** 248: 「建物が欠ける」原因の切り分け用(実データ不足/変換/配信/描画を分ける)。診断コピー用に JSON 化可能 */
     api.diagnose = function () { var F = api.fast, fs = F && F.state || {}, cam = null;
       try { cam = Math.round(o.viewer.camera.positionCartographic.height); } catch (e) { /* noop */ }
-      return { schema: 'livecity.shared.diagnose/1', shared: { state: st.shared.state, count: st.shared.count, tiles: st.shared.tiles, error: st.shared.error, rejected: st.shared.rejected || null, synthetic: st.shared.synthetic || false },
+      var cp = null, wb = null, hdr = null; try { var c = o.viewer.camera.positionCartographic; cp = { lon: +(c.longitude * 180 / Math.PI).toFixed(5), lat: +(c.latitude * 180 / Math.PI).toFixed(5), h: Math.round(c.height), pitchDeg: +(o.viewer.camera.pitch * 180 / Math.PI).toFixed(1) }; } catch (e) { /* noop */ }
+      try { hdr = F && F.data && F.data.header; } catch (e) { /* noop */ }
+      var fl = root.location ? root.location.search : '';   // 249: 旧URLからフラグが落ちていないか
+      var flags = {}; ['lod2', 'lod2ov', 'wardgroups', 'sharedcity', 'sharedlocal', 'supp', 'o24hide', 'nobuiltin', 'ext45'].forEach(function (k) { flags[k] = new RegExp('[?&]' + k + '(=|&|$)').test(fl); });
+      var wardBin = null; if (hdr && hdr.wardBBox) { wardBin = {}; Object.keys(hdr.wardBBox).forEach(function (k) { wardBin[k] = hdr.wardBBox[k].n; }); }
+      var focus = { 27127: '北区', 27128: '中央区' };
+      var off = o.officialState ? o.officialState() : null;
+      var a249 = { schema: 'livecity.area.diagnose/249', camera: cp, flags: flags,
+        note: 'binHeaderCount=binの既知件数。描画棟数(visiblePrims/prims)とは別。候補の区分は未実施(元輪郭が無いため推測で分類しない)',
+        focus: Object.keys(focus).map(function (k) { return { code: k, name: focus[k], binHeaderCount: wardBin ? (wardBin[k] === undefined ? null : wardBin[k]) : null, hiddenInFar: (fs.hiddenWards || []).indexOf(k) >= 0, official: off ? (off[k] || 'なし(未マウント)') : null }; }),
+        binHeaderTotal: hdr ? hdr.count : null, wardBinCounts: wardBin };
+      return { a249: a249, schema: 'livecity.shared.diagnose/1', shared: { state: st.shared.state, count: st.shared.count, tiles: st.shared.tiles, error: st.shared.error, rejected: st.shared.rejected || null, synthetic: st.shared.synthetic || false },
         render: { mode: fs.mode, hideInDetail: fs.hideInDetail, far: fs.farLod || false, prims: F ? F.prims.length : 0, roofPrims: F ? F.roofPrims.length : 0, visiblePrims: F ? F.prims.filter(function (p) { return p.show; }).length + F.roofPrims.filter(function (p) { return p.show; }).length : 0, rebuilds: fs.rebuilds || 0, hiddenWards: fs.hiddenWards || [], detailIn: 5500, detailOut: 7500, cameraHeightM: cam },
         official: o.officialState ? o.officialState() : null,
         supp: { state: st.supp.state, error: st.supp.error, adopted: 0, note: '補完候補は未採用・ライセンス未確認。LODに連動して隠さない' },

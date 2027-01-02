@@ -232,7 +232,7 @@
       } catch (e) { st.state = 'error'; st.error = String(e && e.message || e).slice(0, 160); say(); if (o.onFallback) o.onFallback(st.error); }
     })();
     function destroy() { destroyed = true; clearInterval(timer); handler.destroy(); if (atlasLayer) { try { scene.imageryLayers.remove(atlasLayer); } catch (e) { /* noop */ } } for (const p of prims.concat(roofPrims)) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } } bar.remove(); info.remove(); }
-    const api = { state: st, prims, setMode, tick, destroy, pickBuilding, isDetail: () => detail, roofPrims, refresh: () => { applyShow(); scene.requestRender(); }, setHiddenWards, bar, info };
+    const api = { state: st, prims, setMode, tick, destroy, pickBuilding, isDetail: () => detail, roofPrims, refresh: () => { applyShow(); scene.requestRender(); }, setHiddenWards, bar, info, get data() { return data; } };
     root.__osaka24fast = api; return api;
   }
   root.Osaka24Fast = { mount, parse };

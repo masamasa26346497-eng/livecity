@@ -42,3 +42,8 @@
 - 診断: `copy(JSON.stringify(__lc245.diagnose()))` — bin の状態/件数、描画(prim数・可視数・高度)、区ごとの公式tileset読込状況、補完(未採用・LOD非連動)。
 - 補完候補(16,073件)はLODに連動して隠れない(`osaka24-local-overlay.js`は高度判定なし)。未採用・ライセンス未確認のまま。
 - 未検証: 実データ(615,231棟)・実GPU。建物IDでの精密置換は未実装(長期課題)。
+
+## Mission 249（北区27127・中央区27128 の欠落診断）
+- `copy(JSON.stringify(__lc245.diagnose().a249))` で、カメラ(lon/lat/高度/pitch)、URLフラグ(lod2/lod2ov/wardgroups/sharedcity/sharedlocal/supp/o24hide)、区別のbin既知件数(ヘッダ値。描画棟数とは別)、遠景で隠れているか、公式tilesetのloaded を取得できる。
+- 候補16,073件の区分・元GML coverage・#77台帳との照合は未実施(元輪郭・台帳がCIに無い)。推測で棟を消す/採用することはしない。欠落座標(診断のカメラ位置)から絞り込み、許諾済み実データの差分補完は #77 へ引継ぎ提案。
+- 実データ・実GPUでの欠落解消は未確認。
