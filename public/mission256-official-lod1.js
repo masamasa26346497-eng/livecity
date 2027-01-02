@@ -43,27 +43,32 @@
   var api = { state: function () { return JSON.parse(JSON.stringify(st)); },
     wards: WARDS.map(function (w) { return { code: w[0], name: w[1], url: w[2] }; }),
     loadedWards: function () { var o = []; for (var c in sets) { var t = sets[c]; if (t && !t.isDestroyed() && t.show && t.tilesLoaded) o.push(c); } return o; },
-    officialState: function () { var o = {}; for (var c in st.wards) o[c] = { state: st.wards[c].state, shown: st.wards[c].shown, tilesLoaded: st.wards[c].tilesLoaded }; return o; } };
+    officialState: function () { var o = {}; for (var c in st.wards) o[c] = { state: st.wards[c].state, shown: st.wards[c].shown, tilesLoaded: st.wards[c].tilesLoaded, tileErrors: st.wards[c].tileErrors || 0, tries: st.wards[c].tries || 0 }; return o; } };
   window.LC256 = api;
 
   function extHasWards() {
     var p = window.__lcIdx ? window.__lcIdx() : fetch('ext-3dtiles/index.json').then(function (r) { return r.ok ? r.json() : null; });
-    return Promise.resolve(p).then(function (j) { return !!(j && Array.isArray(j.wards) && j.wards.length); }).catch(function () { return false; });
+    return Promise.resolve(p).then(function (j) { var c = {}; if (j && Array.isArray(j.wards)) j.wards.forEach(function (w) { if (w && /^[0-9]{5}$/.test(String(w.code))) c[w.code] = 1; }); return c; }).catch(function () { return {}; });
   }
 
   api.init = function (o) {
     var Cesium = o.Cesium, viewer = o.viewer, q = new URLSearchParams(o.search != null ? o.search : location.search);
     var force = q.get('official');
     if (force === '0') { st.reason = 'disabled(?official=0)'; return; }
-    (force === '1' ? Promise.resolve(false) : extHasWards()).then(function (hasExt) {
-      if (hasExt) { st.enabled = false; st.reason = 'ext-3dtiles の区を優先(重複しない)'; return; }
-      st.enabled = true; st.reason = force === '1' ? 'forced' : 'ext-3dtiles に区なし → 公式LOD1へ接続';
-      run(Cesium, viewer);
+    (force === '1' ? Promise.resolve({}) : extHasWards()).then(function (ext) {
+      // Mission257: 区単位。ext-3dtiles に有効な区はそちらを優先(重複しない)、無い区だけ公式LOD1で補う。
+      var skip = WARDS.filter(function (w) { return ext[w[0]]; }).map(function (w) { return w[0]; });
+      skip.forEach(function (c) { st.wards[c].state = 'ext-priority'; });
+      st.extWards = skip;
+      var rest = WARDS.filter(function (w) { return !ext[w[0]]; });
+      if (!rest.length) { st.enabled = false; st.reason = 'ext-3dtiles が全24区を提供(重複しない)'; return; }
+      st.enabled = true; st.reason = force === '1' ? 'forced' : (skip.length ? 'ext-3dtiles 未提供の ' + rest.length + ' 区のみ公式LOD1で補完' : 'ext-3dtiles に区なし → 公式LOD1へ接続');
+      run(Cesium, viewer, rest);
     });
   };
 
-  function run(Cesium, viewer) {
-    var scene = viewer.scene, pending = WARDS.slice(), active = 0, stopped = false;
+  function run(Cesium, viewer, list) {
+    var scene = viewer.scene, pending = list.slice(), active = 0, stopped = false;
     function camH() { try { return viewer.camera.positionCartographic.height; } catch (e) { return 1e9; } }
     function pump() {
       if (stopped || camH() > MAXH) return;
@@ -75,10 +80,11 @@
       Cesium.Cesium3DTileset.fromUrl(w[2], { maximumScreenSpaceError: 16, cacheBytes: 128 * 1048576, maximumCacheOverflowBytes: 64 * 1048576 }).then(function (ts) {
         ts.show = false; ts.style = new Cesium.Cesium3DTileStyle({ color: "color('#d9dde4')" }); ts._lc256 = code;
         scene.primitives.add(ts); sets[code] = ts; rec.state = 'ready';
+        ts.tileFailed.addEventListener(function (e) { rec.tileErrors = (rec.tileErrors || 0) + 1; rec.lastTileError = String((e && e.message) || '').slice(0, 120); });
         ts.allTilesLoaded.addEventListener(function () { rec.tilesLoaded = true; });
         ts.loadProgress.addEventListener(function (n, p) { if (n + p > 0) rec.tilesLoaded = false; });
       }).catch(function (e) {
-        rec.state = 'failed'; rec.error = String((e && e.message) || e).slice(0, 160); st.errors++;   // BIN は残る。未ロードを表示済みにしない
+        rec.state = 'failed'; rec.tries = (rec.tries || 0) + 1; if (rec.tries < 3) setTimeout(function () { if (rec.state === 'failed') { rec.state = 'idle'; pending.push(w); } }, 5000 * rec.tries); rec.error = String((e && e.message) || e).slice(0, 160); st.errors++;   // BIN は残る。未ロードを表示済みにしない
       }).then(function () { active--; sync(); pump(); });
     }
     function sync() {

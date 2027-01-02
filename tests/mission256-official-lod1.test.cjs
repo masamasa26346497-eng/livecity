@@ -10,7 +10,7 @@ test('24区・URL は PLATEAU 公式配信 lod1 のみ', () => {
   for (const w of L.wards) assert.ok(w.url.includes('_' + w.code + '_'));
 });
 test('ext に区があれば無効・?official=0 で無効', async () => {
-  const w = {}; new Function('window', 'fetch', src)(w, () => Promise.resolve({ ok: true, json: () => ({ wards: [{ ward: 'kita' }] }) }));
+  const w = {}; new Function('window', 'fetch', src)(w, () => Promise.resolve({ ok: true, json: () => ({ wards: ['27102','27103','27104','27106','27107','27108','27109','27111','27113','27114','27115','27116','27117','27118','27119','27120','27121','27122','27123','27124','27125','27126','27127','27128'].map((code) => ({ code })) }) }));
   w.LC256.init({ Cesium: {}, viewer: {}, search: '' }); await new Promise((r) => setTimeout(r, 20));
   assert.equal(w.LC256.state().enabled, false);
   const w2 = load(); w2.init({ Cesium: {}, viewer: {}, search: '?official=0' }); assert.match(w2.state().reason, /disabled/);
@@ -21,7 +21,7 @@ test('ext 無し→有効化・fromUrl 失敗でも BIN を消さず failed を�
   const Cesium = { Cartesian3: { distance: (a, b) => Math.abs(a - b) }, Cesium3DTileStyle: function () {},
     Cesium3DTileset: { fromUrl: (url) => { calls.push(url); if (url.includes('27106')) return Promise.reject(new Error('404'));
       const c = url.includes('27127') ? 0 : 1e6; const ev = { addEventListener() {} };
-      return Promise.resolve({ boundingSphere: { center: c, radius: 1000 }, show: true, isDestroyed: () => false, allTilesLoaded: ev, loadProgress: ev }); } } };
+      return Promise.resolve({ boundingSphere: { center: c, radius: 1000 }, show: true, isDestroyed: () => false, allTilesLoaded: ev, tileFailed: ev, loadProgress: ev }); } } };
   const viewer = { camera: { positionCartographic: { height: 1500 }, positionWC: 0, moveEnd: { addEventListener() {} }, changed: { addEventListener() {} } },
     scene: { primitives: { add: (t) => added.push(t) }, requestRender() {} } };
   w.LC256.init({ Cesium, viewer, search: '' }); await new Promise((r) => setTimeout(r, 300));
@@ -33,4 +33,10 @@ test('ext 無し→有効化・fromUrl 失敗でも BIN を消さず failed を�
 test('HTML 配線: 既定で読込・?official=0 で除外・o24hide へ合流', () => {
   assert.ok(html.includes("mission256-official-lod1.js") && html.includes("q.get('official') !== '0'"));
   assert.ok(html.includes('window.LC256.loadedWards()'));
+});
+
+test('257: ext が一部の区だけ提供 → その区は ext 優先、残りだけ公式で補う', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/mission256-official-lod1.js'), 'utf8');
+  assert.ok(/ext-priority/.test(src) && /run\(Cesium, viewer, rest\)/.test(src));
+  assert.ok(!/return !!\(j && Array\.isArray\(j\.wards\) && j\.wards\.length\)/.test(src));
 });
