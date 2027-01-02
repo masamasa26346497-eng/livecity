@@ -24,7 +24,7 @@ test('本体HTML: opt-in のときだけアダプタを読み込み、同一 vie
 });
 test('osaka24-fast.js: suppress フックで遠景/atlas を隠す(未指定なら従来動作)。fetch は bin のみ', () => {
   const f = rd('osaka24-fast.js');
-  assert.match(f, /o\.suppress && o\.suppress\(\)/); assert.match(f, /!detail && !far && !sup/); assert.match(f, /refresh:/);
+  assert.match(f, /o\.suppress && o\.suppress\(\)/); assert.match(f, /!hd\(\) && !far && !sup/); assert.match(f, /refresh:/);
   assert.equal((f.match(/fetch\(/g) || []).length, 1);
 });
 test('補完ローダー: FileReader のみ・送信/保存なし・publishable=false/znorth-neg-v1 以外を拒否', () => {
@@ -35,4 +35,10 @@ test('補完ローダー: FileReader のみ・送信/保存なし・publishable=
 test('E2E スクリプトが存在し主要シナリオ(既定/遠景/未接続/補完/両方)を含む', () => {
   const e = fs.readFileSync(path.resolve(__dirname, '../tools/cloud/e2e-shared-city.mjs'), 'utf8');
   for (const k of ['A_noFlag_noAdapter', 'B_selectHidesOwnWardOnly', 'B_roundTrip4', 'C_badOrigin', 'E_rejectsCountMismatch', 'F_bothOn_selectWorks']) assert.ok(e.includes(k), k);
+});
+test('248: 統合経路(o.core無し)は近景でも遠景を隠さない・区単位抑止は opt-in(o24hide=ward)・診断を公開', () => {
+  const f = rd('osaka24-fast.js'), h = rd('mission37g-osaka-24ward-mvp.html'), s = rd('mission245-shared-city.js');
+  assert.match(f, /HIDE_IN_DETAIL = !!o\.core/); assert.match(f, /const hd = \(\) => detail && HIDE_IN_DETAIL/);
+  assert.match(h, /q\.get\('o24hide'\) !== 'ward'\) return out/); assert.match(h, /r\.entries\.every\(/);
+  assert.match(s, /api\.diagnose = function/); assert.match(s, /livecity\.shared\.diagnose\/1/);
 });

@@ -27,13 +27,15 @@
       bar.style.display = bar.textContent ? '' : 'none'; };
     say();
     const prims = []; let data = null, destroyed = false, detail = false;
+    // 248: 独立ローダー(o.core)が無い統合経路では、近景(detail)でも遠景を隠さない(公式詳細が未選択/ロード中/失敗でも白抜けにしない)。o.core がある従来経路のみ detail で隠す。
+    const HIDE_IN_DETAIL = !!o.core; st.hideInDetail = HIDE_IN_DETAIL; const hd = () => detail && HIDE_IN_DETAIL;
     const FAR_LOD = ATLAS ? false : o.farLod !== undefined ? !!o.farLod : !(typeof location !== 'undefined' && /[?&]fastlod=0/.test(location.search));   // 試験用 ?fastlod=0 で無効化
     const FAR_IN = o.farIn || 16000, FAR_OUT = o.farOut || 12000; let far = false; const roofPrims = [];
     // ?atlas=1: 60万棟でも geometry を作らず、bin の回転矩形を Canvas へ1回描画して地表(地理座標)に貼る遠景(平面近似)。拡大で従来の公式詳細3D。
     let atlasLayer = null;
     const applyShow = () => { const sup = o.suppressWards ? false : !!(o.suppress && o.suppress());   // 246: suppressWards 指定時は区単位(rebuild)で隠すので全体抑止しない
         // 245: 本体が選択区の公式3Dを表示中は遠景を隠して二重描画を避ける(本体側フック。未指定なら従来動作)
-      for (const p of prims) p.show = !detail && !far && !sup; for (const p of roofPrims) p.show = !detail && far && !sup;
+      for (const p of prims) p.show = !hd() && !far && !sup; for (const p of roofPrims) p.show = !hd() && far && !sup;
       if (atlasLayer) { if (sup) { atlasLayer.show = false; } else if (!detail) { atlasLayer.show = true; atlasLayer.alpha = 1; } else { atlasLayer._lcHold = true; atlasLayer.alpha = 0.85; } } };
     const DET_IN = o.detailIn || 5500, DET_OUT = o.detailOut || 7500;   // カメラ高度(m)。ヒステリシスで往復のチラつきを防ぐ
     const baseH = Number(o.baseHeight || 0);
@@ -133,8 +135,8 @@
     function dropTile(ti) { const sl = tileSlot[ti]; if (!sl) return; for (const p of [sl.p, sl.rp]) if (p) { try { scene.primitives.remove(p); } catch (e) { /* noop */ } const a = prims.indexOf(p); if (a >= 0) prims.splice(a, 1); const b = roofPrims.indexOf(p); if (b >= 0) roofPrims.splice(b, 1); } tileSlot[ti] = null; }
     function addTile(ti, i0, n) {
       const hid = hidIdx.size ? hidIdx : null, sl = { p: null, rp: null };
-      const p = buildTile(ti, i0, n, false, hid); if (p) { p.show = !detail && !far; scene.primitives.add(p); prims.push(p); sl.p = p; }
-      if (FAR_LOD) { const rp = buildTile(ti, i0, n, true, hid); if (rp) { rp.show = !detail && far; scene.primitives.add(rp); roofPrims.push(rp); sl.rp = rp; } }
+      const p = buildTile(ti, i0, n, false, hid); if (p) { p.show = !hd() && !far; scene.primitives.add(p); prims.push(p); sl.p = p; }
+      if (FAR_LOD) { const rp = buildTile(ti, i0, n, true, hid); if (rp) { rp.show = !hd() && far; scene.primitives.add(rp); roofPrims.push(rp); sl.rp = rp; } }
       tileSlot[ti] = sl; st.prims = prims.length; st.roofPrims = roofPrims.length;
     }
     /** codes: 公式LOD1 が ready の区コード配列。変化した区を含むタイルだけ作り直す(数タイルずつ譲る)。 */
@@ -173,7 +175,7 @@
     function tick() {
       if (destroyed || st.state !== 'ready') return;
       const hgt = viewer.camera.positionCartographic.height;
-      if (FAR_LOD && !detail) { const nf = far ? hgt > FAR_OUT : hgt > FAR_IN; if (nf !== far) { far = nf; st.farLod = far; applyShow(); scene.requestRender(); } }
+      if (FAR_LOD && !hd()) { const nf = far ? hgt > FAR_OUT : hgt > FAR_IN; if (nf !== far) { far = nf; st.farLod = far; applyShow(); scene.requestRender(); } }
       if (atlasLayer) { const L = scene.imageryLayers; if (L.indexOf(atlasLayer) < L.length - 1) L.raiseToTop(atlasLayer);
         if (detail) { const ts = o.core ? Object.values(o.core.tsets) : []; const done = ts.length > 0 && ts.every((t) => t.tilesLoaded);   // 詳細読込中は遠景を残して白抜けを防ぎ、読込完了で隠す
           if (done) { atlasLayer.show = false; } else { atlasLayer.show = true; atlasLayer.alpha = 0.85; atlasLayer._lcHold = true; scene.requestRender(); } } }

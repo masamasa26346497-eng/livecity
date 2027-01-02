@@ -72,7 +72,7 @@ try {
   result.checks.A_noFlag_noAdapter = (await ev('typeof window.__lc245')) === 'undefined' && (await ev('!document.getElementById("o24fast")')) && bins().length === 0 && !REQS.some((u) => /osaka24|mission245/.test(u));
   result.scenarios.A = { probe: await probe(3000) }; await shot('A-default');
   // B) sharedcity=1(合成bin): 同一 viewer に重なる。選択区の公式3D表示中は隠す・解除で戻る
-  await open('&sharedcity=1', 'B');
+  await open('&sharedcity=1&o24hide=ward', 'B');
   const b1 = await waitFor(() => ev('window.__lc245 && __lc245.state.shared.state').then((s) => (s === 'ready' || s === 'error' ? s : null)), 60000);
   result.checks.B_ready = b1 === 'ready' && (await ev('__lc245.state.shared.count')) === 3000 && (await ev('__lc245.state.shared.originCheck')) === 'ok';
   result.checks.B_oneBinRequest = bins().length === 1;
@@ -90,8 +90,18 @@ try {
   result.checks.B_selectNoOfficialRegression = !!sB && sB.state === 'done' && sB.net.wardsWithDetail.length > 0;
   await ev(`window.__lcWG.clear()`); await sleep(2500);
   result.checks.B_clearRestoresOverview = await ev('(() => { const f = __osaka24fast; return (__lc245.state.shared.hiddenWards || []).length === 0 && f.state.hiddenWards.length === 0 && f.prims.length > 0; })()');
+  // 248: 既定(区単位抑止なし)。公式3D ready でも遠景は隠さず(建物欠け防止)、診断に状態が出る
+  await open('&sharedcity=1', 'B248');
+  await waitFor(() => ev('window.__lc245 && __lc245.state.shared.state').then((s) => (s === 'ready' ? s : null)), 60000);
+  await ev(`window.__lcWG.select('core')`); await waitFor(async () => { const s = await snap(); return s && (s.state === 'done' || s.state === 'failed') ? s : null; }, 90000); await sleep(1500);
+  await ev(`__lc245.viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(135.5023, 34.668, 2500)}); __lc245.viewer.scene.requestRender(); 1`); await sleep(1200);
+  const d248 = JSON.parse(await ev('JSON.stringify(__lc245.diagnose())'));
+  result.scenarios.B248 = d248;
+  result.checks.B248_defaultKeepsOverviewInDetail = d248.schema === 'livecity.shared.diagnose/1' && d248.render.hiddenWards.length === 0 && d248.render.visiblePrims > 0 && d248.render.cameraHeightM < 5500 && d248.hideMode.indexOf('none') === 0;
+  await open('&sharedcity=1&o24hide=ward', 'B');
+  await waitFor(() => ev('window.__lc245 && __lc245.state.shared.state').then((s) => (s === 'ready' ? s : null)), 60000);
   // 近景4往復: カメラ高度 2000m<->20000m を4回。簡略表示の show 切替が追随し、例外が出ない
-  let rt = true; for (let i = 0; i < 4; i++) { for (const h of [2500, 20000]) { await ev(`__lc245.viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(135.5023, 34.668, ${h})}); __lc245.viewer.scene.requestRender(); 1`); await sleep(900); const det = await ev('__osaka24fast.isDetail()'); if (det !== (h < 5500)) rt = false; } }
+  let rt = true; for (let i = 0; i < 4; i++) { for (const h of [2500, 20000]) { await ev(`__lc245.viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(135.5023, 34.668, ${h})}); __lc245.viewer.scene.requestRender(); 1`); await sleep(900); const det = await ev('__osaka24fast.isDetail()'); if (det !== (h < 5500)) rt = false; if (!(await ev('(() => { const f = __osaka24fast; return f.prims.concat(f.roofPrims).some(p => p.show); })()'))) rt = false; /* 248: 近景でも遠景が残る */ } }
   result.checks.B_roundTrip4 = rt;
   // C) bin 404 / 壊れた bin / 原点不一致: 何も追加せず未接続を明示・本体は正常
   for (const [tag, bin, want] of [['C_missing', './missing.bin', /HTTP 404/], ['C_broken', './broken.bin', /./], ['C_badOrigin', './bad-origin.bin', /原点/]]) {
@@ -126,7 +136,7 @@ try {
   await ev(`__osaka24LocalOverlay.loadText(${JSON.stringify(mkDoc({ manifest: { schema: 'livecity-supplement-layer-v1', layer: 'supplement', coordinateConvention: 'znorth-neg-v1', publishable: false, counts: { buildings: 5 } } }))})`); await sleep(800);
   result.checks.E_rejectsCountMismatch = (await ev('__osaka24LocalOverlay.records().length')) === 0;
   // F) 両方ON + 選択: 既存の公式3D・補完・遠景が共存し main の group 選択が壊れない
-  await open('&sharedcity=1&supp=1', 'F');
+  await open('&sharedcity=1&supp=1&o24hide=ward', 'F');
   await waitFor(() => ev('__lc245 && __lc245.state.shared.state === "ready" && !!window.__osaka24LocalOverlay'), 60000);
   await ev(`__osaka24LocalOverlay.loadText(${JSON.stringify(mkDoc())})`); await waitFor(() => ev('__osaka24LocalOverlay.state.state').then((s) => (s === 'ready' ? s : null)), 60000);
   await ev(`window.__lcWG.select('core')`);
@@ -145,7 +155,7 @@ try {
   result.checks.G_noFileNoFetch = (await ev('__lc245.state.shared.state')) === 'awaiting-file' && bins().length === 0 && !(await ev('!!window.__osaka24fast'));
   await pick('#lc247-file', fBin); await sleep(1500);
   result.checks.G_rejectsSyntheticWithoutFlag = /合成/.test(await ev('__lc245.state.shared.rejected || ""')) && !(await ev('!!window.__osaka24fast'));
-  await open('&sharedcity=1&sharedlocal=1&allowsynth=1', 'G');
+  await open('&sharedcity=1&sharedlocal=1&allowsynth=1&o24hide=ward', 'G');
   await waitFor(() => ev('!!window.__lc245 && !!__lc245.local'), 30000);
   await pick('#lc247-file', fBad); await sleep(1200);
   const rejBad = await ev('__lc245.state.shared.rejected || ""'); await pick('#lc247-file', fOrg); await sleep(1200);
@@ -155,7 +165,7 @@ try {
   result.checks.G_fileReady = gOk === 'ready' && (await ev('__lc245.state.shared.count')) === 3000 && /3,000棟/.test(await msgOf()) && (await ev('document.querySelectorAll(".cesium-viewer").length')) === 1;
   result.checks.G_noBinRequestAndNoExternal = bins().length === 0 && REQS.every((u) => !/^https?:/.test(u));
   // 補完(supp)を同ページで選択 → 同時表示
-  await open('&sharedcity=1&sharedlocal=1&allowsynth=1&supp=1', 'G2');
+  await open('&sharedcity=1&sharedlocal=1&allowsynth=1&supp=1&o24hide=ward', 'G2');
   await waitFor(() => ev('!!window.__lc245 && !!__lc245.local && !!window.__osaka24LocalOverlay'), 30000);
   await pick('#lc247-file', fBin); await waitFor(() => ev('__lc245.state.shared.state').then((s) => (s === 'ready' ? s : null)), 60000);
   await ev(`__osaka24LocalOverlay.loadText(${JSON.stringify(mkDoc())})`); await waitFor(() => ev('__osaka24LocalOverlay.state.state').then((s) => (s === 'ready' ? s : null)), 60000);

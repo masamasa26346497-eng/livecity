@@ -35,3 +35,10 @@
 - 検証: magic/サイズ、原点(34.604208/135.52502/111320)と `znorth-neg-v1`、`synthetic=false`、24区すべて、区別件数合計=ヘッダ件数、タイル有り。不合格は拒否して従来表示のまま。`&allowsynth=1` は試験専用。解除・再選択可。
 - 補完：`&supp=1` を併用し「補完候補を開く」で `Osaka24-Candidates.json` を選択（未採用・publishable=false・ライセンス未確認の表示）。
 - 実データ・実GPUでの検収は所有者側で実施（本CIでは未実施）。
+
+## Mission 248（建物が欠ける問題: LOD消失の修正）
+- 原因候補(コード上): (1) `osaka24-fast.js` は `detail`(高度<5500m)で全遠景Primitiveを隠していた。統合経路には独立ローダー(`o.core`)が無いため、公式3D未選択/ロード中/失敗でも白抜けになり得た。(2) 区単位抑止が `some(tilesLoaded)` で、区全体の被覆の証明なしに区の遠景を隠していた。実機の発生区・高度は未確認で、原因確定ではない。
+- 修正: 統合経路(`o.core`無し)は近景でも遠景を隠さない(`HIDE_IN_DETAIL`)。区単位の抑止は既定OFF。`?o24hide=ward` で opt-in(全 entry が tilesLoaded の区のみ。二重描画/z-fight のリスクあり)。
+- 診断: `copy(JSON.stringify(__lc245.diagnose()))` — bin の状態/件数、描画(prim数・可視数・高度)、区ごとの公式tileset読込状況、補完(未採用・LOD非連動)。
+- 補完候補(16,073件)はLODに連動して隠れない(`osaka24-local-overlay.js`は高度判定なし)。未採用・ライセンス未確認のまま。
+- 未検証: 実データ(615,231棟)・実GPU。建物IDでの精密置換は未実装(長期課題)。

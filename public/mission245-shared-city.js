@@ -52,6 +52,14 @@
         document.body.appendChild(notice); }
       notice.textContent = t; notice.style.display = t ? '' : 'none';
     }
+    /** 248: 「建物が欠ける」原因の切り分け用(実データ不足/変換/配信/描画を分ける)。診断コピー用に JSON 化可能 */
+    api.diagnose = function () { var F = api.fast, fs = F && F.state || {}, cam = null;
+      try { cam = Math.round(o.viewer.camera.positionCartographic.height); } catch (e) { /* noop */ }
+      return { schema: 'livecity.shared.diagnose/1', shared: { state: st.shared.state, count: st.shared.count, tiles: st.shared.tiles, error: st.shared.error, rejected: st.shared.rejected || null, synthetic: st.shared.synthetic || false },
+        render: { mode: fs.mode, hideInDetail: fs.hideInDetail, far: fs.farLod || false, prims: F ? F.prims.length : 0, roofPrims: F ? F.roofPrims.length : 0, visiblePrims: F ? F.prims.filter(function (p) { return p.show; }).length + F.roofPrims.filter(function (p) { return p.show; }).length : 0, rebuilds: fs.rebuilds || 0, hiddenWards: fs.hiddenWards || [], detailIn: 5500, detailOut: 7500, cameraHeightM: cam },
+        official: o.officialState ? o.officialState() : null,
+        supp: { state: st.supp.state, error: st.supp.error, adopted: 0, note: '補完候補は未採用・ライセンス未確認。LODに連動して隠さない' },
+        hideMode: (root.location && /[?&]o24hide=ward/.test(root.location.search)) ? 'ward(opt-in)' : 'none(既定:遠景を残す)' }; };
     var suppressFn = o.suppress || function () { return false; };
     var suppressWardsFn = (o.suppressWards && !f.atlas) ? o.suppressWards : null;
     var lastKey = null, last = null, timer = null;
