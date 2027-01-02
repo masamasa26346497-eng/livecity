@@ -1,0 +1,289 @@
+{
+ "schema": "livecity.gsi-vt-probe/1",
+ "generatedAt": "2027-01-02T16:00:11.829Z",
+ "source": {
+  "name": "国土地理院ベクトルタイル提供実験 experimental_bvmap",
+  "layer": "building",
+  "zoom": 16,
+  "terms": "国土地理院コンテンツ利用規約(実験提供・基本測量成果ではない)",
+  "heightAttr": false
+ },
+ "tiles": {
+  "range": [
+   57406,
+   57453,
+   26009,
+   26050
+  ],
+  "requested": 2016,
+  "fetched": 1848,
+  "cached": 168,
+  "http404": 0,
+  "failed": 0,
+  "nonEmpty": 1755,
+  "bytesFetched": 100952175
+ },
+ "plateau2024Footprints": 616111,
+ "stats": {
+  "polys": 1218808,
+  "dupEdge": 43605,
+  "lines": 1417294,
+  "outsideWards": 596894,
+  "tilesNonEmpty": 1755
+ },
+ "total": {
+  "gsiBuildings": 621914,
+  "coveredByPlateau2024": 605147,
+  "partial": 1530,
+  "uncovered": 15237,
+  "uncoveredMicro": 4201,
+  "uncoveredCandidate": 11036
+ },
+ "wards": [
+  {
+   "wardCode": "27102",
+   "wardName": "都島区",
+   "gsiBuildings": 17558,
+   "coveredByPlateau2024": 17275,
+   "partial": 35,
+   "uncovered": 248,
+   "uncoveredMicro": 42,
+   "uncoveredCandidate": 206
+  },
+  {
+   "wardCode": "27103",
+   "wardName": "福島区",
+   "gsiBuildings": 13447,
+   "coveredByPlateau2024": 13198,
+   "partial": 29,
+   "uncovered": 220,
+   "uncoveredMicro": 58,
+   "uncoveredCandidate": 162
+  },
+  {
+   "wardCode": "27104",
+   "wardName": "此花区",
+   "gsiBuildings": 19755,
+   "coveredByPlateau2024": 18677,
+   "partial": 37,
+   "uncovered": 1041,
+   "uncoveredMicro": 295,
+   "uncoveredCandidate": 746
+  },
+  {
+   "wardCode": "27106",
+   "wardName": "西区",
+   "gsiBuildings": 13361,
+   "coveredByPlateau2024": 13082,
+   "partial": 28,
+   "uncovered": 251,
+   "uncoveredMicro": 49,
+   "uncoveredCandidate": 202
+  },
+  {
+   "wardCode": "27107",
+   "wardName": "港区",
+   "gsiBuildings": 17337,
+   "coveredByPlateau2024": 16969,
+   "partial": 45,
+   "uncovered": 323,
+   "uncoveredMicro": 94,
+   "uncoveredCandidate": 229
+  },
+  {
+   "wardCode": "27108",
+   "wardName": "大正区",
+   "gsiBuildings": 18161,
+   "coveredByPlateau2024": 17724,
+   "partial": 42,
+   "uncovered": 395,
+   "uncoveredMicro": 123,
+   "uncoveredCandidate": 272
+  },
+  {
+   "wardCode": "27109",
+   "wardName": "天王寺区",
+   "gsiBuildings": 14925,
+   "coveredByPlateau2024": 14227,
+   "partial": 61,
+   "uncovered": 637,
+   "uncoveredMicro": 319,
+   "uncoveredCandidate": 318
+  },
+  {
+   "wardCode": "27111",
+   "wardName": "浪速区",
+   "gsiBuildings": 10968,
+   "coveredByPlateau2024": 10683,
+   "partial": 20,
+   "uncovered": 265,
+   "uncoveredMicro": 64,
+   "uncoveredCandidate": 201
+  },
+  {
+   "wardCode": "27113",
+   "wardName": "西淀川区",
+   "gsiBuildings": 29441,
+   "coveredByPlateau2024": 28802,
+   "partial": 69,
+   "uncovered": 570,
+   "uncoveredMicro": 115,
+   "uncoveredCandidate": 455
+  },
+  {
+   "wardCode": "27114",
+   "wardName": "東淀川区",
+   "gsiBuildings": 36904,
+   "coveredByPlateau2024": 36155,
+   "partial": 100,
+   "uncovered": 649,
+   "uncoveredMicro": 156,
+   "uncoveredCandidate": 493
+  },
+  {
+   "wardCode": "27115",
+   "wardName": "東成区",
+   "gsiBuildings": 23146,
+   "coveredByPlateau2024": 22017,
+   "partial": 119,
+   "uncovered": 1010,
+   "uncoveredMicro": 419,
+   "uncoveredCandidate": 591
+  },
+  {
+   "wardCode": "27116",
+   "wardName": "生野区",
+   "gsiBuildings": 42293,
+   "coveredByPlateau2024": 40849,
+   "partial": 149,
+   "uncovered": 1295,
+   "uncoveredMicro": 495,
+   "uncoveredCandidate": 800
+  },
+  {
+   "wardCode": "27117",
+   "wardName": "旭区",
+   "gsiBuildings": 25951,
+   "coveredByPlateau2024": 25299,
+   "partial": 50,
+   "uncovered": 602,
+   "uncoveredMicro": 60,
+   "uncoveredCandidate": 542
+  },
+  {
+   "wardCode": "27118",
+   "wardName": "城東区",
+   "gsiBuildings": 34101,
+   "coveredByPlateau2024": 33200,
+   "partial": 78,
+   "uncovered": 823,
+   "uncoveredMicro": 305,
+   "uncoveredCandidate": 518
+  },
+  {
+   "wardCode": "27119",
+   "wardName": "阿倍野区",
+   "gsiBuildings": 26773,
+   "coveredByPlateau2024": 26262,
+   "partial": 55,
+   "uncovered": 456,
+   "uncoveredMicro": 103,
+   "uncoveredCandidate": 353
+  },
+  {
+   "wardCode": "27120",
+   "wardName": "住吉区",
+   "gsiBuildings": 34328,
+   "coveredByPlateau2024": 33690,
+   "partial": 72,
+   "uncovered": 566,
+   "uncoveredMicro": 52,
+   "uncoveredCandidate": 514
+  },
+  {
+   "wardCode": "27121",
+   "wardName": "東住吉区",
+   "gsiBuildings": 38078,
+   "coveredByPlateau2024": 37129,
+   "partial": 107,
+   "uncovered": 842,
+   "uncoveredMicro": 255,
+   "uncoveredCandidate": 587
+  },
+  {
+   "wardCode": "27122",
+   "wardName": "西成区",
+   "gsiBuildings": 28583,
+   "coveredByPlateau2024": 27937,
+   "partial": 39,
+   "uncovered": 607,
+   "uncoveredMicro": 144,
+   "uncoveredCandidate": 463
+  },
+  {
+   "wardCode": "27123",
+   "wardName": "淀川区",
+   "gsiBuildings": 37002,
+   "coveredByPlateau2024": 36000,
+   "partial": 89,
+   "uncovered": 913,
+   "uncoveredMicro": 285,
+   "uncoveredCandidate": 628
+  },
+  {
+   "wardCode": "27124",
+   "wardName": "鶴見区",
+   "gsiBuildings": 26821,
+   "coveredByPlateau2024": 26148,
+   "partial": 28,
+   "uncovered": 645,
+   "uncoveredMicro": 95,
+   "uncoveredCandidate": 550
+  },
+  {
+   "wardCode": "27125",
+   "wardName": "住之江区",
+   "gsiBuildings": 26238,
+   "coveredByPlateau2024": 25718,
+   "partial": 46,
+   "uncovered": 474,
+   "uncoveredMicro": 102,
+   "uncoveredCandidate": 372
+  },
+  {
+   "wardCode": "27126",
+   "wardName": "平野区",
+   "gsiBuildings": 46765,
+   "coveredByPlateau2024": 45347,
+   "partial": 124,
+   "uncovered": 1294,
+   "uncoveredMicro": 293,
+   "uncoveredCandidate": 1001
+  },
+  {
+   "wardCode": "27127",
+   "wardName": "北区",
+   "gsiBuildings": 20321,
+   "coveredByPlateau2024": 19864,
+   "partial": 48,
+   "uncovered": 409,
+   "uncoveredMicro": 90,
+   "uncoveredCandidate": 319
+  },
+  {
+   "wardCode": "27128",
+   "wardName": "中央区",
+   "gsiBuildings": 19657,
+   "coveredByPlateau2024": 18895,
+   "partial": 60,
+   "uncovered": 702,
+   "uncoveredMicro": 188,
+   "uncoveredCandidate": 514
+  }
+ ],
+ "notes": [
+  "面(type3)のみ。type2 の建物線は件数のみ(st.lines)。タイル境界の重複は重心+面積で除去(近似)。",
+  "uncoveredCandidate=PLATEAU2024に重ならない・15㎡以上。実在確認・年次差・PLATEAU2025差分前であり欠損確定ではない。",
+  "高さ属性なし。推定しない。形状は出力に含めない。採用0。"
+ ]
+}

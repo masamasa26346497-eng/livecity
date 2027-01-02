@@ -1,0 +1,223 @@
+{
+ "schema": "livecity.gsi-bvmap-outline-manifest/1",
+ "generatedAt": "2027-01-02T18:35:47.636Z",
+ "coordinateConvention": "znorth-neg-v1",
+ "origin": {
+  "lat": 34.604208,
+  "lon": 135.52502,
+  "mpd": 111320
+ },
+ "source": {
+  "name": "国土地理院ベクトルタイル提供実験 experimental_bvmap (building, z16)",
+  "attribution": "出典: 国土地理院ベクトルタイル提供実験(https://maps.gsi.go.jp/development/vt_expt.html)、国土地理院コンテンツ利用規約。座標変換・重複除去・PLATEAU差分抽出を加工して作成",
+  "note": "基本測量成果ではない実験提供"
+ },
+ "height": {
+  "class": "none",
+  "note": "高さ属性なし。推定しない。輪郭(平面)のみ。3D建物としては未完成で、建物輪郭追加と3D完成は別集計。"
+ },
+ "compared": {
+  "plateau2024": 616111,
+  "plateau2025OnlyIdsAdded": 53,
+  "plateau2025Total": 616160
+ },
+ "ownerOnly": true,
+ "publishable": false,
+ "counts": {
+  "buildings": 9973
+ },
+ "shards": [
+  {
+   "ward": "27102",
+   "name": "都島区",
+   "file": "27102.json",
+   "count": 178,
+   "bytes": 31919,
+   "sha256": "93d3fe3b452c361aebc3c9543aba5fc921f491c6dd52064de6697b4a8d6ff566"
+  },
+  {
+   "ward": "27103",
+   "name": "福島区",
+   "file": "27103.json",
+   "count": 144,
+   "bytes": 27709,
+   "sha256": "ffa359bb69f184a6c86802c494a217739e4144336bc84e80c630a5f06a3344bc"
+  },
+  {
+   "ward": "27104",
+   "name": "此花区",
+   "file": "27104.json",
+   "count": 606,
+   "bytes": 137418,
+   "sha256": "a1b1a64d2c650c809ddd32cafd34caa36c2c7702ae45f008214bdc7bf3cbbc79"
+  },
+  {
+   "ward": "27106",
+   "name": "西区",
+   "file": "27106.json",
+   "count": 190,
+   "bytes": 37332,
+   "sha256": "6ceaf167a0c31cd607bac5c54f98b12c809a8fcc0a9cff9797345b452e0088cd"
+  },
+  {
+   "ward": "27107",
+   "name": "港区",
+   "file": "27107.json",
+   "count": 214,
+   "bytes": 37744,
+   "sha256": "5aae400124a9409a7aadaa933c06b40845312d2dfbf0458a63d072a4649ac2c5"
+  },
+  {
+   "ward": "27108",
+   "name": "大正区",
+   "file": "27108.json",
+   "count": 258,
+   "bytes": 44596,
+   "sha256": "dbc03a931deaa1079d68981d3a1e548f622d4dbc331f1aae971dc13c15b7ca93"
+  },
+  {
+   "ward": "27109",
+   "name": "天王寺区",
+   "file": "27109.json",
+   "count": 286,
+   "bytes": 51232,
+   "sha256": "e179be66e89dc70863408057de991533f1eb3b6eabb8e7a41a0a9a9365dedd11"
+  },
+  {
+   "ward": "27111",
+   "name": "浪速区",
+   "file": "27111.json",
+   "count": 175,
+   "bytes": 36664,
+   "sha256": "08860c2c82f59aeae18b3fc0fba4620d6aec7b3060720584f5cfe281e753bd05"
+  },
+  {
+   "ward": "27113",
+   "name": "西淀川区",
+   "file": "27113.json",
+   "count": 415,
+   "bytes": 77077,
+   "sha256": "a678e5fc9feafcd12f8b784202830d788dda586ddff0228ec417fc2c0cb5cd15"
+  },
+  {
+   "ward": "27114",
+   "name": "東淀川区",
+   "file": "27114.json",
+   "count": 458,
+   "bytes": 84373,
+   "sha256": "5ebdfc374d01213faac4654d18e240bff2d0528455f3c71ea308adffa8749f55"
+  },
+  {
+   "ward": "27115",
+   "name": "東成区",
+   "file": "27115.json",
+   "count": 561,
+   "bytes": 91485,
+   "sha256": "05140aa2794cdc09810b548ae9f6120deb52267e1227acf3b355c7c9ea814c77"
+  },
+  {
+   "ward": "27116",
+   "name": "生野区",
+   "file": "27116.json",
+   "count": 737,
+   "bytes": 120609,
+   "sha256": "1914ae6c5c71a3568586ea91956952dca13b4187c0ee0b3cae7052ec39d325ee"
+  },
+  {
+   "ward": "27117",
+   "name": "旭区",
+   "file": "27117.json",
+   "count": 474,
+   "bytes": 84992,
+   "sha256": "15534d69a056b83aa23a84b6e6b6a2c2fb52cdd6b4d6f7fc3d19efeb665a5cc9"
+  },
+  {
+   "ward": "27118",
+   "name": "城東区",
+   "file": "27118.json",
+   "count": 473,
+   "bytes": 81488,
+   "sha256": "62094da9cbdd3012e09511d758c05e4d241f9ec0eaefeacb83a902561c48e893"
+  },
+  {
+   "ward": "27119",
+   "name": "阿倍野区",
+   "file": "27119.json",
+   "count": 343,
+   "bytes": 62752,
+   "sha256": "ca50c652cd6f1a232c541c52eaa2bec44cb73619bce0276d6b78e7c2585eee7e"
+  },
+  {
+   "ward": "27120",
+   "name": "住吉区",
+   "file": "27120.json",
+   "count": 480,
+   "bytes": 86225,
+   "sha256": "cba7ed75102fba512e14c470b117717d42c746b1bc3fbc3de61d4c7551b6a812"
+  },
+  {
+   "ward": "27121",
+   "name": "東住吉区",
+   "file": "27121.json",
+   "count": 533,
+   "bytes": 89207,
+   "sha256": "8ed0656405d9a8529165cf46287b5fedeb1506a3c248729c6863f39417b38284"
+  },
+  {
+   "ward": "27122",
+   "name": "西成区",
+   "file": "27122.json",
+   "count": 441,
+   "bytes": 79622,
+   "sha256": "d0444ab47ef10614d4b35cf2190aa152c3f85ac7050103ed1157b1159df0857e"
+  },
+  {
+   "ward": "27123",
+   "name": "淀川区",
+   "file": "27123.json",
+   "count": 508,
+   "bytes": 92937,
+   "sha256": "cc233c51eb43f46f73d8e012cdfb8df0a172d024f9da843f6aed4998e0e7e00f"
+  },
+  {
+   "ward": "27124",
+   "name": "鶴見区",
+   "file": "27124.json",
+   "count": 509,
+   "bytes": 86439,
+   "sha256": "3153d207751ca09d9b265018110fb5dd665dee4d69b4c80dba29755e5f2293db"
+  },
+  {
+   "ward": "27125",
+   "name": "住之江区",
+   "file": "27125.json",
+   "count": 332,
+   "bytes": 60635,
+   "sha256": "60b9213627b0dcc488decaf69e87d68970cc4e77c4f01d198f9b15dc3baf36d0"
+  },
+  {
+   "ward": "27126",
+   "name": "平野区",
+   "file": "27126.json",
+   "count": 932,
+   "bytes": 153469,
+   "sha256": "1aa348b69e675e335d69c88d7425bc5f3badac58e6062c0aec88a41b54290408"
+  },
+  {
+   "ward": "27127",
+   "name": "北区",
+   "file": "27127.json",
+   "count": 277,
+   "bytes": 56888,
+   "sha256": "31dbdb40822100bd7871fda32a400f055f3e106336efeb2fdb8d8ab1c34e5037"
+  },
+  {
+   "ward": "27128",
+   "name": "中央区",
+   "file": "27128.json",
+   "count": 449,
+   "bytes": 78308,
+   "sha256": "9bd85b2984b47ef35ace5a77bc335af933c682218212290bf407667a5d801705"
+  }
+ ]
+}

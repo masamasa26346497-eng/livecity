@@ -128,7 +128,8 @@ function extSummary() {
   };
 }
 function layersSummary() {
-  return { attached: !!LAY, off: !!LAYERS.off, wards: LAY ? LAY.wards.map((w) => ({ ward: w.ward, files: w.files })) : [], inspected: LAYERS.inspected.map((x) => ({ name: x.name, ok: x.ok, reasons: x.reasons })) };
+  let n = 0; try { n = ((jsonOf(path.join(EXT.dir, 'index.json')) || {}).layersWards || []).length; } catch (e) { /* ignore */ }
+  return { ...require('./vector-diag.cjs').layersScope(LAYERS.off, n), attached: !!LAY, off: !!LAYERS.off, wards: LAY ? LAY.wards.map((w) => ({ ward: w.ward, files: w.files })) : [], inspected: LAYERS.inspected.map((x) => ({ name: x.name, ok: x.ok, reasons: x.reasons })) };
 }
 function dataStatus() {
   const pub = path.join(ROOT, 'public');
@@ -139,14 +140,15 @@ function dataStatus() {
   const townsOk = ['towns-24.local.json', 'towns-24.json'].find((n) => fs.existsSync(path.join(pub, 'mission145-data', n)));
   const idx = EXT ? { wards: EXT.wards, layersWards: LAY ? LAY.wards : (jsonOf(path.join(EXT.dir, 'index.json')) || {}).layersWards } : null;
   const e = (ok, okMsg, ngMsg) => ({ ok: !!ok, msg: ok ? okMsg : ngMsg });
+  const VEC = require('./vector-diag.cjs').vectorDataStatus({ lay: LAY, indexLayersWards: idx && idx.layersWards, hasRoadSample: fs.existsSync(path.join(pub, 'mission49-data')), hasRiverSample: fs.existsSync(path.join(pub, 'mission50-data')) });
   return {
     lod1Wards: e(idx && idx.wards.length, (idx ? idx.wards.length : 0) + ' 区の LOD1 を接続(' + (EXT && EXT.kind === '45d-root' ? '既存の45D出力・未検証・出典は旧PC変換データの可能性' : 'index.json') + (EXT && EXT.missingWards && EXT.missingWards.length ? '。欠落区: ' + EXT.missingWards.join(',') : '') + ')',
       opt('ext-root') ? '--ext-root の形式を判断できません: ' + ((ATTACH.inspected[0] || {}).reasons || []).join(' / ') : '24区 LOD1 未接続: 既定の場所に互換な出力が見つかりません(--ext-root <フォルダ> で指定)'),
     stations: e(stBest && Array.isArray(stBest.stations) && stBest.stations.length, stBest && stBest.stations ? stBest.stations.length + ' 駅' : '', '駅データ(mission145-data/stations-24.json)がありません'),
     railOperators: e(stBest && stBest.operatorData && stBest.operatorData.connected, '路線・運営会社を接続済み', '路線データ未接続: 駅名は出ますが運営会社・路線は不明です(stations-24.json が路線ソース無しで生成されたため。tools/mission145-build-stations.cjs に路線ソースを渡して再生成が必要)'),
     towns: e(townsOk, '地名データ ' + townsOk, '地名データ(mission145-data/towns-24.json)がありません。地名は出ません(tools/mission145-build-towns.cjs で生成)'),
-    roads: e(fs.existsSync(path.join(pub, 'mission49-data')) || (idx && idx.layersWards && idx.layersWards.length), (LAY ? '道路・河川・公園: ' + LAY.wards.length + ' 区のレイヤーを接続(45I MapLayers)' : '道路データあり(内蔵サンプル範囲のみ。24区の道路・河川・公園レイヤーは未接続)'), '道路データなし'),
-    rivers: e(fs.existsSync(path.join(pub, 'mission50-data')), '河川データあり(大川/中之島のサンプル範囲のみ)', '河川データなし'),
+    roads: VEC.roads,
+    rivers: VEC.rivers,
   };
 }
 // 既存の 24区 LOD1 出力がありそうな場所の候補(存在確認のみ。読み書きはしない)。

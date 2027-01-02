@@ -126,7 +126,7 @@ test('LOD1/レイヤー未検出: 0 件と推測せず理由を診断に出す(�
     const dg = (await get(base, '/__lod2/diag.json')).json();
     assert.strictEqual(dg.extAttach.attached, false); assert.strictEqual(dg.layers.attached, false);
     assert.strictEqual(dg.data.lod1Wards.ok, false); assert.match(dg.data.lod1Wards.msg, /未接続/);
-    assert.match(dg.data.roads.msg, /未接続/);
+    assert.match(dg.data.roads.msg, /未接続|登録なし/);
     assert.strictEqual((await get(base, '/ext-3dtiles/index.json')).status, 404);
   } finally { p.kill(); }
 });

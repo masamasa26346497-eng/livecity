@@ -1,0 +1,620 @@
+{
+ "schema": "livecity.gsi-supplement-report/1",
+ "generatedAt": "2027-01-02T18:35:47.636Z",
+ "tiles": {
+  "requested": 2016,
+  "fetched": 2016,
+  "cached": 0,
+  "failed": 0,
+  "nonEmptyBuilding": 1755
+ },
+ "stats": {
+  "tiles": 1755,
+  "ringsRaw": 1262413,
+  "notOwnedByTile": 137026,
+  "outsideWards": 552298,
+  "lines": 1417294,
+  "ftCodes": {
+   "3101": 993012,
+   "3102": 171892,
+   "3103": 173,
+   "3111": 95296,
+   "3112": 907
+  }
+ },
+ "plateau": {
+  "y2024": 616111,
+  "y2025only": 53,
+  "y2025total": 616160
+ },
+ "total": {
+  "gsiPolys": 573045,
+  "plateauCovered": 557760,
+  "partialHold": 1491,
+  "microExcluded": 3492,
+  "waterExcluded": 2,
+  "slenderHold": 205,
+  "clippedHold": 122,
+  "accepted": 9973,
+  "acceptedAreaM2": 1153382
+ },
+ "wards": [
+  {
+   "wardCode": "27102",
+   "wardName": "都島区",
+   "gsiPolys": 16004,
+   "plateauCovered": 15756,
+   "partialHold": 34,
+   "microExcluded": 27,
+   "waterExcluded": 0,
+   "slenderHold": 5,
+   "clippedHold": 4,
+   "accepted": 178,
+   "acceptedAreaM2": 24648
+  },
+  {
+   "wardCode": "27103",
+   "wardName": "福島区",
+   "gsiPolys": 12241,
+   "plateauCovered": 12017,
+   "partialHold": 35,
+   "microExcluded": 41,
+   "waterExcluded": 0,
+   "slenderHold": 2,
+   "clippedHold": 2,
+   "accepted": 144,
+   "acceptedAreaM2": 22336
+  },
+  {
+   "wardCode": "27104",
+   "wardName": "此花区",
+   "gsiPolys": 18023,
+   "plateauCovered": 17063,
+   "partialHold": 33,
+   "microExcluded": 248,
+   "waterExcluded": 0,
+   "slenderHold": 28,
+   "clippedHold": 45,
+   "accepted": 606,
+   "acceptedAreaM2": 226742
+  },
+  {
+   "wardCode": "27106",
+   "wardName": "西区",
+   "gsiPolys": 12119,
+   "plateauCovered": 11861,
+   "partialHold": 26,
+   "microExcluded": 40,
+   "waterExcluded": 0,
+   "slenderHold": 1,
+   "clippedHold": 1,
+   "accepted": 190,
+   "acceptedAreaM2": 21889
+  },
+  {
+   "wardCode": "27107",
+   "wardName": "港区",
+   "gsiPolys": 15971,
+   "plateauCovered": 15637,
+   "partialHold": 35,
+   "microExcluded": 79,
+   "waterExcluded": 1,
+   "slenderHold": 2,
+   "clippedHold": 3,
+   "accepted": 214,
+   "acceptedAreaM2": 19445
+  },
+  {
+   "wardCode": "27108",
+   "wardName": "大正区",
+   "gsiPolys": 16746,
+   "plateauCovered": 16330,
+   "partialHold": 42,
+   "microExcluded": 113,
+   "waterExcluded": 0,
+   "slenderHold": 1,
+   "clippedHold": 2,
+   "accepted": 258,
+   "acceptedAreaM2": 27766
+  },
+  {
+   "wardCode": "27109",
+   "wardName": "天王寺区",
+   "gsiPolys": 13697,
+   "plateauCovered": 13036,
+   "partialHold": 74,
+   "microExcluded": 288,
+   "waterExcluded": 0,
+   "slenderHold": 8,
+   "clippedHold": 5,
+   "accepted": 286,
+   "acceptedAreaM2": 30385
+  },
+  {
+   "wardCode": "27111",
+   "wardName": "浪速区",
+   "gsiPolys": 9926,
+   "plateauCovered": 9673,
+   "partialHold": 18,
+   "microExcluded": 54,
+   "waterExcluded": 0,
+   "slenderHold": 1,
+   "clippedHold": 5,
+   "accepted": 175,
+   "acceptedAreaM2": 28720
+  },
+  {
+   "wardCode": "27113",
+   "wardName": "西淀川区",
+   "gsiPolys": 27086,
+   "plateauCovered": 26505,
+   "partialHold": 57,
+   "microExcluded": 96,
+   "waterExcluded": 0,
+   "slenderHold": 8,
+   "clippedHold": 5,
+   "accepted": 415,
+   "acceptedAreaM2": 42546
+  },
+  {
+   "wardCode": "27114",
+   "wardName": "東淀川区",
+   "gsiPolys": 33887,
+   "plateauCovered": 33214,
+   "partialHold": 90,
+   "microExcluded": 113,
+   "waterExcluded": 0,
+   "slenderHold": 10,
+   "clippedHold": 2,
+   "accepted": 458,
+   "acceptedAreaM2": 47110
+  },
+  {
+   "wardCode": "27115",
+   "wardName": "東成区",
+   "gsiPolys": 21448,
+   "plateauCovered": 20371,
+   "partialHold": 113,
+   "microExcluded": 390,
+   "waterExcluded": 0,
+   "slenderHold": 11,
+   "clippedHold": 2,
+   "accepted": 561,
+   "acceptedAreaM2": 37979
+  },
+  {
+   "wardCode": "27116",
+   "wardName": "生野区",
+   "gsiPolys": 39220,
+   "plateauCovered": 37872,
+   "partialHold": 157,
+   "microExcluded": 442,
+   "waterExcluded": 0,
+   "slenderHold": 11,
+   "clippedHold": 1,
+   "accepted": 737,
+   "acceptedAreaM2": 50229
+  },
+  {
+   "wardCode": "27117",
+   "wardName": "旭区",
+   "gsiPolys": 24002,
+   "plateauCovered": 23432,
+   "partialHold": 57,
+   "microExcluded": 34,
+   "waterExcluded": 0,
+   "slenderHold": 4,
+   "clippedHold": 1,
+   "accepted": 474,
+   "acceptedAreaM2": 38957
+  },
+  {
+   "wardCode": "27118",
+   "wardName": "城東区",
+   "gsiPolys": 31627,
+   "plateauCovered": 30800,
+   "partialHold": 74,
+   "microExcluded": 262,
+   "waterExcluded": 0,
+   "slenderHold": 17,
+   "clippedHold": 1,
+   "accepted": 473,
+   "acceptedAreaM2": 41386
+  },
+  {
+   "wardCode": "27119",
+   "wardName": "阿倍野区",
+   "gsiPolys": 24687,
+   "plateauCovered": 24204,
+   "partialHold": 45,
+   "microExcluded": 93,
+   "waterExcluded": 0,
+   "slenderHold": 2,
+   "clippedHold": 0,
+   "accepted": 343,
+   "acceptedAreaM2": 28454
+  },
+  {
+   "wardCode": "27120",
+   "wardName": "住吉区",
+   "gsiPolys": 31604,
+   "plateauCovered": 31031,
+   "partialHold": 72,
+   "microExcluded": 20,
+   "waterExcluded": 0,
+   "slenderHold": 0,
+   "clippedHold": 1,
+   "accepted": 480,
+   "acceptedAreaM2": 38263
+  },
+  {
+   "wardCode": "27121",
+   "wardName": "東住吉区",
+   "gsiPolys": 35307,
+   "plateauCovered": 34454,
+   "partialHold": 105,
+   "microExcluded": 196,
+   "waterExcluded": 0,
+   "slenderHold": 12,
+   "clippedHold": 7,
+   "accepted": 533,
+   "acceptedAreaM2": 43012
+  },
+  {
+   "wardCode": "27122",
+   "wardName": "西成区",
+   "gsiPolys": 26369,
+   "plateauCovered": 25760,
+   "partialHold": 44,
+   "microExcluded": 118,
+   "waterExcluded": 0,
+   "slenderHold": 4,
+   "clippedHold": 2,
+   "accepted": 441,
+   "acceptedAreaM2": 38479
+  },
+  {
+   "wardCode": "27123",
+   "wardName": "淀川区",
+   "gsiPolys": 34084,
+   "plateauCovered": 33255,
+   "partialHold": 77,
+   "microExcluded": 221,
+   "waterExcluded": 0,
+   "slenderHold": 15,
+   "clippedHold": 8,
+   "accepted": 508,
+   "acceptedAreaM2": 66070
+  },
+  {
+   "wardCode": "27124",
+   "wardName": "鶴見区",
+   "gsiPolys": 25011,
+   "plateauCovered": 24386,
+   "partialHold": 26,
+   "microExcluded": 74,
+   "waterExcluded": 0,
+   "slenderHold": 10,
+   "clippedHold": 6,
+   "accepted": 509,
+   "acceptedAreaM2": 42351
+  },
+  {
+   "wardCode": "27125",
+   "wardName": "住之江区",
+   "gsiPolys": 24135,
+   "plateauCovered": 23669,
+   "partialHold": 45,
+   "microExcluded": 82,
+   "waterExcluded": 0,
+   "slenderHold": 4,
+   "clippedHold": 3,
+   "accepted": 332,
+   "acceptedAreaM2": 55751
+  },
+  {
+   "wardCode": "27126",
+   "wardName": "平野区",
+   "gsiPolys": 42998,
+   "plateauCovered": 41700,
+   "partialHold": 118,
+   "microExcluded": 235,
+   "waterExcluded": 1,
+   "slenderHold": 7,
+   "clippedHold": 5,
+   "accepted": 932,
+   "acceptedAreaM2": 77370
+  },
+  {
+   "wardCode": "27127",
+   "wardName": "北区",
+   "gsiPolys": 18843,
+   "plateauCovered": 18430,
+   "partialHold": 42,
+   "microExcluded": 75,
+   "waterExcluded": 0,
+   "slenderHold": 13,
+   "clippedHold": 6,
+   "accepted": 277,
+   "acceptedAreaM2": 49163
+  },
+  {
+   "wardCode": "27128",
+   "wardName": "中央区",
+   "gsiPolys": 18010,
+   "plateauCovered": 17304,
+   "partialHold": 72,
+   "microExcluded": 151,
+   "waterExcluded": 0,
+   "slenderHold": 29,
+   "clippedHold": 5,
+   "accepted": 449,
+   "acceptedAreaM2": 54329
+  }
+ ],
+ "examples": {
+  "kita27127": [
+   {
+    "id": "gsi16-57431-26023-3641-2394",
+    "a": 24.7,
+    "c": [
+     -3869.6,
+     -11483.9
+    ]
+   },
+   {
+    "id": "gsi16-57431-26023-3699-2492",
+    "a": 20.9,
+    "c": [
+     -3862.5,
+     -11471.9
+    ]
+   },
+   {
+    "id": "gsi16-57431-26023-3868-2412",
+    "a": 131.8,
+    "c": [
+     -3841.6,
+     -11481.7
+    ]
+   },
+   {
+    "id": "gsi16-57431-26024-1464-3649",
+    "a": 105.6,
+    "c": [
+     -4137.1,
+     -10827.2
+    ]
+   },
+   {
+    "id": "gsi16-57431-26024-3621-728",
+    "a": 182.1,
+    "c": [
+     -3872.1,
+     -11185.7
+    ]
+   }
+  ],
+  "chuo27128": [
+   {
+    "id": "gsi16-57434-26027-3417-3273",
+    "a": 177.5,
+    "c": [
+     -2387.2,
+     -9365.1
+    ]
+   },
+   {
+    "id": "gsi16-57434-26027-3423-3672",
+    "a": 300.2,
+    "c": [
+     -2386.4,
+     -9316
+    ]
+   },
+   {
+    "id": "gsi16-57434-26027-3431-3524",
+    "a": 258.9,
+    "c": [
+     -2385.5,
+     -9334.3
+    ]
+   },
+   {
+    "id": "gsi16-57434-26028-2872-3110",
+    "a": 60.8,
+    "c": [
+     -2454.1,
+     -8882.3
+    ]
+   },
+   {
+    "id": "gsi16-57434-26028-3096-1571",
+    "a": 923.7,
+    "c": [
+     -2426.6,
+     -9071.2
+    ]
+   }
+  ]
+ },
+ "holdSamples": {
+  "partial": [
+   {
+    "id": "gsi16-57414-26032-3261-2610",
+    "ward": "27104",
+    "ftCode": "3101",
+    "a": 8.5,
+    "c": [
+     -12472.8,
+     -6932.1
+    ],
+    "f": 0.33
+   },
+   {
+    "id": "gsi16-57415-26032-1125-3734",
+    "ward": "27104",
+    "ftCode": "3101",
+    "a": 5.7,
+    "c": [
+     -12231.9,
+     -6794.1
+    ],
+    "f": 0.4
+   },
+   {
+    "id": "gsi16-57416-26032-1795-366",
+    "ward": "27104",
+    "ftCode": "3101",
+    "a": 24.6,
+    "c": [
+     -11646.2,
+     -7207.6
+    ],
+    "f": 0.31
+   },
+   {
+    "id": "gsi16-57416-26032-3206-1003",
+    "ward": "27104",
+    "ftCode": "3111",
+    "a": 31.3,
+    "c": [
+     -11472.8,
+     -7129.4
+    ],
+    "f": 0.22
+   },
+   {
+    "id": "gsi16-57417-26034-2759-3",
+    "ward": "27104",
+    "ftCode": "3101",
+    "a": 199.7,
+    "c": [
+     -11024.4,
+     -6246.3
+    ],
+    "f": 0.22
+   }
+  ],
+  "slender": [
+   {
+    "id": "gsi16-57412-26035-3811-2733",
+    "ward": "27104",
+    "ftCode": "3111",
+    "a": 370.5,
+    "c": [
+     -13411.8,
+     -5408.1
+    ],
+    "f": 0
+   },
+   {
+    "id": "gsi16-57412-26035-3842-2933",
+    "ward": "27104",
+    "ftCode": "3111",
+    "a": 336.3,
+    "c": [
+     -13408,
+     -5383.4
+    ],
+    "f": 0
+   },
+   {
+    "id": "gsi16-57412-26035-3763-3361",
+    "ward": "27104",
+    "ftCode": "3111",
+    "a": 432.7,
+    "c": [
+     -13417.7,
+     -5330.9
+    ],
+    "f": 0
+   },
+   {
+    "id": "gsi16-57412-26035-3882-2298",
+    "ward": "27104",
+    "ftCode": "3111",
+    "a": 291.8,
+    "c": [
+     -13403,
+     -5461.5
+    ],
+    "f": 0
+   },
+   {
+    "id": "gsi16-57413-26035-117-3001",
+    "ward": "27104",
+    "ftCode": "3111",
+    "a": 186.3,
+    "c": [
+     -13362.4,
+     -5375.1
+    ],
+    "f": 0
+   }
+  ],
+  "clipped": [
+   {
+    "id": "gsi16-57412-26035-1806-4077",
+    "ward": "27104",
+    "ftCode": "3101",
+    "a": 564,
+    "c": [
+     -13658.2,
+     -5242.9
+    ],
+    "f": 0
+   },
+   {
+    "id": "gsi16-57412-26035-2783-3937",
+    "ward": "27104",
+    "ftCode": "3111",
+    "a": 4309.4,
+    "c": [
+     -13538.1,
+     -5260.1
+    ],
+    "f": 0
+   },
+   {
+    "id": "gsi16-57412-26035-4082-3923",
+    "ward": "27104",
+    "ftCode": "3101",
+    "a": 468.3,
+    "c": [
+     -13378.5,
+     -5261.9
+    ],
+    "f": 0
+   },
+   {
+    "id": "gsi16-57412-26035-4007-4092",
+    "ward": "27104",
+    "ftCode": "3101",
+    "a": 661.7,
+    "c": [
+     -13387.7,
+     -5241.1
+    ],
+    "f": 0
+   },
+   {
+    "id": "gsi16-57412-26036-4005-27",
+    "ward": "27104",
+    "ftCode": "3101",
+    "a": 746.9,
+    "c": [
+     -13388,
+     -5237.3
+    ],
+    "f": 0
+   }
+  ]
+ },
+ "limits": [
+  "PLATEAU との差分は輪郭内サンプル点の被覆率(格子近似)。2025 は LOD1 概形(下端凸包=approx)で、2024と同一IDは2024形状を使用。",
+  "タイルバッファ重複は重心所有で除去。バッファ端で切れた大型建物は hold(clipped)。",
+  "ftCode/年次差/仮設・付属建物の区別は未検査。accepted は「PLATEAU に無い GSI 建物輪郭」であり実在確認済みの欠損ではない。",
+  "高さなし。"
+ ]
+}

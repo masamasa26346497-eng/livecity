@@ -1,0 +1,41 @@
+name: mission252-viewer-bundle
+# Mission 252: 実データを含まない静的配信バンドルを artifact として受け渡す(専用・最小)。
+on:
+  push:
+    branches: [claude/issue-73-20261125-1414]
+    paths:
+      - 'tools/cloud/pack-viewer-bundle.mjs'
+      - 'tools/cloud/facilities-pack.mjs'
+      - 'tools/shared-city/**'
+      - 'public/**'
+      - '.github/workflows/mission252-viewer-bundle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build bundles (no real data)
+        run: |
+          node tools/cloud/pack-viewer-bundle.mjs --out temp/viewer-bundle --tar
+          node tools/cloud/pack-viewer-bundle.mjs --out temp/viewer-bundle-code-only --code-only --tar
+          for d in temp/viewer-bundle temp/viewer-bundle-code-only; do
+            test ! -e "$d/osaka24.bin" || { echo "bin mixed in"; exit 1; }
+            ! find "$d" -iname '*Candidates*' -o -name '*.local.json' -o -name '*.glb' | grep -q . || { echo "forbidden file"; exit 1; }
+          done
+          sha256sum temp/viewer-bundle.tgz temp/viewer-bundle-code-only.tgz | tee temp/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: livecity-viewer-bundle-${{ github.sha }}
+          path: |
+            temp/viewer-bundle.tgz
+            temp/viewer-bundle-code-only.tgz
+            temp/SHA256SUMS
+          retention-days: 3
+          if-no-files-found: error

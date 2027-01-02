@@ -12,16 +12,27 @@
   var res = R.resolveBase({ dataBaseUrl: q.get('dataBaseUrl'), allowlist: window.LC_CLOUD_ALLOWLIST || [] });
   var box = document.createElement('div');
   box.id = 'lc202-picker';
-  box.style.cssText = 'position:fixed;right:8px;top:8px;z-index:100000;background:rgba(14,18,26,.92);color:#fff;font:12px/1.5 sans-serif;padding:8px 10px;border-radius:6px;max-width:300px';
+  // M240: 通常URLでは小さなボタンのみ(右上の詳細カード/検索を遮らない)。?cloudpicker=1 または ボタンで展開。検証・fallback禁止の挙動は不変。
+  box.style.cssText = 'position:fixed;left:8px;bottom:44px;z-index:100000;color:#fff;font:12px/1.5 sans-serif;max-width:min(300px,calc(100vw - 16px))';
+  var tg = document.createElement('button'); tg.type = 'button'; tg.id = 'lc202-toggle';
+  tg.style.cssText = 'background:rgba(14,18,26,.92);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:3px 8px;font:11px sans-serif;cursor:pointer';
+  tg.setAttribute('aria-controls', 'lc202-body'); tg.textContent = '配信確認';
+  var body = document.createElement('div'); body.id = 'lc202-body';
+  body.style.cssText = 'background:rgba(14,18,26,.92);padding:8px 10px;border-radius:6px;margin-bottom:4px;max-height:50vh;overflow:auto';
+  function setOpen(o) { body.style.display = o ? '' : 'none'; tg.setAttribute('aria-expanded', o ? 'true' : 'false'); }
+  tg.addEventListener('click', function () { setOpen(body.style.display === 'none'); });
+  box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && body.style.display !== 'none') { setOpen(false); tg.focus(); } });
+  box.appendChild(body); box.appendChild(tg);
+  setOpen(q.get('cloudpicker') === '1');
   document.body.appendChild(box);
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function render(html) { box.innerHTML = html; }
+  function render(html) { body.innerHTML = html; }
   if (!res.ok) { render('<b style="color:#f88">データ配信先を拒否</b><br>' + esc(res.code) + '<br>旧データへは切り替えません'); window.__lc202 = { state: 'rejected', code: res.code }; return; }
   var base = res.base;
   var state = { base: base, external: res.external, index: null, selected: null, status: 'loading' };
   window.__lc202 = state;
   function fetchJson(url) { return fetch(url, { credentials: 'omit', mode: 'cors' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url); return r.json(); }); }
-  function msg(m) { var e = box.querySelector('#lc202-msg'); if (e) e.textContent = m; }
+  function msg(m) { var e = body.querySelector('#lc202-msg'); if (e) e.textContent = m; }
   function select(ward) {
     state.selected = ward;
     var d = R.describeSelection(state.index, ward);
@@ -56,6 +67,6 @@
       '<br><select id="lc202-ward"><option value="">区を選択…</option>' + opts + '</select>' +
       '<div id="lc202-msg" style="margin-top:4px"></div>' +
       '<div style="opacity:.7;margin-top:4px">配信済みの区数と、同時に描画できる区数(上限あり)は別です。未配信の区は描画されません。</div>');
-    box.querySelector('#lc202-ward').addEventListener('change', function (e) { if (e.target.value) select(e.target.value); });
+    body.querySelector('#lc202-ward').addEventListener('change', function (e) { if (e.target.value) select(e.target.value); });
   }).catch(function (e) { state.status = 'error'; render('<b style="color:#f88">index.json を検証できません</b><br>' + esc(e.message) + '<br>旧データへは切り替えません'); });
 })();

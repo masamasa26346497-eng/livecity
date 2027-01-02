@@ -96,7 +96,15 @@
     var startup = null;
     var activeToken = 0;
 
+    // Mission 236A: 失敗した URL は一定時間(opts.failCooldownMs、既定 0=無効。37G は 20 秒を指定)再取得せず同じ失敗を返す(404 連打防止)。時間経過で自動回復する。
+    var failCooldownMs = opts.failCooldownMs >= 0 ? opts.failCooldownMs : 0;
+    var failedAt = Object.create(null);
     function getJson(path) {
+      var f = failedAt[path];
+      if (f && now() - f.t < failCooldownMs) { stats.suppressed = (stats.suppressed || 0) + 1; var se = new Error(f.err.message); se.suppressed = true; return Promise.reject(se); }
+      return getJson0(path).catch(function (e) { failedAt[path] = { t: now(), err: e }; throw e; }).then(function (r) { delete failedAt[path]; return r; });
+    }
+    function getJson0(path) {
       stats.requests++;
       var t0 = now();
       return Promise.resolve(fetchImpl(baseUrl + path)).then(function (res) {
@@ -194,6 +202,7 @@
       currentToken: function () { return activeToken; },
       isWardCached: function (id) { return !!cache[id]; },
       getCachedWards: function () { return lru.slice(); },
+      resetFailures: function () { failedAt = Object.create(null); },
       releaseWard: releaseWard, clearCache: clearCache,
       getStats: function () { return stats; }
     };
