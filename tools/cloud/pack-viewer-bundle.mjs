@@ -15,7 +15,8 @@ for (const n of fs.readdirSync(path.join(ROOT, 'public'))) {
   if (EXCLUDE_TOP.has(n) || /^osaka_3d_buildings/.test(n) || /\.local\.json$/.test(n) || /^\./.test(n)) continue;
   fs.cpSync(path.join(ROOT, 'public', n), path.join(OUT, n), { recursive: true });
 }
-const facilities = copyFacilities(path.join(ROOT, 'public'), OUT), photos = copyPhotoIndex(path.join(ROOT, 'public'), OUT);
+const CODE_ONLY = a.includes('--code-only'); // 出典/提供条件が不明な場合用: 施設・写真索引を含めないコードのみ版
+const facilities = CODE_ONLY ? null : copyFacilities(path.join(ROOT, 'public'), OUT), photos = CODE_ONLY ? null : copyPhotoIndex(path.join(ROOT, 'public'), OUT);
 fs.writeFileSync(path.join(OUT, 'index.html'), `<!doctype html><meta charset="utf-8"><title>Live City viewer bundle</title><meta http-equiv="refresh" content="0;url=/${HTML}?nobuiltin=1&ext45=1&lod2=1&lod2ov=1"><a href="/${HTML}?nobuiltin=1&ext45=1&lod2=1&lod2ov=1">Live City(出典: 国土交通省 Project PLATEAU。加工して作成)</a>`);
 let bin = { present: false };
 if (opt('bin')) {
@@ -30,7 +31,7 @@ const files = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFi
 const bad = findForbidden(files.filter((f) => !/osaka24\.bin$/.test(f)), OUT);
 if (bad.length) { console.error('混入禁止ファイル: ' + bad.slice(0, 5).join(', ')); process.exit(1); }
 if (files.some((f) => /Candidates/i.test(f))) { console.error('補完候補が混入'); process.exit(1); }
-const manifest = { schema: 'livecity-viewer-bundle-v1', html: HTML, bin, facilities, photos, containsRealTiles: false, containsSupplement: false, files: files.map((f) => ({ p: path.relative(OUT, f), sha256: crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') })) };
+const manifest = { schema: 'livecity-viewer-bundle-v1', html: HTML, bin, facilities, photos, codeOnly: CODE_ONLY, containsRealTiles: false, containsSupplement: false, files: files.map((f) => ({ p: path.relative(OUT, f), sha256: crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') })) };
 fs.writeFileSync(path.join(OUT, 'BUNDLE-MANIFEST.json'), JSON.stringify(manifest, null, 1));
 if (a.includes('--tar')) execFileSync('tar', ['-czf', OUT + '.tgz', '-C', OUT, '.']);
 console.log(`OK ${files.length} files / bin.present=${bin.present} -> ${OUT}`);
