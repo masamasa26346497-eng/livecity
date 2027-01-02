@@ -1,0 +1,246 @@
+{
+ "schema": "livecity.official25-vs-2024/1",
+ "note": "2025 LOD1(b3dm)の建物IDを2024 CityGML JSONL のIDと照合。概形は approx(下端頂点の凸包)。権利は個別確認まで私的検証。",
+ "wards": {
+  "27102": {
+   "name": "都島区",
+   "status": "checked",
+   "official2025": 17654,
+   "idIn2024": 17654,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27103": {
+   "name": "福島区",
+   "status": "checked",
+   "official2025": 13411,
+   "idIn2024": 13411,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27104": {
+   "name": "此花区",
+   "status": "checked",
+   "official2025": 17619,
+   "idIn2024": 17619,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27106": {
+   "name": "西区",
+   "status": "checked",
+   "official2025": 12604,
+   "idIn2024": 12603,
+   "only2025": 1,
+   "only2025Sample": [
+    {
+     "id": "bldg_c1ede509-c7d8-4181-ad62-ef5679f8b8e5",
+     "h": 114.66,
+     "mh": 114.7,
+     "fp": 11
+    }
+   ]
+  },
+  "27107": {
+   "name": "港区",
+   "status": "checked",
+   "official2025": 17201,
+   "idIn2024": 17201,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27108": {
+   "name": "大正区",
+   "status": "checked",
+   "official2025": 19459,
+   "idIn2024": 19459,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27109": {
+   "name": "天王寺区",
+   "status": "checked",
+   "official2025": 14233,
+   "idIn2024": 14233,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27111": {
+   "name": "浪速区",
+   "status": "checked",
+   "official2025": 10285,
+   "idIn2024": 10285,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27113": {
+   "name": "西淀川区",
+   "status": "checked",
+   "official2025": 27385,
+   "idIn2024": 27385,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27114": {
+   "name": "東淀川区",
+   "status": "checked",
+   "official2025": 35427,
+   "idIn2024": 35427,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27115": {
+   "name": "東成区",
+   "status": "checked",
+   "official2025": 22646,
+   "idIn2024": 22646,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27116": {
+   "name": "生野区",
+   "status": "checked",
+   "official2025": 45568,
+   "idIn2024": 45567,
+   "only2025": 1,
+   "only2025Sample": [
+    {
+     "id": "bldg_a64cfd2c-4d45-48f8-8aa8-deb0b03f8df7",
+     "h": 5.86,
+     "mh": 5.9,
+     "fp": 5
+    }
+   ]
+  },
+  "27117": {
+   "name": "旭区",
+   "status": "checked",
+   "official2025": 25023,
+   "idIn2024": 25023,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27118": {
+   "name": "城東区",
+   "status": "checked",
+   "official2025": 32398,
+   "idIn2024": 32398,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27119": {
+   "name": "阿倍野区",
+   "status": "checked",
+   "official2025": 26496,
+   "idIn2024": 26496,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27120": {
+   "name": "住吉区",
+   "status": "checked",
+   "official2025": 35035,
+   "idIn2024": 35035,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27121": {
+   "name": "東住吉区",
+   "status": "checked",
+   "official2025": 38399,
+   "idIn2024": 38399,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27122": {
+   "name": "西成区",
+   "status": "checked",
+   "official2025": 32028,
+   "idIn2024": 32028,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27123": {
+   "name": "淀川区",
+   "status": "checked",
+   "official2025": 35438,
+   "idIn2024": 35387,
+   "only2025": 51,
+   "only2025Sample": [
+    {
+     "id": "bldg_f71aff60-9537-42d7-9d77-ffeb7bf5d334",
+     "h": 22.77,
+     "mh": 22.8,
+     "fp": 12
+    },
+    {
+     "id": "bldg_40cacc52-8b06-4162-9eae-fcb7aca823df",
+     "h": 17.2,
+     "mh": 17.2,
+     "fp": 9
+    },
+    {
+     "id": "bldg_a4e34ae3-8f5f-4d97-bb9c-7097fc590477",
+     "h": 44.82,
+     "mh": 44.8,
+     "fp": 22
+    },
+    {
+     "id": "bldg_a338cc6a-8be8-46ef-b154-29bb9b949dd2",
+     "h": 7.1,
+     "mh": null,
+     "fp": 6
+    },
+    {
+     "id": "bldg_7957a3d2-0674-4067-92f2-ea8939678c28",
+     "h": 18.35,
+     "mh": null,
+     "fp": 8
+    }
+   ]
+  },
+  "27124": {
+   "name": "鶴見区",
+   "status": "checked",
+   "official2025": 25492,
+   "idIn2024": 25492,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27125": {
+   "name": "住之江区",
+   "status": "checked",
+   "official2025": 27428,
+   "idIn2024": 27428,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27126": {
+   "name": "平野区",
+   "status": "checked",
+   "official2025": 46675,
+   "idIn2024": 46675,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27127": {
+   "name": "北区",
+   "status": "checked",
+   "official2025": 19601,
+   "idIn2024": 19601,
+   "only2025": 0,
+   "only2025Sample": []
+  },
+  "27128": {
+   "name": "中央区",
+   "status": "checked",
+   "official2025": 18655,
+   "idIn2024": 18655,
+   "only2025": 0,
+   "only2025Sample": []
+  }
+ },
+ "only2024AcrossAllChecked": 4,
+ "note2": "only2024 は未取得区を含むため、全区 checked のときのみ意味がある",
+ "allChecked": true
+}

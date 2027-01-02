@@ -70,7 +70,7 @@ export function encode(recs, meta) {
     tileSize: TILE, quant: { pos: QP, size: QS, height: QH }, count: recs.length, coordinateConvention: 'znorth-neg-v1',
     origin: { centerLat: 34.604208, centerLon: 135.52502, metersPerDegree: 111320, note: 'config/areas/osaka-city.json projection と同一。x=(lon-centerLon)*cos(centerLat)*mpd, z=-(lat-centerLat)*mpd' },
     wards: WARD_CODES, wardBBox: Object.fromEntries(Object.entries(wb).map(([k, v]) => [WARD_CODES[k], { minX: +v.minX.toFixed(1), maxX: +v.maxX.toFixed(1), minZ: +v.minZ.toFixed(1), maxZ: +v.maxZ.toFixed(1), n: v.n }])),
-    tiles: th, simplified: true, source: 'PLATEAU 2025 大阪市 建築物モデル(国土交通省 Project PLATEAU) を回転矩形に簡略化した加工物', ...meta };
+    tiles: th, simplified: true, source: 'PLATEAU 大阪市 建築物モデル(国土交通省 Project PLATEAU。年度は入力CityGMLに依存し --vintage で明示) を回転矩形に簡略化した加工物', ...meta };
   const hj = Buffer.from(JSON.stringify(header), 'utf8'); const hl = Buffer.alloc(4); hl.writeUInt32LE(hj.length);
   return Buffer.concat([hl, hj, body]);
 }
@@ -103,7 +103,7 @@ async function main() {
     const rl = readline.createInterface({ input: fs.createReadStream(inp), crlfDelay: Infinity });
     for await (const line of rl) { if (!line.trim()) continue; let j; try { j = JSON.parse(line); } catch { st.noFp++; continue; } push(j.fp, j.h); }
   }
-  const buf = encode(recs, { generatedAt: new Date().toISOString(), synthetic: !!st.synthetic });
+  const vin = opt('vintage'); const buf = encode(recs, { generatedAt: new Date().toISOString(), synthetic: !!st.synthetic, ...(vin ? { vintage: vin, source: `PLATEAU ${vin}年度 大阪市 建築物モデル CityGML(国土交通省 Project PLATEAU) を回転矩形に簡略化した加工物` } : {}) });
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, buf);
   const perWard = {}; for (const r of recs) perWard[WARD_CODES[r.ward]] = (perWard[WARD_CODES[r.ward]] || 0) + 1;
   console.log(JSON.stringify({ out, bytes: buf.length, bytesPerBuilding: +(buf.length / Math.max(1, recs.length)).toFixed(2), packed: recs.length, ...st, wards: Object.keys(perWard).length, sha256: crypto.createHash('sha256').update(buf).digest('hex') }));
