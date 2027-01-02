@@ -20,7 +20,7 @@ test('本体HTML: opt-in のときだけアダプタを読み込み、同一 vie
   const h = rd('mission37g-osaka-24ward-mvp.html');
   assert.match(h, /if \(q\.get\('sharedcity'\) !== '0' \|\| q\.get\('supp'\) === '1'\)/);
   assert.match(h, /LC245\.init\(\{ Cesium, viewer, PROJ, search: location\.search, suppress: \(\) => allSets\.size > 0,/);
-  assert.equal((h.match(/new Cesium\.Viewer\(/g) || []).length, 1, '独立 Viewer を増やさない');
+  assert.equal((h.match(/LC254\.createViewer\(/g) || []).length, 1, '独立 Viewer を増やさない');
 });
 test('osaka24-fast.js: suppress フックで遠景/atlas を隠す(未指定なら従来動作)。fetch は bin のみ', () => {
   const f = rd('osaka24-fast.js');

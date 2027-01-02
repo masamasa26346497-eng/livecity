@@ -472,6 +472,7 @@
 <script src="mission45p-areacull.js"></script>
 <script src="mission45l-interaction.js"></script>
 <script src="mission45y-gfp.js"></script>
+<script src="mission254-webgl-guard.js"></script>
 <script src="mission219b-ward-groups.js"></script>
 <script src="mission138-footprints.js"></script>
 <script src="./mission37e-places-ui-kit.js"></script>
@@ -537,7 +538,7 @@
   // 45G: 常時描画をやめる requestRenderMode。ext45（localhost 全域3D）では既定 ON、?rr=0 で従来の常時描画（A/B 用）。他の状態では ?rr=1 のときだけ ON。
   const EXT45 = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get('ext45') === '1';
   const RR = LC45G.useRequestRender(EXT45, q.get('rr'));
-  const viewer = new Cesium.Viewer('cesiumContainer', {
+  const viewer = window.LC254.createViewer(Cesium, 'cesiumContainer', {   // 254: WebGL 初期化失敗時は診断表示+bin軽量診断(降格/偽の成功なし)
     baseLayer: false, baseLayerPicker: false, geocoder: false, homeButton: false,
     sceneModePicker: false, navigationHelpButton: false, animation: false, timeline: false,
     fullscreenButton: false, infoBox: false, selectionIndicator: false, requestRenderMode: RR, maximumRenderTimeChange: Infinity,
