@@ -70,7 +70,9 @@
       (async function () {
         var ok = root.Osaka24Fast || await loadScript('osaka24-fast.js', doc);
         if (!root.LC245) await loadScript('mission245-shared-city.js', doc);
-        var r = await probeBin({}); root.__lc254.bin = r; try { showBin(doc, r); } catch (x) { /* noop */ } return ok;
+        var r = await probeBin({}); root.__lc254.bin = r; try { showBin(doc, r); } catch (x) { /* noop */ }
+        if (/[?&]qa=1(&|$)/.test(String(root.location && root.location.search))) { await loadScript('mission255-qa.js', doc); if (root.LC255) root.LC255.run({ noViewer: true }); }   // 255: WebGL 失敗でもデータゲートのみ記録(描画/性能は blocked)
+        return ok;
       })();
       throw e;
     }

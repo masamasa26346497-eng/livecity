@@ -2213,6 +2213,12 @@
     s245.onerror = () => { console.warn('mission245-shared-city.js を読み込めません(従来表示のまま)'); };
     document.head.appendChild(s245);
   }
+  // 255: ?qa=1 のときだけ検収モード(quality report)を読み込む。通常URLでは何も読み込まない。1回だけ実行(自動再読込なし)。
+  if (q.get('qa') === '1') {
+    const s255 = document.createElement('script'); s255.src = 'mission255-qa.js';
+    s255.onload = () => setTimeout(() => window.LC255.run({ Cesium, viewer }), 1500);
+    document.head.appendChild(s255);
+  }
   // 243A: 同一シナリオA/B用プローブ。__lcPerfProbe.run({ms:10000}) が自動でパン+ズームを行い、postRender間隔の p50/p95/>33ms率 を返す。
   //   実機(実GPU)で測らない限り改善の根拠にしない。wgdebug/perf 時のみ公開。読み取り+カメラ操作のみで送信なし。
   if (q.get('wgdebug') === '1' || q.get('perf') === '1') {
