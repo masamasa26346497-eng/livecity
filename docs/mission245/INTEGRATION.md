@@ -47,3 +47,13 @@
 - `copy(JSON.stringify(__lc245.diagnose().a249))` で、カメラ(lon/lat/高度/pitch)、URLフラグ(lod2/lod2ov/wardgroups/sharedcity/sharedlocal/supp/o24hide)、区別のbin既知件数(ヘッダ値。描画棟数とは別)、遠景で隠れているか、公式tilesetのloaded を取得できる。
 - 候補16,073件の区分・元GML coverage・#77台帳との照合は未実施(元輪郭・台帳がCIに無い)。推測で棟を消す/採用することはしない。欠落座標(診断のカメラ位置)から絞り込み、許諾済み実データの差分補完は #77 へ引継ぎ提案。
 - 実データ・実GPUでの欠落解消は未確認。
+
+## Mission 250: 遠景binの同一オリジン自動読込(手動ファイル選択なし)
+
+- 既定URL(特別クエリなし)で `./osaka24.bin`(同一オリジン静的資産)を自動取得し、厳格検査(magic/サイズ・原点・znorth-neg-v1・synthetic拒否・24区に棟あり)を通った場合のみ遠景に反映。`?sharedcity=0` で無効。ファイル選択UIは `sharedlocal=1`・補完は `supp=1` の明示時のみ(通常画面に手動パネルは出ない)。
+- 配信に bin が無い場合(404)は state=`absent` とし成功表示・偽データは作らない(`__lc245.state.shared` / `diagnose()` で確認)。
+- ビルド(`build-cloud-preview.mjs`)は成果物に `osaka24.bin` があれば検査し、不合格なら失敗(fail-closed)。
+- 取得手順(再現可能): `node tools/shared-city/osaka24-fetch.mjs --url <URL|ローカルパス> --sha256 <台帳のハッシュ>` → `public/osaka24.bin`。HTML(認証ページ)・ハッシュ不一致・検査不合格は保存しない。
+- **現状の阻害**: 回収先 `livecity-osaka24.lushquince512.chatgpt.site/osaka24.bin` はこのCIから HTTP 401(Sign in required)で取得不可。認証は回避していない。ハッシュ(期待 `0c7c8b54…a513d`)照合・同梱は未実施。
+- 同梱するには `.gitignore` の `public/osaka24.bin` を外して commit が必要(PLATEAU 由来の出典・利用条件確認は所有者)。
+- タイル単位の置換(建物ID/被覆の証明)は未実装。既定は248どおり遠景を隠さない。補完16,073棟は未採用・publishable=false のまま(自動読込しない)。

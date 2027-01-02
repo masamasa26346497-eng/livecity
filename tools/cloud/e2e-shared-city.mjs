@@ -68,14 +68,18 @@ try {
   const bins = () => REQS.filter((u) => /\.bin$/.test(u));
   result.scenarios = {};
   // A) 既定(フラグなし): 何も読み込まない・従来どおり
-  await open('', 'A'); await sleep(2000);
+  await open('&sharedcity=0', 'A'); await sleep(2000);
   result.checks.A_noFlag_noAdapter = (await ev('typeof window.__lc245')) === 'undefined' && (await ev('!document.getElementById("o24fast")')) && bins().length === 0 && !REQS.some((u) => /osaka24|mission245/.test(u));
   result.scenarios.A = { probe: await probe(3000) }; await shot('A-default');
+  // A2) 250: 特別クエリなし → 同一オリジン ./osaka24.bin を自動取得。合成binは厳格検査で拒否(成功表示なし・遠景は追加されない)
+  await open('', 'A2'); await waitFor(() => ev('window.__lc245 && __lc245.state.shared.state').then((s) => (s === 'ready' || s === 'error' ? s : null)), 30000);
+  result.checks.A2_autoFetchRejectsSynthetic = bins().length === 1 && (await ev('__lc245.state.shared.state')) === 'error' && /合成/.test(await ev('__lc245.state.shared.error || ""')) && !(await ev('!!window.__osaka24fast'));
+  await send('Page.navigate', { url: 'about:blank' }); await send('Network.enable').catch(() => {}); await send('Network.clearBrowserCache').catch(() => {}); await sleep(800);  // A2 で force-cache された合成binが B の要求数を0にするのを防ぐ
   // B) sharedcity=1(合成bin): 同一 viewer に重なる。選択区の公式3D表示中は隠す・解除で戻る
   await open('&sharedcity=1&o24hide=ward', 'B');
   const b1 = await waitFor(() => ev('window.__lc245 && __lc245.state.shared.state').then((s) => (s === 'ready' || s === 'error' ? s : null)), 60000);
   result.checks.B_ready = b1 === 'ready' && (await ev('__lc245.state.shared.count')) === 3000 && (await ev('__lc245.state.shared.originCheck')) === 'ok';
-  result.checks.B_oneBinRequest = bins().length === 1;
+  result.checks.B_oneBinRequest = bins().length === 1; 
   const sameViewer = await ev('!!window.__osaka24fast && window.__osaka24fast.prims.length > 0 && document.querySelectorAll(".cesium-viewer").length === 1');
   result.checks.B_sameSingleViewer = sameViewer;
   result.checks.B_visibleAtOverview = await ev('(() => { const f = __osaka24fast, a = f.prims.concat(f.roofPrims); return f.prims.length > 0 && a.some(p => p.show) && (f.prims.every(p => p.show) || f.roofPrims.every(p => p.show)); })()');

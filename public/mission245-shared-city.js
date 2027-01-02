@@ -12,7 +12,8 @@
   var EPS = 1e-6;
   function flags(search) {
     var q = new URLSearchParams(search || '');
-    return { shared: q.get('sharedcity') === '1', supp: q.get('supp') === '1', atlas: q.get('atlas') === '1', local: q.get('sharedlocal') === '1', allowSynth: q.get('allowsynth') === '1', bin: q.get('sharedbin') || './osaka24.bin' };
+    var sp = q.get('sharedcity');
+    return { shared: sp === '1' || sp === null, auto: sp === null, supp: q.get('supp') === '1', atlas: q.get('atlas') === '1', local: q.get('sharedlocal') === '1', allowSynth: q.get('allowsynth') === '1', bin: q.get('sharedbin') || './osaka24.bin' };
   }
   /** bin ヘッダーが本体の投影(原点・mpd・規約)と一致するか。不一致なら理由を返す(位置ずれ防止のため拒否)。 */
   function checkOrigin(h, P) {
@@ -153,8 +154,11 @@
           await loadScript('osaka24-fast.js');
           if (f.local) { mountLocalPicker(); return; }   // 247: URL fetch せず(404 を出さない)、ファイル選択を待つ
           var res = await fetch(f.bin, { cache: 'force-cache' });
-          if (!res.ok) throw new Error('osaka24.bin HTTP ' + res.status + '（遠景ビン未接続）');
-          mountShared(await res.arrayBuffer());
+          if (!res.ok) {
+            if (f.auto) { st.shared.state = 'absent'; st.shared.error = 'osaka24.bin HTTP ' + res.status + '（この配信に遠景ビンは同梱されていません）'; return; }   // 250: 既定URLで未同梱は静かに縮退(成功表示はしない)
+            throw new Error('osaka24.bin HTTP ' + res.status + '（遠景ビン未接続）');
+          }
+          mountShared(await res.arrayBuffer(), f.auto ? { strict: true } : {});   // 250: 既定自動読込は実データのみ(synthetic 拒否・24区・原点を厳格検査)
         } catch (e) {
           st.shared.state = 'error'; st.shared.error = String(e && e.message || e).slice(0, 160);
           say('遠景の簡略3Dは未接続（従来表示のまま）: ' + st.shared.error);

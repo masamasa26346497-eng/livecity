@@ -2201,7 +2201,7 @@
   setTimeout(roadScaleSync, 0);
   // 245: ?sharedcity=1(遠景ビン層 #75) / ?supp=1(補完候補の端末内ローカル確認 #77) は opt-in。未指定なら何も読み込まない。
   //   本体の viewer をそのまま渡す(独立 Viewer なし)。選択区の公式3D(allSets)を表示中は遠景を隠して二重描画を避ける。詳細は mission245-shared-city.js。
-  if (q.get('sharedcity') === '1' || q.get('supp') === '1') {
+  if (q.get('sharedcity') !== '0' || q.get('supp') === '1') {   // 250: 遠景binは既定で同一オリジン ./osaka24.bin を自動読込(sharedcity=0 で無効)。補完(supp)は従来どおり opt-in
     const s245 = document.createElement('script'); s245.src = 'mission245-shared-city.js';
     s245.onload = () => window.LC245.init({ Cesium, viewer, PROJ, search: location.search, suppress: () => allSets.size > 0,
       // 246: 区単位のLOD代替。公式3D tileset が tilesLoaded になった区だけ遠景から除く(未ready/未選択の区の遠景は残す)

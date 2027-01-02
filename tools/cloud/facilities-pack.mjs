@@ -79,3 +79,13 @@ export function findForbidden(files, outDir) {
     return true;
   });
 }
+
+// Mission 250: 同一オリジン静的資産 osaka24.bin(遠景ビン)の検査。存在する場合のみ厳格検査し、不合格ならビルド失敗(fail-closed)。無ければ {present:false}(偽データは作らない)。
+export async function checkSharedBin(outDir) {
+  const f = path.join(outDir, 'osaka24.bin');
+  if (!fs.existsSync(f)) return { present: false };
+  const { verifyBin } = await import('../shared-city/osaka24-connect.mjs');
+  const v = verifyBin(fs.readFileSync(f));
+  if (v.problems.length) throw new Error('osaka24.bin が不合格: ' + v.problems.join(' / '));
+  return { present: true, count: v.count, bytes: v.bytes };
+}

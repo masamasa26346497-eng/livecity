@@ -6,8 +6,8 @@ const rd = (f) => fs.readFileSync(path.join(pub, f), 'utf8');
 function load() { const ctx = { URLSearchParams, globalThis: null }; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(rd('mission245-shared-city.js'), ctx); return ctx.LC245; }
 test('flags: 既定は何も有効にならない。sharedcity/supp は明示 opt-in', () => {
   const L = load();
-  assert.deepEqual({ ...L.flags('') }, { shared: false, supp: false, atlas: false, local: false, allowSynth: false, bin: './osaka24.bin' });
-  assert.equal(L.flags('?sharedcity=1').shared, true); assert.equal(L.flags('?supp=1').supp, true); assert.equal(L.flags('?fast=1').shared, false);
+  assert.deepEqual({ ...L.flags('') }, { shared: true, auto: true, supp: false, atlas: false, local: false, allowSynth: false, bin: './osaka24.bin' });
+  assert.equal(L.flags('?sharedcity=1').shared, true); assert.equal(L.flags('?supp=1').supp, true); assert.equal(L.flags('?fast=1').shared, true); assert.equal(L.flags('?sharedcity=0').shared, false); assert.equal(L.flags('?sharedcity=1').auto, false);
 });
 test('checkOrigin: 本体 PROJ と一致する bin だけ受理し、原点/規約不一致は拒否(一律オフセットで誤魔化さない)', () => {
   const L = load(), ok = { coordinateConvention: 'znorth-neg-v1', origin: { centerLat: 34.604208, centerLon: 135.52502, metersPerDegree: 111320 } };
@@ -18,7 +18,7 @@ test('checkOrigin: 本体 PROJ と一致する bin だけ受理し、原点/規�
 });
 test('本体HTML: opt-in のときだけアダプタを読み込み、同一 viewer と PROJ を渡す。選択区の公式3D表示中は遠景を隠す', () => {
   const h = rd('mission37g-osaka-24ward-mvp.html');
-  assert.match(h, /if \(q\.get\('sharedcity'\) === '1' \|\| q\.get\('supp'\) === '1'\)/);
+  assert.match(h, /if \(q\.get\('sharedcity'\) !== '0' \|\| q\.get\('supp'\) === '1'\)/);
   assert.match(h, /LC245\.init\(\{ Cesium, viewer, PROJ, search: location\.search, suppress: \(\) => allSets\.size > 0,/);
   assert.equal((h.match(/new Cesium\.Viewer\(/g) || []).length, 1, '独立 Viewer を増やさない');
 });

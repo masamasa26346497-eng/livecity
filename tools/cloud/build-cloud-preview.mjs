@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { verifyWard } from '../lod2/lod2-all-wards.mjs';
 import { auditWard, auditSinglePass } from './lod1-id-audit.mjs';
 import { selectMeshes } from '../mission79-run.mjs';
-import { copyFacilities, copyPhotoIndex, findForbidden } from './facilities-pack.mjs';
+import { copyFacilities, copyPhotoIndex, checkSharedBin, findForbidden } from './facilities-pack.mjs';
 import { buildIndex, shardWards } from './ward-plan.mjs';
 import { writeWardManifest, verifyWardDir, checkWardsDistinct } from './ward-manifest.mjs';
 import { buildRoadLayer } from './tran-to-layers.mjs';
@@ -255,6 +255,7 @@ stripLocal(OUT);
 log('施設データ同梱:', JSON.stringify(copyFacilities(path.join(ROOT, 'public'), OUT)));
 // Mission 238A: 建物写真索引(3ファイルのみ・fail-closed)
 log('写真索引同梱:', JSON.stringify(copyPhotoIndex(path.join(ROOT, 'public'), OUT)));
+log('遠景bin(osaka24.bin):', JSON.stringify(await checkSharedBin(OUT)));
 // 3b. LOD1: 許可リストのみコピー(alignment.json 等の内部レポートは載せない)
 for (const w of wardInfo) {
   if (SINGLE) break; // single-pass は区ごとに配置済み
