@@ -140,7 +140,8 @@
     "data:photos:extract-osm-wikidata": "node tools/photos/extract-osm-wikidata-tags.mjs",
     "data:photos:fetch-citywide-candidates": "node tools/photos/fetch-citywide-wikidata-candidates.mjs",
     "data:photos:build-index": "node tools/photos/build-building-photo-index.mjs",
-    "data:google-places:match-pilot": "node tools/google-places/match-pilot-places.mjs"
+    "data:google-places:match-pilot": "node tools/google-places/match-pilot-places.mjs",
+    "docs:validate-handoff": "node tools/validate/handoff-docs.js"
   },
   "engines": {
     "node": ">=18.0.0"
