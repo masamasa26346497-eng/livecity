@@ -1,5 +1,10 @@
 # CLAUDE.md
 
+> **【最初に読む】作業開始前に `docs/HANDOFF.md`（READ-FIRST ゲート）→ `docs/ASSET_REGISTRY.md` → `docs/DEVELOPMENT_STATUS.md` を読むこと。**
+> 恒久標準は `docs/standards/OKO-GIS-001.md`（資産再利用・再開ゲート・遠景回帰）。
+> 以下の本文は初期（住吉区中心）の記述で**古い部分がある**。現状と矛盾する場合は HANDOFF / 台帳 / Status を優先し、「見当たらない」は「存在しない」ではなく unknown として扱う。
+> 24区版を2区スタンドアロンへ置き換えない。既存の軽量BIN(615,231棟)・未採用候補(16,073件)は再生成禁止。
+
 このファイルは、Claude Code がこのリポジトリで作業する際のガイドです。
 **事実ベース**: 以下は実際にアップロードされたリポジトリ一式（config/, tools/, tests/, data/, public/）を
 読んだ上での記述です。推測や一般論は含めていません。
