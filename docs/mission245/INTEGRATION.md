@@ -63,3 +63,10 @@
 - 二重描画抑止: bin にIDが無いため、区単位/tilesLoaded/高度のみでは隠さない（既定 248 のまま）。欠損回避を優先。
 - `__lc245.diagnose().a249.wards[]`: 区ごとに `bin`（ヘッダ件数）/`detail`（公式 entries・loaded）/`candidatesAdopted`(常に0)/`binDisplayed`/`verdict` を別表示。`candidates` は読込件数のみ。
 - 未実施: 実ブラウザE2E（実bin・実GPU）、FPS実測、候補の権利確認と差分照合（#77側の元GML coverage が必要）。16,073候補は転送・採用しない。
+
+## Mission 256: 公式 PLATEAU LOD1 の接続 (public/mission256-official-lod1.js)
+- 24区の tileset.json を CI から読取り検証(2027-01-02): 全24区 HTTP200 / asset.version 1.0 / root.boundingVolume あり / 子4 / `access-control-allow-origin: *`。子タイルの個別取得・実描画・座標整合は未検証。
+- 出典: 国土交通省 Project PLATEAU(大阪市 2025 LOD1)。PDL1.0系の出典・加工表示が必要。geospatial.jp 個別条件は未確認(未検証)。
+- ext-3dtiles/index.json に区があれば無効(既存詳細を優先)。無ければ高度7km未満で、tileset.json を同時2件で順次取得し、カメラに近い区だけ show。BIN は消さない。`?official=0` で無効、`?official=1` で強制。
+- 診断: `__lc245.diagnose().a249.official256` / `LC256.state()`。二重描画の区単位抑止は `?o24hide=ward` のみ(既存 opt-in)。
+- 既存 Site への反映ファイル: public/mission256-official-lod1.js(新規), public/mission37g-osaka-24ward-mvp.html, public/mission245-shared-city.js。

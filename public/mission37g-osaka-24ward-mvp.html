@@ -2208,10 +2208,17 @@
       // 246: 区単位のLOD代替。公式3D tileset が tilesLoaded になった区だけ遠景から除く(未ready/未選択の区の遠景は残す)
       // 248: 既定は区単位でも隠さない(tilesLoaded は視点に必要な分の読込完了であって区全体の被覆の証明ではないため、隠すと建物が欠ける)。
       //   ?o24hide=ward で従来の区単位代替(全 entry が tilesLoaded の区のみ)を opt-in。二重描画(z-fight)のリスクと引き換え。
-      suppressWards: () => { const out = []; if (q.get('o24hide') !== 'ward') return out; for (const [code, r] of allSets) if (r.entries && r.entries.length && r.entries.every((e) => e.tileset && !e.tileset.isDestroyed() && e.tileset.tilesLoaded)) out.push(code); return out; },
-      officialState: () => { const out = {}; for (const [code, r] of allSets) out[code] = { entries: r.entries ? r.entries.length : 0, loaded: r.entries ? r.entries.filter((e) => e.tileset && !e.tileset.isDestroyed() && e.tileset.tilesLoaded).length : 0 }; return out; } });
+      suppressWards: () => { const out = []; if (q.get('o24hide') !== 'ward') return out; for (const [code, r] of allSets) if (r.entries && r.entries.length && r.entries.every((e) => e.tileset && !e.tileset.isDestroyed() && e.tileset.tilesLoaded)) out.push(code); if (window.LC256) for (const c of window.LC256.loadedWards()) if (!out.includes(c)) out.push(c); return out; },
+      officialState: () => { const out = window.LC256 ? window.LC256.officialState() : {}; for (const [code, r] of allSets) out[code] = { entries: r.entries ? r.entries.length : 0, loaded: r.entries ? r.entries.filter((e) => e.tileset && !e.tileset.isDestroyed() && e.tileset.tilesLoaded).length : 0 }; return out; } });
     s245.onerror = () => { console.warn('mission245-shared-city.js を読み込めません(従来表示のまま)'); };
     document.head.appendChild(s245);
+  }
+  // 256: 既存 ext-3dtiles に区が無い構成(コードのみ bundle 等)では、PLATEAU 公式公開 LOD1 を同一 Viewer へ接続(高度7km未満・近い区のみ)。?official=0 で無効。BIN は消さない。詳細は mission256-official-lod1.js。
+  if (q.get('official') !== '0') {
+    const s256 = document.createElement('script'); s256.src = 'mission256-official-lod1.js';
+    s256.onload = () => window.LC256.init({ Cesium, viewer, search: location.search });
+    s256.onerror = () => { console.warn('mission256-official-lod1.js を読み込めません(従来表示のまま)'); };
+    document.head.appendChild(s256);
   }
   // 255: ?qa=1 のときだけ検収モード(quality report)を読み込む。通常URLでは何も読み込まない。1回だけ実行(自動再読込なし)。
   if (q.get('qa') === '1') {

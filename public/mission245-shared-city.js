@@ -73,6 +73,7 @@
         return { code: k, bin: wardBin[k], detail: ofc ? { entries: ofc.entries || 0, loaded: ofc.loaded || 0 } : null, candidatesAdopted: suppAdopted,
           binDisplayed: !hid, verdict: hid ? 'bin非表示(o24hide=ward)' : (ofc && ofc.loaded > 0 ? 'bin表示+公式詳細あり(二重描画の可能性。欠損なし)' : (ofc ? 'bin表示のみ(公式詳細は未読込/失敗でも建物は残る)' : 'bin表示のみ(公式詳細は未マウント)')) }; }) : [];
       a249.candidates = { loadedCount: suppLoaded, adopted: suppAdopted, note: '候補は件数のみ。区分・採用なし(権利未確認・外部転送なし)' };
+      a249.official256 = (typeof window !== 'undefined' && window.LC256) ? window.LC256.state() : null;
       a249.detailSource = { kind: 'same-origin ext-3dtiles/index.json (build-cloud-preview が生成)', externalPublicUrlInCode: false, note: '公式公開URLはコード内に無く推測もしない。private release は認証を迂回しない' };
       return { a249: a249, schema: 'livecity.shared.diagnose/1', shared: { state: st.shared.state, count: st.shared.count, tiles: st.shared.tiles, error: st.shared.error, rejected: st.shared.rejected || null, synthetic: st.shared.synthetic || false },
         render: { mode: fs.mode, hideInDetail: fs.hideInDetail, far: fs.farLod || false, prims: F ? F.prims.length : 0, roofPrims: F ? F.roofPrims.length : 0, visiblePrims: F ? F.prims.filter(function (p) { return p.show; }).length + F.roofPrims.filter(function (p) { return p.show; }).length : 0, rebuilds: fs.rebuilds || 0, hiddenWards: fs.hiddenWards || [], detailIn: 5500, detailOut: 7500, cameraHeightM: cam },
