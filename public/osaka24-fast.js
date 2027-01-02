@@ -1,5 +1,5 @@
 /* Live City 大阪市24区 全域「簡略3D実建物」高速表示層 (?osaka24=1&fast=1)。
- * ./osaka24.bin (tools/shared-city/osaka24-fast-pack.mjs が PLATEAU 2025 から作る 1棟12byte の回転矩形近似) を取得できたときだけ有効。
+ * ./osaka24.bin (tools/shared-city/osaka24-fast-pack.mjs が PLATEAU CityGML(配信BINは2024年度由来と確認済み: Mission260 body SHA一致)から作る 1棟12byte の回転矩形近似) を取得できたときだけ有効。
  * 1km格子のタイルごとに Geometry(頂点配列)を1つだけ作り Primitive 1個にまとめる。建物ごとの Entity / GeometryInstance は作らない。
  * 全域表示中は公式LOD1タイルを要求しない。カメラが近づくと簡略表示を隠し、視界内の区だけ公式LOD1(osaka24-core)を読み込んで表示。戻ると簡略へ。
  * bin が無い/壊れている場合は onFallback() を呼ぶだけ（従来表示）。実データ・秘密は含まない。 */
@@ -23,7 +23,7 @@
     const info = document.createElement('div'); info.id = 'o24fastinfo';
     info.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:31;max-width:340px;background:#050a18e6;color:#eef1f3;font:12px/1.4 sans-serif;padding:6px 8px;border-radius:6px;white-space:pre-wrap;display:none';
     document.body.appendChild(info);
-    const say = () => { bar.textContent = st.state === 'ready' ? ((ATLAS ? '簡略3D表示（遠景は平面の回転矩形近似・' : '簡略3D表示（回転矩形近似・') + st.count.toLocaleString() + '棟・PLATEAU 2025 加工）' + (st.mode === 'detail' ? ' ／ 拡大中: 公式LOD1詳細' : ' ／ 拡大すると公式LOD1詳細に切替')) : st.state === 'loading' ? '簡略3Dを読込中…' : '';
+    const say = () => { bar.textContent = st.state === 'ready' ? ((ATLAS ? '簡略3D表示（遠景は平面の回転矩形近似・' : '簡略3D表示（回転矩形近似・') + st.count.toLocaleString() + '棟・PLATEAU 2024 CityGML 加工）' + (st.mode === 'detail' ? ' ／ 拡大中: 公式LOD1詳細' : ' ／ 拡大すると公式LOD1詳細に切替')) : st.state === 'loading' ? '簡略3Dを読込中…' : '';
       bar.style.display = bar.textContent ? '' : 'none'; };
     say();
     const prims = []; let data = null, destroyed = false, detail = false;
@@ -122,7 +122,7 @@
       const lon = (x) => O.centerLon + x / (O.metersPerDegree * Math.cos(O.centerLat * rad)), lat = (z) => O.centerLat - z / O.metersPerDegree;
       const rect = Cesium.Rectangle.fromDegrees(lon(X0), lat(Z0 + EZ), lon(X0 + EX), lat(Z0));
       const tiling = new Cesium.GeographicTilingScheme({ rectangle: rect, numberOfLevelZeroTilesX: 1, numberOfLevelZeroTilesY: 1 });
-      const credit = new Cesium.Credit('簡略3D: 回転矩形近似(遠景は平面・PLATEAU 2025 加工)', true), errorEvent = new Cesium.Event();
+      const credit = new Cesium.Credit('簡略3D: 回転矩形近似(遠景は平面・PLATEAU 2024 CityGML 加工)', true), errorEvent = new Cesium.Event();
       const prov = { rectangle: rect, tilingScheme: tiling, tileWidth: W, tileHeight: H, minimumLevel: 0, maximumLevel: 0, tileDiscardPolicy: undefined, credit, errorEvent, hasAlphaChannel: true, proxy: undefined, ready: true,
         readyEvent: undefined, requestImage: (x, y, level) => (x === 0 && y === 0 && level === 0 ? Promise.resolve(cv) : undefined), pickFeatures: () => undefined, isDestroyed: () => false, destroy() {} };
       st.atlasProvMs = Math.round(performance.now() - T0);

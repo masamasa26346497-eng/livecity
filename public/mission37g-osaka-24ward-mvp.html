@@ -3357,8 +3357,8 @@
         cv.wardsFullLocal = nfull;
         if (cloudMode()) applyCloudWording();
         else if (nfull > 0) $('ward-cov-note').textContent = '全24区で地図と区境界を閲覧できます。この PC にはローカル全域変換済みの区が ' + nfull + ' 区あります（計 ' + cv.tiles3d + ' タイル・' + fmt(cv.buildings3d) + ' 棟。未公開。ブラウザでの全域視認は区ごとの確認が必要）。';
-        else $('ward-cov-note').textContent = '全24区で地図と区境界を閲覧できます。3D建物が見えるのは ' + nw + ' 区（' + d.wards.filter((w) => w.cover.state !== 'none').map((w) => w.wardName).join('・')
-          + '）の一部だけ（計 ' + cv.tiles3d + ' タイル・' + fmt(cv.buildings3d) + ' 棟）で、残り ' + (24 - nw) + ' 区は未配信です。';
+        else $('ward-cov-note').textContent = '全24区で地図と区境界を閲覧できます。この配信(ext-3dtiles)で詳細3Dを持つのは ' + nw + ' 区（' + d.wards.filter((w) => w.cover.state !== 'none').map((w) => w.wardName).join('・')
+          + '）の一部だけ（計 ' + cv.tiles3d + ' タイル・' + fmt(cv.buildings3d) + ' 棟）で、残り ' + (24 - nw) + ' 区はext詳細が未配信です（遠景BIN・公式LOD1は下記の別表示）。';
         populateBldgSelect(d);
         // 257: 公式LOD1(LC256)の区別状態を実値で併記(0区/棟数—の誤解を避ける。BIN登録数≠描画数。未ロードを表示済みとしない)
         try {
