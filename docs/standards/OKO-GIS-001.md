@@ -1,4 +1,4 @@
-# OKO-GIS-001 v1.0 — 3D都市GIS 恒久標準（Live City 適用版・要約）
+# OKO-GIS-001 v1.1（要約実装。v1.0 からの追加は §7） — 3D都市GIS 恒久標準（Live City 適用版・要約）
 
 > 正本（起側・private）: https://github.com/masamasa26346497-eng/okoshi-research/issues/5 （関連: 同 Issue #1 / #2 / #4）。
 > **本書は正本の要約実装**。この実行環境（GitHub App）は上記 private Issue を読めない場合があり、読めなかった場合は Issue #64 のコメント本文（2027-01-02 上様承認）の要約に基づく。正本と矛盾したら正本が優先。差分の有無は **unknown**（未照合）。
@@ -37,6 +37,52 @@
 - 自動化（CI での台帳検査など）は **導入済みのものだけ**を完成扱いにする。未導入は未導入と書く。
 - 禁止（承認なし）: main merge / 本番公開 / 新規課金・有料API / Secrets の記載 / R2 利用 / 未承認実データの公開 / GitHub Actions workflow 本体の変更。
 - 競合回避: Mission248（PR74 系）が完了するまで、旧本体と同じ競合ファイル（`public/mission37g-osaka-24ward-mvp.html`、`public/mission245-shared-city.js`、`public/osaka24-fast.js`）に手を入れない。文書整備は独立ブランチで進める。
+
+## 7. 自動検収（v1.1 追加・§6 自動検収）
+> 正本 Issue #5 の v1.1 改訂（上様承認、2027-01-02）。この実行環境は private Issue を読めないため、**v1.1 本文との差分は未確認（unknown）**。以下は Issue #64 コメントの要件に基づく。正本が優先。
+> **実装は PR74 Mission255 の担当**（https://github.com/masamasa26346497-eng/livecity/pull/74#issuecomment-8302664069 ）。本 PR80 は**要件の文書化のみ**で、検収コードを重複実装しない。
+
+### 7.1 検収レーンの分離
+CI合成 / 実データ / 実GPU を別レーンで報告し、合成の合格を実データ・実GPUの合格として扱わない（§4 参照）。
+
+### 7.2 検収結果の語彙
+各項目は `pass` / `fail` / `not_tested` / `blocked` のいずれか。`blocked` は環境要因（例: WebGL/WebGL2=false）で実行不能、`not_tested` は未実施。**`blocked` / `not_tested` を `pass` に読み替えない**。
+
+### 7.3 機械可読な検収 report の必須項目
+- 実施日時、対象 commit SHA、実行レーン（合成/実データ/実GPU）
+- 対象資産の所在・SHA-256（台帳 §6 と照合）と、Site/source の版
+- 構造検査: 総棟数 / タイル数 / 区数 / 区別件数（例: 北・中央）/ ヘッダ（O24B v1）/ 座標規約 `znorth-neg-v1`
+- 描画検査: WebGL/WebGL2 可否、実描画、FPS、位置精度、二重描画の有無
+- 詳細3D・補完の検査状態、権利/公開可否
+- 各項目の結果（7.2 の語彙）と根拠リンク、未実施項目の一覧
+
+### 7.4 ゲート A〜E
+正本 v1.1 のゲート定義本文は**未確認**。下表は Issue #64 からの要件であり、確認できた範囲のみ記載する。
+
+| ゲート | 内容（要件ベース） | 現状 |
+|---|---|---|
+| A | 資産の所在・SHA 照合（台帳 §6） | ChatGPT側で照合済み。Claude CI側は未実施 |
+| B | 構造検査（件数・タイル・区数・ヘッダ・座標規約） | ブラウザ自動取得で構造合格（下記実証） |
+| C | 実描画・FPS（実GPU） | blocked（WebGL/WebGL2=false） |
+| D | 詳細3D・補完の検証、二重描画の解消 | not_tested（Mission248 リスク残） |
+| E | ライセンス承認・公開可否 | 未承認（候補 16,073 は未採用・公開不可） |
+
+ゲートごとの正確な基準は正本確認後に更新する（推測で定義しない）。
+
+### 7.5 目標
+24区実機検収（実データ・実GPU）での合格。現時点の到達点は B まで。
+
+### 7.6 テスト結果の引継ぎ条件
+- 結果は report（7.3）形式で HANDOFF §6 のチェックポイントに run/comment URL と共に保存する。
+- 証拠のない `pass` は禁止。`blocked` / `not_tested` は理由と解除条件を併記する。
+- 実データ・Secrets の値は report に含めない（SHA・件数のみ）。
+
+### 7.7 実証（Mission252-254、PR74）
+- 実配信 Site v6 source `96666657b80cb0f01fb3065de2e674e11ad70dd3`、配信 BIN SHA-256 `0c7c8b54750c43925846c3b74d647915367ecfde20a0eee7a85bb7bed54a513d`。
+- ブラウザ自動取得＆構造合格: 615,231棟 / 285タイル / 24区 / 北 19,602 / 中央 18,655。
+- **blocked**: 実描画/FPS（WebGL/WebGL2=false）。**not_tested**: 詳細3D・補完。候補 16,073 は未採用・公開不可。
+- 証拠: https://github.com/masamasa26346497-eng/livecity/pull/74#issuecomment-8302557723 （Claude CI側での再検証はしていない）。
+- **旧正本 v4 と v5/v6 は保存し、再生成禁止**。
 
 ## 6. 機械検査（導入済み）
 `npm run docs:validate-handoff`（= `node tools/validate/handoff-docs.js`）:

@@ -45,7 +45,7 @@ export function validate(root) {
     for (const m of t.matchAll(/\]\((?!https?:|#|\.|\/)[^)\s]*\)/g)) errors.push(`malformed link in ${p}: ${m[0]}`);
   }
   const std = docs['docs/standards/OKO-GIS-001.md'];
-  if (std) for (const k of ['znorth-neg-v1', '615,231', '16,073', '再生成禁止', '24区実機検収', 'tilesLoaded', 'okoshi-research/issues/5']) if (!std.includes(k)) errors.push(`OKO-GIS-001 missing keyword: ${k}`);
+  if (std) for (const k of ['znorth-neg-v1', '615,231', '16,073', '再生成禁止', '24区実機検収', 'tilesLoaded', 'okoshi-research/issues/5', 'v1.1', 'not_tested', 'blocked', 'pass', 'fail', 'ゲート A〜E', 'Mission255', '96666657b80cb0f01fb3065de2e674e11ad70dd3']) if (!std.includes(k)) errors.push(`OKO-GIS-001 missing keyword: ${k}`);
   if (claude && !claude.includes('docs/standards/OKO-GIS-001.md')) errors.push('CLAUDE.md must link docs/standards/OKO-GIS-001.md');
   if (reg) {
     const i = reg.indexOf('## 6.');

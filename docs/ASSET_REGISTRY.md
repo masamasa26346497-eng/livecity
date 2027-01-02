@@ -68,6 +68,11 @@ kita, miyakojima, fukushima, konohana, chuo, nishi, minato, taisho, tennoji, nan
 - **Mission248（PR74 `0b40bb7`）**: コード修正済みだが、既定で遠景の一括抑止をやめたため**二重描画リスクが残る**。ID/coverage 単位の置換は**未実装**。区単位抑止は opt-in（`o24hide=ward`）。状態: implemented_unverified。
 - 実データ描画・位置精度・fps・権利確認（Claude CI側）: すべて未実施。
 
+### 6.1b 追記 2027-01-02（OKO-GIS-001 v1.1）
+- 既存軽量BINの実配信版: Site v6 source `96666657b80cb0f01fb3065de2e674e11ad70dd3`（旧 v4 source SHA は上表のまま保存。v4/v5/v6 は保存し**再生成禁止**）。配信 BIN SHA-256 は上表と同一 `0c7c8b54750c43925846c3b74d647915367ecfde20a0eee7a85bb7bed54a513d`。
+- 確認主体: PR74 Mission252-254 のブラウザ自動取得（報告元 https://github.com/masamasa26346497-eng/livecity/pull/74#issuecomment-8302557723 ）。615,231 / 285 / 24 / 北 19,602 / 中央 18,655 で構造合格。実描画/FPS は blocked（WebGL/WebGL2=false）、詳細3D・補完は未検証。Claude CI側は未再検証。
+- 検収 report の必須項目・ゲートは `docs/standards/OKO-GIS-001.md` §7。実装は PR74 Mission255 担当（本 PR は重複実装しない）。
+
 ### 6.2 台帳の更新方法
 1. 更新前に §6 の該当行を読み、再取得/再生成が本当に必要か確認する（必要なら「再取得理由」に日付・理由を追記）。
 2. 資産を回収・検査したら、所在・版・SHA-256・検査結果を**その行に追記**する。過去の値は消さず、変更時は日付と証拠（run/commit/報告元）を添える。

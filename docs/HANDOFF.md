@@ -88,6 +88,8 @@
 
 ## 7. 履歴（新しいものを上に追記・削除しない）
 
+- 2027-01-02 OKO-GIS-001 v1.1 反映（Issue #64 コメント）: 標準 §7 に自動検収の要件（検収 report 必須項目、pass/fail/not_tested/blocked、ゲート A〜E、目標、引継ぎ条件）を追加。実装は PR74 Mission255 担当で本 PR は重複実装しない。実証（Site v6 source 96666657…、BIN SHA 0c7c8b54…、615,231/285/24、北19,602/中央18,655 の構造合格。実描画/FPS は blocked、詳細3D/補完は not_tested、候補16,073 未採用・公開不可）は台帳 §6.1b に記載。正本 Issue #5 v1.1 は未参照（差分 unknown）。テスト: この環境で node が拒否されるため未実行。
+
 - 2027-01-02 OKO-GIS-001 v1.0 適用（Issue #64 コメント）: PR74 HEAD cfb5823 を基点に独立ブランチで標準 `docs/standards/OKO-GIS-001.md`・台帳§6・CLAUDE.md 誘導・検証拡張を追加。PR74/#75/#77/Mission248 は未変更。実データ・実GPU・閲覧URL・ライセンスは未実施/未承認。正本 private Issue（okoshi-research#5）はこの環境から未参照（要約で実装、差分 unknown）。
 
 - 2026-11-13 閲覧復旧依頼(Issue #64 コメント): drillIds undefined の原因を特定し、修正が `mission152-lod2-parallel` cbd5353 に既存と確認（§1b）。Actions/Vercel はこの環境から実行・確認不可（unknown）。
