@@ -76,7 +76,7 @@
       '<div><button id="o24lopen">補完候補を開く</button> <button id="o24lclear" disabled>解除</button> <button id="o24lgo" disabled>候補へ移動</button></div>' +
       '<input id="o24lfile" type="file" accept=".json,application/json" style="display:none">' +
       '<div id="o24lmsg" style="color:#ffd580;min-height:14px"></div><div id="o24lrows">' + rows + '</div>' +
-      '<div style="font-size:10px;color:#9aa">選んだJSONはこの端末のブラウザ内だけで処理し、送信・保存しません。公式建物ではなく未採用の候補です(publishable=false)。推定/未確認の高さは実測ではありません。</div>' +
+      '<div style="font-size:10px;color:#9aa">選んだJSONはこの端末のブラウザ内だけで処理し、送信・保存しません。公式建物ではなく未採用の候補です(publishable=false・ライセンス未確認=利用前に要確認)。推定/未確認の高さは実測ではありません。</div>' +
       '<div id="o24linfo" style="display:none;margin-top:4px;padding-top:4px;border-top:1px solid #402040;white-space:pre-wrap"></div>';
     document.body.appendChild(ui);
     var $ = function (s) { return ui.querySelector(s); }, msg = function (t, bad) { var e = $('#o24lmsg'); e.textContent = t || ''; e.style.color = bad ? '#ff8a8a' : '#ffd580'; };

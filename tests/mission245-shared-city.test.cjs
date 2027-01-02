@@ -6,7 +6,7 @@ const rd = (f) => fs.readFileSync(path.join(pub, f), 'utf8');
 function load() { const ctx = { URLSearchParams, globalThis: null }; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(rd('mission245-shared-city.js'), ctx); return ctx.LC245; }
 test('flags: 既定は何も有効にならない。sharedcity/supp は明示 opt-in', () => {
   const L = load();
-  assert.deepEqual({ ...L.flags('') }, { shared: false, supp: false, atlas: false, bin: './osaka24.bin' });
+  assert.deepEqual({ ...L.flags('') }, { shared: false, supp: false, atlas: false, local: false, allowSynth: false, bin: './osaka24.bin' });
   assert.equal(L.flags('?sharedcity=1').shared, true); assert.equal(L.flags('?supp=1').supp, true); assert.equal(L.flags('?fast=1').shared, false);
 });
 test('checkOrigin: 本体 PROJ と一致する bin だけ受理し、原点/規約不一致は拒否(一律オフセットで誤魔化さない)', () => {

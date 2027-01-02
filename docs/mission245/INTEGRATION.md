@@ -29,3 +29,9 @@
 - **区単位LOD代替**（`?sharedcity=1`）: 公式3D tileset が `tilesLoaded` になった区の棟だけを遠景から除き（該当1kmタイルを作り直し・数タイルずつ譲る）、他区の遠景は残す。以前は1区でも選ぶと遠景全体が消えていた。未ready の区は遠景を残すので白抜けを抑える。位置補正なし。`?atlas=1` は従来の全体抑止のまま。診断: `__lc245.state.shared.hiddenWards`、`__osaka24fast.state.{hiddenWards,rebuilds}`。
 - **実データ接続CLI**: `node tools/shared-city/osaka24-connect.mjs [--input all.jsonl] [--supp export.json] [--serve]`。既存JSONLを探索→`public/osaka24.bin`生成(再開可能)→検査(24区・原点一致・非合成)→補完export検査(未検査/不正は採用0)→本体URL表示。入力が無ければ必須ファイルと所在候補を出して終了(合成で代用しない・取得/再変換しない)。bin は `.gitignore` 済み。
 - 未実施: 実データでの実行(このCIに全市JSONLが無い)、第41段階(f32/lazy)の取り込み、実GPU比較。
+
+## Mission 247: 端末内ファイル選択（実データをアップロードせず本体で読む）
+- `?sharedcity=1&sharedlocal=1`：`osaka24.bin` を URL fetch せず（404 なし）、左上の「osaka24.bin を選ぶ」から端末内ファイル選択（FileReader/ArrayBuffer のみ。送信・保存・外部URLなし）。
+- 検証: magic/サイズ、原点(34.604208/135.52502/111320)と `znorth-neg-v1`、`synthetic=false`、24区すべて、区別件数合計=ヘッダ件数、タイル有り。不合格は拒否して従来表示のまま。`&allowsynth=1` は試験専用。解除・再選択可。
+- 補完：`&supp=1` を併用し「補完候補を開く」で `Osaka24-Candidates.json` を選択（未採用・publishable=false・ライセンス未確認の表示）。
+- 実データ・実GPUでの検収は所有者側で実施（本CIでは未実施）。

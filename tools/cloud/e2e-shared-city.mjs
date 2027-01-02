@@ -134,6 +134,43 @@ try {
   await sleep(1200);
   result.checks.F_bothOn_selectWorks = !!sF && sF.state === 'done' && (await ev('__osaka24LocalOverlay.records().length')) === 6 && (await ev('__osaka24fast.state.hiddenWards.length > 0 && __osaka24fast.prims.length > 0'));
   result.scenarios.F = { probe: await probe(3000) }; await shot('F-both');
+  // G) 247: sharedlocal=1 端末内ファイル選択(CDP DOM.setFileInputFiles で実 <input type=file> を通す)。URL fetch なし・外部送信なし
+  const tmpd = fs.mkdtempSync(path.join(os.tmpdir(), 'lc247-')); const fBin = path.join(tmpd, 'pick.bin'), fBad = path.join(tmpd, 'bad.bin'), fOrg = path.join(tmpd, 'org.bin');
+  fs.writeFileSync(fBin, BINS['/osaka24.bin']); fs.writeFileSync(fBad, BINS['/broken.bin']); fs.writeFileSync(fOrg, BINS['/bad-origin.bin']);
+  const pick = async (sel, file) => { const d = await send('DOM.getDocument', { depth: 1 }); const q = await send('DOM.querySelector', { nodeId: d.result.root.nodeId, selector: sel }); await send('DOM.setFileInputFiles', { nodeId: q.result.nodeId, files: [file] }); };
+  const msgOf = () => ev('(document.getElementById("lc247-msg")||{}).textContent || ""');
+  await send('DOM.enable');
+  await open('&sharedcity=1&sharedlocal=1', 'G0');   // 合成binは allowsynth なしでは拒否
+  await waitFor(() => ev('!!window.__lc245 && !!__lc245.local'), 30000);
+  result.checks.G_noFileNoFetch = (await ev('__lc245.state.shared.state')) === 'awaiting-file' && bins().length === 0 && !(await ev('!!window.__osaka24fast'));
+  await pick('#lc247-file', fBin); await sleep(1500);
+  result.checks.G_rejectsSyntheticWithoutFlag = /合成/.test(await ev('__lc245.state.shared.rejected || ""')) && !(await ev('!!window.__osaka24fast'));
+  await open('&sharedcity=1&sharedlocal=1&allowsynth=1', 'G');
+  await waitFor(() => ev('!!window.__lc245 && !!__lc245.local'), 30000);
+  await pick('#lc247-file', fBad); await sleep(1200);
+  const rejBad = await ev('__lc245.state.shared.rejected || ""'); await pick('#lc247-file', fOrg); await sleep(1200);
+  result.checks.G_rejectsBrokenAndBadOrigin = !!rejBad && /原点/.test(await ev('__lc245.state.shared.rejected || ""')) && !(await ev('!!window.__osaka24fast'));
+  await pick('#lc247-file', fBin);
+  const gOk = await waitFor(() => ev('__lc245.state.shared.state').then((s) => (s === 'ready' ? s : null)), 60000);
+  result.checks.G_fileReady = gOk === 'ready' && (await ev('__lc245.state.shared.count')) === 3000 && /3,000棟/.test(await msgOf()) && (await ev('document.querySelectorAll(".cesium-viewer").length')) === 1;
+  result.checks.G_noBinRequestAndNoExternal = bins().length === 0 && REQS.every((u) => !/^https?:/.test(u));
+  // 補完(supp)を同ページで選択 → 同時表示
+  await open('&sharedcity=1&sharedlocal=1&allowsynth=1&supp=1', 'G2');
+  await waitFor(() => ev('!!window.__lc245 && !!__lc245.local && !!window.__osaka24LocalOverlay'), 30000);
+  await pick('#lc247-file', fBin); await waitFor(() => ev('__lc245.state.shared.state').then((s) => (s === 'ready' ? s : null)), 60000);
+  await ev(`__osaka24LocalOverlay.loadText(${JSON.stringify(mkDoc())})`); await waitFor(() => ev('__osaka24LocalOverlay.state.state').then((s) => (s === 'ready' ? s : null)), 60000);
+  result.checks.G_bothVisible = (await ev('__osaka24LocalOverlay.records().length')) === 6 && (await ev('__osaka24fast.prims.length > 0')) && /未採用|ライセンス/.test(await ev('document.getElementById("o24local").textContent'));
+  await ev(`window.__lcWG.select('core')`);
+  const sG = await waitFor(async () => { const s = await snap(); return s && (s.state === 'done' || s.state === 'failed') ? s : null; }, 90000); await sleep(1200);
+  result.checks.G_regionSwitchKeepsWardSubstitution = !!sG && sG.state === 'done' && (await ev('__osaka24fast.state.hiddenWards.length > 0 && __osaka24fast.prims.length > 0')) && (await ev('__osaka24LocalOverlay.records().length')) === 6;
+  await ev(`window.__lcWG.clear()`); await sleep(2000);
+  let rtG = true; for (let i = 0; i < 2; i++) for (const h of [2500, 20000]) { await ev(`__lc245.viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(135.5023, 34.668, ${h})}); __lc245.viewer.scene.requestRender(); 1`); await sleep(800); }
+  result.checks.G_roundTrip = rtG && (await ev('__lc245.state.shared.state')) === 'ready';
+  await ev('__lc245.local.clear()'); await sleep(500);
+  result.checks.G_clearRemoves = (await ev('!window.__osaka24fast && __lc245.state.shared.state')) !== false && !(await ev('!!window.__osaka24fast')) && (await ev('__lc245.state.shared.state')) === 'awaiting-file';
+  await pick('#lc247-file', fBin);   // 再読込
+  result.checks.G_reload = (await waitFor(() => ev('__lc245.state.shared.state').then((s) => (s === 'ready' ? s : null)), 60000)) === 'ready';
+  await shot('G-local');
   result.checks.noPageErrors = result.console.filter((c) => !/Failed to load resource|favicon|net::ERR|GLB|glTF|towns24|未接続|HTTP 404|osaka24\.bin|missing\.bin|not a bin|bad-origin/i.test(c)).length === 0;
   result.consoleErrors = result.console.slice(0, 20);
   result.ok = Object.values(result.checks).every(Boolean);
